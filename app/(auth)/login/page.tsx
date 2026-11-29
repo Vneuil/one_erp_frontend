@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAppStore, CompanyInfo } from "@/stores/app-store";
+import { useAppStore, CompanyInfo, RoleJobDescription } from "@/stores/app-store";
 import { apiClient } from "@/lib/api/client";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { useTranslation } from "@/lib/i18n/translations";
@@ -31,14 +31,18 @@ interface LoginResponseData {
     name: string;
     email: string;
     role: string;
+    roleId?: string | null;
     isActive: boolean;
+    hasLoggedIn?: boolean;
   };
   company?: CompanyInfo;
+  isFirstLogin?: boolean;
+  jobDescription?: RoleJobDescription | null;
 }
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAppStore();
+  const { login, setPendingJobDescription, clearPendingJobDescription } = useAppStore();
   const { t } = useTranslation();
 
   const [email, setEmail] = React.useState("");
@@ -61,8 +65,13 @@ export default function LoginPage() {
       });
 
       if (res.success && res.data) {
-        const { accessToken, user, company } = res.data;
+        const { accessToken, user, company, isFirstLogin, jobDescription } = res.data;
         login(accessToken, user, company);
+        if (isFirstLogin && jobDescription?.jobDescription?.trim()) {
+          setPendingJobDescription(jobDescription);
+        } else {
+          clearPendingJobDescription();
+        }
         router.push("/dashboard");
         return;
       }

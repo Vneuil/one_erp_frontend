@@ -9,12 +9,20 @@ export interface CompanyInfo {
   currency: string;
 }
 
+export interface RoleJobDescription {
+  roleId: string;
+  roleName: string;
+  jobDescription: string;
+}
+
 export interface UserInfo {
   id: string;
   name: string;
   email: string;
   role: string;
+  roleId?: string | null;
   companyId?: string;
+  hasLoggedIn?: boolean;
 }
 
 interface AppState {
@@ -23,6 +31,7 @@ interface AppState {
   token: string | null;
   isAuthenticated: boolean;
   commandMenuOpen: boolean;
+  pendingJobDescription: RoleJobDescription | null;
   setCompany: (company: CompanyInfo) => void;
   setUser: (user: UserInfo) => void;
   login: (token: string, user: UserInfo, company?: CompanyInfo) => void;
@@ -30,6 +39,8 @@ interface AppState {
   logout: () => void;
   setCommandMenuOpen: (open: boolean) => void;
   toggleCommandMenu: () => void;
+  setPendingJobDescription: (jd: RoleJobDescription | null) => void;
+  clearPendingJobDescription: () => void;
   hydrateFromStorage: () => void;
 }
 
@@ -65,12 +76,25 @@ function readJSON<T>(key: string, fallback: T): T {
   }
 }
 
+const PENDING_JOB_DESC_KEY = "one_erp_pending_job_desc";
+
+function readSessionJSON<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export const useAppStore = create<AppState>((set) => ({
   currentCompany: DEFAULT_COMPANY,
   currentUser: DEFAULT_USER,
   token: null,
   isAuthenticated: false,
   commandMenuOpen: false,
+  pendingJobDescription: null,
 
   hydrateFromStorage: () => {
     if (typeof window === "undefined") return;
@@ -80,6 +104,7 @@ export const useAppStore = create<AppState>((set) => ({
       isAuthenticated: !!token,
       currentCompany: readJSON("one_erp_company", DEFAULT_COMPANY),
       currentUser: readJSON("one_erp_user", DEFAULT_USER),
+      pendingJobDescription: readSessionJSON<RoleJobDescription | null>(PENDING_JOB_DESC_KEY, null),
     });
   },
 
@@ -124,13 +149,33 @@ export const useAppStore = create<AppState>((set) => ({
       localStorage.removeItem("one_erp_token");
       localStorage.removeItem("one_erp_user");
       localStorage.removeItem("one_erp_company");
+      sessionStorage.removeItem(PENDING_JOB_DESC_KEY);
     }
     set({
       token: null,
       isAuthenticated: false,
+      pendingJobDescription: null,
     });
   },
 
   setCommandMenuOpen: (open) => set({ commandMenuOpen: open }),
   toggleCommandMenu: () => set((state) => ({ commandMenuOpen: !state.commandMenuOpen })),
+
+  setPendingJobDescription: (jd) => {
+    if (typeof window !== "undefined") {
+      if (jd) {
+        sessionStorage.setItem(PENDING_JOB_DESC_KEY, JSON.stringify(jd));
+      } else {
+        sessionStorage.removeItem(PENDING_JOB_DESC_KEY);
+      }
+    }
+    set({ pendingJobDescription: jd });
+  },
+
+  clearPendingJobDescription: () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem(PENDING_JOB_DESC_KEY);
+    }
+    set({ pendingJobDescription: null });
+  },
 }));

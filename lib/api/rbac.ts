@@ -4,8 +4,15 @@ export interface RoleItem {
   id: string;
   name: string;
   description?: string;
+  jobDescription: string;
   isSystem: boolean;
   createdAt: string;
+}
+
+export interface UpdateRoleInput {
+  name?: string;
+  description?: string;
+  jobDescription: string;
 }
 
 export interface PermissionItem {
@@ -32,8 +39,11 @@ export interface RoleWithPermissions {
 export const rbacApi = {
   listRoles: async (): Promise<ApiResponse<RoleItem[]>> => apiClient<RoleItem[]>("/rbac/roles"),
 
-  createRole: async (name: string, description: string): Promise<ApiResponse<RoleItem>> =>
-    apiClient<RoleItem>("/rbac/roles", { method: "POST", body: JSON.stringify({ name, description }) }),
+  createRole: async (name: string, description: string, jobDescription: string): Promise<ApiResponse<RoleItem>> =>
+    apiClient<RoleItem>("/rbac/roles", { method: "POST", body: JSON.stringify({ name, description, jobDescription }) }),
+
+  updateRole: async (id: string, data: UpdateRoleInput): Promise<ApiResponse<RoleItem>> =>
+    apiClient<RoleItem>(`/rbac/roles/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
   deleteRole: async (id: string): Promise<ApiResponse<null>> =>
     apiClient<null>(`/rbac/roles/${id}`, { method: "DELETE" }),

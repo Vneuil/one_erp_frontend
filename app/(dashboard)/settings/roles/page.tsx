@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Plus, Shield, Trash2, SlidersHorizontal } from "lucide-react";
+import { Plus, Shield, Trash2, SlidersHorizontal, Pencil, FileText, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -16,10 +17,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { PageHeader } from "@/components/shared/page-header";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
+import { useRole } from "@/lib/hooks/use-role";
 
 export default function RolesSettingsPage() {
   const confirm = useConfirm();
   const alert = useAlert();
+  const { isSuperAdmin } = useRole();
   const [roles, setRoles] = React.useState<RoleItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -27,7 +30,16 @@ export default function RolesSettingsPage() {
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [newRoleName, setNewRoleName] = React.useState("");
   const [newRoleDescription, setNewRoleDescription] = React.useState("");
+  const [newRoleJobDescription, setNewRoleJobDescription] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [isSubmittingCreate, setIsSubmittingCreate] = React.useState(false);
+
+  const [editingRole, setEditingRole] = React.useState<RoleItem | null>(null);
+  const [editName, setEditName] = React.useState("");
+  const [editDescription, setEditDescription] = React.useState("");
+  const [editJobDescription, setEditJobDescription] = React.useState("");
+  const [editError, setEditError] = React.useState<string | null>(null);
+  const [isSubmittingEdit, setIsSubmittingEdit] = React.useState(false);
 
   const loadRoles = React.useCallback(() => {
     setIsLoading(true);
@@ -47,21 +59,74 @@ export default function RolesSettingsPage() {
 
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRoleName.trim()) return;
+    if (!isSuperAdmin) return;
+    if (!newRoleName.trim()) {
+      setFormError("Nama role wajib diisi.");
+      return;
+    }
+    if (!newRoleJobDescription.trim()) {
+      setFormError("Job description wajib diisi.");
+      return;
+    }
     setFormError(null);
+    setIsSubmittingCreate(true);
     try {
-      await rbacApi.createRole(newRoleName.trim(), newRoleDescription.trim());
+      await rbacApi.createRole(
+        newRoleName.trim(),
+        newRoleDescription.trim(),
+        newRoleJobDescription.trim()
+      );
       setIsCreateOpen(false);
       setNewRoleName("");
       setNewRoleDescription("");
+      setNewRoleJobDescription("");
       loadRoles();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal membuat role.");
+    } finally {
+      setIsSubmittingCreate(false);
+    }
+  };
+
+  const openEditDialog = (role: RoleItem) => {
+    if (!isSuperAdmin) return;
+    setEditingRole(role);
+    setEditName(role.name);
+    setEditDescription(role.description || "");
+    setEditJobDescription(role.jobDescription || "");
+    setEditError(null);
+  };
+
+  const handleUpdateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRole || !isSuperAdmin) return;
+    if (!editingRole.isSystem && !editName.trim()) {
+      setEditError("Nama role wajib diisi.");
+      return;
+    }
+    if (!editJobDescription.trim()) {
+      setEditError("Job description wajib diisi.");
+      return;
+    }
+    setEditError(null);
+    setIsSubmittingEdit(true);
+    try {
+      await rbacApi.updateRole(editingRole.id, {
+        ...(editingRole.isSystem ? {} : { name: editName.trim() }),
+        description: editDescription.trim(),
+        jobDescription: editJobDescription.trim(),
+      });
+      setEditingRole(null);
+      loadRoles();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Gagal memperbarui role.");
+    } finally {
+      setIsSubmittingEdit(false);
     }
   };
 
   const handleDeleteRole = async (role: RoleItem) => {
-    if (role.isSystem) return;
+    if (role.isSystem || !isSuperAdmin) return;
     const ok = await confirm({
       title: "Hapus Role",
       message: `Hapus role "${role.name}"?`,
@@ -86,17 +151,29 @@ export default function RolesSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Role-Based Access Control (RBAC)"
-        description="Kelola role/grup otorisasi. Atur hak akses granular per modul di halaman Permissions."
+        description="Kelola role/grup otorisasi dan Job Description masing-masing role. Atur hak akses granular per modul di halaman Permissions."
       >
-        <Button
-          variant="gradient"
-          size="sm"
-          className="h-9 gap-1.5 text-xs font-semibold"
-          onClick={() => setIsCreateOpen(true)}
-        >
-          <Plus className="h-3.5 w-3.5" /> Buat Role Baru
-        </Button>
+        {isSuperAdmin && (
+          <Button
+            variant="gradient"
+            size="sm"
+            className="h-9 gap-1.5 text-xs font-semibold"
+            onClick={() => {
+              setFormError(null);
+              setIsCreateOpen(true);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" /> Buat Role Baru
+          </Button>
+        )}
       </PageHeader>
+
+      {!isSuperAdmin && (
+        <div className="px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          <span>Hanya Owner (Superadmin) yang dapat membuat role baru atau mengubah Job Description role.</span>
+        </div>
+      )}
 
       {loadError && (
         <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -122,14 +199,41 @@ export default function RolesSettingsPage() {
                 </div>
                 <CardDescription className="pt-1 text-xs">{r.description || "Tidak ada deskripsi."}</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                <div className="rounded-lg border border-border/80 bg-slate-50/70 p-3 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <FileText className="h-3.5 w-3.5 text-brand-primary" />
+                    <span>Job Description</span>
+                  </div>
+                  {r.jobDescription?.trim() ? (
+                    <p className="text-xs text-foreground whitespace-pre-line leading-relaxed">
+                      {r.jobDescription}
+                    </p>
+                  ) : (
+                    <p className="text-xs italic text-muted-foreground">
+                      Belum ada job description.
+                    </p>
+                  )}
+                </div>
+
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                  {isSuperAdmin && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs gap-1.5"
+                      onClick={() => openEditDialog(r)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Edit Job Desc
+                    </Button>
+                  )}
                   <Button asChild variant="outline" size="sm" className="h-8 text-xs gap-1.5">
                     <Link href={`/settings/permissions?role=${r.id}`}>
                       <SlidersHorizontal className="h-3.5 w-3.5" /> Atur Izin Akses
                     </Link>
                   </Button>
-                  {!r.isSystem && (
+                  {isSuperAdmin && !r.isSystem && (
                     <button
                       onClick={() => handleDeleteRole(r)}
                       className="p-2 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -152,20 +256,87 @@ export default function RolesSettingsPage() {
           </DialogHeader>
           <form onSubmit={handleCreateRole} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Nama Role</label>
+              <label className="text-xs font-medium text-foreground">
+                Nama Role <span className="text-rose-600">*</span>
+              </label>
               <Input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="Procurement Analyst" required />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Deskripsi</label>
-              <Input value={newRoleDescription} onChange={(e) => setNewRoleDescription(e.target.value)} placeholder="Deskripsikan tanggung jawab role ini" />
+              <label className="text-xs font-medium text-foreground">Deskripsi Singkat</label>
+              <Input value={newRoleDescription} onChange={(e) => setNewRoleDescription(e.target.value)} placeholder="Ringkasan singkat peran ini" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">
+                Job Description <span className="text-rose-600">*</span>
+              </label>
+              <Textarea
+                rows={5}
+                value={newRoleJobDescription}
+                onChange={(e) => setNewRoleJobDescription(e.target.value)}
+                placeholder="Tuliskan job description, tanggung jawab utama, dan SOP role ini (akan ditampilkan saat user pertama kali login)..."
+                required
+              />
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" variant="gradient" size="sm">
-                Buat Role
+              <Button type="submit" variant="gradient" size="sm" disabled={isSubmittingCreate}>
+                {isSubmittingCreate ? "Menyimpan..." : "Buat Role"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editingRole} onOpenChange={(open) => { if (!open) setEditingRole(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Role & Job Description</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdateRole} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Nama Role</label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                disabled={Boolean(editingRole?.isSystem)}
+                required={!editingRole?.isSystem}
+              />
+              {editingRole?.isSystem && (
+                <p className="text-[11px] text-muted-foreground">
+                  Nama role bawaan sistem tidak dapat diubah, namun Job Description tetap dapat disesuaikan.
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Deskripsi Singkat</label>
+              <Input
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Ringkasan singkat peran ini"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">
+                Job Description <span className="text-rose-600">*</span>
+              </label>
+              <Textarea
+                rows={6}
+                value={editJobDescription}
+                onChange={(e) => setEditJobDescription(e.target.value)}
+                placeholder="Tuliskan job description dan tanggung jawab utama role ini..."
+                required
+              />
+            </div>
+            {editError && <p className="text-xs text-rose-600 font-semibold">{editError}</p>}
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingRole(null)}>
+                Batal
+              </Button>
+              <Button type="submit" variant="gradient" size="sm" disabled={isSubmittingEdit}>
+                {isSubmittingEdit ? "Menyimpan..." : "Simpan Perubahan"}
               </Button>
             </DialogFooter>
           </form>

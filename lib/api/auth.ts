@@ -18,7 +18,9 @@ export interface SwitchCompanyResult {
     name: string;
     email: string;
     role: string;
+    roleId?: string | null;
     isActive: boolean;
+    hasLoggedIn?: boolean;
   };
 }
 

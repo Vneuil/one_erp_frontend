@@ -7,6 +7,7 @@ export interface UserItem {
   role: "admin" | "manager" | "staff";
   roleId?: string | null;
   isActive: boolean;
+  hasLoggedIn?: boolean;
   createdAt?: string;
 }
 
@@ -15,6 +16,7 @@ export interface CreateUserInput {
   email: string;
   password: string;
   role: "admin" | "manager" | "staff";
+  roleId?: string | null;
 }
 
 export const usersApi = {

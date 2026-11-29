@@ -27,6 +27,7 @@ export default function UsersSettingsPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [role, setRole] = React.useState<UserItem["role"]>("staff");
+  const [roleId, setRoleId] = React.useState<string>("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -61,13 +62,20 @@ export default function UsersSettingsPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
-      await usersApi.create({ name, email, password, role });
+      await usersApi.create({
+        name,
+        email,
+        password,
+        role,
+        ...(roleId ? { roleId } : {}),
+      });
       fetchUsers();
       setIsInviteOpen(false);
       setName("");
       setEmail("");
       setPassword("");
       setRole("staff");
+      setRoleId("");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal membuat user");
     } finally {
@@ -125,6 +133,22 @@ export default function UsersSettingsPage() {
       key: "isActive",
       header: "Account State",
       render: (u) => <StatusBadge status={u.isActive ? "active" : "inactive"} />,
+    },
+    {
+      key: "hasLoggedIn",
+      header: "Status Login",
+      hiddenBelow: "sm",
+      render: (u) => (
+        <span
+          className={
+            u.hasLoggedIn
+              ? "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+              : "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200"
+          }
+        >
+          {u.hasLoggedIn ? "Sudah Login" : "Belum Login"}
+        </span>
+      ),
     },
   ];
 
@@ -189,6 +213,21 @@ export default function UsersSettingsPage() {
                 <option value="admin">Admin</option>
                 <option value="manager">Manager</option>
                 <option value="staff">Staff</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Custom Role (RBAC)</label>
+              <select
+                value={roleId}
+                onChange={(e) => setRoleId(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+              >
+                <option value="">Tidak diatur (gunakan role level default)</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
               </select>
             </div>
             <DialogFooter>

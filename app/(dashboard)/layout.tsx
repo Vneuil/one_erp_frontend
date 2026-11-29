@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { CommandMenu } from "@/components/layout/command-menu";
+import { JobDescriptionPopup } from "@/components/layout/job-description-popup";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
 import { QueryProvider } from "@/providers/query-provider";
 import { useSidebarStore } from "@/stores/sidebar-store";
@@ -56,6 +57,9 @@ export default function DashboardLayout({
 
         {/* Global Quick Command Palette (Cmd + K) */}
         <CommandMenu />
+
+        {/* First-Login Role Job Description Popup */}
+        <JobDescriptionPopup />
 
         {/* Main Content Area */}
         <div
