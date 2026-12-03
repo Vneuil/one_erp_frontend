@@ -15,6 +15,7 @@ import {
   Magnet,
   Nut,
   Grid,
+  Trash2,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,13 @@ import {
 } from "@/lib/api/qc";
 import { exportMNAExcel, exportCMTExcel, exportMNMExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+
+function getItemGaussPoints(item: MagnetTrapItem): number[] {
+  if (Array.isArray(item.gaussPoints) && item.gaussPoints.length > 0) {
+    return item.gaussPoints;
+  }
+  return [item.gaussPoint1, item.gaussPoint2, item.gaussPoint3];
+}
 
 export default function QCSievingPage() {
   const [activeTab, setActiveTab] = React.useState<"mna" | "cmt" | "mnm">("mna");
@@ -80,11 +88,7 @@ export default function QCSievingPage() {
     room: "Ayak Mentah",
     picResponsible: "Mandor Ayak",
     isClean: true,
-    gaussPoint1: 720,
-    gaussPoint2: 715,
-    gaussPoint3: 710,
-    gaussPoint4: 715,
-    gaussPoint5: 720,
+    gaussPoints: [710],
     foreignMatterFound: "",
     issues: "",
     actionTaken: "",
@@ -174,12 +178,46 @@ export default function QCSievingPage() {
 
   const handleSaveCmt = async () => {
     try {
-      await qcApi.createMagnetTrapLog(cmtForm);
+      await qcApi.createMagnetTrapLog({
+        ...cmtForm,
+        gaussPoints: cmtGaussPoints,
+        gaussPoint1: cmtGaussPoints[0] ?? 0,
+        gaussPoint2: cmtGaussPoints[1] ?? 0,
+        gaussPoint3: cmtGaussPoints[2] ?? 0,
+      });
       setIsCmtOpen(false);
+      setCmtForm((prev) => ({
+        ...prev,
+        gaussPoints: [710],
+        foreignMatterFound: "",
+      }));
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form CMT", err));
     }
+  };
+
+  const handleAddGaussPoint = () => {
+    setCmtForm((prev) => ({
+      ...prev,
+      gaussPoints: [...(prev.gaussPoints && prev.gaussPoints.length > 0 ? prev.gaussPoints : [710]), 710],
+    }));
+  };
+
+  const handleUpdateGaussPoint = (index: number, value: number) => {
+    setCmtForm((prev) => {
+      const current = [...(prev.gaussPoints && prev.gaussPoints.length > 0 ? prev.gaussPoints : [0])];
+      current[index] = Number.isFinite(value) ? value : 0;
+      return { ...prev, gaussPoints: current };
+    });
+  };
+
+  const handleRemoveGaussPoint = (index: number) => {
+    setCmtForm((prev) => {
+      const current = prev.gaussPoints ?? [];
+      if (current.length <= 1) return prev;
+      return { ...prev, gaussPoints: current.filter((_, i) => i !== index) };
+    });
   };
 
   const handleSaveMnm = async () => {
@@ -193,14 +231,11 @@ export default function QCSievingPage() {
   };
 
   // Gauss meter real-time calculation
-  const p1 = cmtForm.gaussPoint1 ?? 0;
-  const p2 = cmtForm.gaussPoint2 ?? 0;
-  const p3 = cmtForm.gaussPoint3 ?? 0;
-  const p4 = cmtForm.gaussPoint4 ?? 0;
-  const p5 = cmtForm.gaussPoint5 ?? 0;
-  const countPoints = p4 > 0 && p5 > 0 ? 5 : 3;
-  const cmtAvg = Math.round(((p1 + p2 + p3 + (countPoints === 5 ? p4 + p5 : 0)) / countPoints) * 100) / 100;
-  const isCmtPowerLow = p1 < 700 || p2 < 700 || p3 < 700 || (countPoints === 5 && (p4 < 700 || p5 < 700));
+  const cmtGaussPoints =
+    cmtForm.gaussPoints && cmtForm.gaussPoints.length > 0 ? cmtForm.gaussPoints : [0];
+  const cmtSum = cmtGaussPoints.reduce((acc, val) => acc + (Number.isFinite(val) ? val : 0), 0);
+  const cmtAvg = Math.round((cmtSum / cmtGaussPoints.length) * 100) / 100;
+  const isCmtPowerLow = cmtGaussPoints.some((p) => p < 700);
 
   // Bolt count mismatch check
   const isBoltMismatch = (mnmForm.initialBoltCount || 16) !== (mnmForm.finalBoltCount || 16);
@@ -468,7 +503,7 @@ export default function QCSievingPage() {
                     <th className="p-3">Tgl</th>
                     <th className="p-3">Mesin & Ruangan</th>
                     <th className="p-3">Kondisi Fisik</th>
-                    <th className="p-3">Gauss Meter 3 Titik (mT)</th>
+                    <th className="p-3">Gauss Meter (mT)</th>
                     <th className="p-3">Rata-rata</th>
                     <th className="p-3">Benda Asing Terjaring</th>
                     <th className="p-3">PIC & QA</th>
@@ -501,7 +536,9 @@ export default function QCSievingPage() {
                           </span>
                         </td>
                         <td className="p-3 font-mono">
-                          P1: {item.gaussPoint1} | P2: {item.gaussPoint2} | P3: {item.gaussPoint3}
+                          {getItemGaussPoints(item)
+                            .map((p, idx) => `P${idx + 1}: ${p}`)
+                            .join(" | ")}
                         </td>
                         <td className="p-3 font-mono font-bold">{item.gaussAverage} mT</td>
                         <td className="p-3">
@@ -785,40 +822,53 @@ export default function QCSievingPage() {
               />
             </div>
 
-            <div className="col-span-2 border-t pt-3 font-semibold text-primary flex items-center justify-between">
-              <span>Pengukuran Kekuatan Gauss Meter (mT)</span>
-              <span className="text-[11px] font-normal text-muted-foreground">Standar: ≥ 700 mT (7000 Gauss)</span>
+            <div className="col-span-2 border-t pt-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-semibold text-primary">Pengukuran Kekuatan Gauss Meter (mT)</div>
+                <div className="text-[11px] font-normal text-muted-foreground">
+                  Standar: ≥ 700 mT (7000 Gauss) • {cmtGaussPoints.length} Titik
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddGaussPoint}
+                className="h-7 px-2.5 text-xs flex items-center gap-1"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Titik
+              </Button>
             </div>
 
-            <div>
-              <label className="font-medium">Titik 1 (mT)</label>
-              <Input
-                type="number"
-                value={cmtForm.gaussPoint1}
-                onChange={(e) => setCmtForm({ ...cmtForm, gaussPoint1: parseFloat(e.target.value) || 0 })}
-                className="mt-1"
-              />
+            <div className="col-span-2 grid grid-cols-2 gap-3">
+              {cmtGaussPoints.map((point, idx) => (
+                <div key={idx} className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label className="font-medium">Titik {idx + 1} (mT)</label>
+                    {cmtGaussPoints.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGaussPoint(idx)}
+                        className="text-muted-foreground hover:text-rose-600 p-0.5 rounded transition-colors"
+                        title={`Hapus Titik ${idx + 1}`}
+                        aria-label={`Hapus Titik ${idx + 1}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <Input
+                    type="number"
+                    value={point}
+                    onChange={(e) => handleUpdateGaussPoint(idx, parseFloat(e.target.value) || 0)}
+                  />
+                </div>
+              ))}
             </div>
-            <div>
-              <label className="font-medium">Titik 2 (mT)</label>
-              <Input
-                type="number"
-                value={cmtForm.gaussPoint2}
-                onChange={(e) => setCmtForm({ ...cmtForm, gaussPoint2: parseFloat(e.target.value) || 0 })}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <label className="font-medium">Titik 3 (mT)</label>
-              <Input
-                type="number"
-                value={cmtForm.gaussPoint3}
-                onChange={(e) => setCmtForm({ ...cmtForm, gaussPoint3: parseFloat(e.target.value) || 0 })}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <label className="font-medium">Rata-rata Terkalkulasi</label>
+
+            <div className="col-span-2">
+              <label className="font-medium">Rata-rata Terkalkulasi ({cmtGaussPoints.length} Titik)</label>
               <div className="mt-1 h-9 px-3 flex items-center bg-muted/40 rounded-md font-mono font-bold text-sm">
                 {cmtAvg} mT ({Math.round(cmtAvg * 10)} Gauss)
               </div>

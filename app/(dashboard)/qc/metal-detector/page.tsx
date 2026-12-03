@@ -187,13 +187,13 @@ export default function QCMetalDetectorPage() {
     packageCategory: "<= 12.5 kg",
     monitoringRound: 1,
     checkTime: "08:00",
-    feTestPieceSize: "Fe >= 2.0mm",
+    feTestPieceSize: "2 mm",
     feAlarmTriggered: true,
     feConveyorStopped: true,
-    nonFeTestPieceSize: "Non-Fe >= 2.0mm",
+    nonFeTestPieceSize: "2 mm",
     nonFeAlarmTriggered: true,
     nonFeConveyorStopped: true,
-    ssTestPieceSize: "SS >= 3.5mm",
+    ssTestPieceSize: "3,5 mm",
     ssAlarmTriggered: true,
     ssConveyorStopped: true,
     correctiveAction: "",
@@ -440,9 +440,9 @@ export default function QCMetalDetectorPage() {
                     productType: "gula_semut",
                     location: "Ruang Packing",
                     packageCategory: "<= 12.5 kg",
-                    feTestPieceSize: "Fe >= 2.0mm",
-                    nonFeTestPieceSize: "Non-Fe >= 2.0mm",
-                    ssTestPieceSize: "SS >= 3.5mm",
+                    feTestPieceSize: "2 mm",
+                    nonFeTestPieceSize: "2 mm",
+                    ssTestPieceSize: "3,5 mm",
                   }));
                 }}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
@@ -461,9 +461,9 @@ export default function QCMetalDetectorPage() {
                     productType: "gula_cair",
                     location: "Gula Cair",
                     packageCategory: "Gula Cair",
-                    feTestPieceSize: "Fe >= 1.5mm",
-                    nonFeTestPieceSize: "Non-Fe >= 1.5mm",
-                    ssTestPieceSize: "SS >= 2.5mm",
+                    feTestPieceSize: "1,5 mm",
+                    nonFeTestPieceSize: "1,5 mm",
+                    ssTestPieceSize: "2,5 mm",
                   }));
                 }}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
@@ -556,6 +556,7 @@ export default function QCMetalDetectorPage() {
                             >
                               {log.fePassed ? "PASS" : "FAIL"}
                             </span>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">{log.feTestPieceSize || "-"}</div>
                           </td>
 
                           {/* Non-Fe */}
@@ -569,6 +570,7 @@ export default function QCMetalDetectorPage() {
                             >
                               {log.nonFePassed ? "PASS" : "FAIL"}
                             </span>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">{log.nonFeTestPieceSize || "-"}</div>
                           </td>
 
                           {/* SS */}
@@ -582,6 +584,7 @@ export default function QCMetalDetectorPage() {
                             >
                               {log.ssPassed ? "PASS" : "FAIL"}
                             </span>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">{log.ssTestPieceSize || "-"}</div>
                           </td>
 
                           <td className="py-2.5 px-3">
@@ -763,7 +766,16 @@ export default function QCMetalDetectorPage() {
                   <label className="font-semibold block mb-1">Ukuran Kemasan</label>
                   <select
                     value={verifForm.packageCategory}
-                    onChange={(e) => setVerifForm({ ...verifForm, packageCategory: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setVerifForm({
+                        ...verifForm,
+                        packageCategory: val,
+                        feTestPieceSize: val === "> 12.5 kg" ? "2,5 mm" : "2 mm",
+                        nonFeTestPieceSize: val === "> 12.5 kg" ? "3 mm" : "2 mm",
+                        ssTestPieceSize: "3,5 mm",
+                      });
+                    }}
                     className="w-full text-xs h-8 border rounded-md px-2 bg-background"
                   >
                     <option value="<= 12.5 kg">Kemasan &le; 12.5 kg (Fe &ge;2mm, Non-Fe &ge;2mm, SS &ge;3.5mm)</option>
@@ -779,7 +791,7 @@ export default function QCMetalDetectorPage() {
                 1. Test Piece: Fe (Ferrous)
               </span>
             </div>
-            <div className="col-span-3 flex items-center gap-4 bg-muted/30 p-2 rounded-lg">
+            <div className="col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
               <label className="flex items-center gap-2 cursor-pointer font-medium">
                 <input
                   type="checkbox"
@@ -798,6 +810,15 @@ export default function QCMetalDetectorPage() {
                 />
                 Konveyor Berhenti
               </label>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <label className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Ukuran:</label>
+                <Input
+                  value={verifForm.feTestPieceSize || ""}
+                  onChange={(e) => setVerifForm({ ...verifForm, feTestPieceSize: e.target.value })}
+                  placeholder="Contoh: 2 mm"
+                  className="text-xs h-7 w-28 bg-background"
+                />
+              </div>
             </div>
 
             {/* Test Piece 2: Non-Fe */}
@@ -806,7 +827,7 @@ export default function QCMetalDetectorPage() {
                 2. Test Piece: Non-Fe (Non-Ferrous)
               </span>
             </div>
-            <div className="col-span-3 flex items-center gap-4 bg-muted/30 p-2 rounded-lg">
+            <div className="col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
               <label className="flex items-center gap-2 cursor-pointer font-medium">
                 <input
                   type="checkbox"
@@ -825,6 +846,15 @@ export default function QCMetalDetectorPage() {
                 />
                 Konveyor Berhenti
               </label>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <label className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Ukuran:</label>
+                <Input
+                  value={verifForm.nonFeTestPieceSize || ""}
+                  onChange={(e) => setVerifForm({ ...verifForm, nonFeTestPieceSize: e.target.value })}
+                  placeholder="Contoh: 2 mm"
+                  className="text-xs h-7 w-28 bg-background"
+                />
+              </div>
             </div>
 
             {/* Test Piece 3: SS */}
@@ -833,7 +863,7 @@ export default function QCMetalDetectorPage() {
                 3. Test Piece: SS (Stainless Steel)
               </span>
             </div>
-            <div className="col-span-3 flex items-center gap-4 bg-muted/30 p-2 rounded-lg">
+            <div className="col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
               <label className="flex items-center gap-2 cursor-pointer font-medium">
                 <input
                   type="checkbox"
@@ -852,6 +882,15 @@ export default function QCMetalDetectorPage() {
                 />
                 Konveyor Berhenti
               </label>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <label className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Ukuran:</label>
+                <Input
+                  value={verifForm.ssTestPieceSize || ""}
+                  onChange={(e) => setVerifForm({ ...verifForm, ssTestPieceSize: e.target.value })}
+                  placeholder="Contoh: 3,5 mm"
+                  className="text-xs h-7 w-28 bg-background"
+                />
+              </div>
             </div>
 
             <div className="col-span-3 border-t pt-2 mt-1">

@@ -108,13 +108,13 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     packageCategory: "Gula Cair",
     monitoringRound: 1,
     checkTime: "08:00",
-    feTestPieceSize: "Fe >= 1.5mm",
+    feTestPieceSize: "1,5 mm",
     feAlarmTriggered: true,
     feConveyorStopped: true,
-    nonFeTestPieceSize: "Non-Fe >= 1.5mm",
+    nonFeTestPieceSize: "1,5 mm",
     nonFeAlarmTriggered: true,
     nonFeConveyorStopped: true,
-    ssTestPieceSize: "SS >= 2.5mm",
+    ssTestPieceSize: "2,5 mm",
     ssAlarmTriggered: true,
     ssConveyorStopped: true,
     correctiveAction: "",
@@ -771,25 +771,43 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <label className="font-semibold">Monitoring Ke</label>
               <Input type="number" value={vmdForm.monitoringRound} onChange={(e) => setVmdForm({ ...vmdForm, monitoringRound: parseInt(e.target.value) || 1 })} className="mt-1" />
             </div>
-            <div className="col-span-2 flex items-center justify-between bg-muted/40 p-2 rounded">
+            <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 bg-muted/40 p-2 rounded">
               <span className="font-bold">1. Fe ≥ 1.5 mm</span>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={vmdForm.feAlarmTriggered} onChange={(e) => setVmdForm({ ...vmdForm, feAlarmTriggered: e.target.checked })} /> Alarm Bunyi</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={vmdForm.feConveyorStopped} onChange={(e) => setVmdForm({ ...vmdForm, feConveyorStopped: e.target.checked })} /> Conveyor Berhenti</label>
+                <Input
+                  value={vmdForm.feTestPieceSize || ""}
+                  onChange={(e) => setVmdForm({ ...vmdForm, feTestPieceSize: e.target.value })}
+                  placeholder="1,5 mm"
+                  className="text-xs h-7 w-24 bg-background"
+                />
               </div>
             </div>
-            <div className="col-span-2 flex items-center justify-between bg-muted/40 p-2 rounded">
+            <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 bg-muted/40 p-2 rounded">
               <span className="font-bold">2. Non-Fe ≥ 1.5 mm</span>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={vmdForm.nonFeAlarmTriggered} onChange={(e) => setVmdForm({ ...vmdForm, nonFeAlarmTriggered: e.target.checked })} /> Alarm Bunyi</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={vmdForm.nonFeConveyorStopped} onChange={(e) => setVmdForm({ ...vmdForm, nonFeConveyorStopped: e.target.checked })} /> Conveyor Berhenti</label>
+                <Input
+                  value={vmdForm.nonFeTestPieceSize || ""}
+                  onChange={(e) => setVmdForm({ ...vmdForm, nonFeTestPieceSize: e.target.value })}
+                  placeholder="1,5 mm"
+                  className="text-xs h-7 w-24 bg-background"
+                />
               </div>
             </div>
-            <div className="col-span-2 flex items-center justify-between bg-muted/40 p-2 rounded">
+            <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 bg-muted/40 p-2 rounded">
               <span className="font-bold">3. SS ≥ 2.5 mm</span>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={vmdForm.ssAlarmTriggered} onChange={(e) => setVmdForm({ ...vmdForm, ssAlarmTriggered: e.target.checked })} /> Alarm Bunyi</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={vmdForm.ssConveyorStopped} onChange={(e) => setVmdForm({ ...vmdForm, ssConveyorStopped: e.target.checked })} /> Conveyor Berhenti</label>
+                <Input
+                  value={vmdForm.ssTestPieceSize || ""}
+                  onChange={(e) => setVmdForm({ ...vmdForm, ssTestPieceSize: e.target.value })}
+                  placeholder="2,5 mm"
+                  className="text-xs h-7 w-24 bg-background"
+                />
               </div>
             </div>
             <div>

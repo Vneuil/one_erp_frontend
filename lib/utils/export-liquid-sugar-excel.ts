@@ -230,12 +230,18 @@ export async function exportVMDGulaCairExcel(data: MetalVerificationItem[], filt
   ];
   styleHeaderRange(ws, 5, 5, 9);
 
+  const formatPieceLabel = (prefix: "Fe" | "Non-Fe" | "SUS 304", val: string | undefined, fallback: string) => {
+    const raw = (val || fallback).trim();
+    if (/^(?:fe|non[\s-]?fe|sus\s*304|ss)\b/i.test(raw)) return raw;
+    return `${prefix} : ${raw}`;
+  };
+
   let rowIdx = 6;
   for (const it of data) {
     const pieces = [
-      { label: it.feTestPieceSize || "Fe >= 1.5mm", alarm: it.feAlarmTriggered, conv: it.feConveyorStopped },
-      { label: it.nonFeTestPieceSize || "Non-Fe >= 1.5mm", alarm: it.nonFeAlarmTriggered, conv: it.nonFeConveyorStopped },
-      { label: it.ssTestPieceSize || "SS >= 2.5mm", alarm: it.ssAlarmTriggered, conv: it.ssConveyorStopped },
+      { label: formatPieceLabel("Fe", it.feTestPieceSize, "1,5 mm"), alarm: it.feAlarmTriggered, conv: it.feConveyorStopped },
+      { label: formatPieceLabel("Non-Fe", it.nonFeTestPieceSize, "1,5 mm"), alarm: it.nonFeAlarmTriggered, conv: it.nonFeConveyorStopped },
+      { label: formatPieceLabel("SUS 304", it.ssTestPieceSize, "2,5 mm"), alarm: it.ssAlarmTriggered, conv: it.ssConveyorStopped },
     ];
     for (const p of pieces) {
       const row = ws.getRow(rowIdx);

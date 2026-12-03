@@ -1067,8 +1067,7 @@ export interface MagnetTrapItem {
   gaussPoint1: number;
   gaussPoint2: number;
   gaussPoint3: number;
-  gaussPoint4: number;
-  gaussPoint5: number;
+  gaussPoints?: number[];
   gaussAverage: number;
   isPowerSufficient: boolean;
   foreignMatterFound?: string;
@@ -1097,8 +1096,7 @@ export interface CreateMagnetTrapInput {
   gaussPoint1?: number;
   gaussPoint2?: number;
   gaussPoint3?: number;
-  gaussPoint4?: number;
-  gaussPoint5?: number;
+  gaussPoints?: number[];
   foreignMatterFound?: string;
   issues?: string;
   actionTaken?: string;
@@ -1122,8 +1120,7 @@ export interface UpdateMagnetTrapInput {
   gaussPoint1?: number;
   gaussPoint2?: number;
   gaussPoint3?: number;
-  gaussPoint4?: number;
-  gaussPoint5?: number;
+  gaussPoints?: number[];
   foreignMatterFound?: string;
   issues?: string;
   actionTaken?: string;

@@ -189,13 +189,23 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
     pageSetup: { paperSize: 9, orientation: "landscape", fitToWidth: 1, fitToHeight: 0 },
   });
 
+  const getPoints = (item: MagnetTrapItem): number[] =>
+    item.gaussPoints && item.gaussPoints.length > 0
+      ? item.gaussPoints
+      : [item.gaussPoint1, item.gaussPoint2, item.gaussPoint3];
+
+  const maxPoints =
+    data.length === 0 ? 3 : Math.max(1, ...data.map((item) => getPoints(item).length));
+  const avgCol = 3 + maxPoints;
+  const totalCols = 8 + maxPoints;
+
   // Header Title
-  ws.mergeCells("A1:J1");
+  ws.mergeCells(1, 1, 1, totalCols);
   ws.getCell("A1").value = "CATATAN PEMAKAIAN MAGNET TRAP";
   ws.getCell("A1").font = { name: "Arial", size: 14, bold: true };
   ws.getCell("A1").alignment = { horizontal: "center", vertical: "middle" };
 
-  ws.mergeCells("A2:J2");
+  ws.mergeCells(2, 1, 2, totalCols);
   ws.getCell("A2").value = "(CMT) • Form-QC-038-CMT";
   ws.getCell("A2").font = { name: "Arial", size: 11, bold: true };
   ws.getCell("A2").alignment = { horizontal: "center", vertical: "middle" };
@@ -211,33 +221,36 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   }
 
   // Headers (Row 5 & 6)
-  ws.mergeCells("A5:A6");
-  ws.getCell("A5").value = "HARI / TANGGAL";
-  ws.mergeCells("B5:B6");
-  ws.getCell("B5").value = "KONDISI (√/x)";
+  ws.mergeCells(5, 1, 6, 1);
+  ws.getCell(5, 1).value = "HARI / TANGGAL";
+  ws.mergeCells(5, 2, 6, 2);
+  ws.getCell(5, 2).value = "KONDISI (√/x)";
 
-  ws.mergeCells("C5:E5");
-  ws.getCell("C5").value = "HASIL TEST GAUSS METER (mT)";
-  ws.getCell("C6").value = "Titik 1";
-  ws.getCell("D6").value = "Titik 2";
-  ws.getCell("E6").value = "Titik 3";
+  ws.mergeCells(5, 3, 5, avgCol);
+  ws.getCell(5, 3).value = "HASIL TEST GAUSS METER (mT)";
+  for (let i = 0; i < maxPoints; i++) {
+    ws.getCell(6, 3 + i).value = `Titik ${i + 1}`;
+  }
+  ws.getCell(6, avgCol).value = "Rata-rata";
 
-  ws.mergeCells("F5:F6");
-  ws.getCell("F5").value = "Benda Asing yang Menempel";
-  ws.mergeCells("G5:G6");
-  ws.getCell("G5").value = "PERMASALAHAN";
-  ws.mergeCells("H5:H6");
-  ws.getCell("H5").value = "TINDAKAN";
-  ws.mergeCells("I5:I6");
-  ws.getCell("I5").value = "NAMA / PARAF PIC";
-  ws.mergeCells("J5:J6");
-  ws.getCell("J5").value = "PARAF QC";
+  const trailingHeaders = [
+    "Benda Asing yang Menempel",
+    "PERMASALAHAN",
+    "TINDAKAN",
+    "NAMA / PARAF PIC",
+    "PARAF QC",
+  ];
+  trailingHeaders.forEach((label, idx) => {
+    const col = avgCol + 1 + idx;
+    ws.mergeCells(5, col, 6, col);
+    ws.getCell(5, col).value = label;
+  });
 
   for (let r = 5; r <= 6; r++) {
     const row = ws.getRow(r);
     row.font = { name: "Arial", size: 9, bold: true };
     row.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    for (let c = 1; c <= 10; c++) {
+    for (let c = 1; c <= totalCols; c++) {
       row.getCell(c).border = thinBorder;
       row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFEFEF" } };
     }
@@ -247,19 +260,21 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   let rowIdx = 7;
   for (const item of data) {
     const row = ws.getRow(rowIdx);
+    const points = getPoints(item);
     row.getCell(1).value = item.checkDate;
     row.getCell(2).value = item.isClean ? "√" : "x";
-    row.getCell(3).value = item.gaussPoint1;
-    row.getCell(4).value = item.gaussPoint2;
-    row.getCell(5).value = item.gaussPoint3;
-    row.getCell(6).value = item.foreignMatterFound || "-";
-    row.getCell(7).value = item.issues || "-";
-    row.getCell(8).value = item.actionTaken || "-";
-    row.getCell(9).value = item.picName;
-    row.getCell(10).value = item.qcName || (item.qcPassed ? "Passed" : "-");
+    for (let i = 0; i < maxPoints; i++) {
+      row.getCell(3 + i).value = points[i] !== undefined ? points[i] : "-";
+    }
+    row.getCell(avgCol).value = item.gaussAverage;
+    row.getCell(avgCol + 1).value = item.foreignMatterFound || "-";
+    row.getCell(avgCol + 2).value = item.issues || "-";
+    row.getCell(avgCol + 3).value = item.actionTaken || "-";
+    row.getCell(avgCol + 4).value = item.picName;
+    row.getCell(avgCol + 5).value = item.qcName || (item.qcPassed ? "Passed" : "-");
 
     row.font = { name: "Arial", size: 9 };
-    for (let c = 1; c <= 10; c++) {
+    for (let c = 1; c <= totalCols; c++) {
       row.getCell(c).border = thinBorder;
     }
     rowIdx++;
@@ -283,14 +298,15 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
 
   ws.getColumn(1).width = 14;
   ws.getColumn(2).width = 12;
-  ws.getColumn(3).width = 12;
-  ws.getColumn(4).width = 12;
-  ws.getColumn(5).width = 12;
-  ws.getColumn(6).width = 24;
-  ws.getColumn(7).width = 20;
-  ws.getColumn(8).width = 20;
-  ws.getColumn(9).width = 16;
-  ws.getColumn(10).width = 16;
+  for (let i = 0; i < maxPoints; i++) {
+    ws.getColumn(3 + i).width = 12;
+  }
+  ws.getColumn(avgCol).width = 12;
+  ws.getColumn(avgCol + 1).width = 24;
+  ws.getColumn(avgCol + 2).width = 20;
+  ws.getColumn(avgCol + 3).width = 20;
+  ws.getColumn(avgCol + 4).width = 16;
+  ws.getColumn(avgCol + 5).width = 16;
 
   const buffer = await workbook.xlsx.writeBuffer();
   triggerDownload(buffer, `Form-QC-038-CMT-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -1810,6 +1826,29 @@ export async function exportCPPExcel(data: MetalCleaningItem[], filterMonth?: st
 // 8. Export Form QC-017-VMD (Verifikasi Metal Detector CCP)
 // ─────────────────────────────────────────────────────────────────────────────
 
+function formatVMDTestPieceLine(
+  prefix: "Fe" | "Non-Fe" | "SUS 304",
+  value?: string,
+  fallback?: string
+): string {
+  const raw = (value || fallback || "").trim();
+  if (!raw) return `${prefix} : -`;
+
+  const colonMatch = raw.match(/^(?:fe|non[\s-]?fe|sus\s*304|ss)\s*[:=]\s*(.+)$/i);
+  if (colonMatch) {
+    return `${prefix} : ${colonMatch[1].trim()}`;
+  }
+
+  if (/^(?:fe|non[\s-]?fe|sus\s*304|ss)\s*(?:>=|<=|≥|≤|>|<)/i.test(raw)) {
+    if (prefix === "SUS 304") {
+      return raw.replace(/^ss\b/i, "SUS 304");
+    }
+    return raw;
+  }
+
+  return `${prefix} : ${raw}`;
+}
+
 export async function exportVMDExcel(data: MetalVerificationItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
@@ -1819,12 +1858,12 @@ export async function exportVMDExcel(data: MetalVerificationItem[]): Promise<voi
     pageSetup: { paperSize: 9, orientation: "landscape" },
   });
 
-  ws.mergeCells("A2:N2");
+  ws.mergeCells("A2:O2");
   ws.getCell("A2").value = "Catatan Verifikasi Metal Detector (CCP)";
   ws.getCell("A2").font = { name: "Arial", size: 14, bold: true };
   ws.getCell("A2").alignment = { horizontal: "center", vertical: "middle" };
 
-  ws.mergeCells("A3:N3");
+  ws.mergeCells("A3:O3");
   ws.getCell("A3").value = "(VMD) - Form QC-017-VMD Rev 03 2026";
   ws.getCell("A3").font = { name: "Arial", size: 11, bold: true };
   ws.getCell("A3").alignment = { horizontal: "center", vertical: "middle" };
@@ -1837,63 +1876,78 @@ export async function exportVMDExcel(data: MetalVerificationItem[]): Promise<voi
   ws.getCell("C5").value = "Jam";
   ws.mergeCells("D5:D6");
   ws.getCell("D5").value = "Kemasan";
+  ws.mergeCells("E5:E6");
+  ws.getCell("E5").value = "Ukuran Test-Piece yang digunakan";
 
-  ws.mergeCells("E5:G5");
-  ws.getCell("E5").value = "Test Piece: Fe";
-  ws.getCell("E6").value = "Alarm";
-  ws.getCell("F6").value = "Konveyor";
-  ws.getCell("G6").value = "Status";
+  ws.mergeCells("F5:H5");
+  ws.getCell("F5").value = "Test Piece: Fe";
+  ws.getCell("F6").value = "Alarm";
+  ws.getCell("G6").value = "Konveyor";
+  ws.getCell("H6").value = "Status";
 
-  ws.mergeCells("H5:J5");
-  ws.getCell("H5").value = "Test Piece: Non-Fe";
-  ws.getCell("H6").value = "Alarm";
-  ws.getCell("I6").value = "Konveyor";
-  ws.getCell("J6").value = "Status";
+  ws.mergeCells("I5:K5");
+  ws.getCell("I5").value = "Test Piece: Non-Fe";
+  ws.getCell("I6").value = "Alarm";
+  ws.getCell("J6").value = "Konveyor";
+  ws.getCell("K6").value = "Status";
 
-  ws.mergeCells("K5:M5");
-  ws.getCell("K5").value = "Test Piece: SS";
-  ws.getCell("K6").value = "Alarm";
-  ws.getCell("L6").value = "Konveyor";
-  ws.getCell("M6").value = "Status";
+  ws.mergeCells("L5:N5");
+  ws.getCell("L5").value = "Test Piece: SS";
+  ws.getCell("L6").value = "Alarm";
+  ws.getCell("M6").value = "Konveyor";
+  ws.getCell("N6").value = "Status";
 
-  ws.mergeCells("N5:N6");
-  ws.getCell("N5").value = "Paraf PIC / QC";
+  ws.mergeCells("O5:O6");
+  ws.getCell("O5").value = "Paraf PIC / QC";
 
-  const headerCells = ["A5", "B5", "C5", "D5", "E5", "H5", "K5", "N5", "E6", "F6", "G6", "H6", "I6", "J6", "K6", "L6", "M6"];
-  headerCells.forEach((addr) => {
-    const c = ws.getCell(addr);
-    c.font = { name: "Arial", size: 9, bold: true };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
-    c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    c.border = thinBorder;
-  });
+  for (let r = 5; r <= 6; r++) {
+    for (let c = 1; c <= 15; c++) {
+      const cell = ws.getRow(r).getCell(c);
+      cell.font = { name: "Arial", size: 9, bold: true };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      cell.border = thinBorder;
+    }
+  }
 
   let rowIdx = 7;
   for (const item of data) {
+    const isLarge = item.packageCategory === "> 12.5 kg";
+    const isLiquid = item.productType === "gula_cair";
+    const defaultFe = isLiquid ? "1,5 mm" : isLarge ? "2,5 mm" : "2 mm";
+    const defaultNonFe = isLiquid ? "1,5 mm" : isLarge ? "3 mm" : "2 mm";
+    const defaultSs = isLiquid ? "2,5 mm" : "3,5 mm";
+
     ws.getCell(`A${rowIdx}`).value = item.checkDate;
     ws.getCell(`B${rowIdx}`).value = `Monitoring #${item.monitoringRound}`;
     ws.getCell(`C${rowIdx}`).value = item.checkTime;
     ws.getCell(`D${rowIdx}`).value = item.packageCategory;
+    ws.getCell(`E${rowIdx}`).value = [
+      formatVMDTestPieceLine("Fe", item.feTestPieceSize, defaultFe),
+      formatVMDTestPieceLine("Non-Fe", item.nonFeTestPieceSize, defaultNonFe),
+      formatVMDTestPieceLine("SUS 304", item.ssTestPieceSize, defaultSs),
+    ].join("\n");
 
-    ws.getCell(`E${rowIdx}`).value = item.feAlarmTriggered ? "Bunyi (OK)" : "Tdk Bunyi";
-    ws.getCell(`F${rowIdx}`).value = item.feConveyorStopped ? "Berhenti (OK)" : "Tdk Berhenti";
-    ws.getCell(`G${rowIdx}`).value = item.fePassed ? "PASS" : "FAIL";
+    ws.getCell(`F${rowIdx}`).value = item.feAlarmTriggered ? "Bunyi (OK)" : "Tdk Bunyi";
+    ws.getCell(`G${rowIdx}`).value = item.feConveyorStopped ? "Berhenti (OK)" : "Tdk Berhenti";
+    ws.getCell(`H${rowIdx}`).value = item.fePassed ? "PASS" : "FAIL";
 
-    ws.getCell(`H${rowIdx}`).value = item.nonFeAlarmTriggered ? "Bunyi (OK)" : "Tdk Bunyi";
-    ws.getCell(`I${rowIdx}`).value = item.nonFeConveyorStopped ? "Berhenti (OK)" : "Tdk Berhenti";
-    ws.getCell(`J${rowIdx}`).value = item.nonFePassed ? "PASS" : "FAIL";
+    ws.getCell(`I${rowIdx}`).value = item.nonFeAlarmTriggered ? "Bunyi (OK)" : "Tdk Bunyi";
+    ws.getCell(`J${rowIdx}`).value = item.nonFeConveyorStopped ? "Berhenti (OK)" : "Tdk Berhenti";
+    ws.getCell(`K${rowIdx}`).value = item.nonFePassed ? "PASS" : "FAIL";
 
-    ws.getCell(`K${rowIdx}`).value = item.ssAlarmTriggered ? "Bunyi (OK)" : "Tdk Bunyi";
-    ws.getCell(`L${rowIdx}`).value = item.ssConveyorStopped ? "Berhenti (OK)" : "Tdk Berhenti";
-    ws.getCell(`M${rowIdx}`).value = item.ssPassed ? "PASS" : "FAIL";
+    ws.getCell(`L${rowIdx}`).value = item.ssAlarmTriggered ? "Bunyi (OK)" : "Tdk Bunyi";
+    ws.getCell(`M${rowIdx}`).value = item.ssConveyorStopped ? "Berhenti (OK)" : "Tdk Berhenti";
+    ws.getCell(`N${rowIdx}`).value = item.ssPassed ? "PASS" : "FAIL";
 
-    ws.getCell(`N${rowIdx}`).value = `${item.picName} / ${item.qcVerifierName || "QC"}`;
+    ws.getCell(`O${rowIdx}`).value = `${item.picName} / ${item.qcVerifierName || "QC"}`;
 
-    for (let c = 1; c <= 14; c++) {
+    ws.getRow(rowIdx).height = 42;
+    for (let c = 1; c <= 15; c++) {
       const cell = ws.getRow(rowIdx).getCell(c);
       cell.border = thinBorder;
       cell.font = { name: "Arial", size: 8 };
-      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     }
     rowIdx++;
   }
@@ -1912,7 +1966,7 @@ export async function exportVMDExcel(data: MetalVerificationItem[]): Promise<voi
   }
 
   ws.columns = [
-    { width: 14 }, { width: 14 }, { width: 10 }, { width: 14 },
+    { width: 14 }, { width: 14 }, { width: 10 }, { width: 14 }, { width: 22 },
     { width: 14 }, { width: 14 }, { width: 10 },
     { width: 14 }, { width: 14 }, { width: 10 },
     { width: 14 }, { width: 14 }, { width: 10 },
