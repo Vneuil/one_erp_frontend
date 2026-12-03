@@ -36,6 +36,7 @@ import {
   exportPVKExcel,
   exportVMDGulaCairExcel,
 } from "@/lib/utils/export-liquid-sugar-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 interface Stage1PrepFormsProps {
   month: string;
@@ -198,7 +199,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form MSS: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MSS", err));
     }
   };
 
@@ -222,7 +223,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form PVK: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form PVK", err));
     }
   };
 
@@ -241,7 +242,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form VMD Gula Cair: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form VMD Gula Cair", err));
     }
   };
 
@@ -258,7 +259,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form CPP: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form CPP", err));
     }
   };
 

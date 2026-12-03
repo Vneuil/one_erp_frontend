@@ -26,6 +26,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 interface PurchaseRequest {
   id: string;
@@ -472,7 +473,7 @@ export default function PurchaseRequestsPage() {
       console.warn("Failed to create purchase request via API", err);
       await alert({
         title: "Gagal Membuat PR",
-        message: (err as Error).message || "Gagal membuat Permintaan Pembelian. Coba lagi.",
+        message: getUserFriendlyErrorMessage(err, "Gagal membuat Permintaan Pembelian. Coba lagi."),
         variant: "destructive",
       });
       return;

@@ -29,6 +29,7 @@ import {
   CreateContainerChecklistInput,
 } from "@/lib/api/qc";
 import { exportCCOExcel } from "@/lib/utils/export-wip-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function QCContainerPage() {
   const [reports, setReports] = React.useState<ContainerChecklistItem[]>([]);
@@ -127,7 +128,7 @@ export default function QCContainerPage() {
       setIsOpen(false);
       await loadData();
     } catch (err) {
-      alert("Gagal menyimpan Checklist Container CCO: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan Checklist Container CCO", err));
     } finally {
       setIsSubmitting(false);
     }

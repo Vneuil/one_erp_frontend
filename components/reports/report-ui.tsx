@@ -3,10 +3,11 @@
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 export const monthStart = () => today().slice(0, 8) + "01";
-export const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
+export const errText = (e: unknown, fallback: string) => getUserFriendlyErrorMessage(e, fallback);
 
 export const th = "text-left text-[11px] font-bold text-muted-foreground px-3 py-2";
 export const thr = `${th} text-right`;

@@ -27,6 +27,7 @@ import {
   CreatePackagingLabelCheckInput,
 } from "@/lib/api/qc";
 import { exportPLKExcel } from "@/lib/utils/export-wip-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -278,7 +279,7 @@ export default function QCLabelInspectionPage() {
       setIsOpen(false);
       await loadData();
     } catch (err) {
-      alert("Gagal menyimpan PLK: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan PLK", err));
     } finally {
       setIsSubmitting(false);
     }
@@ -290,7 +291,7 @@ export default function QCLabelInspectionPage() {
       await qcApi.deletePackagingLabelCheck(id);
       await loadData();
     } catch (err) {
-      alert("Gagal menghapus PLK: " + (err as Error).message);
+      alert(formatActionError("Gagal menghapus PLK", err));
     }
   };
 

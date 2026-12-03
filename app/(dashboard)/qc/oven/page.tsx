@@ -24,6 +24,7 @@ import {
   CreateOvenMonitoringInput,
 } from "@/lib/api/qc";
 import { exportMNOExcel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function QCOvenPage() {
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
@@ -85,7 +86,7 @@ export default function QCOvenPage() {
       setIsOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan monitoring oven: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan monitoring oven", err));
     }
   };
 

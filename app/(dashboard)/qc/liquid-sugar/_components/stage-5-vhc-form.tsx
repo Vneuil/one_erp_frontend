@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { qcApi, LiquidSugarWashVerificationItem, CreateLiquidSugarWashVerificationInput } from "@/lib/api/qc";
 import { exportVHCExcel } from "@/lib/utils/export-liquid-sugar-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 interface Stage5VhcFormProps {
   month: string;
@@ -62,7 +63,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form VHC: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form VHC", err));
     }
   };
 

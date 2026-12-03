@@ -55,6 +55,7 @@ import {
   CreateBrontolBladeInput,
 } from "@/lib/api/qc";
 import { exportMBBExcel, exportMPBExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function BrontolAndReturnPage() {
   const [activeTab, setActiveTab] = React.useState<string>("brontol");
@@ -235,7 +236,7 @@ export default function BrontolAndReturnPage() {
       setIsCreateOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal mencatat laporan brontol: " + (err as Error).message);
+      alert(formatActionError("Gagal mencatat laporan brontol", err));
     }
   };
 
@@ -245,7 +246,7 @@ export default function BrontolAndReturnPage() {
       setIsMbbOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan form MBB: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MBB", err));
     }
   };
 
@@ -255,7 +256,7 @@ export default function BrontolAndReturnPage() {
       setIsMpbOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan form MPB: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MPB", err));
     }
   };
 
@@ -287,7 +288,7 @@ export default function BrontolAndReturnPage() {
       setIsReturnModalOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal memproses laporan retur: " + (err as Error).message);
+      alert(formatActionError("Gagal memproses laporan retur", err));
     }
   };
 
@@ -311,7 +312,7 @@ export default function BrontolAndReturnPage() {
       setIsUpdateReturnOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal memperbarui retur: " + (err as Error).message);
+      alert(formatActionError("Gagal memperbarui retur", err));
     }
   };
 

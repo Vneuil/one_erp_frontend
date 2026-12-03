@@ -27,6 +27,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useConfirm } from "@/components/shared/confirm-modal";
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 const MARKETPLACES: { platform: MarketplacePlatform; label: string }[] = [
   { platform: "tiktok_shop", label: "TikTok Shop" },
@@ -114,7 +115,7 @@ function MarketplaceConnectionsSection() {
       })
       .catch((err) => {
         console.warn(`Failed to start ${platform} connect flow`, err);
-        alert((err as Error).message || `Could not start the ${platform} connection. Please try again.`);
+        alert(getUserFriendlyErrorMessage(err, `Gagal memulai koneksi ${platform}. Silakan coba lagi.`));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -139,7 +140,7 @@ function MarketplaceConnectionsSection() {
       })
       .catch((err) => {
         console.warn(`Failed to sync ${platform}`, err);
-        alert((err as Error).message || `Failed to sync ${platform} orders.`);
+        alert(getUserFriendlyErrorMessage(err, `Gagal menyinkronkan pesanan ${platform}.`));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -164,7 +165,7 @@ function MarketplaceConnectionsSection() {
       })
       .catch((err) => {
         console.warn("Failed to connect Blibli", err);
-        alert((err as Error).message || "Could not verify Blibli credentials. Please check the values and try again.");
+        alert(getUserFriendlyErrorMessage(err, "Kredensial Blibli tidak valid atau gagal diverifikasi. Periksa kembali isian Anda."));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -187,7 +188,7 @@ function MarketplaceConnectionsSection() {
       .then(() => loadConnections())
       .catch((err) => {
         console.warn(`Failed to disconnect ${platform}`, err);
-        alert((err as Error).message || `Failed to disconnect ${platform}.`);
+        alert(getUserFriendlyErrorMessage(err, `Gagal memutus koneksi ${platform}.`));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -436,7 +437,7 @@ function WhatsAppConnectionSection() {
       })
       .catch((err) => {
         console.warn("Failed to connect WhatsApp", err);
-        alert((err as Error).message || "Could not verify WhatsApp credentials. Please check the values and try again.");
+        alert(getUserFriendlyErrorMessage(err, "Kredensial WhatsApp tidak valid atau gagal diverifikasi. Periksa kembali isian Anda."));
       })
       .finally(() => setBusyAction(null));
   };
@@ -455,7 +456,7 @@ function WhatsAppConnectionSection() {
       .then(() => loadConnections())
       .catch((err) => {
         console.warn("Failed to disconnect WhatsApp", err);
-        alert((err as Error).message || "Failed to disconnect WhatsApp.");
+        alert(getUserFriendlyErrorMessage(err, "Gagal memutus koneksi WhatsApp."));
       })
       .finally(() => setBusyAction(null));
   };
@@ -650,7 +651,7 @@ export default function IntegrationSettingsPage() {
       })
       .catch((err) => {
         console.warn("Failed to create webhook", err);
-        alert((err as Error).message || "Failed to create webhook.");
+        alert(getUserFriendlyErrorMessage(err, "Gagal membuat webhook."));
       });
   };
 

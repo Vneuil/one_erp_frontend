@@ -1,3 +1,5 @@
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
@@ -58,15 +60,27 @@ export async function apiClient<T = unknown>(
     defaultHeaders["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
-    ...customConfig,
-    headers: {
-      ...defaultHeaders,
-      ...headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...customConfig,
+      headers: {
+        ...defaultHeaders,
+        ...headers,
+      },
+    });
+  } catch (networkErr) {
+    throw new Error(getUserFriendlyErrorMessage(networkErr));
+  }
 
-  const data = await response.json();
+  let data: ApiResponse<T> | null = null;
+  if (response.status !== 204) {
+    try {
+      data = (await response.json()) as ApiResponse<T>;
+    } catch {
+      data = null;
+    }
+  }
 
   if (!response.ok) {
     // A lapsed trial/subscription blocks every tenant business-data
@@ -82,13 +96,24 @@ export async function apiClient<T = unknown>(
       window.location.href = "/billing/subscription";
     }
 
-    const err = new Error(data.error?.message || data.message || "An unexpected error occurred") as Error & {
+    const rawMessage = data?.error?.message || data?.message || "";
+    const friendlyMessage = getUserFriendlyErrorMessage(
+      Object.assign(new Error(rawMessage), { status: response.status })
+    );
+    const err = new Error(friendlyMessage) as Error & {
       status?: number;
       details?: unknown;
     };
     err.status = response.status;
-    err.details = data.error?.details;
+    err.details = data?.error?.details;
     throw err;
+  }
+
+  if (!data) {
+    if (response.status === 204) {
+      return { success: true, message: "", data: undefined as T };
+    }
+    throw new Error("Respon dari server tidak dapat dibaca. Silakan coba lagi.");
   }
 
   return data;
@@ -130,29 +155,51 @@ export async function apiClientDownload<T = unknown>(
     defaultHeaders["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
-    ...customConfig,
-    headers: {
-      ...defaultHeaders,
-      ...headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...customConfig,
+      headers: {
+        ...defaultHeaders,
+        ...headers,
+      },
+    });
+  } catch (networkErr) {
+    throw new Error(getUserFriendlyErrorMessage(networkErr));
+  }
 
   const contentType = response.headers.get("Content-Type") || "";
 
   if (!response.ok) {
-    let message = "An unexpected error occurred";
+    if (
+      response.status === 402 &&
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/billing")
+    ) {
+      window.location.href = "/billing/subscription";
+    }
+
+    let rawMessage = "";
     try {
       const data = await response.json();
-      message = data.error?.message || data.message || message;
+      rawMessage = data?.error?.message || data?.message || "";
     } catch {
-      // ignore parse failure, use default message
+      // ignore parse failure, use status fallback
     }
-    throw new Error(message);
+    const friendlyMessage = getUserFriendlyErrorMessage(
+      Object.assign(new Error(rawMessage), { status: response.status })
+    );
+    const err = new Error(friendlyMessage) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
 
   if (contentType.includes("application/json")) {
-    return (await response.json()) as ApiResponse<T>;
+    try {
+      return (await response.json()) as ApiResponse<T>;
+    } catch {
+      throw new Error("Respon dari server tidak dapat dibaca. Silakan coba lagi.");
+    }
   }
 
   const disposition = response.headers.get("Content-Disposition") || "";

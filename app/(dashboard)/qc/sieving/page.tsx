@@ -31,6 +31,7 @@ import {
   CreateMeshBoltInput,
 } from "@/lib/api/qc";
 import { exportMNAExcel, exportCMTExcel, exportMNMExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function QCSievingPage() {
   const [activeTab, setActiveTab] = React.useState<"mna" | "cmt" | "mnm">("mna");
@@ -167,7 +168,7 @@ export default function QCSievingPage() {
       setIsMnaOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan form MNA: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MNA", err));
     }
   };
 
@@ -177,7 +178,7 @@ export default function QCSievingPage() {
       setIsCmtOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan form CMT: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form CMT", err));
     }
   };
 
@@ -187,7 +188,7 @@ export default function QCSievingPage() {
       setIsMnmOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan form MNM: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MNM", err));
     }
   };
 

@@ -5,9 +5,9 @@ export async function fetchAllPages<T>(fetchPage: (params: { page: number; perPa
   const items: T[] = [];
   for (let page = 1; ; page++) {
     const result = await fetchPage({ page, perPage: 100 });
-    if (!result.success || !Array.isArray(result.data)) throw new Error(result.message || "Failed to load data");
+    if (!result.success || !Array.isArray(result.data)) throw new Error(result.message || "Gagal memuat data. Silakan coba lagi.");
     items.push(...result.data);
     if (!result.meta || page >= result.meta.totalPages) return items;
-    if (result.data.length === 0 || result.meta.currentPage !== page) throw new Error("Incomplete pagination response");
+    if (result.data.length === 0 || result.meta.currentPage !== page) throw new Error("Data halaman yang diterima tidak lengkap. Silakan muat ulang halaman.");
   }
 }

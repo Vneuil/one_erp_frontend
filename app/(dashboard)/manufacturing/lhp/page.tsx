@@ -28,6 +28,7 @@ import {
   CreateLHPItemInput,
 } from "@/lib/api/manufacturing";
 import { exportLHPExcel } from "@/lib/utils/export-wip-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function ManufacturingLHPPage() {
   const [reports, setReports] = React.useState<ProductionOutputReportItem[]>([]);
@@ -117,13 +118,19 @@ export default function ManufacturingLHPPage() {
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleItemChange = (index: number, field: keyof CreateLHPItemInput, val: any) => {
+  const handleItemChange = (index: number, field: keyof CreateLHPItemInput, val: string | number) => {
     setItems((prev) => {
       const updated = [...prev];
-      const target = { ...updated[index], [field]: val };
+      const current = updated[index];
+      let nextVal: string | number = val;
+      if (field === "unitPcs" || field === "weightPerPackKg" || field === "remainingStockKg" || field === "totalWeightKg" || field === "itemNo") {
+        const parsed = val === "" ? 0 : Number(val);
+        nextVal = Number.isFinite(parsed) ? parsed : 0;
+      }
+      const target = { ...current, [field]: nextVal } as CreateLHPItemInput;
       if (field === "unitPcs" || field === "weightPerPackKg") {
-        const pcs = field === "unitPcs" ? Number(val) : target.unitPcs;
-        const weight = field === "weightPerPackKg" ? Number(val) : target.weightPerPackKg;
+        const pcs = Number(target.unitPcs) || 0;
+        const weight = Number(target.weightPerPackKg) || 0;
         target.totalWeightKg = pcs * weight;
       }
       updated[index] = target;
@@ -133,6 +140,45 @@ export default function ManufacturingLHPPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (items.length === 0) {
+      alert("Gagal menyimpan. Minimal harus ada 1 item produk.");
+      return;
+    }
+
+    const sanitizedItems: CreateLHPItemInput[] = [];
+    for (let idx = 0; idx < items.length; idx++) {
+      const it = items[idx];
+      const suffix = items.length > 1 ? ` pada Item #${idx + 1}` : "";
+      const pcs = Number(it.unitPcs);
+      if (!Number.isFinite(pcs) || pcs <= 0) {
+        alert(`Gagal menyimpan. Unit (Pcs)${suffix} masih 0. Masukkan jumlah minimal 1 Pcs.`);
+        return;
+      }
+      if (!Number.isInteger(pcs)) {
+        alert(`Gagal menyimpan. Jumlah Unit (Pcs)${suffix} harus berupa bilangan bulat.`);
+        return;
+      }
+      const weight = Number(it.weightPerPackKg);
+      if (!Number.isFinite(weight) || weight <= 0) {
+        alert(`Gagal menyimpan. Berat per kemasan (Kg)${suffix} harus lebih dari 0.`);
+        return;
+      }
+      const rem = Number(it.remainingStockKg || 0);
+      if (!Number.isFinite(rem) || rem < 0) {
+        alert(`Gagal menyimpan. Sisa bahan (Kg)${suffix} tidak boleh bernilai negatif.`);
+        return;
+      }
+      sanitizedItems.push({
+        ...it,
+        itemNo: Number(it.itemNo) || idx + 1,
+        unitPcs: pcs,
+        weightPerPackKg: weight,
+        totalWeightKg: pcs * weight,
+        remainingStockKg: rem,
+      });
+    }
+
     setIsSubmitting(true);
     try {
       const payload: CreateLHPInput = {
@@ -144,14 +190,14 @@ export default function ManufacturingLHPPage() {
         productionPic,
         adminPic,
         evaluationNotes,
-        items,
+        items: sanitizedItems,
       };
       await manufacturingApi.createLHP(payload);
       setIsOpen(false);
       await loadData();
     } catch (err) {
       console.error("Gagal membuat LHP:", err);
-      alert("Gagal menyimpan Laporan Hasil Produksi: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan Laporan Hasil Produksi", err));
     } finally {
       setIsSubmitting(false);
     }
@@ -164,7 +210,7 @@ export default function ManufacturingLHPPage() {
       alert("LST berhasil dibuat! Silakan cek menu Laporan Serah Terima (LST) untuk serah terima ke Gudang.");
       await loadData();
     } catch (err) {
-      alert("Gagal membuat LST: " + (err as Error).message);
+      alert(formatActionError("Gagal membuat LST", err));
     }
   };
 

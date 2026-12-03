@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { qcApi, LiquidSugarFinishedGoodsItem, CreateLiquidSugarFinishedGoodsInput } from "@/lib/api/qc";
 import { exportPJCExcel } from "@/lib/utils/export-liquid-sugar-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 interface Stage4PjcFormProps {
   month: string;
@@ -70,7 +71,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form PJC: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form PJC", err));
     }
   };
 

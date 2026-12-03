@@ -29,6 +29,7 @@ import {
   CreateFilterMeshInput,
 } from "@/lib/api/qc";
 import { exportMMVExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function QCVcoPage() {
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
@@ -92,7 +93,7 @@ export default function QCVcoPage() {
       setIsMmvOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan form MMV: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MMV", err));
     }
   };
 

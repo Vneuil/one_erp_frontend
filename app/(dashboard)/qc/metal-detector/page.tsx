@@ -37,6 +37,7 @@ import {
   cppLocationLabel,
   cppMonthLabel,
 } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 type CPPSheetKey = "MD" | "MD GC" | "X-Ray";
 const CPP_SHEETS: { key: CPPSheetKey; label: string; equipment: string; location: string }[] = [
@@ -291,7 +292,7 @@ export default function QCMetalDetectorPage() {
       setEditingCleaningId(null);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan catatan CPP: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan catatan CPP", err));
     }
   };
 
@@ -301,7 +302,7 @@ export default function QCMetalDetectorPage() {
       await qcApi.deleteMetalCleaningLog(log.id);
       fetchData();
     } catch (err) {
-      alert("Gagal menghapus catatan CPP: " + (err as Error).message);
+      alert(formatActionError("Gagal menghapus catatan CPP", err));
     }
   };
 
@@ -335,7 +336,7 @@ export default function QCMetalDetectorPage() {
       setIsVerifOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan verifikasi metal detector: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan verifikasi metal detector", err));
     }
   };
 

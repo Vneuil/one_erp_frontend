@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { qcApi, LiquidSugarProcessingItem, CreateLiquidSugarProcessingInput } from "@/lib/api/qc";
 import { exportMNCExcel } from "@/lib/utils/export-liquid-sugar-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 interface Stage3MncFormProps {
   month: string;
@@ -70,7 +71,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form MNC: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MNC", err));
     }
   };
 

@@ -27,6 +27,7 @@ import {
   CreateScissorInput,
 } from "@/lib/api/qc";
 import { exportNeedleToExcel, exportScissorToExcel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function QCPackingPage() {
   const [activeTab, setActiveTab] = React.useState<"mnj" | "mng">("mnj");
@@ -107,7 +108,7 @@ export default function QCPackingPage() {
       setIsNeedleOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan data monitoring jarum: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan data monitoring jarum", err));
     }
   };
 
@@ -117,7 +118,7 @@ export default function QCPackingPage() {
       setIsScissorOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan data monitoring gunting: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan data monitoring gunting", err));
     }
   };
 

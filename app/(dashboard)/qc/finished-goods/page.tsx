@@ -27,6 +27,7 @@ import {
   CreateFinishedGoodsInput,
 } from "@/lib/api/qc";
 import { exportFinishedGoodsToExcel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function QCFinishedGoodsPage() {
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
@@ -91,7 +92,7 @@ export default function QCFinishedGoodsPage() {
       setIsOpen(false);
       fetchData();
     } catch (err) {
-      alert("Gagal menyimpan pemeriksaan produk jadi: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan pemeriksaan produk jadi", err));
     }
   };
 

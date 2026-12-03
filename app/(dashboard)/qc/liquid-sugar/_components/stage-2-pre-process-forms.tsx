@@ -28,6 +28,7 @@ import {
   CreateMeshBoltInput,
 } from "@/lib/api/qc";
 import { exportMNPExcel, exportMNBExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 import { exportMSSExcel } from "@/lib/utils/export-liquid-sugar-excel";
 
 interface Stage2PreProcessFormsProps {
@@ -160,7 +161,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan MSS Tahap 2: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan MSS Tahap 2", err));
     }
   };
 
@@ -178,7 +179,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form MNP: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MNP", err));
     }
   };
 
@@ -189,7 +190,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert("Gagal menyimpan form MNB: " + (err as Error).message);
+      alert(formatActionError("Gagal menyimpan form MNB", err));
     }
   };
 

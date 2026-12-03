@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import * as React from "react";
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 export type ModalVariant = "default" | "destructive" | "warning" | "info" | "success";
 
@@ -108,6 +109,8 @@ function parseConfirmOptions(input: string | ConfirmModalOptions): {
   };
 }
 
+const ALERT_ERROR_REGEX = /(gagal|error|tidak dapat|tidak valid|kesalahan|periksa|masih 0|wajib diisi|belum diisi|ditolak|gangguan|melebihi)/i;
+
 function parseAlertOptions(input: string | AlertModalOptions): {
   title: React.ReactNode;
   message: React.ReactNode;
@@ -117,21 +120,29 @@ function parseAlertOptions(input: string | AlertModalOptions): {
   icon?: React.ReactNode;
 } {
   if (typeof input === "string") {
-    const isError = /(gagal|error|tidak dapat|kesalahan|periksa)/i.test(input);
+    const isError = ALERT_ERROR_REGEX.test(input);
+    const displayMessage = isError ? getUserFriendlyErrorMessage(input, input) : input;
     return {
       title: isError ? "Pemberitahuan Kesalahan" : "Pemberitahuan",
-      message: input,
+      message: displayMessage,
       buttonText: "Mengerti",
       variant: isError ? "destructive" : "info",
     };
   }
 
+  const msgStr = typeof input.message === "string" ? input.message : "";
+  const isError = input.variant === "destructive" || (msgStr !== "" && ALERT_ERROR_REGEX.test(msgStr));
+  const displayMessage =
+    typeof input.message === "string" && isError
+      ? getUserFriendlyErrorMessage(input.message, input.message)
+      : (input.message ?? "");
+
   return {
-    title: input.title ?? "Pemberitahuan",
-    message: input.message ?? "",
+    title: input.title ?? (isError ? "Pemberitahuan Kesalahan" : "Pemberitahuan"),
+    message: displayMessage,
     description: input.description,
     buttonText: input.buttonText ?? "Mengerti",
-    variant: input.variant ?? "info",
+    variant: input.variant ?? (isError ? "destructive" : "info"),
     icon: input.icon,
   };
 }

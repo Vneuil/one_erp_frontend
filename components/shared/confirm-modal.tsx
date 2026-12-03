@@ -358,10 +358,7 @@ export function ConfirmModalProvider({
 
     const originalAlert = window.alert;
     window.alert = (message?: unknown) => {
-      alertModal({
-        title: "Pemberitahuan",
-        message: String(message ?? ""),
-      });
+      alertModal(String(message ?? ""));
     };
 
     return () => {

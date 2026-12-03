@@ -22,11 +22,25 @@ export default function IncidentForm() {
         body: JSON.stringify({ ...Object.fromEntries(fields), consent: fields.get("consent") === "on" }),
         signal: controller.signal,
       });
-      const result = await response.json();
-      if (!response.ok || typeof result.id !== "string") throw new Error(result.error || "Unable to submit. Please try again.");
+      let result: { id?: unknown; error?: string } | null = null;
+      try {
+        result = await response.json();
+      } catch {
+        result = null;
+      }
+      if (!response.ok || typeof result?.id !== "string") {
+        throw new Error(result?.error || "Unable to submit. Please try again.");
+      }
       setReference(result.id); form.reset();
     } catch (cause) {
-      setError(cause instanceof Error && cause.name !== "AbortError" ? cause.message : "Delivery could not be confirmed. Contact dev@divine.co.id before resubmitting to avoid duplicates.");
+      const isNetworkOrParse =
+        cause instanceof TypeError ||
+        cause instanceof SyntaxError;
+      if (isNetworkOrParse || (cause instanceof Error && cause.name === "AbortError")) {
+        setError("Delivery could not be confirmed. Contact dev@divine.co.id before resubmitting to avoid duplicates.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to submit. Please try again.");
+      }
     } finally { clearTimeout(timer); setBusy(false); }
   }
   const input = "mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-primary";

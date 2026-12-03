@@ -28,6 +28,7 @@ import {
   CreateLSTItemInput,
 } from "@/lib/api/manufacturing";
 import { exportLSTExcel } from "@/lib/utils/export-wip-excel";
+import { formatActionError } from "@/lib/utils/error-message";
 
 export default function InventoryLSTPage() {
   const [reports, setReports] = React.useState<HandoverReportItem[]>([]);
@@ -104,16 +105,54 @@ export default function InventoryLSTPage() {
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleItemChange = (index: number, field: keyof CreateLSTItemInput, val: any) => {
+  const handleItemChange = (index: number, field: keyof CreateLSTItemInput, val: string | number) => {
     setItems((prev) => {
       const updated = [...prev];
-      updated[index] = { ...updated[index], [field]: val };
+      const current = updated[index];
+      let nextVal: string | number = val;
+      if (field === "unitKg" || field === "quantityPcs" || field === "itemNo") {
+        const parsed = val === "" ? 0 : Number(val);
+        nextVal = Number.isFinite(parsed) ? parsed : 0;
+      }
+      updated[index] = { ...current, [field]: nextVal } as CreateLSTItemInput;
       return updated;
     });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (items.length === 0) {
+      alert("Gagal menyimpan. Minimal harus ada 1 item barang serah terima.");
+      return;
+    }
+
+    const sanitizedItems: CreateLSTItemInput[] = [];
+    for (let idx = 0; idx < items.length; idx++) {
+      const it = items[idx];
+      const suffix = items.length > 1 ? ` pada Item #${idx + 1}` : "";
+      const qty = Number(it.quantityPcs);
+      if (!Number.isFinite(qty) || qty <= 0) {
+        alert(`Gagal menyimpan. Jumlah (Pcs)${suffix} masih 0. Masukkan jumlah minimal 1 Pcs.`);
+        return;
+      }
+      if (!Number.isInteger(qty)) {
+        alert(`Gagal menyimpan. Jumlah (Pcs)${suffix} harus berupa bilangan bulat.`);
+        return;
+      }
+      const kg = Number(it.unitKg);
+      if (!Number.isFinite(kg) || kg <= 0) {
+        alert(`Gagal menyimpan. Berat total (Kg)${suffix} harus lebih dari 0.`);
+        return;
+      }
+      sanitizedItems.push({
+        ...it,
+        itemNo: Number(it.itemNo) || idx + 1,
+        unitKg: kg,
+        quantityPcs: qty,
+      });
+    }
+
     setIsSubmitting(true);
     try {
       const payload: CreateLSTInput = {
@@ -123,13 +162,13 @@ export default function InventoryLSTPage() {
         handoverDate,
         handedOverBy,
         notes,
-        items,
+        items: sanitizedItems,
       };
       await manufacturingApi.createLST(payload);
       setIsOpen(false);
       await loadData();
     } catch (err) {
-      alert("Gagal membuat LST: " + (err as Error).message);
+      alert(formatActionError("Gagal membuat LST", err));
     } finally {
       setIsSubmitting(false);
     }
@@ -141,7 +180,7 @@ export default function InventoryLSTPage() {
       await manufacturingApi.verifyLSTByQC(id);
       await loadData();
     } catch (err) {
-      alert("Gagal verifikasi QC: " + (err as Error).message);
+      alert(formatActionError("Gagal verifikasi QC", err));
     }
   };
 
@@ -152,7 +191,7 @@ export default function InventoryLSTPage() {
       alert("Barang resmi diterima di Gudang dan dibukukan ke stok WIP/Barang Jadi!");
       await loadData();
     } catch (err) {
-      alert("Gagal penerimaan gudang: " + (err as Error).message);
+      alert(formatActionError("Gagal penerimaan gudang", err));
     }
   };
 

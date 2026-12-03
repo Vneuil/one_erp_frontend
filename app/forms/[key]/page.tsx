@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api/client";
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 interface FormInfo {
   name: string;
@@ -49,11 +50,16 @@ export default function PublicLeadFormPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error?.message || "Gagal mengirim. Silakan coba lagi.");
+      let body: { error?: { message?: string } } | null = null;
+      try {
+        body = await res.json();
+      } catch {
+        body = null;
+      }
+      if (!res.ok) throw new Error(body?.error?.message || "Gagal mengirim. Silakan coba lagi.");
       setState("sent");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengirim. Silakan coba lagi.");
+      setError(getUserFriendlyErrorMessage(err, "Gagal mengirim. Silakan coba lagi."));
     } finally {
       setBusy(false);
     }
