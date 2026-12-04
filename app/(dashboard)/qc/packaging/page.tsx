@@ -6,17 +6,12 @@ import {
   PackageCheck,
   Plus,
   Printer,
-  Calendar,
   Box,
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  Trash2,
-  Edit2,
   Eye,
-  FileSpreadsheet,
   Info,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,35 +26,66 @@ import {
   qcApi,
   PackagingCheckItem,
   CreatePackagingCheckInput,
-  UpdatePackagingCheckInput,
 } from "@/lib/api/qc";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
+const MONTH_NAMES_ID = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+function formatMonthYearID(monthStr?: string): { monthLabel: string; yearLabel: string } {
+  if (!monthStr || !/^\d{4}-\d{2}/.test(monthStr)) {
+    return { monthLabel: "", yearLabel: "" };
+  }
+  const [yr, mo] = monthStr.split("-");
+  const idx = parseInt(mo, 10) - 1;
+  return {
+    monthLabel: MONTH_NAMES_ID[idx] || mo,
+    yearLabel: yr,
+  };
+}
+
+function formatDateID(dateStr?: string): string {
+  if (!dateStr) return "";
+  const iso = dateStr.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+  return dateStr;
+}
+
+function escHtml(v: unknown): string {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export default function PackagingQualityPage() {
   const searchParams = useSearchParams();
-  const initialLbmNo = searchParams.get("lbmNo") || "";
   const initialGrId = searchParams.get("goodsReceiptId") || "";
 
   const [reload, setReload] = React.useState(0);
   const [postingId, setPostingId] = React.useState<string | null>(null);
   const currentMonthStr = new Date().toISOString().slice(0, 7); // YYYY-MM
   const [filterMonth, setFilterMonth] = React.useState(currentMonthStr);
-  const [filterLbm, setFilterLbm] = React.useState(initialLbmNo);
   const [searchKeyword, setSearchKeyword] = React.useState("");
 
-  const { data: rawChecks, loading, error } = useReport(
-    `qc-packaging|${reload}|${filterMonth}|${filterLbm}`,
+  const { data: rawChecks, loading } = useReport(
+    `qc-packaging|${reload}|${filterMonth}`,
     () =>
       qcApi
         .listPackagingChecks({
           month: filterMonth || undefined,
-          lbmNo: filterLbm || undefined,
         })
         .then((r) => r.data || [])
   );
-  const checks: PackagingCheckItem[] = rawChecks ?? [];
+  const checks: PackagingCheckItem[] = React.useMemo(() => rawChecks ?? [], [rawChecks]);
 
   // Filtered in memory for search keyword
   const filteredChecks = React.useMemo(() => {
@@ -69,8 +95,11 @@ export default function PackagingQualityPage() {
       (c) =>
         c.supplierName.toLowerCase().includes(q) ||
         c.itemName.toLowerCase().includes(q) ||
+        c.materialType.toLowerCase().includes(q) ||
         (c.itemCode && c.itemCode.toLowerCase().includes(q)) ||
-        (c.lbmNo && c.lbmNo.toLowerCase().includes(q))
+        (c.baseColor && c.baseColor.toLowerCase().includes(q)) ||
+        (c.dimension && c.dimension.toLowerCase().includes(q)) ||
+        (c.documentNo && c.documentNo.toLowerCase().includes(q))
     );
   }, [checks, searchKeyword]);
 
@@ -91,20 +120,21 @@ export default function PackagingQualityPage() {
 
   // Form State
   const [formData, setFormData] = React.useState<CreatePackagingCheckInput>({
+    fairtradeStatus: "",
     checkMonth: currentMonthStr,
     goodsReceiptId: initialGrId || undefined,
-    lbmNo: initialLbmNo,
     checkDate: new Date().toISOString().slice(0, 10),
     supplierName: "",
     itemName: "",
     itemCode: "",
-    materialType: "plastik",
+    materialType: "",
     baseColor: "",
     dimension: "",
     totalQty: 100,
     sampleQty: 5,
     passedQty: 100,
     passedCondition: "Bersih, utuh, tidak cacat",
+    passedSpec: "Sesuai",
     failedQty: 0,
     failedCondition: "",
     qcName: "Staff QC",
@@ -115,20 +145,21 @@ export default function PackagingQualityPage() {
   const handleOpenCreate = () => {
     setEditTarget(null);
     setFormData({
+      fairtradeStatus: "",
       checkMonth: filterMonth || currentMonthStr,
       goodsReceiptId: initialGrId || undefined,
-      lbmNo: filterLbm || "",
       checkDate: new Date().toISOString().slice(0, 10),
       supplierName: "",
       itemName: "",
       itemCode: "",
-      materialType: "plastik",
+      materialType: "",
       baseColor: "Bening / Putih",
       dimension: "25 kg (45x75 cm)",
       totalQty: 500,
       sampleQty: 10,
       passedQty: 500,
       passedCondition: "Bersih, utuh, tidak ada sobek / cacat",
+      passedSpec: "Sesuai",
       failedQty: 0,
       failedCondition: "",
       qcName: "Adin (QC Inspector)",
@@ -142,9 +173,9 @@ export default function PackagingQualityPage() {
   const handleOpenEdit = (item: PackagingCheckItem) => {
     setEditTarget(item);
     setFormData({
+      fairtradeStatus: item.fairtradeStatus || "",
       checkMonth: item.checkMonth,
       goodsReceiptId: item.goodsReceiptId,
-      lbmNo: item.lbmNo || "",
       checkDate: item.checkDate,
       supplierId: item.supplierId,
       supplierName: item.supplierName,
@@ -157,6 +188,7 @@ export default function PackagingQualityPage() {
       sampleQty: item.sampleQty,
       passedQty: item.passedQty,
       passedCondition: item.passedCondition || "",
+      passedSpec: item.passedSpec || "",
       failedQty: item.failedQty,
       failedCondition: item.failedCondition || "",
       qcName: item.qcName || "",
@@ -177,6 +209,10 @@ export default function PackagingQualityPage() {
       setFormError("Nama barang kemas wajib diisi");
       return;
     }
+    if (!formData.materialType.trim()) {
+      setFormError("Jenis bahan wajib diisi");
+      return;
+    }
     if (formData.totalQty <= 0) {
       setFormError("Jumlah kemasan harus lebih dari 0");
       return;
@@ -189,10 +225,15 @@ export default function PackagingQualityPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
+      const payload: CreatePackagingCheckInput = {
+        ...formData,
+        materialType: formData.materialType.trim(),
+        passedSpec: formData.passedSpec?.trim() || "",
+      };
       if (editTarget) {
-        await qcApi.updatePackagingCheck(editTarget.id, formData);
+        await qcApi.updatePackagingCheck(editTarget.id, payload);
       } else {
-        await qcApi.createPackagingCheck(formData);
+        await qcApi.createPackagingCheck(payload);
       }
       setIsOpen(false);
       setReload((p) => p + 1);
@@ -225,129 +266,387 @@ export default function PackagingQualityPage() {
     }
   };
 
-  // Cetak Dokumen Resmi QC-003-PBK. 02
-  const handlePrintDocument = () => {
+  // Export PDF sesuai format form-QC-003-PBK. 02 (Pemeriksaan Barang Kemas).docx (Revisi 03)
+  const handleExportPdf = (singleItem?: PackagingCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela cetak. Izinkan popup browser.");
+      alert("Gagal membuka jendela export PDF. Izinkan popup browser.");
       return;
     }
 
-    const rowsHtml = filteredChecks
-      .map(
-        (c, idx) => `
+    const itemsToPrint = singleItem ? [singleItem] : filteredChecks;
+    const sample = itemsToPrint[0];
+    const periodSource = filterMonth || sample?.checkMonth || currentMonthStr;
+    const { monthLabel, yearLabel } = formatMonthYearID(periodSource);
+
+    // Fairtrade status header: strikethrough the unselected side if all items share one status
+    const distinctFt = Array.from(
+      new Set(itemsToPrint.map((d) => (d.fairtradeStatus || "").trim().toUpperCase()).filter(Boolean))
+    );
+    const ft = distinctFt.length === 1 ? distinctFt[0] : "";
+    const ftHeader =
+      ft === "FAIRTRADE"
+        ? `FAIRTRADE / <span style="text-decoration:line-through; color:#555;">NON FAIRTRADE</span>`
+        : ft === "NON FAIRTRADE"
+          ? `<span style="text-decoration:line-through; color:#555;">FAIRTRADE</span> / NON FAIRTRADE`
+          : `FAIRTRADE / NON FAIRTRADE`;
+
+    const minRows = Math.max(13, itemsToPrint.length);
+    const rowsHtml = Array.from({ length: minRows }, (_, idx) => {
+      const c = itemsToPrint[idx];
+      if (!c) {
+        return `<tr>${Array.from({ length: 15 }, () => `<td class="empty-cell">&nbsp;</td>`).join("")}</tr>`;
+      }
+      return `
         <tr>
-          <td style="text-align: center; border: 1px solid #333; padding: 4px;">${idx + 1}</td>
-          <td style="text-align: center; border: 1px solid #333; padding: 4px;">${c.checkDate}</td>
-          <td style="border: 1px solid #333; padding: 4px;">${c.supplierName}</td>
-          <td style="border: 1px solid #333; padding: 4px;"><strong>${c.itemName}</strong></td>
-          <td style="border: 1px solid #333; padding: 4px; font-family: monospace;">${c.itemCode || "-"}</td>
-          <td style="border: 1px solid #333; padding: 4px;">${c.materialType}</td>
-          <td style="border: 1px solid #333; padding: 4px;">${c.baseColor || "-"}</td>
-          <td style="border: 1px solid #333; padding: 4px;">${c.dimension || "-"}</td>
-          <td style="text-align: right; border: 1px solid #333; padding: 4px; font-weight: bold;">${c.totalQty.toLocaleString("id-ID")}</td>
-          <td style="text-align: right; border: 1px solid #333; padding: 4px;">${c.sampleQty.toLocaleString("id-ID")}</td>
-          <td style="text-align: right; border: 1px solid #333; padding: 4px; color: #15803d; font-weight: bold;">${c.passedQty.toLocaleString("id-ID")}</td>
-          <td style="border: 1px solid #333; padding: 4px; font-size: 8pt;">${c.passedCondition || "-"}</td>
-          <td style="text-align: right; border: 1px solid #333; padding: 4px; color: #b91c1c; font-weight: bold;">${c.failedQty.toLocaleString("id-ID")}</td>
-          <td style="border: 1px solid #333; padding: 4px; font-size: 8pt;">${c.failedCondition || "-"}</td>
+          <td class="c">${idx + 1}</td>
+          <td class="c">${escHtml(formatDateID(c.checkDate))}</td>
+          <td class="l">${escHtml(c.supplierName)}</td>
+          <td class="l">${escHtml(c.itemName)}</td>
+          <td class="c mono">${escHtml(c.itemCode || "-")}</td>
+          <td class="c">${escHtml(c.materialType)}</td>
+          <td class="c">${escHtml(c.baseColor || "-")}</td>
+          <td class="c">${escHtml(c.dimension || "-")}</td>
+          <td class="c">${c.totalQty.toLocaleString("id-ID")}</td>
+          <td class="c">${c.sampleQty.toLocaleString("id-ID")}</td>
+          <td class="c">${c.passedQty.toLocaleString("id-ID")}</td>
+          <td class="l">${escHtml(c.passedCondition || "-")}</td>
+          <td class="c">${escHtml(c.passedSpec || "-")}</td>
+          <td class="c">${c.failedQty > 0 ? c.failedQty.toLocaleString("id-ID") : "-"}</td>
+          <td class="l">${escHtml(c.failedCondition || "-")}</td>
         </tr>
-      `
-      )
-      .join("");
+      `;
+    }).join("");
+
+    const latestSig = [...itemsToPrint].reverse().find((x) => x.qcName || x.qaName) || sample;
+    const qcDateStr = latestSig?.qcDate ? formatDateID(latestSig.qcDate) : "";
+    const qaDateStr = latestSig?.qaDate ? formatDateID(latestSig.qaDate) : "";
 
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Form QC-003-PBK. 02 - Pemeriksaan Barang Kemas</title>
+        <meta charset="utf-8" />
+        <title>QC-003-PBK - Pemeriksaan Kualitas Bahan Kemas (${escHtml(periodSource)})</title>
         <style>
-          @page { size: landscape; margin: 12mm; }
-          body { font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 8.5pt; color: #000; margin: 0; }
-          .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 8px; }
-          .company { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
-          .title { text-align: center; font-size: 11pt; font-weight: bold; margin: 8px 0; }
-          .meta { display: flex; gap: 30px; margin-bottom: 10px; font-weight: bold; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 8pt; }
-          th { border: 1px solid #000; background-color: #f1f5f9; padding: 4px; font-size: 7.5pt; text-align: center; }
-          .notes-box { font-size: 7.5pt; border: 1px solid #666; padding: 8px; background: #fafafa; margin-bottom: 16px; border-radius: 4px; }
-          .signatures { display: flex; justify-content: flex-end; gap: 60px; margin-top: 15px; }
-          .sig-box { width: 160px; text-align: center; }
-          .sig-line { margin-top: 45px; border-bottom: 1px solid #000; }
+          @page { size: A4 landscape; margin: 11mm 6mm 10mm 6mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: Calibri, Arial, Helvetica, sans-serif;
+            font-size: 9pt;
+            color: #000;
+            margin: 0;
+            padding: 0;
+          }
+          .no-print {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
+            margin-bottom: 10px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 12px;
+          }
+          .no-print-actions { display: flex; gap: 8px; }
+          .btn-pdf {
+            background: #0f766e;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+          }
+          .btn-close {
+            background: #475569;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+          }
+          @media print {
+            .no-print { display: none !important; }
+          }
+          .doc-wrap {
+            width: 100%;
+          }
+          .hdr-box-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+          }
+          .hdr-box-table td {
+            padding: 2px 6px;
+            font-size: 10.5pt;
+            line-height: 1.2;
+          }
+          .hdr-left {
+            border: 1px solid #000;
+            text-align: left;
+          }
+          .hdr-mid {
+            border-top: none;
+            border-bottom: none;
+            border-left: 1px solid #000;
+            border-right: 1px solid #000;
+          }
+          .hdr-right {
+            border: 1px solid #000;
+            text-align: center;
+          }
+          .hdr-sub {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 2px;
+            font-size: 9.5pt;
+            line-height: 1.2;
+          }
+          .hdr-ft {
+            text-align: right;
+            white-space: nowrap;
+          }
+          .doc-title {
+            text-align: center;
+            font-size: 14.5pt;
+            line-height: 1.18;
+            margin: 2px 0 6px 0;
+          }
+          .meta-row {
+            margin: 0 0 6px 10px;
+            font-size: 10.5pt;
+          }
+          table.pbk-grid {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+          }
+          .pbk-grid th, .pbk-grid td {
+            border: 1px solid #000;
+            padding: 2px 3px;
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+          }
+          .pbk-grid th {
+            font-size: 8pt;
+            font-weight: bold;
+            text-align: center;
+            background: #fff;
+            line-height: 1.15;
+            height: 19px;
+          }
+          .pbk-grid td {
+            font-size: 7.5pt;
+            height: 22px;
+            line-height: 1.18;
+          }
+          .pbk-grid td.empty-cell {
+            height: 22px;
+          }
+          .pbk-grid td.c { text-align: center; }
+          .pbk-grid td.l { text-align: left; }
+          .pbk-grid td.mono { font-family: Consolas, monospace; font-size: 7pt; }
+          .bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 6px;
+            gap: 16px;
+          }
+          .notes-box {
+            width: 53%;
+            border: 1px solid #000;
+            padding: 4px 8px;
+            font-size: 7.5pt;
+            line-height: 1.3;
+            background: #fff;
+          }
+          .notes-list {
+            margin: 1px 0 0 0;
+            padding-left: 12px;
+            list-style-type: none;
+          }
+          .notes-list li {
+            text-indent: -8px;
+          }
+          table.sig-table {
+            border-collapse: collapse;
+            width: 225px;
+            font-size: 7pt;
+          }
+          table.sig-table td {
+            border: 1px solid #000;
+            padding: 2px 5px;
+          }
+          .sig-space {
+            height: 46px;
+            vertical-align: top;
+          }
+          .sig-cell-inner {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 42px;
+          }
+          .sig-name {
+            text-align: center;
+            font-weight: bold;
+            font-size: 7pt;
+          }
+          .sig-role {
+            text-align: center;
+          }
+          .doc-rev {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 10pt;
+          }
         </style>
       </head>
       <body>
-        <div class="header">
+        <div class="no-print">
           <div>
-            <div class="company">CV. Manna Anugerah Sejahtera</div>
-            <div style="font-size: 8pt; color: #444;">Pemeriksaan Kualitas Bahan Kemas (PBK)</div>
+            <strong>Preview Export PDF — Form QC-003-PBK (Revisi 03)</strong>
+            <span style="color:#475569; margin-left:8px;">Pilih tujuan <em>Save as PDF</em> pada dialog cetak browser.</span>
           </div>
-          <div style="text-align: right;">
-            <div style="font-weight: bold; font-size: 9pt;">form-QC-003-PBK. 02</div>
-            <div style="font-size: 7.5pt;">(Pemeriksaan Barang Kemas)</div>
+          <div class="no-print-actions">
+            <button class="btn-pdf" onclick="window.print()">Simpan PDF / Cetak</button>
+            <button class="btn-close" onclick="window.close()">Tutup</button>
           </div>
         </div>
 
-        <div class="title">PEMERIKSAAN KUALITAS BAHAN KEMAS (PBK)</div>
-
-        <div class="meta">
-          <div>Bulan: <u>${filterMonth || "-"}</u></div>
-          <div>Ref. LBM: <u>${filterLbm || "Semua"}</u></div>
-        </div>
-
-        <table>
-          <thead>
+        <div class="doc-wrap">
+          <table class="hdr-box-table">
+            <colgroup>
+              <col style="width: 28.14%;" />
+              <col style="width: 59.60%;" />
+              <col style="width: 12.26%;" />
+            </colgroup>
             <tr>
-              <th rowspan="2" style="width: 25px;">No</th>
-              <th rowspan="2" style="width: 65px;">Tgl/Bln</th>
-              <th rowspan="2" style="width: 120px;">Supplier</th>
-              <th rowspan="2">Nama Barang</th>
-              <th rowspan="2" style="width: 80px;">Kode Bahan Kemas</th>
-              <th rowspan="2" style="width: 70px;">Bahan</th>
-              <th rowspan="2" style="width: 70px;">Warna Dasar</th>
-              <th rowspan="2" style="width: 80px;">Dimensi</th>
-              <th rowspan="2" style="width: 55px;">Jumlah Kemasan</th>
-              <th rowspan="2" style="width: 50px;">Sampel</th>
-              <th colspan="2">Lolos</th>
-              <th colspan="2">Tidak Lolos</th>
+              <td class="hdr-left">CV. Manna Anugerah Sejahtera</td>
+              <td class="hdr-mid"></td>
+              <td class="hdr-right">QC-003-PBK</td>
             </tr>
-            <tr>
-              <th style="width: 50px;">Jumlah</th>
-              <th>Kondisi</th>
-              <th style="width: 50px;">Jumlah</th>
-              <th>Kondisi / Alasan</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml || `<tr><td colspan="14" style="text-align: center; padding: 10px;">Tidak ada data pemeriksaan.</td></tr>`}
-          </tbody>
-        </table>
+          </table>
 
-        <div class="notes-box">
-          <strong>Keterangan Kondisi Baik:</strong><br/>
-          &bull; <strong>Kondisi baik (plastic):</strong> Bersih, utuh (tidak sobek/bolong/cacat/rusak)<br/>
-          &bull; <strong>Kondisi baik (kardus):</strong> Bersih, tidak basah, utuh (tidak sobek, tidak mudah rusak)<br/>
-          &bull; <strong>Kondisi baik (jerigen):</strong> Bersih, lubang jerigen tertutup, tidak ada kotoran didalamnya<br/>
-          &bull; <strong>Kondisi baik (pallet):</strong> Plastik (tidak berlubang, kering, tidak rapuh), Kayu (tidak berlubang, tidak memiliki mata kayu, kering, tidak rapuh)
-        </div>
+          <div class="hdr-sub">
+            <div>
+              <div>CU 820674 D-1</div>
+              <div>104464OC</div>
+              <div>FLO-ID 43683</div>
+            </div>
+            <div class="hdr-ft">${ftHeader}</div>
+          </div>
 
-        <div class="signatures">
-          <div class="sig-box">
-            <div>Diketahui Oleh,</div>
-            <div style="font-size: 7.5pt; color: #666; margin-top: 2px;">Tgl: ....................</div>
-            <div class="sig-line"></div>
-            <div style="font-weight: bold; margin-top: 4px;">QC Inspector</div>
+          <div class="doc-title">
+            Pemeriksaan Kualitas Bahan Kemas<br/>(PBK)
           </div>
-          <div class="sig-box">
-            <div>Diverifikasi Oleh,</div>
-            <div style="font-size: 7.5pt; color: #666; margin-top: 2px;">Tgl: ....................</div>
-            <div class="sig-line"></div>
-            <div style="font-weight: bold; margin-top: 4px;">QA Supervisor</div>
+
+          <div class="meta-row">
+            <span>Bulan : <strong>${escHtml(monthLabel)}</strong></span>
+            <span style="margin-left: 56px;">Tahun : <strong>${escHtml(yearLabel)}</strong></span>
           </div>
+
+          <table class="pbk-grid">
+            <colgroup>
+              <col style="width: 2.39%;" />
+              <col style="width: 6.95%;" />
+              <col style="width: 9.89%;" />
+              <col style="width: 12.64%;" />
+              <col style="width: 7.78%;" />
+              <col style="width: 5.20%;" />
+              <col style="width: 5.20%;" />
+              <col style="width: 8.74%;" />
+              <col style="width: 6.59%;" />
+              <col style="width: 6.04%;" />
+              <col style="width: 5.20%;" />
+              <col style="width: 5.79%;" />
+              <col style="width: 5.20%;" />
+              <col style="width: 5.24%;" />
+              <col style="width: 7.15%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowspan="2">No</th>
+                <th rowspan="2">Tgl/Bln</th>
+                <th rowspan="2">Supplier</th>
+                <th rowspan="2">Nama Barang</th>
+                <th rowspan="2">Kode Bahan Kemas</th>
+                <th rowspan="2">Bahan</th>
+                <th rowspan="2">Warnadasar</th>
+                <th rowspan="2">Dimensi</th>
+                <th colspan="2">Jumlah</th>
+                <th colspan="3">Lolos</th>
+                <th colspan="2">Tidak Lolos</th>
+              </tr>
+              <tr>
+                <th>Kemasan</th>
+                <th>Sampel</th>
+                <th>Jumlah</th>
+                <th>Kondisi</th>
+                <th>Spek</th>
+                <th>Jumlah</th>
+                <th>Kondisi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+
+          <div class="bottom-row">
+            <div class="notes-box">
+              <div>Keterangan :</div>
+              <ul class="notes-list">
+                <li>- Kondisi baik (plastic) : Bersih, utuh (tidak sobek/bolong/cacat/rusak)</li>
+                <li>- Kondisi baik (kardus) : Bersih, tidak basah, utuh (tidak sobek, tidak mudah rusak)</li>
+                <li>- Kondisi baik (jerigen) : Bersih, lubang jerigen tertutup, tidak ada kotoran didalamnya</li>
+                <li>- Kondisi baik (pallet) : plastik (tidak berlubang, kering, tidak rapuh), kayu (tidak berlubang, tidak memiliki mata kayu, kering, tidak rapuh)</li>
+              </ul>
+            </div>
+
+            <table class="sig-table">
+              <colgroup>
+                <col style="width: 47.2%;" />
+                <col style="width: 52.8%;" />
+              </colgroup>
+              <tr>
+                <td>Diketahui Oleh,</td>
+                <td>Diverifikasi Oleh,</td>
+              </tr>
+              <tr>
+                <td class="sig-space">
+                  <div class="sig-cell-inner">
+                    <div>Tgl. ${escHtml(qcDateStr)}</div>
+                    <div class="sig-name">${escHtml(latestSig?.qcName || "")}</div>
+                  </div>
+                </td>
+                <td class="sig-space">
+                  <div class="sig-cell-inner">
+                    <div>Tgl. ${escHtml(qaDateStr)}</div>
+                    <div class="sig-name">${escHtml(latestSig?.qaName || "")}</div>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="sig-role">QC</td>
+                <td class="sig-role">QA</td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="doc-rev">Revisi 03</div>
         </div>
 
         <script>
-          window.onload = function() { window.print(); };
+          window.onload = function() {
+            setTimeout(function() { window.print(); }, 250);
+          };
         </script>
       </body>
       </html>
@@ -358,16 +657,14 @@ export default function PackagingQualityPage() {
   const columns: Column<PackagingCheckItem>[] = [
     {
       key: "checkDate",
-      header: "Tanggal / Ref",
+      header: "Tgl/Bln",
       render: (item: PackagingCheckItem) => (
         <div className="space-y-0.5">
           <div className="font-semibold text-slate-900">{item.checkDate}</div>
-          {item.lbmNo ? (
+          {item.documentNo && (
             <span className="font-mono text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border">
-              LBM: {item.lbmNo}
+              {item.documentNo}
             </span>
-          ) : (
-            <span className="text-[10px] text-muted-foreground">-</span>
           )}
         </div>
       ),
@@ -375,7 +672,14 @@ export default function PackagingQualityPage() {
     {
       key: "supplierName",
       header: "Supplier",
-      render: (item: PackagingCheckItem) => <div className="font-medium text-slate-800">{item.supplierName}</div>,
+      render: (item: PackagingCheckItem) => (
+        <div className="space-y-0.5">
+          <div className="font-medium text-slate-800">{item.supplierName}</div>
+          {item.fairtradeStatus && (
+            <div className="text-[10px] text-muted-foreground">{item.fairtradeStatus}</div>
+          )}
+        </div>
+      ),
     },
     {
       key: "itemName",
@@ -383,18 +687,18 @@ export default function PackagingQualityPage() {
       render: (item: PackagingCheckItem) => (
         <div className="space-y-0.5">
           <div className="font-semibold text-slate-900">{item.itemName}</div>
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span className="uppercase text-[9px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200">
               {item.materialType}
             </span>
-            {item.itemCode && <span>({item.itemCode})</span>}
+            {item.itemCode && <span className="font-mono">({item.itemCode})</span>}
           </div>
         </div>
       ),
     },
     {
       key: "dimension",
-      header: "Dimensi / Warna",
+      header: "Dimensi / Warna Dasar",
       render: (item: PackagingCheckItem) => (
         <div className="text-xs text-slate-700 space-y-0.5">
           <div>{item.dimension || "-"}</div>
@@ -434,6 +738,9 @@ export default function PackagingQualityPage() {
               <span className="text-emerald-700 font-semibold">✓ {item.passedQty}</span>
               {item.failedQty > 0 && <span className="text-rose-600 font-semibold">✗ {item.failedQty}</span>}
             </div>
+            {item.passedSpec && (
+              <div className="text-[10px] text-slate-600">Spek: {item.passedSpec}</div>
+            )}
           </div>
         );
       },
@@ -481,6 +788,15 @@ export default function PackagingQualityPage() {
           >
             <Eye className="h-3.5 w-3.5" />
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900"
+            onClick={() => handleExportPdf(item)}
+            title="Export PDF (QC-003-PBK)"
+          >
+            <Printer className="h-3.5 w-3.5" />
+          </Button>
           <DocumentRowActions
             status={item.documentStatus}
             posting={postingId === item.id}
@@ -497,18 +813,18 @@ export default function PackagingQualityPage() {
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       <PageHeader
         title="Pemeriksaan Kualitas Bahan Kemas (PBK)"
-        description="Dokumen QC-003-PBK. 02 — Verifikasi fisik dan kepatuhan spek karung, inner plastic, kardus, jerigen, dan pallet yang masuk."
+        description="Form QC-003-PBK (Revisi 03) — Verifikasi fisik, warna dasar, dimensi, kondisi, dan kepatuhan spek bahan kemas yang masuk."
       >
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300"
-            onClick={handlePrintDocument}
-            disabled={filteredChecks.length === 0}
+            onClick={() => handleExportPdf()}
+            disabled={loading}
           >
             <Printer className="h-3.5 w-3.5 text-slate-500" />
-            Cetak Dokumen PBK (QC-003)
+            Export PDF (QC-003-PBK)
           </Button>
           <Button variant="default" size="sm" className="h-8 gap-1.5 text-xs font-semibold" onClick={handleOpenCreate}>
             <Plus className="h-3.5 w-3.5" />
@@ -572,20 +888,20 @@ export default function PackagingQualityPage() {
       <div className="p-3.5 rounded-lg border border-indigo-100 bg-gradient-to-r from-indigo-50/60 to-sky-50/40 text-xs text-slate-800 space-y-1.5">
         <div className="flex items-center gap-1.5 font-bold text-indigo-900">
           <Info className="h-4 w-4 text-indigo-600" />
-          <span>Panduan Standar Kondisi Baik (QC-003-PBK. 02):</span>
+          <span>Panduan Standar Kondisi Baik (QC-003-PBK Revisi 03):</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 text-[11px]">
           <div className="bg-white/80 p-2 rounded border border-indigo-100">
-            <strong>Plastik:</strong> Bersih, utuh, tidak sobek, tidak bolong/cacat/rusak.
+            <strong>Plastic:</strong> Bersih, utuh (tidak sobek/bolong/cacat/rusak).
           </div>
           <div className="bg-white/80 p-2 rounded border border-indigo-100">
-            <strong>Kardus:</strong> Bersih, tidak basah, utuh, tidak sobek/mudah rusak.
+            <strong>Kardus:</strong> Bersih, tidak basah, utuh (tidak sobek, tidak mudah rusak).
           </div>
           <div className="bg-white/80 p-2 rounded border border-indigo-100">
-            <strong>Jerigen:</strong> Bersih, lubang tertutup, tidak ada kotoran di dalamnya.
+            <strong>Jerigen:</strong> Bersih, lubang jerigen tertutup, tidak ada kotoran didalamnya.
           </div>
           <div className="bg-white/80 p-2 rounded border border-indigo-100">
-            <strong>Pallet:</strong> Kering, tidak rapuh, tidak berlubang/bebas mata kayu.
+            <strong>Pallet:</strong> Plastik (tidak berlubang, kering, tidak rapuh), Kayu (tidak berlubang, tidak memiliki mata kayu, kering, tidak rapuh).
           </div>
         </div>
       </div>
@@ -603,24 +919,14 @@ export default function PackagingQualityPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">Ref LBM:</span>
-            <Input
-              placeholder="Cth: LBM-001-1126"
-              value={filterLbm}
-              onChange={(e) => setFilterLbm(e.target.value)}
-              className="h-8 w-40 text-xs font-mono"
-            />
-          </div>
-
-          {(filterMonth || filterLbm) && (
+          {(filterMonth || searchKeyword) && (
             <Button
               variant="ghost"
               size="sm"
               className="h-8 text-xs text-muted-foreground"
               onClick={() => {
                 setFilterMonth("");
-                setFilterLbm("");
+                setSearchKeyword("");
               }}
             >
               Reset Filter
@@ -628,9 +934,9 @@ export default function PackagingQualityPage() {
           )}
         </div>
 
-        <div className="w-full sm:w-64">
+        <div className="w-full sm:w-72">
           <Input
-            placeholder="Cari supplier / nama barang..."
+            placeholder="Cari supplier / nama barang / jenis bahan..."
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             className="h-8 text-xs"
@@ -680,20 +986,29 @@ export default function PackagingQualityPage() {
                 <Input
                   type="date"
                   value={formData.checkDate}
-                  onChange={(e) => setFormData((p) => ({ ...p, checkDate: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((p) => ({
+                      ...p,
+                      checkDate: e.target.value,
+                      checkMonth: e.target.value ? e.target.value.slice(0, 7) : p.checkMonth,
+                    }))
+                  }
                   required
                   className="h-9 text-xs"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1 block">Nomor LBM (Opsional)</label>
-                <Input
-                  placeholder="LBM-001-1126"
-                  value={formData.lbmNo || ""}
-                  onChange={(e) => setFormData((p) => ({ ...p, lbmNo: e.target.value }))}
-                  className="h-9 text-xs font-mono"
-                />
+                <label className="text-xs font-semibold text-slate-700 mb-1 block">Status Fairtrade</label>
+                <select
+                  className={selectCls}
+                  value={formData.fairtradeStatus || ""}
+                  onChange={(e) => setFormData((p) => ({ ...p, fairtradeStatus: e.target.value }))}
+                >
+                  <option value="">FAIRTRADE / NON FAIRTRADE</option>
+                  <option value="FAIRTRADE">FAIRTRADE</option>
+                  <option value="NON FAIRTRADE">NON FAIRTRADE</option>
+                </select>
               </div>
             </div>
 
@@ -710,7 +1025,7 @@ export default function PackagingQualityPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1 block">Nama Barang Kemas *</label>
+                <label className="text-xs font-semibold text-slate-700 mb-1 block">Nama Barang *</label>
                 <Input
                   placeholder="Cth: Karung Sak 25 kg / Inner PE / Kardus"
                   value={formData.itemName}
@@ -734,19 +1049,13 @@ export default function PackagingQualityPage() {
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Jenis Bahan *</label>
-                <select
-                  className={selectCls}
+                <Input
+                  placeholder="Cth: Plastik PE / Kardus / Jerigen / Pallet"
                   value={formData.materialType}
                   onChange={(e) => setFormData((p) => ({ ...p, materialType: e.target.value }))}
-                >
-                  <option value="plastik">Plastik (PE / PP / Inner)</option>
-                  <option value="kardus">Kardus (Corrugated Box)</option>
-                  <option value="jerigen">Jerigen (HDPE / Jerrycan)</option>
-                  <option value="pallet_plastik">Pallet Plastik</option>
-                  <option value="pallet_kayu">Pallet Kayu</option>
-                  <option value="karung">Karung Sak Anyam</option>
-                  <option value="lainnya">Lainnya</option>
-                </select>
+                  required
+                  className="h-9 text-xs"
+                />
               </div>
 
               <div>
@@ -762,7 +1071,7 @@ export default function PackagingQualityPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1 block">Dimensi / Ukuran</label>
+                <label className="text-xs font-semibold text-slate-700 mb-1 block">Dimensi</label>
                 <Input
                   placeholder="Cth: 45 x 75 cm / 120 x 100 cm"
                   value={formData.dimension || ""}
@@ -772,7 +1081,7 @@ export default function PackagingQualityPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1 block">Jumlah Datang (pcs) *</label>
+                <label className="text-xs font-semibold text-slate-700 mb-1 block">Jumlah Kemasan (pcs) *</label>
                 <Input
                   type="number"
                   min="1"
@@ -791,7 +1100,7 @@ export default function PackagingQualityPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1 block">Jumlah Sampel Diuji *</label>
+                <label className="text-xs font-semibold text-slate-700 mb-1 block">Jumlah Sampel *</label>
                 <Input
                   type="number"
                   min="1"
@@ -832,11 +1141,20 @@ export default function PackagingQualityPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-emerald-900 block mb-0.5">Kondisi Lolos</label>
+                    <label className="text-[11px] text-emerald-900 block mb-0.5">Kondisi (Lolos)</label>
                     <Input
-                      placeholder="Cth: Bersih, utuh, dimensi sesuai spek"
+                      placeholder="Cth: Bersih, utuh"
                       value={formData.passedCondition || ""}
                       onChange={(e) => setFormData((p) => ({ ...p, passedCondition: e.target.value }))}
+                      className="h-7 text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-emerald-900 block mb-0.5">Spek (Lolos)</label>
+                    <Input
+                      placeholder="Cth: Sesuai / 45x75 cm"
+                      value={formData.passedSpec || ""}
+                      onChange={(e) => setFormData((p) => ({ ...p, passedSpec: e.target.value }))}
                       className="h-7 text-xs bg-white"
                     />
                   </div>
@@ -861,7 +1179,7 @@ export default function PackagingQualityPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-rose-900 block mb-0.5">Kondisi / Alasan Tidak Lolos</label>
+                    <label className="text-[11px] text-rose-900 block mb-0.5">Kondisi (Tidak Lolos)</label>
                     <Input
                       placeholder="Cth: Sobek, basah, berdebu tebal"
                       value={formData.failedCondition || ""}
@@ -935,9 +1253,9 @@ export default function PackagingQualityPage() {
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                <span>Rincian Form QC-003-PBK. 02</span>
+                <span>Rincian Form QC-003-PBK (Revisi 03)</span>
                 <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded border">
-                  {viewItem.itemCode || "KMS"}
+                  {viewItem.itemCode || viewItem.documentNo || "PBK"}
                 </span>
               </DialogTitle>
             </DialogHeader>
@@ -957,8 +1275,8 @@ export default function PackagingQualityPage() {
                   <span className="font-semibold text-slate-800">{viewItem.supplierName}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[10px]">Ref LBM:</span>
-                  <span className="font-mono font-semibold text-slate-800">{viewItem.lbmNo || "-"}</span>
+                  <span className="text-muted-foreground block text-[10px]">Status Fairtrade:</span>
+                  <span className="font-semibold text-slate-800">{viewItem.fairtradeStatus || "FAIRTRADE / NON FAIRTRADE"}</span>
                 </div>
               </div>
 
@@ -968,23 +1286,27 @@ export default function PackagingQualityPage() {
                   <span className="font-bold text-slate-900">{viewItem.itemName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Jenis Bahan:</span>
-                  <span className="capitalize font-semibold text-indigo-700">{viewItem.materialType}</span>
+                  <span className="text-muted-foreground">Kode Bahan Kemas:</span>
+                  <span className="font-mono">{viewItem.itemCode || "-"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Dimensi / Spek:</span>
-                  <span>{viewItem.dimension || "-"}</span>
+                  <span className="text-muted-foreground">Jenis Bahan:</span>
+                  <span className="font-semibold text-indigo-700">{viewItem.materialType}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Warna Dasar:</span>
                   <span>{viewItem.baseColor || "-"}</span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Dimensi:</span>
+                  <span>{viewItem.dimension || "-"}</span>
+                </div>
                 <div className="flex justify-between pt-1 border-t">
-                  <span className="text-muted-foreground">Jumlah Datang:</span>
+                  <span className="text-muted-foreground">Jumlah Kemasan:</span>
                   <span className="font-bold">{viewItem.totalQty.toLocaleString("id-ID")} pcs</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Sampel Diuji:</span>
+                  <span className="text-muted-foreground">Jumlah Sampel:</span>
                   <span>{viewItem.sampleQty.toLocaleString("id-ID")} pcs</span>
                 </div>
               </div>
@@ -993,13 +1315,14 @@ export default function PackagingQualityPage() {
                 <div className="bg-emerald-50 border border-emerald-200 p-2.5 rounded space-y-1">
                   <span className="text-[10px] font-bold text-emerald-800 uppercase block">Lolos</span>
                   <div className="text-base font-bold text-emerald-700">{viewItem.passedQty.toLocaleString("id-ID")} pcs</div>
-                  <div className="text-[11px] text-emerald-900">{viewItem.passedCondition || "Kondisi Baik"}</div>
+                  <div className="text-[11px] text-emerald-900">Kondisi: {viewItem.passedCondition || "-"}</div>
+                  <div className="text-[11px] text-emerald-900">Spek: {viewItem.passedSpec || "-"}</div>
                 </div>
 
                 <div className="bg-rose-50 border border-rose-200 p-2.5 rounded space-y-1">
                   <span className="text-[10px] font-bold text-rose-800 uppercase block">Tidak Lolos</span>
                   <div className="text-base font-bold text-rose-700">{viewItem.failedQty.toLocaleString("id-ID")} pcs</div>
-                  <div className="text-[11px] text-rose-900">{viewItem.failedCondition || "-"}</div>
+                  <div className="text-[11px] text-rose-900">Kondisi: {viewItem.failedCondition || "-"}</div>
                 </div>
               </div>
 
@@ -1020,6 +1343,10 @@ export default function PackagingQualityPage() {
             </div>
 
             <DialogFooter>
+              <Button variant="outline" size="sm" onClick={() => handleExportPdf(viewItem)} className="gap-1.5">
+                <Printer className="h-3.5 w-3.5" />
+                Export PDF
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setViewItem(null)}>
                 Tutup
               </Button>

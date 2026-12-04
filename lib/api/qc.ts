@@ -791,6 +791,8 @@ export const qcFormsApi = qcApi;
 
 export interface PackagingCheckItem {
   id: string;
+  documentNo?: string;
+  fairtradeStatus?: string;
   checkMonth: string; // YYYY-MM
   goodsReceiptId?: string;
   lbmNo?: string;
@@ -806,6 +808,7 @@ export interface PackagingCheckItem {
   sampleQty: number;
   passedQty: number;
   passedCondition?: string;
+  passedSpec?: string;
   failedQty: number;
   failedCondition?: string;
   overallStatus: "passed" | "failed" | "partial";
@@ -824,6 +827,7 @@ export interface PackagingCheckItem {
 }
 
 export interface CreatePackagingCheckInput {
+  fairtradeStatus?: string;
   checkMonth: string;
   goodsReceiptId?: string;
   lbmNo?: string;
@@ -839,6 +843,7 @@ export interface CreatePackagingCheckInput {
   sampleQty: number;
   passedQty: number;
   passedCondition?: string;
+  passedSpec?: string;
   failedQty: number;
   failedCondition?: string;
   qcName?: string;
@@ -847,6 +852,7 @@ export interface CreatePackagingCheckInput {
 }
 
 export interface UpdatePackagingCheckInput {
+  fairtradeStatus?: string;
   checkMonth?: string;
   goodsReceiptId?: string;
   lbmNo?: string;
@@ -862,6 +868,7 @@ export interface UpdatePackagingCheckInput {
   sampleQty?: number;
   passedQty?: number;
   passedCondition?: string;
+  passedSpec?: string;
   failedQty?: number;
   failedCondition?: string;
   qcName?: string;
