@@ -16,6 +16,8 @@ import {
   Info,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -119,6 +121,7 @@ export default function QCLabelInspectionPage() {
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
   const [editTarget, setEditTarget] = React.useState<PackagingLabelCheckItem | null>(null);
   const [viewReport, setViewReport] = React.useState<PackagingLabelCheckItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form States
   const today = new Date().toISOString().slice(0, 10);
@@ -292,6 +295,18 @@ export default function QCLabelInspectionPage() {
       await loadData();
     } catch (err) {
       alert(formatActionError("Gagal menghapus PLK", err));
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postPackagingLabelCheck(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting PLK", err));
+    } finally {
+      setPostingId(null);
     }
   };
 
@@ -619,19 +634,21 @@ export default function QCLabelInspectionPage() {
                   <th className="py-3 px-4 text-center">Kesesuaian Label (9 Poin) &amp; Line Check</th>
                   <th className="py-3 px-4 text-center">Lolos / Tidak</th>
                   <th className="py-3 px-4 text-left">Paraf QC</th>
+                  <th className="py-3 px-4 text-left">Status Dok</th>
+                  <th className="py-3 px-4 text-left">Audit Trail</th>
                   <th className="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       Memuat data PLK...
                     </td>
                   </tr>
                 ) : filteredReports.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       Belum ada formulir Pemeriksaan Label Kemasan (QC-016-PLK) yang dicatat.
                     </td>
                   </tr>
@@ -713,6 +730,17 @@ export default function QCLabelInspectionPage() {
                             </div>
                           )}
                         </td>
+                        <td className="py-3 px-4 align-top">
+                          <DocumentLockBadge status={r.documentStatus} postedBy={r.postedBy} postedAt={r.postedAt} />
+                        </td>
+                        <td className="py-3 px-4 align-top">
+                          <AuditTrailCell
+                            createdAt={r.createdAt}
+                            createdBy={r.createdBy}
+                            updatedAt={r.updatedAt}
+                            updatedBy={r.updatedBy}
+                          />
+                        </td>
                         <td className="py-3 px-4 text-center align-top">
                           <div className="flex items-center justify-center gap-1">
                             <Button
@@ -742,24 +770,13 @@ export default function QCLabelInspectionPage() {
                             >
                               <FileSpreadsheet className="h-3.5 w-3.5" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 p-0 text-indigo-600"
-                              onClick={() => handleOpenEdit(r)}
-                              title="Edit"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 p-0 text-rose-600"
-                              onClick={() => handleDelete(r.id)}
-                              title="Hapus"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            <DocumentRowActions
+                              status={r.documentStatus}
+                              posting={postingId === r.id}
+                              onPost={() => handlePost(r.id)}
+                              onEdit={() => handleOpenEdit(r)}
+                              onDelete={() => handleDelete(r.id)}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -1015,12 +1032,25 @@ export default function QCLabelInspectionPage() {
               />
             </div>
 
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
+            )}
+
             <DialogFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" size="sm" disabled={isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui QC-016-PLK" : "Simpan QC-016-PLK"}
+                {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui QC-016-PLK" : "Simpan Draft QC-016-PLK"}
               </Button>
             </DialogFooter>
           </form>
@@ -1096,6 +1126,16 @@ export default function QCLabelInspectionPage() {
                   {it.notes && <div className="text-[11px] text-slate-600">Keterangan: {it.notes}</div>}
                 </div>
               ))}
+
+              <AuditTrailPanel
+                createdAt={viewReport.createdAt}
+                createdBy={viewReport.createdBy}
+                updatedAt={viewReport.updatedAt}
+                updatedBy={viewReport.updatedBy}
+                documentStatus={viewReport.documentStatus}
+                postedAt={viewReport.postedAt}
+                postedBy={viewReport.postedBy}
+              />
             </div>
 
             <DialogFooter className="flex justify-between sm:justify-between">

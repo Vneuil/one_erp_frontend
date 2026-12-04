@@ -7,6 +7,16 @@ interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
 }
 
+export interface AuditableFields {
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
+}
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;

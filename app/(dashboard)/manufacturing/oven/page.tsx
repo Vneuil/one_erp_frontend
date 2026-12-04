@@ -27,6 +27,8 @@ import {
   CreateOvenLogInput,
   OvenCycleItem,
 } from "@/lib/api/manufacturing";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
@@ -44,8 +46,10 @@ export default function OvenProductionPage() {
   // Print state
   const [printLog, setPrintLog] = React.useState<OvenProductionLogItem | null>(null);
 
-  // New Dialog State
+  // New / Edit Dialog State
   const [isOpen, setIsOpen] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<OvenProductionLogItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -76,6 +80,7 @@ export default function OvenProductionPage() {
   });
 
   const handleOpenDialog = () => {
+    setEditTarget(null);
     setFormData({
       date: new Date().toISOString().slice(0, 10),
       ovenNumber: "Oven 01",
@@ -100,6 +105,35 @@ export default function OvenProductionPage() {
           notes: "",
         },
       ],
+    });
+    setFormError(null);
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (r: OvenProductionLogItem) => {
+    setEditTarget(r);
+    setFormData({
+      date: r.date?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+      ovenNumber: r.ovenNumber || "Oven 01",
+      operatorName: r.operatorName || "",
+      shift: r.shift || "Shift 1 (Pagi)",
+      orderNumber: r.orderNumber || "",
+      notes: r.notes || "",
+      cycles: (r.cycles && r.cycles.length > 0 ? r.cycles : []).map((c, idx) => ({
+        cycleNumber: c.cycleNumber || idx + 1,
+        timeIn: c.timeIn,
+        timeOut: c.timeOut,
+        temperature: c.temperature,
+        trayWeight: c.trayWeight,
+        paperWeight: c.paperWeight,
+        grossInWeight: c.grossInWeight,
+        grossOutWeight: c.grossOutWeight,
+        netWetWeight: c.netWetWeight,
+        netDryWeight: c.netDryWeight,
+        moistureLossPercent: c.moistureLossPercent,
+        moistureContent: c.moistureContent,
+        notes: c.notes,
+      })),
     });
     setFormError(null);
     setIsOpen(true);
@@ -168,13 +202,40 @@ export default function OvenProductionPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
-      await manufacturingApi.createOvenLog(formData);
+      if (editTarget) {
+        await manufacturingApi.updateOvenLog(editTarget.id, formData);
+      } else {
+        await manufacturingApi.createOvenLog(formData);
+      }
+      setEditTarget(null);
       setIsOpen(false);
       setReload((v) => v + 1);
     } catch (err) {
       setFormError(errText(err, "Gagal mencatat laporan harian oven"));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await manufacturingApi.postOvenLog(id);
+      setReload((v) => v + 1);
+    } catch (err) {
+      alert(errText(err, "Gagal memposting LHO"));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus laporan harian oven (LHO) ini?")) return;
+    try {
+      await manufacturingApi.deleteOvenLog(id);
+      setReload((v) => v + 1);
+    } catch (err) {
+      alert(errText(err, "Gagal menghapus LHO"));
     }
   };
 
@@ -239,19 +300,51 @@ export default function OvenProductionPage() {
       ),
     },
     {
+      key: "documentStatus",
+      header: "Status Dok",
+      render: (r: OvenProductionLogItem) => (
+        <DocumentLockBadge
+          status={r.documentStatus}
+          postedBy={r.postedBy}
+          postedAt={r.postedAt}
+        />
+      ),
+    },
+    {
+      key: "audit",
+      header: "Audit Trail",
+      render: (r: OvenProductionLogItem) => (
+        <AuditTrailCell
+          createdAt={r.createdAt}
+          createdBy={r.createdBy}
+          updatedAt={r.updatedAt}
+          updatedBy={r.updatedBy}
+        />
+      ),
+    },
+    {
       key: "action",
       header: "Aksi",
       align: "right",
       render: (r: OvenProductionLogItem) => (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => triggerPrint(r)}
-          className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
-        >
-          <Printer className="w-3.5 h-3.5" />
-          Cetak LHO
-        </Button>
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => triggerPrint(r)}
+            className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Cetak LHO
+          </Button>
+          <DocumentRowActions
+            status={r.documentStatus}
+            posting={postingId === r.id}
+            onEdit={() => handleOpenEdit(r)}
+            onPost={() => handlePost(r.id)}
+            onDelete={() => handleDelete(r.id)}
+          />
+        </div>
       ),
     },
   ];
@@ -469,7 +562,9 @@ export default function OvenProductionPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Flame className="w-5 h-5 text-amber-600" />
-              Catat Siklus Pengeringan Oven (LHO)
+              {editTarget
+                ? `Edit Laporan Oven (LHO) — ${editTarget.logNo}`
+                : "Catat Siklus Pengeringan Oven (LHO)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -478,6 +573,19 @@ export default function OvenProductionPage() {
               <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
                 {formError}
               </div>
+            )}
+
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
             )}
 
             <div className="grid grid-cols-3 gap-3">
@@ -675,7 +783,11 @@ export default function OvenProductionPage() {
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                {isSubmitting ? "Menyimpan..." : "Simpan Laporan Oven (LHO)"}
+                {isSubmitting
+                  ? "Menyimpan..."
+                  : editTarget
+                    ? "Simpan Perubahan LHO"
+                    : "Simpan Laporan Oven (LHO)"}
               </Button>
             </DialogFooter>
           </form>

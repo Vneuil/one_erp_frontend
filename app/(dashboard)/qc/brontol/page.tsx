@@ -27,6 +27,8 @@ import {
   Nut,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -89,6 +91,10 @@ export default function BrontolAndReturnPage() {
   const [isDetailOpen, setIsDetailOpen] = React.useState<boolean>(false);
   const [selectedReport, setSelectedReport] = React.useState<BrontolReportItem | null>(null);
   const [selectedReturn, setSelectedReturn] = React.useState<RejectReturnItem | null>(null);
+  const [editBrontol, setEditBrontol] = React.useState<BrontolReportItem | null>(null);
+  const [editMbb, setEditMbb] = React.useState<MeshBoltMonitoringItem | null>(null);
+  const [editMpb, setEditMpb] = React.useState<BrontolBladeMonitoringItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form states
   const [formData, setFormData] = React.useState<CreateBrontolReportInput>({
@@ -229,34 +235,297 @@ export default function BrontolAndReturnPage() {
     fetchData();
   }, [fetchData]);
 
-  // Handle create manual brontol
+  // Handle create/edit manual brontol
+  const handleOpenCreateBrontol = () => {
+    setEditBrontol(null);
+    setFormData({
+      reportDate: new Date().toISOString().slice(0, 10),
+      sourceStage: "manual",
+      productName: "Gula Kelapa Semut (GSKN)",
+      productCode: "GSKN-01",
+      batchNo: "",
+      materialType: "BM",
+      machineNo: "Mesin Ayak 13",
+      meshSize: "16",
+      quantity: 5.0,
+      unit: "KG",
+      defectReason: "",
+      actionDisposition: "return_to_supplier",
+      supplierName: "",
+      operatorName: "",
+      qcInspectorName: "Staff QC",
+      notes: "",
+    });
+    setIsCreateOpen(true);
+  };
+
+  const handleOpenEditBrontol = (r: BrontolReportItem) => {
+    setEditBrontol(r);
+    setFormData({
+      reportDate: r.reportDate,
+      sourceStage: r.sourceStage || "manual",
+      productName: r.productName,
+      productCode: r.productCode || "",
+      batchNo: r.batchNo,
+      materialType: r.materialType || "BM",
+      machineNo: r.machineNo || "",
+      meshSize: r.meshSize || "",
+      quantity: r.quantity,
+      unit: r.unit || "KG",
+      defectReason: r.defectReason,
+      actionDisposition: r.actionDisposition,
+      supplierName: r.supplierName || "",
+      operatorName: r.operatorName || "",
+      qcInspectorName: r.qcInspectorName || "Staff QC",
+      notes: r.notes || "",
+    });
+    setIsCreateOpen(true);
+  };
+
   const handleCreateBrontol = async () => {
     try {
-      await qcApi.createBrontolReport(formData);
+      if (editBrontol) {
+        await qcApi.updateBrontolReport(editBrontol.id, formData);
+      } else {
+        await qcApi.createBrontolReport(formData);
+      }
       setIsCreateOpen(false);
+      setEditBrontol(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal mencatat laporan brontol", err));
     }
   };
 
+  const handlePostBrontol = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postBrontolReport(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting laporan brontol", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteBrontol = async (id: string) => {
+    if (!confirm("Hapus laporan brontol ini?")) return;
+    try {
+      await qcApi.deleteBrontolReport(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus laporan brontol", err));
+    }
+  };
+
+  const handleOpenCreateMbb = () => {
+    setEditMbb(null);
+    setMbbForm({
+      documentCode: "QC-011-MBB. 01",
+      formType: "MBB",
+      stageCategory: "brontol",
+      room: "Ruang Brontol",
+      machineNo: "Mesin Brontol 01",
+      checkDate: new Date().toISOString().slice(0, 10),
+      picResponsible: "Sajiman",
+      initialBoltCount: 12,
+      initialIsComplete: true,
+      initialIsTight: true,
+      initialCondition: "Lengkap & Kencang",
+      initialFindings: "",
+      initialAction: "",
+      initialPicName: "Sajiman",
+      initialQcName: "Staff QC",
+      finalBoltCount: 12,
+      finalIsComplete: true,
+      finalIsTight: true,
+      finalCondition: "Lengkap & Kencang",
+      finalFindings: "",
+      finalAction: "",
+      finalPicName: "Sajiman",
+      finalQcName: "Staff QC",
+      qaVerifiedBy: "Supervisor QA",
+      notes: "",
+    });
+    setIsMbbOpen(true);
+  };
+
+  const handleOpenEditMbb = (item: MeshBoltMonitoringItem) => {
+    setEditMbb(item);
+    setMbbForm({
+      documentCode: item.documentCode || "QC-011-MBB. 01",
+      formType: item.formType || "MBB",
+      stageCategory: item.stageCategory || "brontol",
+      room: item.room || "Ruang Brontol",
+      machineNo: item.machineNo,
+      checkDate: item.checkDate,
+      picResponsible: item.picResponsible,
+      initialBoltCount: item.initialBoltCount,
+      initialIsComplete: item.initialIsComplete,
+      initialIsTight: item.initialIsTight,
+      initialCondition: item.initialCondition,
+      initialFindings: item.initialFindings || "",
+      initialAction: item.initialAction || "",
+      initialPicName: item.initialPicName,
+      initialQcName: item.initialQcName || "Staff QC",
+      finalBoltCount: item.finalBoltCount,
+      finalIsComplete: item.finalIsComplete,
+      finalIsTight: item.finalIsTight,
+      finalCondition: item.finalIsComplete && item.finalIsTight ? "Lengkap & Kencang" : item.initialCondition || "Perlu Pengecekan",
+      finalFindings: item.finalFindings || "",
+      finalAction: item.finalAction || "",
+      finalPicName: item.finalPicName,
+      finalQcName: item.finalQcName || "Staff QC",
+      qaVerifiedBy: item.qaVerifiedBy || "",
+      notes: item.notes || "",
+    });
+    setIsMbbOpen(true);
+  };
+
   const handleSaveMbb = async () => {
     try {
-      await qcApi.createMeshBoltLog(mbbForm);
+      if (editMbb) {
+        await qcApi.updateMeshBoltLog(editMbb.id, mbbForm);
+      } else {
+        await qcApi.createMeshBoltLog(mbbForm);
+      }
       setIsMbbOpen(false);
+      setEditMbb(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form MBB", err));
     }
   };
 
+  const handlePostMbb = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMeshBoltLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MBB", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteMbb = async (id: string) => {
+    if (!confirm("Hapus catatan MBB ini?")) return;
+    try {
+      await qcApi.deleteMeshBoltLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MBB", err));
+    }
+  };
+
+  const handleOpenCreateMpb = () => {
+    setEditMpb(null);
+    setMpbForm({
+      documentCode: "QC-011-MPB. 01",
+      machineNo: "Mesin Brontol 01",
+      checkDate: new Date().toISOString().slice(0, 10),
+      picResponsible: "Sajiman",
+      initialBladeCondition: "Tajam & Utuh",
+      initialHasCrack: false,
+      initialFindings: "",
+      initialAction: "",
+      initialPicName: "Sajiman",
+      initialQcName: "Staff QC",
+      finalBladeCondition: "Tajam & Utuh",
+      finalHasCrack: false,
+      finalFindings: "",
+      finalAction: "",
+      finalPicName: "Sajiman",
+      finalQcName: "Staff QC",
+      qaVerifiedBy: "Supervisor QA",
+      notes: "",
+    });
+    setIsMpbOpen(true);
+  };
+
+  const handleOpenEditMpb = (item: BrontolBladeMonitoringItem) => {
+    setEditMpb(item);
+    setMpbForm({
+      documentCode: item.documentCode || "QC-011-MPB. 01",
+      machineNo: item.machineNo,
+      checkDate: item.checkDate,
+      picResponsible: item.picResponsible,
+      initialBladeCondition: item.initialBladeCondition,
+      initialHasCrack: item.initialHasCrack,
+      initialFindings: item.initialFindings || "",
+      initialAction: item.initialAction || "",
+      initialPicName: item.initialPicName,
+      initialQcName: item.initialQcName || "Staff QC",
+      finalBladeCondition: item.finalBladeCondition,
+      finalHasCrack: item.finalHasCrack,
+      finalFindings: item.finalFindings || "",
+      finalAction: item.finalAction || "",
+      finalPicName: item.finalPicName,
+      finalQcName: item.finalQcName || "Staff QC",
+      qaVerifiedBy: item.qaVerifiedBy || "",
+      notes: item.notes || "",
+    });
+    setIsMpbOpen(true);
+  };
+
   const handleSaveMpb = async () => {
     try {
-      await qcApi.createBrontolBladeLog(mpbForm);
+      if (editMpb) {
+        await qcApi.updateBrontolBladeLog(editMpb.id, mpbForm);
+      } else {
+        await qcApi.createBrontolBladeLog(mpbForm);
+      }
       setIsMpbOpen(false);
+      setEditMpb(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form MPB", err));
+    }
+  };
+
+  const handlePostMpb = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postBrontolBladeLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MPB", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteMpb = async (id: string) => {
+    if (!confirm("Hapus catatan MPB ini?")) return;
+    try {
+      await qcApi.deleteBrontolBladeLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MPB", err));
+    }
+  };
+
+  const handlePostReturn = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postRejectReturn(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting laporan retur", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteReturn = async (id: string) => {
+    if (!confirm("Hapus laporan retur reject ini?")) return;
+    try {
+      await qcApi.deleteRejectReturn(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus laporan retur", err));
     }
   };
 
@@ -432,9 +701,9 @@ export default function BrontolAndReturnPage() {
           </Button>
           <Button
             onClick={() => {
-              if (activeTab === "mbb") setIsMbbOpen(true);
-              else if (activeTab === "mpb") setIsMpbOpen(true);
-              else setIsCreateOpen(true);
+              if (activeTab === "mbb") handleOpenCreateMbb();
+              else if (activeTab === "mpb") handleOpenCreateMpb();
+              else handleOpenCreateBrontol();
             }}
             size="sm"
             className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1"
@@ -628,13 +897,15 @@ export default function BrontolAndReturnPage() {
                       <th className="px-4 py-3">Tindakan Disposisi</th>
                       <th className="px-4 py-3">Petugas / QC</th>
                       <th className="px-4 py-3 text-center">Status</th>
+                      <th className="px-4 py-3">Status Dok</th>
+                      <th className="px-4 py-3">Audit Trail</th>
                       <th className="px-4 py-3 text-center">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {reports.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={12} className="text-center py-8 text-muted-foreground">
                           {isLoading ? "Memuat data laporan brontol..." : "Tidak ada laporan brontol untuk filter ini."}
                         </td>
                       </tr>
@@ -712,6 +983,17 @@ export default function BrontolAndReturnPage() {
                               {report.status}
                             </Badge>
                           </td>
+                          <td className="px-4 py-3">
+                            <DocumentLockBadge status={report.documentStatus} postedBy={report.postedBy} postedAt={report.postedAt} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <AuditTrailCell
+                              createdAt={report.createdAt}
+                              createdBy={report.createdBy}
+                              updatedAt={report.updatedAt}
+                              updatedBy={report.updatedBy}
+                            />
+                          </td>
                           <td className="px-4 py-3 text-center">
                             <div className="flex items-center justify-center gap-1">
                               <Button
@@ -738,6 +1020,13 @@ export default function BrontolAndReturnPage() {
                                   Proses Retur
                                 </Button>
                               )}
+                              <DocumentRowActions
+                                status={report.documentStatus}
+                                posting={postingId === report.id}
+                                onPost={() => handlePostBrontol(report.id)}
+                                onEdit={() => handleOpenEditBrontol(report)}
+                                onDelete={() => handleDeleteBrontol(report.id)}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -766,13 +1055,15 @@ export default function BrontolAndReturnPage() {
                       <th className="px-4 py-3">Informasi Pengiriman</th>
                       <th className="px-4 py-3">Petugas</th>
                       <th className="px-4 py-3 text-center">Status Retur</th>
+                      <th className="px-4 py-3">Status Dok</th>
+                      <th className="px-4 py-3">Audit Trail</th>
                       <th className="px-4 py-3 text-center">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {returns.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={11} className="text-center py-8 text-muted-foreground">
                           {isLoading ? "Memuat laporan retur..." : "Belum ada barang reject yang di-retur ke supplier."}
                         </td>
                       </tr>
@@ -830,18 +1121,25 @@ export default function BrontolAndReturnPage() {
                           <td className="px-4 py-3 text-center">
                             {renderReturnStatusBadge(ret.status)}
                           </td>
+                          <td className="px-4 py-3">
+                            <DocumentLockBadge status={ret.documentStatus} postedBy={ret.postedBy} postedAt={ret.postedAt} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <AuditTrailCell
+                              createdAt={ret.createdAt}
+                              createdBy={ret.createdBy}
+                              updatedAt={ret.updatedAt}
+                              updatedBy={ret.updatedBy}
+                            />
+                          </td>
                           <td className="px-4 py-3 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="text-xs flex items-center gap-1"
-                                onClick={() => openUpdateReturnModal(ret)}
-                              >
-                                <Truck className="h-3 w-3" />
-                                Update Kirim
-                              </Button>
-                            </div>
+                            <DocumentRowActions
+                              status={ret.documentStatus}
+                              posting={postingId === ret.id}
+                              onPost={() => handlePostReturn(ret.id)}
+                              onEdit={() => openUpdateReturnModal(ret)}
+                              onDelete={() => handleDeleteReturn(ret.id)}
+                            />
                           </td>
                         </tr>
                       ))
@@ -995,12 +1293,15 @@ export default function BrontolAndReturnPage() {
                       <th className="p-3">PIC (Operator)</th>
                       <th className="p-3">QC / QA</th>
                       <th className="p-3 text-center">Status</th>
+                      <th className="p-3">Status Dok</th>
+                      <th className="p-3">Audit Trail</th>
+                      <th className="p-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {mbbList.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                        <td colSpan={12} className="p-8 text-center text-muted-foreground">
                           Belum ada log pemeriksaan Mur & Baut Mesin Brontol (MBB) untuk periode ini.
                         </td>
                       </tr>
@@ -1053,6 +1354,26 @@ export default function BrontolAndReturnPage() {
                               {item.overallStatus === "passed" ? "LULUS" : "TINDAKAN"}
                             </span>
                           </td>
+                          <td className="p-3">
+                            <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                          </td>
+                          <td className="p-3">
+                            <AuditTrailCell
+                              createdAt={item.createdAt}
+                              createdBy={item.createdBy}
+                              updatedAt={item.updatedAt}
+                              updatedBy={item.updatedBy}
+                            />
+                          </td>
+                          <td className="p-3 text-right">
+                            <DocumentRowActions
+                              status={item.documentStatus}
+                              posting={postingId === item.id}
+                              onPost={() => handlePostMbb(item.id)}
+                              onEdit={() => handleOpenEditMbb(item)}
+                              onDelete={() => handleDeleteMbb(item.id)}
+                            />
+                          </td>
                         </tr>
                       ))
                     )}
@@ -1080,12 +1401,15 @@ export default function BrontolAndReturnPage() {
                       <th className="p-3">PIC (Operator)</th>
                       <th className="p-3">QC / QA</th>
                       <th className="p-3 text-center">Status</th>
+                      <th className="p-3">Status Dok</th>
+                      <th className="p-3">Audit Trail</th>
+                      <th className="p-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {mpbList.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                        <td colSpan={12} className="p-8 text-center text-muted-foreground">
                           Belum ada log pemeriksaan Bilah Pisau Mesin Brontol (MPB) untuk periode ini.
                         </td>
                       </tr>
@@ -1138,6 +1462,26 @@ export default function BrontolAndReturnPage() {
                               {item.overallStatus === "passed" ? "LULUS" : "TINDAKAN"}
                             </span>
                           </td>
+                          <td className="p-3">
+                            <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                          </td>
+                          <td className="p-3">
+                            <AuditTrailCell
+                              createdAt={item.createdAt}
+                              createdBy={item.createdBy}
+                              updatedAt={item.updatedAt}
+                              updatedBy={item.updatedBy}
+                            />
+                          </td>
+                          <td className="p-3 text-right">
+                            <DocumentRowActions
+                              status={item.documentStatus}
+                              posting={postingId === item.id}
+                              onPost={() => handlePostMpb(item.id)}
+                              onEdit={() => handleOpenEditMpb(item)}
+                              onDelete={() => handleDeleteMpb(item.id)}
+                            />
+                          </td>
                         </tr>
                       ))
                     )}
@@ -1151,11 +1495,11 @@ export default function BrontolAndReturnPage() {
 
       {/* ─── MODAL 1: CATAT BRONTOL MANUAL ─────────────────────────────────── */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-600" />
-              Catat Laporan Brontol Manual (REP-013-KSB)
+              {editBrontol ? `Edit Laporan Brontol (${editBrontol.reportNo})` : "Catat Laporan Brontol Manual (REP-013-KSB)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -1328,12 +1672,25 @@ export default function BrontolAndReturnPage() {
             </div>
           </div>
 
+          {editBrontol && (
+            <AuditTrailPanel
+              createdAt={editBrontol.createdAt}
+              createdBy={editBrontol.createdBy}
+              updatedAt={editBrontol.updatedAt}
+              updatedBy={editBrontol.updatedBy}
+              documentStatus={editBrontol.documentStatus}
+              postedAt={editBrontol.postedAt}
+              postedBy={editBrontol.postedBy}
+              isOverrideMode={isDocumentFinal(editBrontol.documentStatus)}
+            />
+          )}
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleCreateBrontol} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-              Simpan Laporan Brontol
+              {editBrontol ? "Simpan Perubahan" : "Simpan Draft Brontol"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1533,6 +1890,17 @@ export default function BrontolAndReturnPage() {
                   className="mt-1 text-xs"
                 />
               </div>
+
+              <AuditTrailPanel
+                createdAt={selectedReturn.createdAt}
+                createdBy={selectedReturn.createdBy}
+                updatedAt={selectedReturn.updatedAt}
+                updatedBy={selectedReturn.updatedBy}
+                documentStatus={selectedReturn.documentStatus}
+                postedAt={selectedReturn.postedAt}
+                postedBy={selectedReturn.postedBy}
+                isOverrideMode={isDocumentFinal(selectedReturn.documentStatus)}
+              />
             </div>
           )}
 
@@ -1679,6 +2047,16 @@ export default function BrontolAndReturnPage() {
                   <p className="font-medium">Supervisor QA</p>
                 </div>
               </div>
+
+              <AuditTrailPanel
+                createdAt={selectedReport.createdAt}
+                createdBy={selectedReport.createdBy}
+                updatedAt={selectedReport.updatedAt}
+                updatedBy={selectedReport.updatedBy}
+                documentStatus={selectedReport.documentStatus}
+                postedAt={selectedReport.postedAt}
+                postedBy={selectedReport.postedBy}
+              />
             </div>
           )}
 
@@ -1697,7 +2075,7 @@ export default function BrontolAndReturnPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Nut className="h-5 w-5 text-amber-600" />
-              Form QC-011-MBB. 01: Monitoring Mur & Baut Mesin Brontol
+              {editMbb ? `Edit Form QC-011-MBB. 01 (${editMbb.documentNo})` : "Form QC-011-MBB. 01: Monitoring Mur & Baut Mesin Brontol"}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 text-xs">
@@ -1784,12 +2162,26 @@ export default function BrontolAndReturnPage() {
               />
             </div>
           </div>
+          {editMbb && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editMbb.createdAt}
+                createdBy={editMbb.createdBy}
+                updatedAt={editMbb.updatedAt}
+                updatedBy={editMbb.updatedBy}
+                documentStatus={editMbb.documentStatus}
+                postedAt={editMbb.postedAt}
+                postedBy={editMbb.postedBy}
+                isOverrideMode={isDocumentFinal(editMbb.documentStatus)}
+              />
+            </div>
+          )}
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMbbOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMbb} className="bg-amber-600 hover:bg-amber-700">
-              Simpan Form MBB
+              {editMbb ? "Simpan Perubahan" : "Simpan Draft MBB"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1801,7 +2193,7 @@ export default function BrontolAndReturnPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Scissors className="h-5 w-5 text-rose-600" />
-              Form QC-011-MPB. 01: Monitoring Bilah Pisau Mesin Brontol
+              {editMpb ? `Edit Form QC-011-MPB. 01 (${editMpb.documentNo})` : "Form QC-011-MPB. 01: Monitoring Bilah Pisau Mesin Brontol"}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 text-xs">
@@ -1911,12 +2303,26 @@ export default function BrontolAndReturnPage() {
               />
             </div>
           </div>
+          {editMpb && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editMpb.createdAt}
+                createdBy={editMpb.createdBy}
+                updatedAt={editMpb.updatedAt}
+                updatedBy={editMpb.updatedBy}
+                documentStatus={editMpb.documentStatus}
+                postedAt={editMpb.postedAt}
+                postedBy={editMpb.postedBy}
+                isOverrideMode={isDocumentFinal(editMpb.documentStatus)}
+              />
+            </div>
+          )}
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMpbOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMpb} className="bg-rose-600 hover:bg-rose-700">
-              Simpan Form MPB
+              {editMpb ? "Simpan Perubahan" : "Simpan Draft MPB"}
             </Button>
           </DialogFooter>
         </DialogContent>

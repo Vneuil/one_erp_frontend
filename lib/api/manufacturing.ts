@@ -71,6 +71,9 @@ export interface BOMItem {
   lines: BOMLineItem[];
   processes: BOMProcessItem[];
   createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 // Production orders
@@ -128,6 +131,9 @@ export interface ProductionOrderItem {
   plannedDate: string;
   actualCompletionDate: string;
   createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface CompleteBatchInput {
@@ -236,6 +242,8 @@ export interface ProductionStepLogItem {
   voidedBy?: string;
   voidReason?: string;
   createdAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface ProductionBatchItem {
@@ -329,6 +337,8 @@ export const manufacturingApi = {
     apiClient<MaterialRequisitionItem>(`/manufacturing/requisitions/${id}`),
   createRequisition: async (input: CreateRequisitionInput): Promise<ApiResponse<MaterialRequisitionItem>> =>
     apiClient<MaterialRequisitionItem>("/manufacturing/requisitions", { method: "POST", body: JSON.stringify(input) }),
+  updateRequisition: async (id: string, input: UpdateRequisitionInput): Promise<ApiResponse<MaterialRequisitionItem>> =>
+    apiClient<MaterialRequisitionItem>(`/manufacturing/requisitions/${id}`, { method: "PUT", body: JSON.stringify(input) }),
   updateRequisitionStatus: async (id: string, input: UpdateRequisitionStatusInput): Promise<ApiResponse<void>> =>
     apiClient<void>(`/manufacturing/requisitions/${id}/status`, { method: "PUT", body: JSON.stringify(input) }),
   accGudangRequisition: async (id: string, data?: { warehouseApprovedBy?: string; notes?: string }): Promise<ApiResponse<MaterialRequisitionItem>> =>
@@ -349,6 +359,8 @@ export const manufacturingApi = {
     apiClient<LBBReportItem>(`/manufacturing/lbb/${id}`, { method: "PUT", body: JSON.stringify(input) }),
   deleteLBBReport: async (id: string): Promise<ApiResponse<void>> =>
     apiClient<void>(`/manufacturing/lbb/${id}`, { method: "DELETE" }),
+  postLBBReport: async (id: string): Promise<ApiResponse<LBBReportItem>> =>
+    apiClient<LBBReportItem>(`/manufacturing/lbb/${id}/post`, { method: "POST" }),
 
   // Oven Logs (LHO)
   listOvenLogs: async (params?: { date?: string; ovenNumber?: string }): Promise<ApiResponse<OvenProductionLogItem[]>> =>
@@ -357,6 +369,12 @@ export const manufacturingApi = {
     apiClient<OvenProductionLogItem>(`/manufacturing/oven-logs/${id}`),
   createOvenLog: async (input: CreateOvenLogInput): Promise<ApiResponse<OvenProductionLogItem>> =>
     apiClient<OvenProductionLogItem>("/manufacturing/oven-logs", { method: "POST", body: JSON.stringify(input) }),
+  updateOvenLog: async (id: string, input: UpdateOvenLogInput): Promise<ApiResponse<OvenProductionLogItem>> =>
+    apiClient<OvenProductionLogItem>(`/manufacturing/oven-logs/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+  deleteOvenLog: async (id: string): Promise<ApiResponse<{ id: string }>> =>
+    apiClient<{ id: string }>(`/manufacturing/oven-logs/${id}`, { method: "DELETE" }),
+  postOvenLog: async (id: string): Promise<ApiResponse<OvenProductionLogItem>> =>
+    apiClient<OvenProductionLogItem>(`/manufacturing/oven-logs/${id}/post`, { method: "POST" }),
 
   // LHP (Laporan Hasil Produksi — PRO-002-LHP)
   listLHP: async (params?: { productionOrderId?: string; batchNo?: string; status?: string }): Promise<ApiResponse<ProductionOutputReportItem[]>> =>
@@ -369,6 +387,8 @@ export const manufacturingApi = {
     apiClient<ProductionOutputReportItem>(`/manufacturing/lhp/${id}`, { method: "PUT", body: JSON.stringify(input) }),
   deleteLHP: async (id: string): Promise<ApiResponse<void>> =>
     apiClient<void>(`/manufacturing/lhp/${id}`, { method: "DELETE" }),
+  postLHP: async (id: string): Promise<ApiResponse<ProductionOutputReportItem>> =>
+    apiClient<ProductionOutputReportItem>(`/manufacturing/lhp/${id}/post`, { method: "POST" }),
   generateLSTFromLHP: async (id: string): Promise<ApiResponse<HandoverReportItem>> =>
     apiClient<HandoverReportItem>(`/manufacturing/lhp/${id}/generate-lst`, { method: "POST" }),
 
@@ -383,6 +403,8 @@ export const manufacturingApi = {
     apiClient<HandoverReportItem>(`/manufacturing/lst/${id}`, { method: "PUT", body: JSON.stringify(input) }),
   deleteLST: async (id: string): Promise<ApiResponse<void>> =>
     apiClient<void>(`/manufacturing/lst/${id}`, { method: "DELETE" }),
+  postLST: async (id: string): Promise<ApiResponse<HandoverReportItem>> =>
+    apiClient<HandoverReportItem>(`/manufacturing/lst/${id}/post`, { method: "POST" }),
   verifyLSTByQC: async (id: string): Promise<ApiResponse<HandoverReportItem>> =>
     apiClient<HandoverReportItem>(`/manufacturing/lst/${id}/verify-qc`, { method: "POST" }),
   acceptLSTByWarehouse: async (id: string): Promise<ApiResponse<HandoverReportItem>> =>
@@ -486,10 +508,15 @@ export interface LBBReportItem {
   preparedDate?: string;
   acknowledgedBy?: string;
   acknowledgedDate?: string;
-  status: "draft" | "submitted" | "approved" | string;
+  status: "draft" | "posted" | "submitted" | "approved" | string;
+  postedAt?: string;
+  postedBy?: string;
   notes?: string;
   bagEntries?: LBBBagEntryItem[];
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface CreateLBBBagEntryInput {
@@ -570,6 +597,9 @@ export interface MaterialRequisitionItem {
   dispensingItems?: LiquidSugarDispensingItem[];
   lbbReports?: LBBReportItem[];
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface CreateRequisitionInput {
@@ -591,6 +621,16 @@ export interface CreateRequisitionInput {
 export interface UpdateRequisitionStatusInput {
   status: string;
   issuedBy?: string;
+}
+
+export interface UpdateRequisitionInput {
+  orderNumber?: string;
+  materialCategory?: string;
+  fairtradeStatus?: string;
+  requestDate?: string;
+  department?: string;
+  requestedBy?: string;
+  notes?: string;
 }
 
 export interface OvenCycleItem {
@@ -625,7 +665,13 @@ export interface OvenProductionLogItem {
   avgMoistureLoss: number;
   notes?: string;
   cycles?: OvenCycleItem[];
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface CreateOvenLogInput {
@@ -637,6 +683,16 @@ export interface CreateOvenLogInput {
   shift: string;
   notes?: string;
   cycles: OvenCycleItem[];
+}
+
+export interface UpdateOvenLogInput {
+  orderNumber?: string;
+  date?: string;
+  ovenNumber?: string;
+  operatorName?: string;
+  shift?: string;
+  notes?: string;
+  cycles?: OvenCycleItem[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -678,12 +734,16 @@ export interface ProductionOutputReportItem {
   productionSignDate?: string;
   adminPic: string;
   adminSignDate?: string;
-  status: "draft" | "completed" | "transferred" | string;
+  status: "draft" | "posted" | "completed" | "transferred" | string;
+  postedAt?: string;
+  postedBy?: string;
   totalWeightKg: number;
   totalQuantityPcs: number;
   items?: ProductionOutputReportDetailItem[];
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CreateLHPItemInput {
@@ -765,12 +825,16 @@ export interface HandoverReportItem {
   verifiedSignDate?: string;
   receivedByWarehouse?: string;
   receivedSignDate?: string;
-  status: "draft" | "verified_qc" | "accepted_warehouse" | "rejected" | string;
+  status: "draft" | "posted" | "verified_qc" | "accepted_warehouse" | "rejected" | string;
+  postedAt?: string;
+  postedBy?: string;
   totalQuantityPcs: number;
   totalWeightKg: number;
   items?: HandoverReportDetailItem[];
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CreateLSTItemInput {

@@ -19,6 +19,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
 import { qcApi, PersonalHygieneCheckItem, CreateHygieneCheckInput } from "@/lib/api/qc";
 
@@ -37,6 +39,8 @@ export default function PersonalHygienePage() {
 
   // Dialog State
   const [isOpen, setIsOpen] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<PersonalHygieneCheckItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -58,6 +62,7 @@ export default function PersonalHygienePage() {
   });
 
   const handleOpenDialog = () => {
+    setEditTarget(null);
     setFormData({
       checkDate: new Date().toISOString().slice(0, 10),
       shift: "Shift 1 (Pagi)",
@@ -73,6 +78,28 @@ export default function PersonalHygienePage() {
       actionTaken: "",
       inspectorName: "Adin (QC Inspector)",
       notes: "",
+    });
+    setFormError(null);
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (item: PersonalHygieneCheckItem) => {
+    setEditTarget(item);
+    setFormData({
+      checkDate: item.checkDate,
+      shift: item.shift,
+      line: item.line,
+      employeeName: item.employeeName,
+      workWearClean: item.workWearClean,
+      hairNet: item.hairNet,
+      nailsClean: item.nailsClean,
+      noJewelry: item.noJewelry,
+      workShoesClean: item.workShoesClean,
+      handWashing: item.handWashing,
+      healthFit: item.healthFit,
+      actionTaken: item.actionTaken || "",
+      inspectorName: item.inspectorName || "",
+      notes: item.notes || "",
     });
     setFormError(null);
     setIsOpen(true);
@@ -96,13 +123,29 @@ export default function PersonalHygienePage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
-      await qcApi.createHygieneCheck(formData);
+      if (editTarget) {
+        await qcApi.updateHygieneCheck(editTarget.id, formData);
+      } else {
+        await qcApi.createHygieneCheck(formData);
+      }
       setIsOpen(false);
       setReload((v) => v + 1);
     } catch (err) {
       setFormError(errText(err, "Gagal mencatat pemeriksaan hygiene"));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postHygieneCheck(id);
+      setReload((v) => v + 1);
+    } catch (err) {
+      alert(errText(err, "Gagal memposting dokumen"));
+    } finally {
+      setPostingId(null);
     }
   };
 
@@ -210,13 +253,31 @@ export default function PersonalHygienePage() {
       ),
     },
     {
+      key: "docStatus",
+      header: "Status Dok",
+      render: (r: PersonalHygieneCheckItem) => (
+        <DocumentLockBadge status={r.documentStatus} postedBy={r.postedBy} postedAt={r.postedAt} />
+      ),
+    },
+    {
+      key: "audit",
+      header: "Audit Trail",
+      render: (r: PersonalHygieneCheckItem) => (
+        <AuditTrailCell createdAt={r.createdAt} createdBy={r.createdBy} updatedAt={r.updatedAt} updatedBy={r.updatedBy} />
+      ),
+    },
+    {
       key: "action",
       header: "Aksi",
       align: "right",
       render: (r: PersonalHygieneCheckItem) => (
-        <Button variant="ghost" size="sm" onClick={() => handleDelete(r.id)} className="h-7 w-7 p-0 text-muted-foreground hover:text-red-600">
-          <Trash2 className="w-3.5 h-3.5" />
-        </Button>
+        <DocumentRowActions
+          status={r.documentStatus}
+          posting={postingId === r.id}
+          onPost={() => handlePost(r.id)}
+          onEdit={() => handleOpenEdit(r)}
+          onDelete={() => handleDelete(r.id)}
+        />
       ),
     },
   ];
@@ -426,7 +487,7 @@ export default function PersonalHygienePage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <ShieldCheck className="w-5 h-5 text-emerald-600" />
-              Pemeriksaan Personal Hygiene Karyawan
+              {editTarget ? "Edit Pemeriksaan Personal Hygiene (CPH)" : "Pemeriksaan Personal Hygiene Karyawan"}
             </DialogTitle>
           </DialogHeader>
 
@@ -596,12 +657,25 @@ export default function PersonalHygienePage() {
               />
             </div>
 
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
+            )}
+
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                {isSubmitting ? "Menyimpan..." : "Simpan Catatan Hygiene"}
+                {isSubmitting ? "Menyimpan..." : editTarget ? "Simpan Perubahan" : "Simpan Draft"}
               </Button>
             </DialogFooter>
           </form>

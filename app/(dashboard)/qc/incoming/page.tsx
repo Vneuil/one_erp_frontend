@@ -24,6 +24,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
 import {
   qcApi,
@@ -329,6 +331,19 @@ export default function IncomingGoodsQualityPage() {
       setReload((p) => p + 1);
     } catch (err: unknown) {
       alert(errText(err, "Gagal menghapus data"));
+    }
+  };
+
+  const [postingId, setPostingId] = React.useState<string | null>(null);
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postIncomingCheck(id);
+      setReload((p) => p + 1);
+    } catch (err: unknown) {
+      alert(errText(err, "Gagal memposting dokumen PBD"));
+    } finally {
+      setPostingId(null);
     }
   };
 
@@ -638,6 +653,25 @@ export default function IncomingGoodsQualityPage() {
       },
     },
     {
+      key: "docStatus",
+      header: "Status Dok",
+      render: (item: IncomingCheckItem) => (
+        <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+      ),
+    },
+    {
+      key: "audit",
+      header: "Audit Trail",
+      render: (item: IncomingCheckItem) => (
+        <AuditTrailCell
+          createdAt={item.createdAt}
+          createdBy={item.createdBy}
+          updatedAt={item.updatedAt}
+          updatedBy={item.updatedBy}
+        />
+      ),
+    },
+    {
       key: "actions",
       header: "Aksi",
       render: (item: IncomingCheckItem) => (
@@ -660,24 +694,13 @@ export default function IncomingGoodsQualityPage() {
           >
             <Printer className="h-3.5 w-3.5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0 text-indigo-600 hover:text-indigo-900"
-            onClick={() => handleOpenEdit(item)}
-            title="Edit Pemeriksaan"
-          >
-            <Edit2 className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0 text-rose-600 hover:text-rose-900"
-            onClick={() => handleDelete(item.id)}
-            title="Hapus"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <DocumentRowActions
+            status={item.documentStatus}
+            posting={postingId === item.id}
+            onPost={() => handlePost(item.id)}
+            onEdit={() => handleOpenEdit(item)}
+            onDelete={() => handleDelete(item.id)}
+          />
         </div>
       ),
     },
@@ -1258,12 +1281,25 @@ export default function IncomingGoodsQualityPage() {
               </div>
             </div>
 
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
+            )}
+
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" size="sm" disabled={isSubmitting} className="font-semibold">
-                {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui Catatan PBD" : "Simpan Catatan PBD"}
+                {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui Catatan PBD" : "Simpan Draft PBD"}
               </Button>
             </DialogFooter>
           </form>
@@ -1349,6 +1385,16 @@ export default function IncomingGoodsQualityPage() {
                 <div>Paraf QC: {viewItem.qcName || "-"}</div>
                 <div>Diverifikasi QA: {viewItem.qaName || "-"}</div>
               </div>
+
+              <AuditTrailPanel
+                createdAt={viewItem.createdAt}
+                createdBy={viewItem.createdBy}
+                updatedAt={viewItem.updatedAt}
+                updatedBy={viewItem.updatedBy}
+                documentStatus={viewItem.documentStatus}
+                postedAt={viewItem.postedAt}
+                postedBy={viewItem.postedBy}
+              />
             </div>
 
             <DialogFooter className="flex justify-between sm:justify-between">

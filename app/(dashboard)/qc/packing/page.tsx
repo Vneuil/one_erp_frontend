@@ -15,6 +15,8 @@ import {
   Clock,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,6 +44,9 @@ export default function QCPackingPage() {
   // Dialog states
   const [isNeedleOpen, setIsNeedleOpen] = React.useState<boolean>(false);
   const [isScissorOpen, setIsScissorOpen] = React.useState<boolean>(false);
+  const [editNeedle, setEditNeedle] = React.useState<NeedleMonitoringItem | null>(null);
+  const [editScissor, setEditScissor] = React.useState<ScissorMonitoringItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form states
   const [needleForm, setNeedleForm] = React.useState<CreateNeedleInput>({
@@ -101,24 +106,164 @@ export default function QCPackingPage() {
     fetchData();
   }, [fetchData]);
 
-  // Submit handlers
+  // Open create/edit & Submit handlers
+  const handleOpenCreateNeedle = () => {
+    setEditNeedle(null);
+    setNeedleForm({
+      checkDate: new Date().toISOString().slice(0, 10),
+      sewingMachineNo: "Mesin Jahit 01",
+      picResponsible: "Roji",
+      initialIsPresent: true,
+      initialCondition: "Baik",
+      initialAnalysis: "",
+      initialAction: "",
+      finalIsPresent: true,
+      finalCondition: "Baik",
+      finalAnalysis: "",
+      finalAction: "",
+      needleStockInRoom: 12,
+      picName: "Roji",
+      qcVerifierName: "Staff QC",
+      notes: "",
+    });
+    setIsNeedleOpen(true);
+  };
+
+  const handleOpenEditNeedle = (item: NeedleMonitoringItem) => {
+    setEditNeedle(item);
+    setNeedleForm({
+      checkDate: item.checkDate,
+      sewingMachineNo: item.sewingMachineNo,
+      picResponsible: item.picResponsible,
+      initialIsPresent: item.initialIsPresent,
+      initialCondition: item.initialCondition,
+      initialAnalysis: item.initialAnalysis || "",
+      initialAction: item.initialAction || "",
+      finalIsPresent: item.finalIsPresent,
+      finalCondition: item.finalCondition,
+      finalAnalysis: item.finalAnalysis || "",
+      finalAction: item.finalAction || "",
+      needleStockInRoom: item.needleStockInRoom,
+      picName: item.picName,
+      qcVerifierName: item.qcVerifierName || "Staff QC",
+      notes: item.notes || "",
+    });
+    setIsNeedleOpen(true);
+  };
+
   const handleSaveNeedle = async () => {
     try {
-      await qcApi.createNeedleLog(needleForm);
+      if (editNeedle) {
+        await qcApi.updateNeedleLog(editNeedle.id, needleForm);
+      } else {
+        await qcApi.createNeedleLog(needleForm);
+      }
       setIsNeedleOpen(false);
+      setEditNeedle(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan data monitoring jarum", err));
     }
   };
 
+  const handlePostNeedle = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postNeedleLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting data monitoring jarum", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteNeedle = async (id: string) => {
+    if (!confirm("Hapus catatan monitoring jarum (MNJ) ini?")) return;
+    try {
+      await qcApi.deleteNeedleLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus data monitoring jarum", err));
+    }
+  };
+
+  const handleOpenCreateScissor = () => {
+    setEditScissor(null);
+    setScissorForm({
+      checkDate: new Date().toISOString().slice(0, 10),
+      location: "Ruang Packing",
+      picResponsible: "Roji",
+      initialCount: 2,
+      initialCondition: "Baik",
+      initialAnalysis: "",
+      initialAction: "",
+      finalCount: 2,
+      finalCondition: "Baik",
+      finalAnalysis: "",
+      finalAction: "",
+      picName: "Roji",
+      qcVerifierName: "Staff QC",
+      notes: "",
+    });
+    setIsScissorOpen(true);
+  };
+
+  const handleOpenEditScissor = (item: ScissorMonitoringItem) => {
+    setEditScissor(item);
+    setScissorForm({
+      checkDate: item.checkDate,
+      location: item.location || "Ruang Packing",
+      picResponsible: item.picResponsible,
+      initialCount: item.initialCount,
+      initialCondition: item.initialCondition,
+      initialAnalysis: item.initialAnalysis || "",
+      initialAction: item.initialAction || "",
+      finalCount: item.finalCount,
+      finalCondition: item.finalCondition,
+      finalAnalysis: item.finalAnalysis || "",
+      finalAction: item.finalAction || "",
+      picName: item.picName,
+      qcVerifierName: item.qcVerifierName || "Staff QC",
+      notes: item.notes || "",
+    });
+    setIsScissorOpen(true);
+  };
+
   const handleSaveScissor = async () => {
     try {
-      await qcApi.createScissorLog(scissorForm);
+      if (editScissor) {
+        await qcApi.updateScissorLog(editScissor.id, scissorForm);
+      } else {
+        await qcApi.createScissorLog(scissorForm);
+      }
       setIsScissorOpen(false);
+      setEditScissor(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan data monitoring gunting", err));
+    }
+  };
+
+  const handlePostScissor = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postScissorLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting data monitoring gunting", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteScissor = async (id: string) => {
+    if (!confirm("Hapus catatan monitoring gunting (MNG) ini?")) return;
+    try {
+      await qcApi.deleteScissorLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus data monitoring gunting", err));
     }
   };
 
@@ -144,8 +289,8 @@ export default function QCPackingPage() {
           <Button
             size="sm"
             onClick={() => {
-              if (activeTab === "mnj") setIsNeedleOpen(true);
-              else setIsScissorOpen(true);
+              if (activeTab === "mnj") handleOpenCreateNeedle();
+              else handleOpenCreateScissor();
             }}
             className="flex items-center gap-1.5 bg-primary"
           >
@@ -221,18 +366,21 @@ export default function QCPackingPage() {
                     <th className="py-2.5 px-3 text-center">Stok Jarum</th>
                     <th className="py-2.5 px-3">PIC / QC</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
+                    <th className="py-2.5 px-3">Status Dok</th>
+                    <th className="py-2.5 px-3">Audit Trail</th>
+                    <th className="py-2.5 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {isLoading ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={11} className="text-center py-8 text-muted-foreground">
                         Memuat data monitoring jarum...
                       </td>
                     </tr>
                   ) : needleLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={11} className="text-center py-8 text-muted-foreground">
                         Belum ada catatan monitoring jarum untuk periode ini.
                       </td>
                     </tr>
@@ -273,6 +421,26 @@ export default function QCPackingPage() {
                               </span>
                             )}
                           </td>
+                          <td className="py-2.5 px-3">
+                            <DocumentLockBadge status={log.documentStatus} postedBy={log.postedBy} postedAt={log.postedAt} />
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <AuditTrailCell
+                              createdAt={log.createdAt}
+                              createdBy={log.createdBy}
+                              updatedAt={log.updatedAt}
+                              updatedBy={log.updatedBy}
+                            />
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <DocumentRowActions
+                              status={log.documentStatus}
+                              posting={postingId === log.id}
+                              onPost={() => handlePostNeedle(log.id)}
+                              onEdit={() => handleOpenEditNeedle(log)}
+                              onDelete={() => handleDeleteNeedle(log.id)}
+                            />
+                          </td>
                         </tr>
                       );
                     })
@@ -300,18 +468,21 @@ export default function QCPackingPage() {
                     <th className="py-2.5 px-3 text-center">Kesesuaian Jumlah</th>
                     <th className="py-2.5 px-3">PIC / QC</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
+                    <th className="py-2.5 px-3">Status Dok</th>
+                    <th className="py-2.5 px-3">Audit Trail</th>
+                    <th className="py-2.5 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {isLoading ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={11} className="text-center py-8 text-muted-foreground">
                         Memuat data monitoring gunting...
                       </td>
                     </tr>
                   ) : scissorLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={11} className="text-center py-8 text-muted-foreground">
                         Belum ada catatan monitoring gunting untuk periode ini.
                       </td>
                     </tr>
@@ -352,6 +523,26 @@ export default function QCPackingPage() {
                               </span>
                             )}
                           </td>
+                          <td className="py-2.5 px-3">
+                            <DocumentLockBadge status={log.documentStatus} postedBy={log.postedBy} postedAt={log.postedAt} />
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <AuditTrailCell
+                              createdAt={log.createdAt}
+                              createdBy={log.createdBy}
+                              updatedAt={log.updatedAt}
+                              updatedBy={log.updatedBy}
+                            />
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <DocumentRowActions
+                              status={log.documentStatus}
+                              posting={postingId === log.id}
+                              onPost={() => handlePostScissor(log.id)}
+                              onEdit={() => handleOpenEditScissor(log)}
+                              onDelete={() => handleDeleteScissor(log.id)}
+                            />
+                          </td>
                         </tr>
                       );
                     })
@@ -365,11 +556,11 @@ export default function QCPackingPage() {
 
       {/* Modal Dialog: MNJ (Needle) */}
       <Dialog open={isNeedleOpen} onOpenChange={setIsNeedleOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Layers className="h-5 w-5 text-primary" />
-              Catat Monitoring Jarum Mesin Jahit (Form QC-011-MNJ)
+              {editNeedle ? `Edit Monitoring Jarum (${editNeedle.documentNo})` : "Catat Monitoring Jarum Mesin Jahit (Form QC-011-MNJ)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -465,12 +656,25 @@ export default function QCPackingPage() {
             </div>
           </div>
 
+          {editNeedle && (
+            <AuditTrailPanel
+              createdAt={editNeedle.createdAt}
+              createdBy={editNeedle.createdBy}
+              updatedAt={editNeedle.updatedAt}
+              updatedBy={editNeedle.updatedBy}
+              documentStatus={editNeedle.documentStatus}
+              postedAt={editNeedle.postedAt}
+              postedBy={editNeedle.postedBy}
+              isOverrideMode={isDocumentFinal(editNeedle.documentStatus)}
+            />
+          )}
+
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsNeedleOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveNeedle} className="bg-primary">
-              Simpan Data MNJ
+              {editNeedle ? "Simpan Perubahan" : "Simpan Draft MNJ"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -478,11 +682,11 @@ export default function QCPackingPage() {
 
       {/* Modal Dialog: MNG (Scissor) */}
       <Dialog open={isScissorOpen} onOpenChange={setIsScissorOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Scissors className="h-5 w-5 text-primary" />
-              Catat Monitoring Gunting Ruang Packing (Form MNG)
+              {editScissor ? `Edit Monitoring Gunting (${editScissor.documentNo})` : "Catat Monitoring Gunting Ruang Packing (Form MNG)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -576,12 +780,25 @@ export default function QCPackingPage() {
             </div>
           </div>
 
+          {editScissor && (
+            <AuditTrailPanel
+              createdAt={editScissor.createdAt}
+              createdBy={editScissor.createdBy}
+              updatedAt={editScissor.updatedAt}
+              updatedBy={editScissor.updatedBy}
+              documentStatus={editScissor.documentStatus}
+              postedAt={editScissor.postedAt}
+              postedBy={editScissor.postedBy}
+              isOverrideMode={isDocumentFinal(editScissor.documentStatus)}
+            />
+          )}
+
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsScissorOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveScissor} className="bg-primary">
-              Simpan Data MNG
+              {editScissor ? "Simpan Perubahan" : "Simpan Draft MNG"}
             </Button>
           </DialogFooter>
         </DialogContent>

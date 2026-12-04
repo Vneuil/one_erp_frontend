@@ -4,7 +4,7 @@
 // "Superadmin" (Ko Steven) and the admin seated next to him (Mba Nadin) both
 // carry the legacy `admin` account role. Anything else is Manager / Staff.
 
-const SUPER = new Set(["admin", "superadmin", "owner"]);
+const SUPER = new Set(["admin", "superadmin", "super_admin", "owner"]);
 const MANAGER = new Set(["admin", "superadmin", "owner", "manager"]);
 
 export const isSuperAdmin = (role?: string | null) => SUPER.has((role ?? "").toLowerCase());

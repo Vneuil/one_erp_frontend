@@ -17,6 +17,8 @@ import {
   Eye,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,6 +42,8 @@ export default function QCFinishedGoodsPage() {
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
+  const [editTarget, setEditTarget] = React.useState<FinishedGoodsInspectionItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form state
   const [formData, setFormData] = React.useState<CreateFinishedGoodsInput>({
@@ -85,14 +89,95 @@ export default function QCFinishedGoodsPage() {
     fetchData();
   }, [fetchData]);
 
+  const handleOpenCreate = () => {
+    setEditTarget(null);
+    setFormData({
+      checkDate: new Date().toISOString().slice(0, 10),
+      productName: "Gula Semut Kelapa Organik (Organic Coconut Sugar)",
+      batchNo: "",
+      rawMaterialCode: "RM-BRL-01",
+      primaryPackaging: "Baik",
+      secondaryPackaging: "Baik",
+      netWeight: 25.0,
+      grossWeight: 25.35,
+      appearanceShape: "Serbuk/Butiran Kristal Homogen",
+      aroma: "Khas Nira Gula Kelapa",
+      colorScore: 2,
+      colorDescription: "Normal",
+      taste: "Manis Khas Alami",
+      isFreeForeignMatter: true,
+      foreignMatterNotes: "",
+      moistureContent: 1.85,
+      inspectionDecision: "lolos",
+      notes: "",
+      qcPersonnelName: "Staff QC",
+      qaVerifiedBy: "Supervisor QA",
+    });
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (log: FinishedGoodsInspectionItem) => {
+    setEditTarget(log);
+    setFormData({
+      checkDate: log.checkDate,
+      productName: log.productName,
+      batchNo: log.batchNo,
+      rawMaterialCode: log.rawMaterialCode || "",
+      primaryPackaging: log.primaryPackaging,
+      secondaryPackaging: log.secondaryPackaging,
+      netWeight: log.netWeight,
+      grossWeight: log.grossWeight,
+      appearanceShape: log.appearanceShape || "",
+      aroma: log.aroma || "",
+      colorScore: log.colorScore,
+      colorDescription: log.colorDescription || "Normal",
+      taste: log.taste || "",
+      isFreeForeignMatter: log.isFreeForeignMatter,
+      foreignMatterNotes: log.foreignMatterNotes || "",
+      moistureContent: log.moistureContent,
+      inspectionDecision: log.inspectionDecision,
+      notes: log.notes || "",
+      qcPersonnelName: log.qcPersonnelName,
+      qaVerifiedBy: log.qaVerifiedBy || "",
+    });
+    setIsOpen(true);
+  };
+
   // Submit handler
   const handleSave = async () => {
     try {
-      await qcApi.createFinishedGoodsLog(formData);
+      if (editTarget) {
+        await qcApi.updateFinishedGoodsLog(editTarget.id, formData);
+      } else {
+        await qcApi.createFinishedGoodsLog(formData);
+      }
       setIsOpen(false);
+      setEditTarget(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan pemeriksaan produk jadi", err));
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postFinishedGoodsLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting pemeriksaan PJD", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus catatan pemeriksaan produk jadi (PJD) ini?")) return;
+    try {
+      await qcApi.deleteFinishedGoodsLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus pemeriksaan PJD", err));
     }
   };
 
@@ -122,7 +207,7 @@ export default function QCFinishedGoodsPage() {
           </Button>
           <Button
             size="sm"
-            onClick={() => setIsOpen(true)}
+            onClick={handleOpenCreate}
             className="flex items-center gap-1.5 bg-primary"
           >
             <Plus className="h-4 w-4" />
@@ -206,18 +291,21 @@ export default function QCFinishedGoodsPage() {
                   <th className="py-2.5 px-3 text-center">Kadar Air (%)</th>
                   <th className="py-2.5 px-3">Paraf QC</th>
                   <th className="py-2.5 px-3 text-center">Keputusan</th>
+                  <th className="py-2.5 px-3">Status Dok</th>
+                  <th className="py-2.5 px-3">Audit Trail</th>
+                  <th className="py-2.5 px-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={11} className="text-center py-8 text-muted-foreground">
+                    <td colSpan={14} className="text-center py-8 text-muted-foreground">
                       Memuat data pemeriksaan produk jadi...
                     </td>
                   </tr>
                 ) : filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="text-center py-8 text-muted-foreground">
+                    <td colSpan={14} className="text-center py-8 text-muted-foreground">
                       Belum ada catatan pemeriksaan produk jadi untuk kriteria ini.
                     </td>
                   </tr>
@@ -271,6 +359,26 @@ export default function QCFinishedGoodsPage() {
                             </span>
                           )}
                         </td>
+                        <td className="py-2.5 px-3">
+                          <DocumentLockBadge status={log.documentStatus} postedBy={log.postedBy} postedAt={log.postedAt} />
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <AuditTrailCell
+                            createdAt={log.createdAt}
+                            createdBy={log.createdBy}
+                            updatedAt={log.updatedAt}
+                            updatedBy={log.updatedBy}
+                          />
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <DocumentRowActions
+                            status={log.documentStatus}
+                            posting={postingId === log.id}
+                            onPost={() => handlePost(log.id)}
+                            onEdit={() => handleOpenEdit(log)}
+                            onDelete={() => handleDelete(log.id)}
+                          />
+                        </td>
                       </tr>
                     );
                   })
@@ -287,7 +395,9 @@ export default function QCFinishedGoodsPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <PackageCheck className="h-5 w-5 text-primary" />
-              Catat Pemeriksaan Kualitas Produk Jadi (Form QC-004-PJD.05 Rev 05)
+              {editTarget
+                ? `Edit Pemeriksaan Produk Jadi (${editTarget.documentNo})`
+                : "Catat Pemeriksaan Kualitas Produk Jadi (Form QC-004-PJD.05 Rev 05)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -485,12 +595,25 @@ export default function QCFinishedGoodsPage() {
             </div>
           </div>
 
+          {editTarget && (
+            <AuditTrailPanel
+              createdAt={editTarget.createdAt}
+              createdBy={editTarget.createdBy}
+              updatedAt={editTarget.updatedAt}
+              updatedBy={editTarget.updatedBy}
+              documentStatus={editTarget.documentStatus}
+              postedAt={editTarget.postedAt}
+              postedBy={editTarget.postedBy}
+              isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+            />
+          )}
+
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSave} className="bg-primary">
-              Simpan Pemeriksaan PJD
+              {editTarget ? "Simpan Perubahan" : "Simpan Draft PJD"}
             </Button>
           </DialogFooter>
         </DialogContent>

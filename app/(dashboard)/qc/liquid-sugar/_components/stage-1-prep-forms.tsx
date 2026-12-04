@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import {
   qcApi,
   LiquidSugarFlowStatusItem,
@@ -59,6 +61,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   // MSS Dialog
   const [isMssOpen, setIsMssOpen] = React.useState(false);
   const [editingMssId, setEditingMssId] = React.useState<string | null>(null);
+  const [editingMssItem, setEditingMssItem] = React.useState<SterilizationTempItem | null>(null);
   const [mssForm, setMssForm] = React.useState<CreateSterilizationTempInput>({
     stage: "tahap_1",
     checkDate: new Date().toISOString().slice(0, 10),
@@ -80,6 +83,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   // PVK Dialog
   const [isPvkOpen, setIsPvkOpen] = React.useState(false);
   const [editingPvkId, setEditingPvkId] = React.useState<string | null>(null);
+  const [editingPvkItem, setEditingPvkItem] = React.useState<LiquidPackagingVisualItem | null>(null);
   const [pvkForm, setPvkForm] = React.useState<CreateLiquidPackagingVisualInput>({
     checkDate: new Date().toISOString().slice(0, 10),
     batchNo: batchNo || "",
@@ -100,6 +104,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
 
   // VMD Dialog
   const [isVmdOpen, setIsVmdOpen] = React.useState(false);
+  const [editingVmdItem, setEditingVmdItem] = React.useState<MetalVerificationItem | null>(null);
   const [vmdForm, setVmdForm] = React.useState<CreateMetalVerificationInput>({
     checkDate: new Date().toISOString().slice(0, 10),
     productType: "gula_cair",
@@ -126,6 +131,8 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   // CPP Dialog
   const [isCppOpen, setIsCppOpen] = React.useState(false);
   const [editingCppId, setEditingCppId] = React.useState<string | null>(null);
+  const [editingCppItem, setEditingCppItem] = React.useState<MetalCleaningItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
   const [cppForm, setCppForm] = React.useState<CreateMetalCleaningInput>({
     checkDate: new Date().toISOString().slice(0, 10),
     machineNo: "MD-GC-01",
@@ -196,6 +203,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       }
       setIsMssOpen(false);
       setEditingMssId(null);
+      setEditingMssItem(null);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
@@ -203,11 +211,28 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     }
   };
 
+  const handlePostMss = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postSterilizationTempLog(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MSS", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
   const handleDeleteMss = async (id: string) => {
     if (!confirm("Hapus catatan MSS ini?")) return;
-    await qcApi.deleteSterilizationTempLog(id);
-    await fetchTabData();
-    onDataChanged();
+    try {
+      await qcApi.deleteSterilizationTempLog(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MSS", err));
+    }
   };
 
   // PVK handlers
@@ -220,6 +245,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       }
       setIsPvkOpen(false);
       setEditingPvkId(null);
+      setEditingPvkItem(null);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
@@ -227,22 +253,95 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     }
   };
 
+  const handlePostPvk = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postLiquidPackagingVisualCheck(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form PVK", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
   const handleDeletePvk = async (id: string) => {
     if (!confirm("Hapus catatan PVK ini?")) return;
-    await qcApi.deleteLiquidPackagingVisualCheck(id);
-    await fetchTabData();
-    onDataChanged();
+    try {
+      await qcApi.deleteLiquidPackagingVisualCheck(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form PVK", err));
+    }
   };
 
   // VMD handlers
+  const openEditVmd = (it: MetalVerificationItem) => {
+    setEditingVmdItem(it);
+    setVmdForm({
+      checkDate: it.checkDate,
+      productType: it.productType || "gula_cair",
+      location: it.location || "Gula Cair",
+      batchNo: it.batchNo || "",
+      packageCategory: it.packageCategory || "Gula Cair",
+      monitoringRound: it.monitoringRound,
+      checkTime: it.checkTime,
+      feTestPieceSize: it.feTestPieceSize || "",
+      feAlarmTriggered: it.feAlarmTriggered,
+      feConveyorStopped: it.feConveyorStopped,
+      nonFeTestPieceSize: it.nonFeTestPieceSize || "",
+      nonFeAlarmTriggered: it.nonFeAlarmTriggered,
+      nonFeConveyorStopped: it.nonFeConveyorStopped,
+      ssTestPieceSize: it.ssTestPieceSize || "",
+      ssAlarmTriggered: it.ssAlarmTriggered,
+      ssConveyorStopped: it.ssConveyorStopped,
+      correctiveAction: it.correctiveAction || "",
+      picName: it.picName,
+      qcVerifierName: it.qcVerifierName || "Staff QC",
+      notes: it.notes || "",
+    });
+    setIsVmdOpen(true);
+  };
+
   const handleSaveVmd = async () => {
     try {
-      await qcApi.createMetalVerificationLog({ ...vmdForm, productType: "gula_cair", location: "Gula Cair" });
+      if (editingVmdItem) {
+        await qcApi.updateMetalVerificationLog(editingVmdItem.id, { ...vmdForm, productType: "gula_cair", location: "Gula Cair" });
+      } else {
+        await qcApi.createMetalVerificationLog({ ...vmdForm, productType: "gula_cair", location: "Gula Cair" });
+      }
       setIsVmdOpen(false);
+      setEditingVmdItem(null);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form VMD Gula Cair", err));
+    }
+  };
+
+  const handlePostVmd = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMetalVerificationLog(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form VMD", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteVmd = async (id: string) => {
+    if (!confirm("Hapus catatan VMD Gula Cair ini?")) return;
+    try {
+      await qcApi.deleteMetalVerificationLog(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form VMD", err));
     }
   };
 
@@ -256,6 +355,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       }
       setIsCppOpen(false);
       setEditingCppId(null);
+      setEditingCppItem(null);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
@@ -263,11 +363,28 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     }
   };
 
+  const handlePostCpp = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMetalCleaningLog(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form CPP", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
   const handleDeleteCpp = async (id: string) => {
     if (!confirm("Hapus catatan CPP ini?")) return;
-    await qcApi.deleteMetalCleaningLog(id);
-    await fetchTabData();
-    onDataChanged();
+    try {
+      await qcApi.deleteMetalCleaningLog(id);
+      await fetchTabData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form CPP", err));
+    }
   };
 
   const mssCount = flowStatus?.mssStage1Count ?? mssList.length;
@@ -334,14 +451,18 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             onClick={() => {
               if (subTab === "mss1") {
                 setEditingMssId(null);
+                setEditingMssItem(null);
                 setIsMssOpen(true);
               } else if (subTab === "pvk") {
                 setEditingPvkId(null);
+                setEditingPvkItem(null);
                 setIsPvkOpen(true);
               } else if (subTab === "vmd") {
+                setEditingVmdItem(null);
                 setIsVmdOpen(true);
               } else {
                 setEditingCppId(null);
+                setEditingCppItem(null);
                 setIsCppOpen(true);
               }
             }}
@@ -368,14 +489,16 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                   <th className="p-2.5">Durasi</th>
                   <th className="p-2.5">QC / QA</th>
                   <th className="p-2.5 text-center">Status</th>
+                  <th className="p-2.5">Status Dok</th>
+                  <th className="p-2.5">Audit Trail</th>
                   <th className="p-2.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {loading ? (
-                  <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">Memuat MSS...</td></tr>
+                  <tr><td colSpan={12} className="p-6 text-center text-muted-foreground">Memuat MSS...</td></tr>
                 ) : mssList.length === 0 ? (
-                  <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">Belum ada catatan Monitoring Suhu Sterilisasi (Tahap 1).</td></tr>
+                  <tr><td colSpan={12} className="p-8 text-center text-muted-foreground">Belum ada catatan Monitoring Suhu Sterilisasi (Tahap 1).</td></tr>
                 ) : mssList.map((it) => (
                   <tr key={it.id} className="hover:bg-muted/30">
                     <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -395,18 +518,30 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                         {it.overallStatus === "passed" ? "SESUAI" : "TINDAKAN"}
                       </span>
                     </td>
+                    <td className="p-2.5">
+                      <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                    </td>
+                    <td className="p-2.5">
+                      <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                    </td>
                     <td className="p-2.5 text-center whitespace-nowrap">
-                      <button type="button" onClick={() => {
-                        setEditingMssId(it.id);
-                        setMssForm({
-                          stage: "tahap_1", checkDate: it.checkDate, batchNo: it.batchNo || "",
-                          packagingType: it.packagingType, initialTime: it.initialTime, initialTemp: it.initialTemp,
-                          heatingTime: it.heatingTime, heatingTemp: it.heatingTemp, finalTime: it.finalTime, finalTemp: it.finalTemp,
-                          issues: it.issues || "", actionTaken: it.actionTaken || "", qcName: it.qcName || "", qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
-                        });
-                        setIsMssOpen(true);
-                      }} className="p-1 hover:bg-muted rounded"><Pencil className="h-3.5 w-3.5" /></button>
-                      <button type="button" onClick={() => handleDeleteMss(it.id)} className="p-1 hover:bg-rose-100 text-rose-600 rounded"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <DocumentRowActions
+                        status={it.documentStatus}
+                        posting={postingId === it.id}
+                        onPost={() => handlePostMss(it.id)}
+                        onEdit={() => {
+                          setEditingMssId(it.id);
+                          setEditingMssItem(it);
+                          setMssForm({
+                            stage: "tahap_1", checkDate: it.checkDate, batchNo: it.batchNo || "",
+                            packagingType: it.packagingType, initialTime: it.initialTime, initialTemp: it.initialTemp,
+                            heatingTime: it.heatingTime, heatingTemp: it.heatingTemp, finalTime: it.finalTime, finalTemp: it.finalTemp,
+                            issues: it.issues || "", actionTaken: it.actionTaken || "", qcName: it.qcName || "", qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
+                          });
+                          setIsMssOpen(true);
+                        }}
+                        onDelete={() => handleDeleteMss(it.id)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -432,12 +567,14 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                   <th className="p-2.5 text-center">Kondisi</th>
                   <th className="p-2.5">Temuan & Tindakan</th>
                   <th className="p-2.5">PIC / QC</th>
+                  <th className="p-2.5">Status Dok</th>
+                  <th className="p-2.5">Audit Trail</th>
                   <th className="p-2.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {pvkList.length === 0 ? (
-                  <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">Belum ada catatan Pengecekan Visual Kemasan (QC-041-PVK).</td></tr>
+                  <tr><td colSpan={12} className="p-8 text-center text-muted-foreground">Belum ada catatan Pengecekan Visual Kemasan (QC-041-PVK).</td></tr>
                 ) : pvkList.map((it) => (
                   <tr key={it.id} className="hover:bg-muted/30">
                     <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -459,20 +596,32 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                       {it.actionTaken && <div className="text-[11px] text-muted-foreground">Aksi: {it.actionTaken}</div>}
                     </td>
                     <td className="p-2.5">{it.picName} / {it.qcName || "-"}</td>
+                    <td className="p-2.5">
+                      <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                    </td>
+                    <td className="p-2.5">
+                      <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                    </td>
                     <td className="p-2.5 text-center whitespace-nowrap">
-                      <button type="button" onClick={() => {
-                        setEditingPvkId(it.id);
-                        setPvkForm({
-                          checkDate: it.checkDate, batchNo: it.batchNo || "", picResponsible: it.picResponsible,
-                          packagingType: it.packagingType, quantity: it.quantity, buyerName: it.buyerName || "",
-                          sterilizationInfo: it.sterilizationInfo || "", packagingCondition: it.packagingCondition,
-                          findings: it.findings || "", actionTaken: it.actionTaken || "",
-                          picName: it.picName, qcName: it.qcName || "", qcKnownBy: it.qcKnownBy || "",
-                          qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
-                        });
-                        setIsPvkOpen(true);
-                      }} className="p-1 hover:bg-muted rounded"><Pencil className="h-3.5 w-3.5" /></button>
-                      <button type="button" onClick={() => handleDeletePvk(it.id)} className="p-1 hover:bg-rose-100 text-rose-600 rounded"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <DocumentRowActions
+                        status={it.documentStatus}
+                        posting={postingId === it.id}
+                        onPost={() => handlePostPvk(it.id)}
+                        onEdit={() => {
+                          setEditingPvkId(it.id);
+                          setEditingPvkItem(it);
+                          setPvkForm({
+                            checkDate: it.checkDate, batchNo: it.batchNo || "", picResponsible: it.picResponsible,
+                            packagingType: it.packagingType, quantity: it.quantity, buyerName: it.buyerName || "",
+                            sterilizationInfo: it.sterilizationInfo || "", packagingCondition: it.packagingCondition,
+                            findings: it.findings || "", actionTaken: it.actionTaken || "",
+                            picName: it.picName, qcName: it.qcName || "", qcKnownBy: it.qcKnownBy || "",
+                            qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
+                          });
+                          setIsPvkOpen(true);
+                        }}
+                        onDelete={() => handleDeletePvk(it.id)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -498,11 +647,14 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                   <th className="p-2.5 text-center">SS (≥2.5mm)</th>
                   <th className="p-2.5">PIC / QC</th>
                   <th className="p-2.5 text-center">Status CCP</th>
+                  <th className="p-2.5">Status Dok</th>
+                  <th className="p-2.5">Audit Trail</th>
+                  <th className="p-2.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {vmdList.length === 0 ? (
-                  <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Belum ada verifikasi Metal Detector Gula Cair (QC-017-VMD Rev. 01).</td></tr>
+                  <tr><td colSpan={12} className="p-8 text-center text-muted-foreground">Belum ada verifikasi Metal Detector Gula Cair (QC-017-VMD Rev. 01).</td></tr>
                 ) : vmdList.map((it) => (
                   <tr key={it.id} className="hover:bg-muted/30">
                     <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -530,6 +682,21 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                         {it.overallStatus === "passed" ? "LOLOS CCP" : "GAGAL CCP"}
                       </span>
                     </td>
+                    <td className="p-2.5">
+                      <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                    </td>
+                    <td className="p-2.5">
+                      <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                    </td>
+                    <td className="p-2.5 text-center whitespace-nowrap">
+                      <DocumentRowActions
+                        status={it.documentStatus}
+                        posting={postingId === it.id}
+                        onPost={() => handlePostVmd(it.id)}
+                        onEdit={() => openEditVmd(it)}
+                        onDelete={() => handleDeleteVmd(it.id)}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -553,12 +720,14 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                   <th className="p-2.5">Temuan & Tindakan</th>
                   <th className="p-2.5">PIC / QA</th>
                   <th className="p-2.5 text-center">Status</th>
+                  <th className="p-2.5">Status Dok</th>
+                  <th className="p-2.5">Audit Trail</th>
                   <th className="p-2.5 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {cppList.length === 0 ? (
-                  <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Belum ada catatan Pemakaian & Pembersihan MD Ruang Gula Cair (PRO-007-CPP).</td></tr>
+                  <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada catatan Pemakaian & Pembersihan MD Ruang Gula Cair (PRO-007-CPP).</td></tr>
                 ) : cppList.map((it) => (
                   <tr key={it.id} className="hover:bg-muted/30">
                     <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -576,20 +745,32 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                         {it.overallStatus === "passed" ? "BERSIH / OK" : "TEMUAN"}
                       </span>
                     </td>
+                    <td className="p-2.5">
+                      <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                    </td>
+                    <td className="p-2.5">
+                      <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                    </td>
                     <td className="p-2.5 text-center whitespace-nowrap">
-                      <button type="button" onClick={() => {
-                        setEditingCppId(it.id);
-                        setCppForm({
-                          checkDate: it.checkDate, machineNo: it.machineNo, location: "R. Gula Cair", equipmentName: "Metal Detector",
-                          productName: it.productName || "", batchNo: it.batchNo || "", customerName: it.customerName || "",
-                          quantity: it.quantity || "", startTime: it.startTime, endTime: it.endTime,
-                          finding: it.finding || "", analysisResult: it.analysisResult || "", correctiveAction: it.correctiveAction || "",
-                          cleaningStartTime: it.cleaningStartTime || "", cleaningEndTime: it.cleaningEndTime || "",
-                          operatorName: it.operatorName, qcInspectorName: it.qcInspectorName || "", qaVerifiedDate: it.qaVerifiedDate || "", notes: it.notes || "",
-                        });
-                        setIsCppOpen(true);
-                      }} className="p-1 hover:bg-muted rounded"><Pencil className="h-3.5 w-3.5" /></button>
-                      <button type="button" onClick={() => handleDeleteCpp(it.id)} className="p-1 hover:bg-rose-100 text-rose-600 rounded"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <DocumentRowActions
+                        status={it.documentStatus}
+                        posting={postingId === it.id}
+                        onPost={() => handlePostCpp(it.id)}
+                        onEdit={() => {
+                          setEditingCppId(it.id);
+                          setEditingCppItem(it);
+                          setCppForm({
+                            checkDate: it.checkDate, machineNo: it.machineNo, location: "R. Gula Cair", equipmentName: "Metal Detector",
+                            productName: it.productName || "", batchNo: it.batchNo || "", customerName: it.customerName || "",
+                            quantity: it.quantity || "", startTime: it.startTime, endTime: it.endTime,
+                            finding: it.finding || "", analysisResult: it.analysisResult || "", correctiveAction: it.correctiveAction || "",
+                            cleaningStartTime: it.cleaningStartTime || "", cleaningEndTime: it.cleaningEndTime || "",
+                            operatorName: it.operatorName, qcInspectorName: it.qcInspectorName || "", qaVerifiedDate: it.qaVerifiedDate || "", notes: it.notes || "",
+                          });
+                          setIsCppOpen(true);
+                        }}
+                        onDelete={() => handleDeleteCpp(it.id)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -605,7 +786,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Thermometer className="h-5 w-5 text-amber-600" />
-              Form QC-057-MSS: Monitoring Suhu Sterilisasi (Tahap 1)
+              {editingMssItem ? `Edit Form QC-057-MSS Tahap 1 (${editingMssItem.documentNo})` : "Form QC-057-MSS: Monitoring Suhu Sterilisasi (Tahap 1)"}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -662,9 +843,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input value={mssForm.qaVerifiedBy} onChange={(e) => setMssForm({ ...mssForm, qaVerifiedBy: e.target.value })} className="mt-1" />
             </div>
           </div>
+          {editingMssItem && (
+            <AuditTrailPanel
+              createdAt={editingMssItem.createdAt}
+              createdBy={editingMssItem.createdBy}
+              updatedAt={editingMssItem.updatedAt}
+              updatedBy={editingMssItem.updatedBy}
+              documentStatus={editingMssItem.documentStatus}
+              postedAt={editingMssItem.postedAt}
+              postedBy={editingMssItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingMssItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsMssOpen(false)}>Batal</Button>
-            <Button onClick={handleSaveMss} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan MSS</Button>
+            <Button onClick={handleSaveMss} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingMssItem ? "Simpan Perubahan" : "Simpan Draft MSS"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -675,7 +870,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Eye className="h-5 w-5 text-amber-600" />
-              Form QC-041-PVK: Pengecekan Visual Kemasan Primer Gula Cair
+              {editingPvkItem ? `Edit Form QC-041-PVK (${editingPvkItem.documentNo})` : "Form QC-041-PVK: Pengecekan Visual Kemasan Primer Gula Cair"}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -735,9 +930,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input value={pvkForm.qaVerifiedBy} onChange={(e) => setPvkForm({ ...pvkForm, qaVerifiedBy: e.target.value })} className="mt-1" />
             </div>
           </div>
+          {editingPvkItem && (
+            <AuditTrailPanel
+              createdAt={editingPvkItem.createdAt}
+              createdBy={editingPvkItem.createdBy}
+              updatedAt={editingPvkItem.updatedAt}
+              updatedBy={editingPvkItem.updatedBy}
+              documentStatus={editingPvkItem.documentStatus}
+              postedAt={editingPvkItem.postedAt}
+              postedBy={editingPvkItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingPvkItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsPvkOpen(false)}>Batal</Button>
-            <Button onClick={handleSavePvk} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan PVK</Button>
+            <Button onClick={handleSavePvk} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingPvkItem ? "Simpan Perubahan" : "Simpan Draft PVK"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -748,7 +957,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Zap className="h-5 w-5 text-amber-600" />
-              Form QC-017-VMD Rev. 01: Verifikasi Metal Detector Gula Cair
+              {editingVmdItem ? `Edit Form QC-017-VMD Gula Cair (${editingVmdItem.documentNo})` : "Form QC-017-VMD Rev. 01: Verifikasi Metal Detector Gula Cair"}
             </DialogTitle>
           </DialogHeader>
           <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900">
@@ -819,9 +1028,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input value={vmdForm.qcVerifierName} onChange={(e) => setVmdForm({ ...vmdForm, qcVerifierName: e.target.value })} className="mt-1" />
             </div>
           </div>
+          {editingVmdItem && (
+            <AuditTrailPanel
+              createdAt={editingVmdItem.createdAt}
+              createdBy={editingVmdItem.createdBy}
+              updatedAt={editingVmdItem.updatedAt}
+              updatedBy={editingVmdItem.updatedBy}
+              documentStatus={editingVmdItem.documentStatus}
+              postedAt={editingVmdItem.postedAt}
+              postedBy={editingVmdItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingVmdItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsVmdOpen(false)}>Batal</Button>
-            <Button onClick={handleSaveVmd} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan VMD</Button>
+            <Button onClick={handleSaveVmd} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingVmdItem ? "Simpan Perubahan" : "Simpan Draft VMD"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -832,7 +1055,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Sparkles className="h-5 w-5 text-amber-600" />
-              Form PRO-007-CPP (Sheet MD GC): Pemakaian & Pembersihan MD Ruang Gula Cair
+              {editingCppItem ? `Edit Form PRO-007-CPP (${editingCppItem.documentNo})` : "Form PRO-007-CPP (Sheet MD GC): Pemakaian & Pembersihan MD Ruang Gula Cair"}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-3 gap-3 text-xs">
@@ -895,9 +1118,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               </div>
             </div>
           </div>
+          {editingCppItem && (
+            <AuditTrailPanel
+              createdAt={editingCppItem.createdAt}
+              createdBy={editingCppItem.createdBy}
+              updatedAt={editingCppItem.updatedAt}
+              updatedBy={editingCppItem.updatedBy}
+              documentStatus={editingCppItem.documentStatus}
+              postedAt={editingCppItem.postedAt}
+              postedBy={editingCppItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingCppItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCppOpen(false)}>Batal</Button>
-            <Button onClick={handleSaveCpp} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan CPP</Button>
+            <Button onClick={handleSaveCpp} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingCppItem ? "Simpan Perubahan" : "Simpan Draft CPP"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

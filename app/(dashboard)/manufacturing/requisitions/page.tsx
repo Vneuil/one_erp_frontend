@@ -25,6 +25,8 @@ import {
   ExternalLink,
   ChevronRight,
   RotateCcw,
+  Pencil,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +39,7 @@ import {
   manufacturingApi,
   MaterialRequisitionItem,
   CreateRequisitionInput,
+  UpdateRequisitionInput,
   RequisitionType,
   MaterialRequisitionLineItem,
   LiquidSugarDispensingItem,
@@ -48,6 +51,13 @@ import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { rawMaterialStockApi, RawMaterialStockItem } from "@/lib/api/raw-material-stock";
 import { printBPBDocument, printLBBDocument } from "@/lib/utils/print-bpb-lbb";
 import { exportBPBExcel, exportLBBExcel } from "@/lib/utils/export-bpb-lbb-excel";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import {
+  DocumentLockBadge,
+  DocumentRowActions,
+  isDocumentFinal,
+  useDocumentAccess,
+} from "@/components/shared/document-status-actions";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -57,6 +67,9 @@ type MainTab = "raw_material" | "lbb" | "packaging" | "liquid_sugar";
 export default function RequisitionsPage() {
   const searchParams = useSearchParams();
   const sbbIdParam = searchParams.get("sbbId");
+  const { isAdminOrOwner } = useDocumentAccess();
+  const isBpbLocked = (status?: string | null) =>
+    isDocumentFinal(status) || status === "rejected" || status === "cancelled";
 
   const [reload, setReload] = React.useState(0);
   const [activeTab, setActiveTab] = React.useState<MainTab>("raw_material");
@@ -124,6 +137,14 @@ export default function RequisitionsPage() {
   const [isSubmittingLBB, setIsSubmittingLBB] = React.useState(false);
   const [formErrorLBB, setFormErrorLBB] = React.useState<string | null>(null);
   const [editingLbbId, setEditingLbbId] = React.useState<string | null>(null);
+  const [editingLbbItem, setEditingLbbItem] = React.useState<LBBReportItem | null>(null);
+  const [postingLbbId, setPostingLbbId] = React.useState<string | null>(null);
+
+  // Dialog state: Edit Header BPB
+  const [editBpbTarget, setEditBpbTarget] = React.useState<MaterialRequisitionItem | null>(null);
+  const [editBpbForm, setEditBpbForm] = React.useState<UpdateRequisitionInput>({});
+  const [isSubmittingEditBpb, setIsSubmittingEditBpb] = React.useState(false);
+  const [editBpbError, setEditBpbError] = React.useState<string | null>(null);
 
   const [formDataLBB, setFormDataLBB] = React.useState<CreateLBBReportInput>({
     reportDate: new Date().toISOString().slice(0, 10),
@@ -370,8 +391,14 @@ export default function RequisitionsPage() {
       ? bpb.lbbReports[0]
       : lbbReports.find((l) => l.requisitionId === bpb.id);
 
+    if (existingLbb && isDocumentFinal(existingLbb.status) && !isAdminOrOwner) {
+      alert("LBB terkait sudah diposting (Final) dan hanya bisa diubah oleh Admin/Owner.");
+      return;
+    }
+
     if (existingLbb && existingLbb.bagEntries) {
       setEditingLbbId(existingLbb.id);
+      setEditingLbbItem(existingLbb);
       existingLbb.bagEntries.forEach((entry) => {
         if (entry.rowNumber >= 1 && entry.rowNumber <= 300) {
           initialWeights[entry.rowNumber - 1] = entry.weightValue != null ? entry.weightValue : null;
@@ -404,6 +431,7 @@ export default function RequisitionsPage() {
       });
     } else {
       setEditingLbbId(null);
+      setEditingLbbItem(null);
       setFormDataLBB({
         requisitionId: bpb.id,
         requisitionLineId: targetLine?.id,
@@ -439,6 +467,7 @@ export default function RequisitionsPage() {
 
   const handleOpenEditLBB = (lbb: LBBReportItem) => {
     setEditingLbbId(lbb.id);
+    setEditingLbbItem(lbb);
     const initialWeights = new Array(300).fill(null);
     (lbb.bagEntries || []).forEach((entry) => {
       if (entry.rowNumber >= 1 && entry.rowNumber <= 300) {
@@ -626,6 +655,50 @@ export default function RequisitionsPage() {
     }
   };
 
+  // Post LBB report
+  const handlePostLBB = async (id: string) => {
+    setPostingLbbId(id);
+    try {
+      await manufacturingApi.postLBBReport(id);
+      setReload((v) => v + 1);
+    } catch (err) {
+      alert(errText(err, "Gagal memposting LBB"));
+    } finally {
+      setPostingLbbId(null);
+    }
+  };
+
+  // Edit BPB Header
+  const handleOpenEditBPB = (r: MaterialRequisitionItem) => {
+    setEditBpbTarget(r);
+    setEditBpbForm({
+      orderNumber: r.orderNumber || "",
+      materialCategory: r.materialCategory || "GSKN",
+      fairtradeStatus: r.fairtradeStatus || "Fairtrade",
+      requestDate: r.requestDate?.slice(0, 10) || "",
+      department: r.department || "",
+      requestedBy: r.requestedBy || "",
+      notes: r.notes || "",
+    });
+    setEditBpbError(null);
+  };
+
+  const handleSubmitEditBPB = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editBpbTarget) return;
+    setIsSubmittingEditBpb(true);
+    setEditBpbError(null);
+    try {
+      await manufacturingApi.updateRequisition(editBpbTarget.id, editBpbForm);
+      setEditBpbTarget(null);
+      setReload((v) => v + 1);
+    } catch (err) {
+      setEditBpbError(errText(err, "Gagal memperbarui header BPB"));
+    } finally {
+      setIsSubmittingEditBpb(false);
+    }
+  };
+
   // BPB Columns
   const bpbColumns: Column<MaterialRequisitionItem>[] = [
     {
@@ -747,11 +820,50 @@ export default function RequisitionsPage() {
       },
     },
     {
+      key: "audit",
+      header: "Audit Trail",
+      render: (r: MaterialRequisitionItem) => (
+        <AuditTrailCell
+          createdAt={r.createdAt}
+          createdBy={r.createdBy}
+          updatedAt={r.updatedAt}
+          updatedBy={r.updatedBy}
+        />
+      ),
+    },
+    {
       key: "action",
       header: "Aksi & Alur",
       align: "right",
       render: (r: MaterialRequisitionItem) => (
         <div className="flex items-center justify-end gap-1.5 flex-wrap">
+          {!isBpbLocked(r.status) || isAdminOrOwner ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleOpenEditBPB(r)}
+              className={`h-7 w-7 p-0 ${
+                isBpbLocked(r.status) && isAdminOrOwner
+                  ? "text-amber-600 hover:bg-amber-50"
+                  : "text-indigo-600 hover:bg-indigo-50"
+              }`}
+              title={
+                isBpbLocked(r.status) && isAdminOrOwner
+                  ? "Override Edit Header BPB (Admin/Owner)"
+                  : "Edit Header BPB"
+              }
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </Button>
+          ) : (
+            <span
+              className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground/60"
+              title="Dokumen terkunci (Final). Hanya Admin/Owner yang dapat mengubah."
+            >
+              <Lock className="w-3.5 h-3.5" />
+            </span>
+          )}
+
           {/* Step 2: Isi / Edit LBB */}
           {(r.status === "submitted" || r.status === "lbb_recorded") && (
             <Button
@@ -915,13 +1027,25 @@ export default function RequisitionsPage() {
           <div>Dibuat: <strong>{l.preparedBy || "-"}</strong> ({l.operatorRole})</div>
           <div>Diketahui: {l.acknowledgedBy || "-"}</div>
           <div className="mt-1">
-            <span className={`inline-block px-1.5 py-0.2 rounded text-[10px] font-bold ${
-              l.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-            }`}>
-              {l.status.toUpperCase()}
-            </span>
+            <DocumentLockBadge
+              status={l.status}
+              postedBy={l.postedBy}
+              postedAt={l.postedAt}
+            />
           </div>
         </div>
+      ),
+    },
+    {
+      key: "audit",
+      header: "Audit Trail",
+      render: (l: LBBReportItem) => (
+        <AuditTrailCell
+          createdAt={l.createdAt}
+          createdBy={l.createdBy}
+          updatedAt={l.updatedAt}
+          updatedBy={l.updatedBy}
+        />
       ),
     },
     {
@@ -930,17 +1054,6 @@ export default function RequisitionsPage() {
       align: "right",
       render: (l: LBBReportItem) => (
         <div className="flex items-center justify-end gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleOpenEditLBB(l)}
-            className="h-7 text-[11px] gap-1 border-purple-300 text-purple-700 hover:bg-purple-50"
-            title="Edit Timbangan 1..300"
-          >
-            <Scale className="w-3.5 h-3.5" />
-            Timbangan
-          </Button>
-
           <Button
             variant="ghost"
             size="sm"
@@ -961,17 +1074,13 @@ export default function RequisitionsPage() {
             <FileSpreadsheet className="w-3.5 h-3.5" />
           </Button>
 
-          {l.status === "draft" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleDeleteLBB(l.id)}
-              className="h-7 w-7 p-0 text-rose-600 hover:bg-rose-50"
-              title="Hapus LBB"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
-          )}
+          <DocumentRowActions
+            status={l.status}
+            posting={postingLbbId === l.id}
+            onEdit={() => handleOpenEditLBB(l)}
+            onPost={() => handlePostLBB(l.id)}
+            onDelete={() => handleDeleteLBB(l.id)}
+          />
         </div>
       ),
     },
@@ -989,6 +1098,7 @@ export default function RequisitionsPage() {
               size="sm"
               onClick={() => {
                 setEditingLbbId(null);
+                setEditingLbbItem(null);
                 setFormDataLBB({
                   reportDate: new Date().toISOString().slice(0, 10),
                   variantType: "GSKN",
@@ -1413,6 +1523,19 @@ export default function RequisitionsPage() {
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{formErrorLBB}</span>
               </div>
+            )}
+
+            {editingLbbItem && (
+              <AuditTrailPanel
+                createdAt={editingLbbItem.createdAt}
+                createdBy={editingLbbItem.createdBy}
+                updatedAt={editingLbbItem.updatedAt}
+                updatedBy={editingLbbItem.updatedBy}
+                documentStatus={editingLbbItem.status}
+                postedAt={editingLbbItem.postedAt}
+                postedBy={editingLbbItem.postedBy}
+                isOverrideMode={isDocumentFinal(editingLbbItem.status)}
+              />
             )}
 
             {/* Header Metadata LBB */}
@@ -1970,6 +2093,160 @@ export default function RequisitionsPage() {
               {isSubmittingReject ? "Menolak..." : "Tolak Permintaan"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─────────────────────────────────────────────────────────────────────────────
+          DIALOG: EDIT HEADER BPB / PBPK / LPC
+      ───────────────────────────────────────────────────────────────────────────── */}
+      <Dialog open={Boolean(editBpbTarget)} onOpenChange={(o) => !o && setEditBpbTarget(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <Pencil className="w-4 h-4 text-indigo-600" />
+              Edit Header Dokumen — {editBpbTarget?.requestNo}
+            </DialogTitle>
+          </DialogHeader>
+
+          {editBpbTarget && (
+            <form onSubmit={handleSubmitEditBPB} className="space-y-4">
+              {editBpbError && (
+                <div className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-700 rounded-lg flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{editBpbError}</span>
+                </div>
+              )}
+
+              <AuditTrailPanel
+                createdAt={editBpbTarget.createdAt}
+                createdBy={editBpbTarget.createdBy}
+                updatedAt={editBpbTarget.updatedAt}
+                updatedBy={editBpbTarget.updatedBy}
+                documentStatus={isBpbLocked(editBpbTarget.status) ? "posted" : "draft"}
+                isOverrideMode={isBpbLocked(editBpbTarget.status)}
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Kategori Bahan
+                  </label>
+                  <select
+                    value={editBpbForm.materialCategory || "GSKN"}
+                    onChange={(e) =>
+                      setEditBpbForm({ ...editBpbForm, materialCategory: e.target.value })
+                    }
+                    className={selectCls}
+                  >
+                    <option value="GSKN">GSKN & GCKN (Gula Semut / Cair)</option>
+                    <option value="NVCO">NVCO (Virgin Coconut Oil)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Klasifikasi Sertifikasi
+                  </label>
+                  <select
+                    value={editBpbForm.fairtradeStatus || "Fairtrade"}
+                    onChange={(e) =>
+                      setEditBpbForm({ ...editBpbForm, fairtradeStatus: e.target.value })
+                    }
+                    className={selectCls}
+                  >
+                    <option value="Fairtrade">Fairtrade</option>
+                    <option value="Non-Fairtrade">Non-Fairtrade</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Tanggal Permintaan
+                  </label>
+                  <Input
+                    type="date"
+                    value={editBpbForm.requestDate || ""}
+                    onChange={(e) =>
+                      setEditBpbForm({ ...editBpbForm, requestDate: e.target.value })
+                    }
+                    className="h-9 text-xs"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    No. Order / SPK
+                  </label>
+                  <Input
+                    value={editBpbForm.orderNumber || ""}
+                    onChange={(e) =>
+                      setEditBpbForm({ ...editBpbForm, orderNumber: e.target.value })
+                    }
+                    placeholder="Opsional..."
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Departemen Peminta
+                  </label>
+                  <Input
+                    value={editBpbForm.department || ""}
+                    onChange={(e) =>
+                      setEditBpbForm({ ...editBpbForm, department: e.target.value })
+                    }
+                    className="h-9 text-xs"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Dibuat Oleh (PIC Produksi)
+                  </label>
+                  <Input
+                    value={editBpbForm.requestedBy || ""}
+                    onChange={(e) =>
+                      setEditBpbForm({ ...editBpbForm, requestedBy: e.target.value })
+                    }
+                    className="h-9 text-xs"
+                    required
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Catatan / Instruksi
+                  </label>
+                  <Input
+                    value={editBpbForm.notes || ""}
+                    onChange={(e) => setEditBpbForm({ ...editBpbForm, notes: e.target.value })}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <DialogFooter className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditBpbTarget(null)}
+                  disabled={isSubmittingEditBpb}
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmittingEditBpb}
+                  className="bg-primary text-white"
+                >
+                  {isSubmittingEditBpb ? "Menyimpan..." : "Simpan Perubahan"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

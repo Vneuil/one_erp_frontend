@@ -19,6 +19,8 @@ import {
   Printer,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -178,6 +180,9 @@ export default function QCMetalDetectorPage() {
   // Form states
   const [cppSheet, setCppSheet] = React.useState<"all" | CPPSheetKey>("all");
   const [editingCleaningId, setEditingCleaningId] = React.useState<string | null>(null);
+  const [editingCleaningItem, setEditingCleaningItem] = React.useState<MetalCleaningItem | null>(null);
+  const [editVerif, setEditVerif] = React.useState<MetalVerificationItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
   const [cleaningForm, setCleaningForm] = React.useState<CreateMetalCleaningInput>(emptyCleaningForm());
 
   const [verifForm, setVerifForm] = React.useState<CreateMetalVerificationInput>({
@@ -241,12 +246,14 @@ export default function QCMetalDetectorPage() {
   const openCreateCleaning = () => {
     const sheet = CPP_SHEETS.find((s) => s.key === cppSheet) || CPP_SHEETS[0];
     setEditingCleaningId(null);
+    setEditingCleaningItem(null);
     setCleaningForm({ ...emptyCleaningForm(), equipmentName: sheet.equipment, location: sheet.location });
     setIsCleaningOpen(true);
   };
 
   const openEditCleaning = (log: MetalCleaningItem) => {
     setEditingCleaningId(log.id);
+    setEditingCleaningItem(log);
     setCleaningForm({
       ...emptyCleaningForm(),
       checkDate: log.checkDate,
@@ -290,9 +297,22 @@ export default function QCMetalDetectorPage() {
       }
       setIsCleaningOpen(false);
       setEditingCleaningId(null);
+      setEditingCleaningItem(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan catatan CPP", err));
+    }
+  };
+
+  const handlePostCleaning = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMetalCleaningLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting catatan CPP", err));
+    } finally {
+      setPostingId(null);
     }
   };
 
@@ -330,13 +350,95 @@ export default function QCMetalDetectorPage() {
     );
   };
 
+  const openCreateVerif = () => {
+    setEditVerif(null);
+    setVerifForm({
+      checkDate: new Date().toISOString().slice(0, 10),
+      productType,
+      location: productType === "gula_cair" ? "Gula Cair" : "Ruang Packing",
+      packageCategory: productType === "gula_cair" ? "Gula Cair" : "<= 12.5 kg",
+      monitoringRound: 1,
+      checkTime: "08:00",
+      feTestPieceSize: productType === "gula_cair" ? "1,5 mm" : "2 mm",
+      feAlarmTriggered: true,
+      feConveyorStopped: true,
+      nonFeTestPieceSize: productType === "gula_cair" ? "1,5 mm" : "2 mm",
+      nonFeAlarmTriggered: true,
+      nonFeConveyorStopped: true,
+      ssTestPieceSize: productType === "gula_cair" ? "2,5 mm" : "3,5 mm",
+      ssAlarmTriggered: true,
+      ssConveyorStopped: true,
+      correctiveAction: "",
+      picName: "Operator CCP",
+      qcVerifierName: "Staff QC",
+      notes: "",
+    });
+    setIsVerifOpen(true);
+  };
+
+  const openEditVerif = (log: MetalVerificationItem) => {
+    setEditVerif(log);
+    setVerifForm({
+      checkDate: log.checkDate,
+      productType: log.productType || productType,
+      location: log.location,
+      packageCategory: log.packageCategory,
+      monitoringRound: log.monitoringRound,
+      checkTime: log.checkTime,
+      feTestPieceSize: log.feTestPieceSize || "",
+      feAlarmTriggered: log.feAlarmTriggered,
+      feConveyorStopped: log.feConveyorStopped,
+      nonFeTestPieceSize: log.nonFeTestPieceSize || "",
+      nonFeAlarmTriggered: log.nonFeAlarmTriggered,
+      nonFeConveyorStopped: log.nonFeConveyorStopped,
+      ssTestPieceSize: log.ssTestPieceSize || "",
+      ssAlarmTriggered: log.ssAlarmTriggered,
+      ssConveyorStopped: log.ssConveyorStopped,
+      correctiveAction: log.correctiveAction || "",
+      picName: log.picName,
+      qcVerifierName: log.qcVerifierName || "Staff QC",
+      notes: log.notes || "",
+    });
+    setIsVerifOpen(true);
+  };
+
   const handleSaveVerif = async () => {
     try {
-      await qcApi.createMetalVerificationLog({ ...verifForm, productType });
+      if (editVerif) {
+        await qcApi.updateMetalVerificationLog(editVerif.id, {
+          ...verifForm,
+          productType: editVerif.productType || productType,
+        });
+      } else {
+        await qcApi.createMetalVerificationLog({ ...verifForm, productType });
+      }
       setIsVerifOpen(false);
+      setEditVerif(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan verifikasi metal detector", err));
+    }
+  };
+
+  const handlePostVerif = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMetalVerificationLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting verifikasi metal detector", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteVerif = async (log: MetalVerificationItem) => {
+    if (!confirm(`Hapus verifikasi CCP ${log.documentNo}?`)) return;
+    try {
+      await qcApi.deleteMetalVerificationLog(log.id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus verifikasi CCP", err));
     }
   };
 
@@ -369,7 +471,7 @@ export default function QCMetalDetectorPage() {
             size="sm"
             onClick={() => {
               if (activeTab === "cpp") openCreateCleaning();
-              else setIsVerifOpen(true);
+              else openCreateVerif();
             }}
             className="flex items-center gap-1.5 bg-primary"
           >
@@ -518,18 +620,21 @@ export default function QCMetalDetectorPage() {
                     <th className="py-2.5 px-3 text-center">Uji SS (Alarm / Stop)</th>
                     <th className="py-2.5 px-3">PIC / QC</th>
                     <th className="py-2.5 px-3 text-center">Status CCP</th>
+                    <th className="py-2.5 px-3">Status Dok</th>
+                    <th className="py-2.5 px-3">Audit Trail</th>
+                    <th className="py-2.5 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {isLoading ? (
                     <tr>
-                      <td colSpan={9} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={12} className="text-center py-8 text-muted-foreground">
                         Memuat verifikasi metal detector...
                       </td>
                     </tr>
                   ) : verifLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={12} className="text-center py-8 text-muted-foreground">
                         Belum ada data verifikasi metal detector untuk filter ini.
                       </td>
                     </tr>
@@ -603,6 +708,26 @@ export default function QCMetalDetectorPage() {
                               </span>
                             )}
                           </td>
+                          <td className="py-2.5 px-3">
+                            <DocumentLockBadge status={log.documentStatus} postedBy={log.postedBy} postedAt={log.postedAt} />
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <AuditTrailCell
+                              createdAt={log.createdAt}
+                              createdBy={log.createdBy}
+                              updatedAt={log.updatedAt}
+                              updatedBy={log.updatedBy}
+                            />
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <DocumentRowActions
+                              status={log.documentStatus}
+                              posting={postingId === log.id}
+                              onPost={() => handlePostVerif(log.id)}
+                              onEdit={() => openEditVerif(log)}
+                              onDelete={() => handleDeleteVerif(log)}
+                            />
+                          </td>
                         </tr>
                       );
                     })
@@ -633,6 +758,8 @@ export default function QCMetalDetectorPage() {
                     <th className="py-1 px-2 text-center border-l border-border">Pembersihan</th>
                     <th rowSpan={2} className="py-2 px-2 border-l border-border">PIC</th>
                     <th rowSpan={2} className="py-2 px-2 text-center">Status</th>
+                    <th rowSpan={2} className="py-2 px-2">Status Dok</th>
+                    <th rowSpan={2} className="py-2 px-2">Audit Trail</th>
                     <th rowSpan={2} className="py-2 px-2 text-center">Aksi</th>
                   </tr>
                   <tr>
@@ -646,13 +773,13 @@ export default function QCMetalDetectorPage() {
                 <tbody className="divide-y divide-border">
                   {isLoading ? (
                     <tr>
-                      <td colSpan={15} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={17} className="text-center py-8 text-muted-foreground">
                         Memuat catatan pemakaian & pembersihan alat...
                       </td>
                     </tr>
                   ) : filteredCleaningLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={15} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={17} className="text-center py-8 text-muted-foreground">
                         Belum ada catatan CPP untuk periode / filter ini.
                       </td>
                     </tr>
@@ -690,21 +817,25 @@ export default function QCMetalDetectorPage() {
                             )}
                           </td>
                           <td className="py-2 px-2 text-center">{cppStatusBadge(log.overallStatus)}</td>
+                          <td className="py-2 px-2">
+                            <DocumentLockBadge status={log.documentStatus} postedBy={log.postedBy} postedAt={log.postedAt} />
+                          </td>
+                          <td className="py-2 px-2">
+                            <AuditTrailCell
+                              createdAt={log.createdAt}
+                              createdBy={log.createdBy}
+                              updatedAt={log.updatedAt}
+                              updatedBy={log.updatedBy}
+                            />
+                          </td>
                           <td className="py-2 px-2 text-center whitespace-nowrap">
-                            <button
-                              onClick={() => openEditCleaning(log)}
-                              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-                              title="Edit"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteCleaning(log)}
-                              className="p-1 rounded hover:bg-red-100 text-muted-foreground hover:text-red-600"
-                              title="Hapus"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            <DocumentRowActions
+                              status={log.documentStatus}
+                              posting={postingId === log.id}
+                              onPost={() => handlePostCleaning(log.id)}
+                              onEdit={() => openEditCleaning(log)}
+                              onDelete={() => handleDeleteCleaning(log)}
+                            />
                           </td>
                         </tr>
                       );
@@ -719,11 +850,11 @@ export default function QCMetalDetectorPage() {
 
       {/* Modal Dialog: VMD Verifikasi CCP */}
       <Dialog open={isVerifOpen} onOpenChange={setIsVerifOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Zap className="h-5 w-5 text-amber-500" />
-              Catat Verifikasi Metal Detector CCP (Form QC-017-VMD)
+              {editVerif ? `Edit Verifikasi Metal Detector (${editVerif.documentNo})` : "Catat Verifikasi Metal Detector CCP (Form QC-017-VMD)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -923,12 +1054,25 @@ export default function QCMetalDetectorPage() {
             </div>
           </div>
 
+          {editVerif && (
+            <AuditTrailPanel
+              createdAt={editVerif.createdAt}
+              createdBy={editVerif.createdBy}
+              updatedAt={editVerif.updatedAt}
+              updatedBy={editVerif.updatedBy}
+              documentStatus={editVerif.documentStatus}
+              postedAt={editVerif.postedAt}
+              postedBy={editVerif.postedBy}
+              isOverrideMode={isDocumentFinal(editVerif.documentStatus)}
+            />
+          )}
+
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsVerifOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveVerif} className="bg-primary">
-              Simpan Verifikasi CCP
+              {editVerif ? "Simpan Perubahan" : "Simpan Draft VMD"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1166,6 +1310,19 @@ export default function QCMetalDetectorPage() {
               />
             </div>
           </div>
+
+          {editingCleaningItem && (
+            <AuditTrailPanel
+              createdAt={editingCleaningItem.createdAt}
+              createdBy={editingCleaningItem.createdBy}
+              updatedAt={editingCleaningItem.updatedAt}
+              updatedBy={editingCleaningItem.updatedBy}
+              documentStatus={editingCleaningItem.documentStatus}
+              postedAt={editingCleaningItem.postedAt}
+              postedBy={editingCleaningItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingCleaningItem.documentStatus)}
+            />
+          )}
 
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsCleaningOpen(false)}>

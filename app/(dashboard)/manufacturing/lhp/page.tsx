@@ -29,6 +29,8 @@ import {
 } from "@/lib/api/manufacturing";
 import { exportLHPExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 
 export default function ManufacturingLHPPage() {
   const [reports, setReports] = React.useState<ProductionOutputReportItem[]>([]);
@@ -39,7 +41,8 @@ export default function ManufacturingLHPPage() {
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
-  const [selectedReport, setSelectedReport] = React.useState<ProductionOutputReportItem | null>(null);
+  const [editTarget, setEditTarget] = React.useState<ProductionOutputReportItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form State
   const [fairtradeStatus, setFairtradeStatus] = React.useState<string>("NON FAIRTRADE");
@@ -91,6 +94,89 @@ export default function ManufacturingLHPPage() {
   React.useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleOpenCreate = () => {
+    setEditTarget(null);
+    setFairtradeStatus("NON FAIRTRADE");
+    setCertifications("ORGANIC EU, USDA, JAS");
+    setPackingDate(new Date().toISOString().slice(0, 10));
+    setPackingStartTime("08:00");
+    setPackingEndTime("16:30");
+    setProductionPic("Tim Produksi");
+    setAdminPic("Sari Dwi A.");
+    setEvaluationNotes("");
+    setItems([
+      {
+        itemNo: 1,
+        rawMaterialCode: "RM-GSO-01",
+        productName: "Organic Coconut Sugar 25kg",
+        batchNo: "BATCH-202611-001",
+        unitPcs: 40,
+        primaryPackagingType: "Plastik PE Food Grade",
+        primaryPackagingCode: "PE-25KG",
+        secondaryPackagingType: "Sak Kertas Kraft",
+        secondaryPackagingCode: "SAK-KRAFT-01",
+        weightPerPackKg: 25.0,
+        totalWeightKg: 1000.0,
+        stickerNo: "STK-001 s/d STK-040",
+        remainingStockKg: 12.5,
+        buyerName: "Eco Organic BV",
+        notes: "Kualitas baik, kadar air 1.8%",
+      },
+    ]);
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (r: ProductionOutputReportItem) => {
+    setEditTarget(r);
+    setFairtradeStatus(r.fairtradeStatus || "NON FAIRTRADE");
+    setCertifications(r.certifications || "ORGANIC EU, USDA, JAS");
+    setPackingDate(r.packingDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
+    setPackingStartTime(r.packingStartTime || "");
+    setPackingEndTime(r.packingEndTime || "");
+    setProductionPic(r.productionPic || "Tim Produksi");
+    setAdminPic(r.adminPic || "");
+    setEvaluationNotes(r.evaluationNotes || "");
+    const mappedItems: CreateLHPItemInput[] = (r.items || []).map((it, idx) => ({
+      itemNo: it.itemNo || idx + 1,
+      rawMaterialCode: it.rawMaterialCode || "",
+      productName: it.productName || "",
+      batchNo: it.batchNo || "",
+      unitPcs: it.unitPcs || 1,
+      primaryPackagingType: it.primaryPackagingType || "",
+      primaryPackagingCode: it.primaryPackagingCode || "",
+      secondaryPackagingType: it.secondaryPackagingType || "",
+      secondaryPackagingCode: it.secondaryPackagingCode || "",
+      weightPerPackKg: it.weightPerPackKg || 0,
+      totalWeightKg: it.totalWeightKg || 0,
+      stickerNo: it.stickerNo || "",
+      remainingStockKg: it.remainingStockKg || 0,
+      buyerName: it.buyerName || "",
+      notes: it.notes || "",
+    }));
+    setItems(
+      mappedItems.length > 0
+        ? mappedItems
+        : [
+            {
+              itemNo: 1,
+              rawMaterialCode: "",
+              productName: "Organic Coconut Sugar 25kg",
+              batchNo: "",
+              unitPcs: 1,
+              primaryPackagingType: "Plastik PE",
+              secondaryPackagingType: "Sak Kertas",
+              weightPerPackKg: 25.0,
+              totalWeightKg: 25.0,
+              stickerNo: "",
+              remainingStockKg: 0,
+              buyerName: "",
+              notes: "",
+            },
+          ]
+    );
+    setIsOpen(true);
+  };
 
   const handleAddItem = () => {
     setItems((prev) => [
@@ -192,7 +278,12 @@ export default function ManufacturingLHPPage() {
         evaluationNotes,
         items: sanitizedItems,
       };
-      await manufacturingApi.createLHP(payload);
+      if (editTarget) {
+        await manufacturingApi.updateLHP(editTarget.id, payload);
+      } else {
+        await manufacturingApi.createLHP(payload);
+      }
+      setEditTarget(null);
       setIsOpen(false);
       await loadData();
     } catch (err) {
@@ -214,6 +305,28 @@ export default function ManufacturingLHPPage() {
     }
   };
 
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await manufacturingApi.postLHP(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting LHP", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus Laporan Hasil Produksi (LHP) ini?")) return;
+    try {
+      await manufacturingApi.deleteLHP(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus LHP", err));
+    }
+  };
+
   // Metrics
   const totalWeight = reports.reduce((acc, r) => acc + (r.totalWeightKg || 0), 0);
   const totalPcs = reports.reduce((acc, r) => acc + (r.totalQuantityPcs || 0), 0);
@@ -226,7 +339,7 @@ export default function ManufacturingLHPPage() {
         description="Formulir resmi PRO-002-LHP pencatatan output riil proses packing dan persiapan serah terima ke Gudang WIP"
       >
         <div className="flex gap-2">
-          <Button onClick={() => setIsOpen(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+          <Button onClick={handleOpenCreate} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
             <Plus className="h-4 w-4" />
             Catat LHP Baru
           </Button>
@@ -304,6 +417,8 @@ export default function ManufacturingLHPPage() {
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
                 <option value="">Semua Status</option>
+                <option value="draft">Draft</option>
+                <option value="posted">Posted (Final)</option>
                 <option value="completed">Completed (Siap LST)</option>
                 <option value="transferred">Transferred ke LST</option>
               </select>
@@ -326,19 +441,20 @@ export default function ManufacturingLHPPage() {
                   <th className="py-3 px-4 text-right">Kemasan</th>
                   <th className="py-3 px-4 text-right">Total Berat</th>
                   <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-left">Audit Trail</th>
                   <th className="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       Memuat data LHP...
                     </td>
                   </tr>
                 ) : reports.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       Belum ada Laporan Hasil Produksi (PRO-002-LHP) yang dicatat.
                     </td>
                   </tr>
@@ -377,15 +493,26 @@ export default function ManufacturingLHPPage() {
                         {r.totalWeightKg.toLocaleString()} Kg
                       </td>
                       <td className="py-3 px-4 text-center">
-                        {r.status === "transferred" ? (
-                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">
-                            <CheckCircle2 className="h-3 w-3" /> Transferred (LST)
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">
-                            <Sparkles className="h-3 w-3" /> Siap LST
-                          </span>
-                        )}
+                        <DocumentLockBadge
+                          status={r.status}
+                          postedBy={r.postedBy}
+                          postedAt={r.postedAt}
+                          postedLabel={
+                            r.status === "transferred"
+                              ? "Transferred (LST)"
+                              : r.status === "completed"
+                                ? "Completed"
+                                : "Posted"
+                          }
+                        />
+                      </td>
+                      <td className="py-3 px-4">
+                        <AuditTrailCell
+                          createdAt={r.createdAt}
+                          createdBy={r.createdBy}
+                          updatedAt={r.updatedAt}
+                          updatedBy={r.updatedBy}
+                        />
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1">
@@ -408,6 +535,13 @@ export default function ManufacturingLHPPage() {
                               Serah Terima (LST)
                             </Button>
                           )}
+                          <DocumentRowActions
+                            status={r.status}
+                            posting={postingId === r.id}
+                            onEdit={() => handleOpenEdit(r)}
+                            onPost={() => handlePost(r.id)}
+                            onDelete={() => handleDelete(r.id)}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -425,11 +559,25 @@ export default function ManufacturingLHPPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <PackageCheck className="h-5 w-5 text-emerald-600" />
-              Laporan Hasil Produksi (PRO-002-LHP)
+              {editTarget
+                ? `Edit Laporan Hasil Produksi — ${editTarget.reportNo}`
+                : "Laporan Hasil Produksi (PRO-002-LHP)"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.status}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.status)}
+              />
+            )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-muted/20 p-3 rounded-lg border">
               <div>
                 <label className="text-xs font-medium">Status Fairtrade</label>
@@ -648,7 +796,11 @@ export default function ManufacturingLHPPage() {
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                {isSubmitting ? "Menyimpan..." : "Simpan LHP (PRO-002-LHP)"}
+                {isSubmitting
+                  ? "Menyimpan..."
+                  : editTarget
+                    ? "Simpan Perubahan LHP"
+                    : "Simpan LHP (PRO-002-LHP)"}
               </Button>
             </DialogFooter>
           </form>

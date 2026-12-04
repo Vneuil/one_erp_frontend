@@ -190,7 +190,9 @@ export interface RawMaterialStockItem {
   voidedAt?: string;
   logs?: RawMaterialStockLogItem[];
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface RawMaterialStockSummary {

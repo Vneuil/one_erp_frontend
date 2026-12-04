@@ -12,6 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -41,6 +43,8 @@ export default function QCVcoPage() {
 
   // Dialog state
   const [isMmvOpen, setIsMmvOpen] = React.useState<boolean>(false);
+  const [editMmv, setEditMmv] = React.useState<FilterMeshMonitoringItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form state
   const [mmvForm, setMmvForm] = React.useState<CreateFilterMeshInput>({
@@ -87,13 +91,96 @@ export default function QCVcoPage() {
     fetchData();
   }, [fetchData]);
 
+  const handleOpenCreateMmv = () => {
+    setEditMmv(null);
+    setMmvForm({
+      documentCode: "QC-011-MMV. 01",
+      formType: "MMV",
+      location: "Ruang VCO",
+      machineNo: "Saringan Mesh VCO 01",
+      checkDate: new Date().toISOString().slice(0, 10),
+      meshSize: "Mesh 200",
+      picResponsible: "Abel",
+      initialCondition: "Utuh & Bersih Bebas Karat",
+      initialFindings: "",
+      initialAction: "",
+      initialPicName: "Abel",
+      initialQcName: "Staff QC",
+      initialQcPassed: true,
+      finalCondition: "Utuh & Bersih Bebas Karat",
+      finalFindings: "",
+      finalAction: "",
+      finalPicName: "Abel",
+      finalQcName: "Staff QC",
+      finalQcPassed: true,
+      qaVerifiedBy: "Supervisor QA",
+      notes: "",
+    });
+    setIsMmvOpen(true);
+  };
+
+  const handleOpenEditMmv = (item: FilterMeshMonitoringItem) => {
+    setEditMmv(item);
+    setMmvForm({
+      documentCode: item.documentCode || "QC-011-MMV. 01",
+      formType: item.formType || "MMV",
+      location: item.location || "Ruang VCO",
+      machineNo: item.machineNo,
+      checkDate: item.checkDate,
+      meshSize: item.meshSize,
+      picResponsible: item.picResponsible,
+      initialCondition: item.initialCondition,
+      initialFindings: item.initialFindings || "",
+      initialAction: item.initialAction || "",
+      initialPicName: item.initialPicName,
+      initialQcName: item.initialQcName || "Staff QC",
+      initialQcPassed: item.initialQcPassed,
+      finalCondition: item.finalCondition,
+      finalFindings: item.finalFindings || "",
+      finalAction: item.finalAction || "",
+      finalPicName: item.finalPicName,
+      finalQcName: item.finalQcName || "Staff QC",
+      finalQcPassed: item.finalQcPassed,
+      qaVerifiedBy: item.qaVerifiedBy || "",
+      notes: item.notes || "",
+    });
+    setIsMmvOpen(true);
+  };
+
   const handleSaveMmv = async () => {
     try {
-      await qcApi.createFilterMeshLog(mmvForm);
+      if (editMmv) {
+        await qcApi.updateFilterMeshLog(editMmv.id, mmvForm);
+      } else {
+        await qcApi.createFilterMeshLog(mmvForm);
+      }
       setIsMmvOpen(false);
+      setEditMmv(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form MMV", err));
+    }
+  };
+
+  const handlePostMmv = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postFilterMeshLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MMV", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteMmv = async (id: string) => {
+    if (!confirm("Hapus catatan monitoring saringan mesh VCO (MMV) ini?")) return;
+    try {
+      await qcApi.deleteFilterMeshLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MMV", err));
     }
   };
 
@@ -137,7 +224,7 @@ export default function QCVcoPage() {
           </Button>
           <Button
             size="sm"
-            onClick={() => setIsMmvOpen(true)}
+            onClick={handleOpenCreateMmv}
             className="flex items-center gap-1.5 bg-primary"
           >
             <Plus className="h-4 w-4" />
@@ -194,12 +281,15 @@ export default function QCVcoPage() {
                   <th className="p-3">PIC (Operator)</th>
                   <th className="p-3">QC / QA</th>
                   <th className="p-3 text-center">Status</th>
+                  <th className="p-3">Status Dok</th>
+                  <th className="p-3">Audit Trail</th>
+                  <th className="p-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredMmv.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={13} className="p-8 text-center text-muted-foreground">
                       Belum ada data monitoring saringan mesh VCO (MMV) untuk periode ini.
                     </td>
                   </tr>
@@ -251,6 +341,26 @@ export default function QCVcoPage() {
                           {item.overallStatus === "passed" ? "LULUS" : "TINDAKAN"}
                         </span>
                       </td>
+                      <td className="p-3">
+                        <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                      </td>
+                      <td className="p-3">
+                        <AuditTrailCell
+                          createdAt={item.createdAt}
+                          createdBy={item.createdBy}
+                          updatedAt={item.updatedAt}
+                          updatedBy={item.updatedBy}
+                        />
+                      </td>
+                      <td className="p-3 text-right">
+                        <DocumentRowActions
+                          status={item.documentStatus}
+                          posting={postingId === item.id}
+                          onPost={() => handlePostMmv(item.id)}
+                          onEdit={() => handleOpenEditMmv(item)}
+                          onDelete={() => handleDeleteMmv(item.id)}
+                        />
+                      </td>
                     </tr>
                   ))
                 )}
@@ -266,7 +376,7 @@ export default function QCVcoPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Filter className="h-5 w-5 text-cyan-600" />
-              Form QC-011-MMV. 01: Monitoring Kondisi Mesh Saringan VCO
+              {editMmv ? `Edit Form QC-011-MMV. 01 (${editMmv.documentNo})` : "Form QC-011-MMV. 01: Monitoring Kondisi Mesh Saringan VCO"}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 text-xs">
@@ -358,12 +468,26 @@ export default function QCVcoPage() {
               />
             </div>
           </div>
+          {editMmv && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editMmv.createdAt}
+                createdBy={editMmv.createdBy}
+                updatedAt={editMmv.updatedAt}
+                updatedBy={editMmv.updatedBy}
+                documentStatus={editMmv.documentStatus}
+                postedAt={editMmv.postedAt}
+                postedBy={editMmv.postedBy}
+                isOverrideMode={isDocumentFinal(editMmv.documentStatus)}
+              />
+            </div>
+          )}
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMmvOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMmv} className="bg-cyan-600 hover:bg-cyan-700">
-              Simpan Form MMV
+              {editMmv ? "Simpan Perubahan" : "Simpan Draft MMV"}
             </Button>
           </DialogFooter>
         </DialogContent>

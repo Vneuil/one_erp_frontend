@@ -26,6 +26,7 @@ import {
   ExternalLink,
   Layers,
   MapPin,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,8 @@ import { errText } from "@/components/reports/report-ui";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAppStore } from "@/stores/app-store";
 import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { useDocumentAccess } from "@/components/shared/document-status-actions";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { procurementApi, GoodsReceiptItem } from "@/lib/api/procurement";
 import {
@@ -108,6 +111,7 @@ function RawMaterialStockContent() {
   const router = useRouter();
   const { currentUser } = useAppStore();
   const { canCreate, canEdit, canDelete, canApprove } = useNavigationAccess();
+  const { isAdminOrOwner } = useDocumentAccess();
 
   const initialGrId = searchParams.get("goodsReceiptId") || "";
   const initialLbmNo = searchParams.get("lbmNo") || "";
@@ -770,6 +774,18 @@ function RawMaterialStockContent() {
       },
     },
     {
+      key: "createdAt",
+      header: "Audit Trail",
+      render: (e) => (
+        <AuditTrailCell
+          createdAt={e.createdAt}
+          createdBy={e.createdBy}
+          updatedAt={e.updatedAt}
+          updatedBy={e.updatedBy}
+        />
+      ),
+    },
+    {
       key: "id",
       header: "Aksi",
       render: (e) => (
@@ -783,16 +799,36 @@ function RawMaterialStockContent() {
             <Eye className="h-3.5 w-3.5" />
           </button>
 
-          {allowEdit && (e.status === "draft" || e.status === "available" || e.status === "quarantine") && (
+          {allowEdit && e.status === "draft" && (
             <button
               type="button"
               onClick={() => handleOpenEdit(e)}
               className="p-1.5 rounded text-indigo-600 hover:bg-indigo-50 cursor-pointer"
-              title={e.status === "draft" ? "Edit Draft" : "Ubah Lokasi Rak/Pallet & Expiry"}
+              title="Edit Draft"
             >
               <Edit2 className="h-3.5 w-3.5" />
             </button>
           )}
+
+          {allowEdit &&
+            (e.status === "available" || e.status === "quarantine") &&
+            (isAdminOrOwner ? (
+              <button
+                type="button"
+                onClick={() => handleOpenEdit(e)}
+                className="p-1.5 rounded text-amber-600 hover:bg-amber-50 cursor-pointer"
+                title="Override Edit Lokasi/Expiry (Admin/Owner)"
+              >
+                <Edit2 className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <span
+                className="p-1.5 text-muted-foreground/60 inline-flex items-center"
+                title="Dokumen sudah diposting (Final). Hanya Admin/Owner yang dapat mengubah."
+              >
+                <Lock className="h-3.5 w-3.5" />
+              </span>
+            ))}
 
           {allowCreate && e.status === "draft" && (
             <button
@@ -1115,6 +1151,19 @@ function RawMaterialStockContent() {
               <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs">
                 Dokumen ini sudah diposting (<strong>{STATUS_BADGE_MAP[editTarget!.status]?.label}</strong>). Anda dapat memperbarui lokasi <strong>Zona / Rak / Pallet</strong>, tanggal <strong>Best Before</strong>, dan catatan gudang.
               </div>
+            )}
+
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.status === "draft" ? "draft" : "posted"}
+                postedAt={editTarget.approvedAt}
+                postedBy={editTarget.approvedBy}
+                isOverrideMode={isEditingPosted}
+              />
             )}
 
             {/* BLOK 1: SUMBER & IDENTITAS MASUK */}
@@ -1891,6 +1940,16 @@ function RawMaterialStockContent() {
                     </div>
                   </div>
                 </div>
+
+                <AuditTrailPanel
+                  createdAt={detailItem.createdAt}
+                  createdBy={detailItem.createdBy}
+                  updatedAt={detailItem.updatedAt}
+                  updatedBy={detailItem.updatedBy}
+                  documentStatus={detailItem.status === "draft" ? "draft" : "posted"}
+                  postedAt={detailItem.approvedAt}
+                  postedBy={detailItem.approvedBy}
+                />
 
                 {/* Mini Kartu Stok Lot */}
                 <div>

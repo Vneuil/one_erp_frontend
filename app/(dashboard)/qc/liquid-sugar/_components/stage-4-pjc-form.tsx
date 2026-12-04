@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { qcApi, LiquidSugarFinishedGoodsItem, CreateLiquidSugarFinishedGoodsInput } from "@/lib/api/qc";
 import { exportPJCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
@@ -20,6 +22,8 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
   const [list, setList] = React.useState<LiquidSugarFinishedGoodsItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editingItem, setEditingItem] = React.useState<LiquidSugarFinishedGoodsItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   const [form, setForm] = React.useState<CreateLiquidSugarFinishedGoodsInput>({
     checkDate: new Date().toISOString().slice(0, 10),
@@ -68,6 +72,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       }
       setIsOpen(false);
       setEditingId(null);
+      setEditingItem(null);
       await fetchData();
       onDataChanged();
     } catch (err) {
@@ -75,11 +80,28 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
     }
   };
 
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postLiquidSugarFinishedGoodsLog(id);
+      await fetchData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form PJC", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Hapus catatan PJC ini?")) return;
-    await qcApi.deleteLiquidSugarFinishedGoodsLog(id);
-    await fetchData();
-    onDataChanged();
+    try {
+      await qcApi.deleteLiquidSugarFinishedGoodsLog(id);
+      await fetchData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form PJC", err));
+    }
   };
 
   const chk = (ok: boolean) => (ok ? "✓" : "✗");
@@ -96,7 +118,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
             <Download className="h-3.5 w-3.5" />
             Export PJC Excel
           </Button>
-          <Button size="sm" className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => { setEditingId(null); setIsOpen(true); }}>
+          <Button size="sm" className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => { setEditingId(null); setEditingItem(null); setIsOpen(true); }}>
             <Plus className="h-3.5 w-3.5" />
             Catat PJC Baru
           </Button>
@@ -116,12 +138,14 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
                 <th className="p-2.5 text-center">Air / pH / Brix</th>
                 <th className="p-2.5">QC / QA</th>
                 <th className="p-2.5 text-center">Keputusan</th>
+                <th className="p-2.5">Status Dok</th>
+                <th className="p-2.5">Audit Trail</th>
                 <th className="p-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {list.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Belum ada data Pemeriksaan Produk Jadi Gula Cair (QC-015-PJC).</td></tr>
+                <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada data Pemeriksaan Produk Jadi Gula Cair (QC-015-PJC).</td></tr>
               ) : list.map((it) => (
                 <tr key={it.id} className="hover:bg-muted/30">
                   <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -149,21 +173,33 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
                       {it.inspectionDecision}
                     </span>
                   </td>
+                  <td className="p-2.5">
+                    <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                  </td>
+                  <td className="p-2.5">
+                    <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                  </td>
                   <td className="p-2.5 text-center whitespace-nowrap">
-                    <button type="button" onClick={() => {
-                      setEditingId(it.id);
-                      setForm({
-                        checkDate: it.checkDate, productName: it.productName, batchNo: it.batchNo, rawMaterialCode: it.rawMaterialCode || "",
-                        checkPackaging: it.checkPackaging, checkWeight: it.checkWeight, weightValue: it.weightValue,
-                        checkShape: it.checkShape, checkAroma: it.checkAroma, colorScore: it.colorScore, colorDescription: it.colorDescription || "Normal",
-                        checkTaste: it.checkTaste, checkFreeForeignMatter: it.checkFreeForeignMatter, checkSolubility: it.checkSolubility,
-                        moistureContent: it.moistureContent, phValue: it.phValue, brixValue: it.brixValue,
-                        inspectionDecision: it.inspectionDecision, notes: it.notes || "",
-                        qcPersonnelName: it.qcPersonnelName, qaVerifiedBy: it.qaVerifiedBy || "", qaVerifiedDate: it.qaVerifiedDate || "",
-                      });
-                      setIsOpen(true);
-                    }} className="p-1 hover:bg-muted rounded"><Pencil className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => handleDelete(it.id)} className="p-1 hover:bg-rose-100 text-rose-600 rounded"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <DocumentRowActions
+                      status={it.documentStatus}
+                      posting={postingId === it.id}
+                      onPost={() => handlePost(it.id)}
+                      onEdit={() => {
+                        setEditingId(it.id);
+                        setEditingItem(it);
+                        setForm({
+                          checkDate: it.checkDate, productName: it.productName, batchNo: it.batchNo, rawMaterialCode: it.rawMaterialCode || "",
+                          checkPackaging: it.checkPackaging, checkWeight: it.checkWeight, weightValue: it.weightValue,
+                          checkShape: it.checkShape, checkAroma: it.checkAroma, colorScore: it.colorScore, colorDescription: it.colorDescription || "Normal",
+                          checkTaste: it.checkTaste, checkFreeForeignMatter: it.checkFreeForeignMatter, checkSolubility: it.checkSolubility,
+                          moistureContent: it.moistureContent, phValue: it.phValue, brixValue: it.brixValue,
+                          inspectionDecision: it.inspectionDecision, notes: it.notes || "",
+                          qcPersonnelName: it.qcPersonnelName, qaVerifiedBy: it.qaVerifiedBy || "", qaVerifiedDate: it.qaVerifiedDate || "",
+                        });
+                        setIsOpen(true);
+                      }}
+                      onDelete={() => handleDelete(it.id)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -175,7 +211,9 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base">Form QC-015-PJC Rev. 02: Pemeriksaan Kualitas Produk Jadi Gula Cair</DialogTitle>
+            <DialogTitle className="text-base">
+              {editingItem ? `Edit Form QC-015-PJC (${editingItem.documentNo})` : "Form QC-015-PJC Rev. 02: Pemeriksaan Kualitas Produk Jadi Gula Cair"}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
@@ -233,9 +271,23 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
             <div><label className="font-medium">Diverifikasi QA</label><Input value={form.qaVerifiedBy} onChange={(e) => setForm({ ...form, qaVerifiedBy: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Keterangan</label><Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1" /></div>
           </div>
+          {editingItem && (
+            <AuditTrailPanel
+              createdAt={editingItem.createdAt}
+              createdBy={editingItem.createdBy}
+              updatedAt={editingItem.updatedAt}
+              updatedBy={editingItem.updatedBy}
+              documentStatus={editingItem.documentStatus}
+              postedAt={editingItem.postedAt}
+              postedBy={editingItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>Batal</Button>
-            <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan PJC</Button>
+            <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingItem ? "Simpan Perubahan" : "Simpan Draft PJC"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

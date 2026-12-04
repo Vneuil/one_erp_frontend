@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { qcApi, LiquidSugarWashVerificationItem, CreateLiquidSugarWashVerificationInput } from "@/lib/api/qc";
 import { exportVHCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
@@ -20,6 +22,8 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
   const [list, setList] = React.useState<LiquidSugarWashVerificationItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editingItem, setEditingItem] = React.useState<LiquidSugarWashVerificationItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   const [form, setForm] = React.useState<CreateLiquidSugarWashVerificationInput>({
     checkDate: new Date().toISOString().slice(0, 10),
@@ -60,6 +64,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
       }
       setIsOpen(false);
       setEditingId(null);
+      setEditingItem(null);
       await fetchData();
       onDataChanged();
     } catch (err) {
@@ -67,11 +72,28 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
     }
   };
 
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postLiquidSugarWashVerification(id);
+      await fetchData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form VHC", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Hapus catatan VHC ini?")) return;
-    await qcApi.deleteLiquidSugarWashVerification(id);
-    await fetchData();
-    onDataChanged();
+    try {
+      await qcApi.deleteLiquidSugarWashVerification(id);
+      await fetchData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form VHC", err));
+    }
   };
 
   return (
@@ -86,7 +108,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
             <Download className="h-3.5 w-3.5" />
             Export VHC Excel
           </Button>
-          <Button size="sm" className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => { setEditingId(null); setIsOpen(true); }}>
+          <Button size="sm" className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => { setEditingId(null); setEditingItem(null); setIsOpen(true); }}>
             <Plus className="h-3.5 w-3.5" />
             Catat VHC Baru
           </Button>
@@ -105,12 +127,14 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
                 <th className="p-2.5">3. Pembilasan ke-2 (Warna / Aroma / Kotoran)</th>
                 <th className="p-2.5">QC / QA</th>
                 <th className="p-2.5 text-center">Status</th>
+                <th className="p-2.5">Status Dok</th>
+                <th className="p-2.5">Audit Trail</th>
                 <th className="p-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {list.length === 0 ? (
-                <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">Belum ada data Verifikasi Hasil Cuci Ruang Gula Cair (QC-055-VHC).</td></tr>
+                <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">Belum ada data Verifikasi Hasil Cuci Ruang Gula Cair (QC-055-VHC).</td></tr>
               ) : list.map((it) => (
                 <tr key={it.id} className="hover:bg-muted/30">
                   <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -138,18 +162,30 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
                       {it.overallStatus === "passed" ? "LULUS" : "CUCI ULANG"}
                     </span>
                   </td>
+                  <td className="p-2.5">
+                    <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                  </td>
+                  <td className="p-2.5">
+                    <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                  </td>
                   <td className="p-2.5 text-center whitespace-nowrap">
-                    <button type="button" onClick={() => {
-                      setEditingId(it.id);
-                      setForm({
-                        checkDate: it.checkDate, batchNo: it.batchNo || "", location: it.location, picResponsible: it.picResponsible,
-                        waterTempActual: it.waterTempActual, circulationStartTime: it.circulationStartTime, circulationEndTime: it.circulationEndTime,
-                        rinseColor: it.rinseColor, rinseAroma: it.rinseAroma, rinseDirt: it.rinseDirt,
-                        qcVerifierName: it.qcVerifierName, qaVerifiedBy: it.qaVerifiedBy || "", qaVerifiedDate: it.qaVerifiedDate || "", notes: it.notes || "",
-                      });
-                      setIsOpen(true);
-                    }} className="p-1 hover:bg-muted rounded"><Pencil className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => handleDelete(it.id)} className="p-1 hover:bg-rose-100 text-rose-600 rounded"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <DocumentRowActions
+                      status={it.documentStatus}
+                      posting={postingId === it.id}
+                      onPost={() => handlePost(it.id)}
+                      onEdit={() => {
+                        setEditingId(it.id);
+                        setEditingItem(it);
+                        setForm({
+                          checkDate: it.checkDate, batchNo: it.batchNo || "", location: it.location, picResponsible: it.picResponsible,
+                          waterTempActual: it.waterTempActual, circulationStartTime: it.circulationStartTime, circulationEndTime: it.circulationEndTime,
+                          rinseColor: it.rinseColor, rinseAroma: it.rinseAroma, rinseDirt: it.rinseDirt,
+                          qcVerifierName: it.qcVerifierName, qaVerifiedBy: it.qaVerifiedBy || "", qaVerifiedDate: it.qaVerifiedDate || "", notes: it.notes || "",
+                        });
+                        setIsOpen(true);
+                      }}
+                      onDelete={() => handleDelete(it.id)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -161,7 +197,9 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base">Form QC-055-VHC Rev. 00: Verifikasi Hasil Cuci (Ruang Gula Cair)</DialogTitle>
+            <DialogTitle className="text-base">
+              {editingItem ? `Edit Form QC-055-VHC (${editingItem.documentNo})` : "Form QC-055-VHC Rev. 00: Verifikasi Hasil Cuci (Ruang Gula Cair)"}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal Pencucian *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
@@ -201,9 +239,23 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
             <div><label className="font-semibold">Verifikasi QC *</label><Input value={form.qcVerifierName} onChange={(e) => setForm({ ...form, qcVerifierName: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Diketahui QA</label><Input value={form.qaVerifiedBy} onChange={(e) => setForm({ ...form, qaVerifiedBy: e.target.value })} className="mt-1" /></div>
           </div>
+          {editingItem && (
+            <AuditTrailPanel
+              createdAt={editingItem.createdAt}
+              createdBy={editingItem.createdBy}
+              updatedAt={editingItem.updatedAt}
+              updatedBy={editingItem.updatedBy}
+              documentStatus={editingItem.documentStatus}
+              postedAt={editingItem.postedAt}
+              postedBy={editingItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>Batal</Button>
-            <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan VHC</Button>
+            <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingItem ? "Simpan Perubahan" : "Simpan Draft VHC"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

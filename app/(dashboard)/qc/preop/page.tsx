@@ -20,6 +20,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
 import { qcApi, PreOpSanitationCheckItem, CreatePreOpCheckInput } from "@/lib/api/qc";
 
@@ -38,6 +40,8 @@ export default function PreOpSanitationPage() {
 
   // Dialog State
   const [isOpen, setIsOpen] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<PreOpSanitationCheckItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -61,6 +65,7 @@ export default function PreOpSanitationPage() {
   });
 
   const handleOpenDialog = () => {
+    setEditTarget(null);
     setFormData({
       checkDate: new Date().toISOString().slice(0, 10),
       checkTime: new Date().toTimeString().slice(0, 5),
@@ -83,6 +88,30 @@ export default function PreOpSanitationPage() {
     setIsOpen(true);
   };
 
+  const handleOpenEdit = (item: PreOpSanitationCheckItem) => {
+    setEditTarget(item);
+    setFormData({
+      checkDate: item.checkDate,
+      checkTime: item.checkTime,
+      shift: item.shift,
+      room: item.room,
+      floorClean: item.floorClean,
+      wallCeilingClean: item.wallCeilingClean,
+      equipmentSanitized: item.equipmentSanitized,
+      trashBinClosed: item.trashBinClosed,
+      lightingProtected: item.lightingProtected,
+      pestControlIntact: item.pestControlIntact,
+      gaussReading: item.gaussReading ?? 11000,
+      metalTrapClean: item.metalTrapClean ?? true,
+      status: item.status || "approved",
+      notes: item.notes || "",
+      inspectorName: item.inspectorName || "",
+      supervisorName: item.supervisorName || "",
+    });
+    setFormError(null);
+    setIsOpen(true);
+  };
+
   const isAyakOrPacking = formData.room === "Ruang Packing" || formData.room === "Ruang Ayak";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -90,17 +119,34 @@ export default function PreOpSanitationPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
-      await qcApi.createPreOpCheck({
+      const payload: CreatePreOpCheckInput = {
         ...formData,
         gaussReading: isAyakOrPacking ? Number(formData.gaussReading) || 0 : undefined,
         metalTrapClean: isAyakOrPacking ? formData.metalTrapClean : undefined,
-      });
+      };
+      if (editTarget) {
+        await qcApi.updatePreOpCheck(editTarget.id, payload);
+      } else {
+        await qcApi.createPreOpCheck(payload);
+      }
       setIsOpen(false);
       setReload((v) => v + 1);
     } catch (err) {
       setFormError(errText(err, "Gagal mencatat pemeriksaan sarana operasional"));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postPreOpCheck(id);
+      setReload((v) => v + 1);
+    } catch (err) {
+      alert(errText(err, "Gagal memposting dokumen"));
+    } finally {
+      setPostingId(null);
     }
   };
 
@@ -218,13 +264,31 @@ export default function PreOpSanitationPage() {
       ),
     },
     {
+      key: "docStatus",
+      header: "Status Dok",
+      render: (r: PreOpSanitationCheckItem) => (
+        <DocumentLockBadge status={r.documentStatus} postedBy={r.postedBy} postedAt={r.postedAt} />
+      ),
+    },
+    {
+      key: "audit",
+      header: "Audit Trail",
+      render: (r: PreOpSanitationCheckItem) => (
+        <AuditTrailCell createdAt={r.createdAt} createdBy={r.createdBy} updatedAt={r.updatedAt} updatedBy={r.updatedBy} />
+      ),
+    },
+    {
       key: "action",
       header: "Aksi",
       align: "right",
       render: (r: PreOpSanitationCheckItem) => (
-        <Button variant="ghost" size="sm" onClick={() => handleDelete(r.id)} className="h-7 w-7 p-0 text-muted-foreground hover:text-red-600">
-          <Trash2 className="w-3.5 h-3.5" />
-        </Button>
+        <DocumentRowActions
+          status={r.documentStatus}
+          posting={postingId === r.id}
+          onPost={() => handlePost(r.id)}
+          onEdit={() => handleOpenEdit(r)}
+          onDelete={() => handleDelete(r.id)}
+        />
       ),
     },
   ];
@@ -441,7 +505,7 @@ export default function PreOpSanitationPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Sparkles className="w-5 h-5 text-emerald-600" />
-              Pemeriksaan Sarana Produksi Sebelum Operasional
+              {editTarget ? "Edit Pemeriksaan Sarana Pra-Operasional (SSO)" : "Pemeriksaan Sarana Produksi Sebelum Operasional"}
             </DialogTitle>
           </DialogHeader>
 
@@ -651,12 +715,25 @@ export default function PreOpSanitationPage() {
               </div>
             </div>
 
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
+            )}
+
             <DialogFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                {isSubmitting ? "Menyimpan..." : "Simpan Dokumen SSO"}
+                {isSubmitting ? "Menyimpan..." : editTarget ? "Simpan Perubahan" : "Simpan Draft"}
               </Button>
             </DialogFooter>
           </form>

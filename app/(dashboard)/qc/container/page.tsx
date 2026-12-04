@@ -19,6 +19,8 @@ import {
   Layers,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +33,52 @@ import {
 import { exportCCOExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 
+const defaultContainerForm = (): CreateContainerChecklistInput => ({
+  checkDate: new Date().toISOString().slice(0, 10),
+  idCardType: "SIM",
+  idCardNumber: "920193819203",
+  driverName: "Agus Santoso",
+  birthDetails: "Cilacap, 12 Mei 1985",
+  gender: "Laki-laki",
+  address: "Jl. Raya Pelabuhan No. 45, Cilacap",
+  religion: "Islam",
+  maritalStatus: "Menikah",
+  cardValidity: "2028-05-12",
+  transporterCompany: "PT Samudera Logistik Nusantara",
+  vehicleLicensePlate: "B 9182 UE",
+  containerName: "Maersk Line (MSKU)",
+  containerNumber: "MSKU9182391",
+  containerSize: "20ft",
+  sealNumber: "ML-ID-918201",
+  shippingInstructionNo: "SI-2026-11-098",
+  eirNumber: "EIR-882190",
+  erNumber: "ER-99120",
+  cabinAreaStatus: "aman",
+  underVehicleStatus: "aman",
+  insideContainerStatus: "aman",
+  suspiciousNotes: "Bebas dari bahan kimia dan barang berbahaya",
+  floorCleanliness: "bersih",
+  rightWallCleanliness: "bersih",
+  leftWallCleanliness: "bersih",
+  roofCleanliness: "bersih",
+  doorCleanliness: "bersih",
+  cleanlinessNotes: "Kering, bebas bau menyengat, bebas noda oli/cairan",
+  floorHoleStatus: "rapat",
+  rightWallHoleStatus: "rapat",
+  leftWallHoleStatus: "rapat",
+  roofHoleStatus: "rapat",
+  doorHoleStatus: "rapat",
+  holeNotes: "Uji gelap posisi pintu tertutup: tidak ada celah cahaya masuk",
+  sealTime: "14:30",
+  capTime: "14:45",
+  departureTime: "15:30",
+  palletDetails: "10 Pallet Kayu Fumigasi ISPM 15",
+  shipmentDestination: "Rotterdam Port, Netherlands (Eco Organic BV)",
+  inspectorQc: "Rudi Hartono (QC)",
+  verifierQa: "Steven (QA Lead)",
+  notes: "Kontainer dalam kondisi prima dan siap muat ekspor",
+});
+
 export default function QCContainerPage() {
   const [reports, setReports] = React.useState<ContainerChecklistItem[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -40,60 +88,12 @@ export default function QCContainerPage() {
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
+  const [editTarget, setEditTarget] = React.useState<ContainerChecklistItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<"driver" | "container" | "security" | "cleanliness" | "leak" | "time">("driver");
 
   // Form State
-  const [formData, setFormData] = React.useState<CreateContainerChecklistInput>({
-    checkDate: new Date().toISOString().slice(0, 10),
-    idCardType: "SIM",
-    idCardNumber: "920193819203",
-    driverName: "Agus Santoso",
-    birthDetails: "Cilacap, 12 Mei 1985",
-    gender: "Laki-laki",
-    address: "Jl. Raya Pelabuhan No. 45, Cilacap",
-    religion: "Islam",
-    maritalStatus: "Menikah",
-    cardValidity: "2028-05-12",
-    transporterCompany: "PT Samudera Logistik Nusantara",
-    vehicleLicensePlate: "B 9182 UE",
-
-    containerName: "Maersk Line (MSKU)",
-    containerNumber: "MSKU9182391",
-    containerSize: "20ft",
-    sealNumber: "ML-ID-918201",
-    shippingInstructionNo: "SI-2026-11-098",
-    eirNumber: "EIR-882190",
-    erNumber: "ER-99120",
-
-    cabinAreaStatus: "aman",
-    underVehicleStatus: "aman",
-    insideContainerStatus: "aman",
-    suspiciousNotes: "Bebas dari bahan kimia dan barang berbahaya",
-
-    floorCleanliness: "bersih",
-    rightWallCleanliness: "bersih",
-    leftWallCleanliness: "bersih",
-    roofCleanliness: "bersih",
-    doorCleanliness: "bersih",
-    cleanlinessNotes: "Kering, bebas bau menyengat, bebas noda oli/cairan",
-
-    floorHoleStatus: "rapat",
-    rightWallHoleStatus: "rapat",
-    leftWallHoleStatus: "rapat",
-    roofHoleStatus: "rapat",
-    doorHoleStatus: "rapat",
-    holeNotes: "Uji gelap posisi pintu tertutup: tidak ada celah cahaya masuk",
-
-    sealTime: "14:30",
-    capTime: "14:45",
-    departureTime: "15:30",
-    palletDetails: "10 Pallet Kayu Fumigasi ISPM 15",
-    shipmentDestination: "Rotterdam Port, Netherlands (Eco Organic BV)",
-
-    inspectorQc: "Rudi Hartono (QC)",
-    verifierQa: "Steven (QA Lead)",
-    notes: "Kontainer dalam kondisi prima dan siap muat ekspor",
-  });
+  const [formData, setFormData] = React.useState<CreateContainerChecklistInput>(defaultContainerForm());
 
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
@@ -120,17 +120,102 @@ export default function QCContainerPage() {
     setFormData((prev) => ({ ...prev, [field]: val }));
   };
 
+  const handleOpenCreate = () => {
+    setEditTarget(null);
+    setFormData(defaultContainerForm());
+    setActiveTab("driver");
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (r: ContainerChecklistItem) => {
+    setEditTarget(r);
+    setFormData({
+      checkDate: r.checkDate,
+      idCardType: r.idCardType || "SIM",
+      idCardNumber: r.idCardNumber || "",
+      driverName: r.driverName,
+      birthDetails: r.birthDetails || "",
+      gender: r.gender || "Laki-laki",
+      address: r.address || "",
+      religion: r.religion || "",
+      maritalStatus: r.maritalStatus || "",
+      cardValidity: r.cardValidity || "",
+      transporterCompany: r.transporterCompany || "",
+      vehicleLicensePlate: r.vehicleLicensePlate || "",
+      containerName: r.containerName,
+      containerNumber: r.containerNumber,
+      containerSize: r.containerSize,
+      sealNumber: r.sealNumber,
+      shippingInstructionNo: r.shippingInstructionNo || "",
+      eirNumber: r.eirNumber || "",
+      erNumber: r.erNumber || "",
+      cabinAreaStatus: r.cabinAreaStatus,
+      underVehicleStatus: r.underVehicleStatus,
+      insideContainerStatus: r.insideContainerStatus,
+      suspiciousNotes: r.suspiciousNotes || "",
+      floorCleanliness: r.floorCleanliness,
+      rightWallCleanliness: r.rightWallCleanliness,
+      leftWallCleanliness: r.leftWallCleanliness,
+      roofCleanliness: r.roofCleanliness,
+      doorCleanliness: r.doorCleanliness,
+      cleanlinessNotes: r.cleanlinessNotes || "",
+      floorHoleStatus: r.floorHoleStatus,
+      rightWallHoleStatus: r.rightWallHoleStatus,
+      leftWallHoleStatus: r.leftWallHoleStatus,
+      roofHoleStatus: r.roofHoleStatus,
+      doorHoleStatus: r.doorHoleStatus,
+      holeNotes: r.holeNotes || "",
+      sealTime: r.sealTime || "",
+      capTime: r.capTime || "",
+      departureTime: r.departureTime || "",
+      palletDetails: r.palletDetails || "",
+      shipmentDestination: r.shipmentDestination || "",
+      inspectorQc: r.inspectorQc,
+      verifierQa: r.verifierQa,
+      notes: r.notes || "",
+    });
+    setActiveTab("driver");
+    setIsOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await qcApi.createContainerChecklist(formData);
+      if (editTarget) {
+        await qcApi.updateContainerChecklist(editTarget.id, formData);
+      } else {
+        await qcApi.createContainerChecklist(formData);
+      }
       setIsOpen(false);
+      setEditTarget(null);
       await loadData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan Checklist Container CCO", err));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postContainerChecklist(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting Checklist Container CCO", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus catatan Checklist Container (CCO) ini?")) return;
+    try {
+      await qcApi.deleteContainerChecklist(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus Checklist Container CCO", err));
     }
   };
 
@@ -145,7 +230,7 @@ export default function QCContainerPage() {
         description="Formulir resmi QC-008-CCO.02 verifikasi kelayakan armada kontainer ekspor: identitas sopir, kebersihan 5 sisi, uji kedap lubang cahaya, dan penguncian segel resmi"
       >
         <div className="flex gap-2">
-          <Button onClick={() => setIsOpen(true)} className="gap-2 bg-blue-700 hover:bg-blue-800 text-white">
+          <Button onClick={handleOpenCreate} className="gap-2 bg-blue-700 hover:bg-blue-800 text-white">
             <Plus className="h-4 w-4" />
             Checklist Kontainer Baru
           </Button>
@@ -248,19 +333,21 @@ export default function QCContainerPage() {
                   <th className="py-3 px-4 text-left">Tujuan Pengiriman</th>
                   <th className="py-3 px-4 text-center">Hasil Inspeksi</th>
                   <th className="py-3 px-4 text-center">Keputusan</th>
+                  <th className="py-3 px-4 text-left">Status Dok</th>
+                  <th className="py-3 px-4 text-left">Audit Trail</th>
                   <th className="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={11} className="py-8 text-center text-muted-foreground">
                       Memuat checklist container...
                     </td>
                   </tr>
                 ) : reports.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={11} className="py-8 text-center text-muted-foreground">
                       Belum ada dokumen Checklist Container (QC-008-CCO.02) yang dicatat.
                     </td>
                   </tr>
@@ -305,16 +392,36 @@ export default function QCContainerPage() {
                           </span>
                         )}
                       </td>
+                      <td className="py-3 px-4">
+                        <DocumentLockBadge status={r.documentStatus} postedBy={r.postedBy} postedAt={r.postedAt} />
+                      </td>
+                      <td className="py-3 px-4">
+                        <AuditTrailCell
+                          createdAt={r.createdAt}
+                          createdBy={r.createdBy}
+                          updatedAt={r.updatedAt}
+                          updatedBy={r.updatedBy}
+                        />
+                      </td>
                       <td className="py-3 px-4 text-center">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-8 gap-1 text-xs"
-                          onClick={() => exportCCOExcel(r)}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          Excel
-                        </Button>
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            onClick={() => exportCCOExcel(r)}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Excel
+                          </Button>
+                          <DocumentRowActions
+                            status={r.documentStatus}
+                            posting={postingId === r.id}
+                            onPost={() => handlePost(r.id)}
+                            onEdit={() => handleOpenEdit(r)}
+                            onDelete={() => handleDelete(r.id)}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -331,7 +438,7 @@ export default function QCContainerPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-blue-700" />
-              Checklist Container (QC-008-CCO. 02)
+              {editTarget ? `Edit Checklist Container (${editTarget.documentNo})` : "Checklist Container (QC-008-CCO. 02)"}
             </DialogTitle>
           </DialogHeader>
 
@@ -860,12 +967,25 @@ export default function QCContainerPage() {
               </div>
             )}
 
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
+            )}
+
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-blue-700 hover:bg-blue-800 text-white">
-                {isSubmitting ? "Menyimpan..." : "Simpan Checklist Container (CCO)"}
+                {isSubmitting ? "Menyimpan..." : editTarget ? "Simpan Perubahan" : "Simpan Draft CCO"}
               </Button>
             </DialogFooter>
           </form>

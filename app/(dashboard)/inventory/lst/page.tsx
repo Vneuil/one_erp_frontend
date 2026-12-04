@@ -29,6 +29,8 @@ import {
 } from "@/lib/api/manufacturing";
 import { exportLSTExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 
 export default function InventoryLSTPage() {
   const [reports, setReports] = React.useState<HandoverReportItem[]>([]);
@@ -39,6 +41,8 @@ export default function InventoryLSTPage() {
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
+  const [editTarget, setEditTarget] = React.useState<HandoverReportItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form State
   const [fairtradeStatus, setFairtradeStatus] = React.useState<string>("NON FAIRTRADE");
@@ -82,6 +86,69 @@ export default function InventoryLSTPage() {
   React.useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleOpenCreate = () => {
+    setEditTarget(null);
+    setFairtradeStatus("NON FAIRTRADE");
+    setFromDepartment("Produksi");
+    setToDepartment("Gudang");
+    setHandoverDate(new Date().toISOString().slice(0, 10));
+    setHandedOverBy("PIC Produksi");
+    setNotes("");
+    setItems([
+      {
+        itemNo: 1,
+        itemName: "Organic Coconut Sugar 25kg",
+        itemCode: "GSO-001",
+        batchNo: "BATCH-202611-001",
+        unitKg: 1000.0,
+        packaging: "Sak Kertas Kraft 25kg",
+        buyerName: "Eco Organic BV",
+        quantityPcs: 40,
+        notes: "Kondisi sak bersih & rapi",
+      },
+    ]);
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (r: HandoverReportItem) => {
+    setEditTarget(r);
+    setFairtradeStatus(r.fairtradeStatus || "NON FAIRTRADE");
+    setFromDepartment(r.fromDepartment || "Produksi");
+    setToDepartment(r.toDepartment || "Gudang");
+    setHandoverDate(r.handoverDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
+    setHandedOverBy(r.handedOverBy || "PIC Produksi");
+    setNotes(r.notes || "");
+    const mappedItems: CreateLSTItemInput[] = (r.items || []).map((it, idx) => ({
+      itemNo: it.itemNo || idx + 1,
+      itemName: it.itemName || "",
+      itemCode: it.itemCode || "",
+      batchNo: it.batchNo || "",
+      unitKg: it.unitKg || 0,
+      packaging: it.packaging || "",
+      buyerName: it.buyerName || "",
+      quantityPcs: it.quantityPcs || 1,
+      notes: it.notes || "",
+    }));
+    setItems(
+      mappedItems.length > 0
+        ? mappedItems
+        : [
+            {
+              itemNo: 1,
+              itemName: "Organic Coconut Sugar 25kg",
+              itemCode: "",
+              batchNo: "",
+              unitKg: 25.0,
+              packaging: "Sak Kertas Kraft",
+              buyerName: "",
+              quantityPcs: 1,
+              notes: "",
+            },
+          ]
+    );
+    setIsOpen(true);
+  };
 
   const handleAddItem = () => {
     setItems((prev) => [
@@ -155,16 +222,27 @@ export default function InventoryLSTPage() {
 
     setIsSubmitting(true);
     try {
-      const payload: CreateLSTInput = {
-        fairtradeStatus,
-        fromDepartment,
-        toDepartment,
-        handoverDate,
-        handedOverBy,
-        notes,
-        items: sanitizedItems,
-      };
-      await manufacturingApi.createLST(payload);
+      if (editTarget) {
+        await manufacturingApi.updateLST(editTarget.id, {
+          fairtradeStatus,
+          handoverDate,
+          notes,
+          handedOverBy,
+          items: sanitizedItems,
+        });
+      } else {
+        const payload: CreateLSTInput = {
+          fairtradeStatus,
+          fromDepartment,
+          toDepartment,
+          handoverDate,
+          handedOverBy,
+          notes,
+          items: sanitizedItems,
+        };
+        await manufacturingApi.createLST(payload);
+      }
+      setEditTarget(null);
       setIsOpen(false);
       await loadData();
     } catch (err) {
@@ -195,10 +273,32 @@ export default function InventoryLSTPage() {
     }
   };
 
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await manufacturingApi.postLST(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting LST", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus Laporan Serah Terima (LST) ini?")) return;
+    try {
+      await manufacturingApi.deleteLST(id);
+      await loadData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus LST", err));
+    }
+  };
+
   // Metrics
   const totalWeight = reports.reduce((acc, r) => acc + (r.totalWeightKg || 0), 0);
   const totalPcs = reports.reduce((acc, r) => acc + (r.totalQuantityPcs || 0), 0);
-  const pendingQC = reports.filter((r) => r.status === "draft").length;
+  const pendingQC = reports.filter((r) => r.status === "draft" || r.status === "posted").length;
   const acceptedWarehouse = reports.filter((r) => r.status === "accepted_warehouse").length;
 
   return (
@@ -208,7 +308,7 @@ export default function InventoryLSTPage() {
         description="Formulir resmi GDG-009-LST penyerahan fisik barang dari Produksi kepada Gudang Barang Jadi / WIP"
       >
         <div className="flex gap-2">
-          <Button onClick={() => setIsOpen(true)} className="gap-2 bg-blue-600 hover:bg-blue-700">
+          <Button onClick={handleOpenCreate} className="gap-2 bg-blue-600 hover:bg-blue-700">
             <Plus className="h-4 w-4" />
             Buat LST Manual
           </Button>
@@ -287,6 +387,7 @@ export default function InventoryLSTPage() {
               >
                 <option value="">Semua Status Serah Terima</option>
                 <option value="draft">Draft (Menunggu QC)</option>
+                <option value="posted">Posted (Siap Verif QC)</option>
                 <option value="verified_qc">Diverifikasi QC</option>
                 <option value="accepted_warehouse">Diterima Gudang</option>
               </select>
@@ -309,19 +410,20 @@ export default function InventoryLSTPage() {
                   <th className="py-3 px-4 text-right">Kemasan (Pcs)</th>
                   <th className="py-3 px-4 text-right">Total Berat (Kg)</th>
                   <th className="py-3 px-4 text-center">Status Alur</th>
+                  <th className="py-3 px-4 text-left">Audit Trail</th>
                   <th className="py-3 px-4 text-center">Tanda Tangan & Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       Memuat data LST...
                     </td>
                   </tr>
                 ) : reports.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       Belum ada Laporan Serah Terima (GDG-009-LST) yang terdaftar.
                     </td>
                   </tr>
@@ -361,19 +463,27 @@ export default function InventoryLSTPage() {
                         {r.totalWeightKg.toLocaleString()} Kg
                       </td>
                       <td className="py-3 px-4 text-center">
-                        {r.status === "accepted_warehouse" ? (
-                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">
-                            <CheckCircle className="h-3 w-3" /> Diterima Gudang (WIP Masuk)
-                          </span>
-                        ) : r.status === "verified_qc" ? (
-                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">
-                            <ShieldCheck className="h-3 w-3" /> Diverifikasi QC
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-medium">
-                            <Clock className="h-3 w-3" /> Menunggu Verifikasi QC
-                          </span>
-                        )}
+                        <DocumentLockBadge
+                          status={r.status}
+                          postedBy={r.postedBy}
+                          postedAt={r.postedAt}
+                          draftLabel="Draft (Menunggu QC)"
+                          postedLabel={
+                            r.status === "accepted_warehouse"
+                              ? "Diterima Gudang (WIP)"
+                              : r.status === "verified_qc"
+                                ? "Diverifikasi QC"
+                                : "Posted (Menunggu QC)"
+                          }
+                        />
+                      </td>
+                      <td className="py-3 px-4">
+                        <AuditTrailCell
+                          createdAt={r.createdAt}
+                          createdBy={r.createdBy}
+                          updatedAt={r.updatedAt}
+                          updatedBy={r.updatedBy}
+                        />
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1">
@@ -386,7 +496,7 @@ export default function InventoryLSTPage() {
                             <Download className="h-3.5 w-3.5" />
                             Excel
                           </Button>
-                          {r.status === "draft" && (
+                          {(r.status === "draft" || r.status === "posted") && (
                             <Button
                               size="sm"
                               className="h-8 gap-1 text-xs bg-amber-600 hover:bg-amber-700 text-white"
@@ -406,6 +516,13 @@ export default function InventoryLSTPage() {
                               Terima Gudang
                             </Button>
                           )}
+                          <DocumentRowActions
+                            status={r.status}
+                            posting={postingId === r.id}
+                            onEdit={() => handleOpenEdit(r)}
+                            onPost={() => handlePost(r.id)}
+                            onDelete={() => handleDelete(r.id)}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -423,11 +540,25 @@ export default function InventoryLSTPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileCheck2 className="h-5 w-5 text-blue-600" />
-              Laporan Serah Terima (GDG-009-LST)
+              {editTarget
+                ? `Edit Laporan Serah Terima — ${editTarget.reportNo}`
+                : "Laporan Serah Terima (GDG-009-LST)"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {editTarget && (
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.status}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.status)}
+              />
+            )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-muted/20 p-3 rounded-lg border">
               <div>
                 <label className="text-xs font-medium">Status Fairtrade</label>
@@ -447,6 +578,7 @@ export default function InventoryLSTPage() {
                   className="mt-1"
                   value={fromDepartment}
                   onChange={(e) => setFromDepartment(e.target.value)}
+                  disabled={Boolean(editTarget)}
                   required
                 />
               </div>
@@ -457,6 +589,7 @@ export default function InventoryLSTPage() {
                   className="mt-1"
                   value={toDepartment}
                   onChange={(e) => setToDepartment(e.target.value)}
+                  disabled={Boolean(editTarget)}
                   required
                 />
               </div>
@@ -598,7 +731,11 @@ export default function InventoryLSTPage() {
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-blue-600 hover:bg-blue-700 text-white">
-                {isSubmitting ? "Menyimpan..." : "Simpan LST (GDG-009-LST)"}
+                {isSubmitting
+                  ? "Menyimpan..."
+                  : editTarget
+                    ? "Simpan Perubahan LST"
+                    : "Simpan LST (GDG-009-LST)"}
               </Button>
             </DialogFooter>
           </form>

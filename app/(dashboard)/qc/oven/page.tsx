@@ -14,6 +14,8 @@ import {
   Droplets,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,6 +37,8 @@ export default function QCOvenPage() {
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
+  const [editTarget, setEditTarget] = React.useState<OvenMonitoringItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form state
   const [formData, setFormData] = React.useState<CreateOvenMonitoringInput>({
@@ -80,13 +84,96 @@ export default function QCOvenPage() {
     fetchData();
   }, [fetchData]);
 
+  const handleOpenCreate = () => {
+    setEditTarget(null);
+    setFormData({
+      checkDate: new Date().toISOString().slice(0, 10),
+      ovenNo: "Oven 01",
+      batchNo: "",
+      productName: "Gula Semut Kelapa Organik",
+      initialTemperature: 60,
+      initialTime: "08:00",
+      initialMoisture: 2.8,
+      stabilizedTime: "08:45",
+      processTemperature: 100,
+      processMoisture1: 2.5,
+      processMoisture2: 2.2,
+      processMoisture3: 1.9,
+      finalTemperature: 95,
+      finalTime: "11:30",
+      finalMoisture: 1.8,
+      issues: "",
+      actionTaken: "",
+      picName: "Operator Oven",
+      qcVerifierName: "Staff QC",
+      qcPassed: true,
+      notes: "",
+    });
+    setIsOpen(true);
+  };
+
+  const handleOpenEdit = (item: OvenMonitoringItem) => {
+    setEditTarget(item);
+    setFormData({
+      checkDate: item.checkDate,
+      ovenNo: item.ovenNo,
+      batchNo: item.batchNo,
+      productName: item.productName,
+      initialTemperature: item.initialTemperature,
+      initialTime: item.initialTime,
+      initialMoisture: item.initialMoisture,
+      stabilizedTime: item.stabilizedTime || "",
+      processTemperature: item.processTemperature,
+      processMoisture1: item.processMoisture1,
+      processMoisture2: item.processMoisture2,
+      processMoisture3: item.processMoisture3,
+      finalTemperature: item.finalTemperature,
+      finalTime: item.finalTime,
+      finalMoisture: item.finalMoisture,
+      issues: item.issues || "",
+      actionTaken: item.actionTaken || "",
+      picName: item.picName,
+      qcVerifierName: item.qcVerifierName || "Staff QC",
+      qcPassed: item.qcPassed,
+      notes: item.notes || "",
+    });
+    setIsOpen(true);
+  };
+
   const handleSave = async () => {
     try {
-      await qcApi.createOvenMonitoringLog(formData);
+      if (editTarget) {
+        await qcApi.updateOvenMonitoringLog(editTarget.id, formData);
+      } else {
+        await qcApi.createOvenMonitoringLog(formData);
+      }
       setIsOpen(false);
+      setEditTarget(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan monitoring oven", err));
+    }
+  };
+
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postOvenMonitoringLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting monitoring oven", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus catatan monitoring proses oven (MNO) ini?")) return;
+    try {
+      await qcApi.deleteOvenMonitoringLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus monitoring oven", err));
     }
   };
 
@@ -120,7 +207,7 @@ export default function QCOvenPage() {
           </Button>
           <Button
             size="sm"
-            onClick={() => setIsOpen(true)}
+            onClick={handleOpenCreate}
             className="flex items-center gap-1.5 bg-primary"
           >
             <Plus className="h-4 w-4" />
@@ -185,12 +272,15 @@ export default function QCOvenPage() {
                   <th className="p-3">Akhir (Selesai)</th>
                   <th className="p-3 text-center">Kadar Air Akhir</th>
                   <th className="p-3">PIC / QC</th>
+                  <th className="p-3">Status Dok</th>
+                  <th className="p-3">Audit Trail</th>
+                  <th className="p-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={13} className="p-8 text-center text-muted-foreground">
                       Belum ada data monitoring oven (MNO) untuk periode ini.
                     </td>
                   </tr>
@@ -251,6 +341,26 @@ export default function QCOvenPage() {
                         <div>PIC: {item.picName}</div>
                         <div className="text-muted-foreground text-[11px]">QC: {item.qcVerifierName || "-"}</div>
                       </td>
+                      <td className="p-3">
+                        <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                      </td>
+                      <td className="p-3">
+                        <AuditTrailCell
+                          createdAt={item.createdAt}
+                          createdBy={item.createdBy}
+                          updatedAt={item.updatedAt}
+                          updatedBy={item.updatedBy}
+                        />
+                      </td>
+                      <td className="p-3 text-right">
+                        <DocumentRowActions
+                          status={item.documentStatus}
+                          posting={postingId === item.id}
+                          onPost={() => handlePost(item.id)}
+                          onEdit={() => handleOpenEdit(item)}
+                          onDelete={() => handleDelete(item.id)}
+                        />
+                      </td>
                     </tr>
                   ))
                 )}
@@ -264,7 +374,9 @@ export default function QCOvenPage() {
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Form QC-012-MNO.05: Monitoring Siklus Oven</DialogTitle>
+            <DialogTitle>
+              {editTarget ? `Edit Form QC-012-MNO.05 (${editTarget.documentNo})` : "Form QC-012-MNO.05: Monitoring Siklus Oven"}
+            </DialogTitle>
           </DialogHeader>
 
           <div className="grid grid-cols-2 gap-4 text-xs">
@@ -485,11 +597,26 @@ export default function QCOvenPage() {
             </div>
           </div>
 
+          {editTarget && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editTarget.createdAt}
+                createdBy={editTarget.createdBy}
+                updatedAt={editTarget.updatedAt}
+                updatedBy={editTarget.updatedBy}
+                documentStatus={editTarget.documentStatus}
+                postedAt={editTarget.postedAt}
+                postedBy={editTarget.postedBy}
+                isOverrideMode={isDocumentFinal(editTarget.documentStatus)}
+              />
+            </div>
+          )}
+
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsOpen(false)}>
               Batal
             </Button>
-            <Button onClick={handleSave}>Simpan Monitoring Oven</Button>
+            <Button onClick={handleSave}>{editTarget ? "Simpan Perubahan" : "Simpan Draft Oven"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

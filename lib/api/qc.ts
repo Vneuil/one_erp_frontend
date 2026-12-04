@@ -19,7 +19,9 @@ export interface QCParameterItem {
   isMandatory: boolean;
   description?: string;
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CreateQCParameterInput {
@@ -86,7 +88,9 @@ export interface QCInspectionItem {
   voidedAt?: string;
   items: QCInspectionItemResult[];
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CreateQCInspectionItemInput {
@@ -140,6 +144,12 @@ export interface PersonalHygieneCheckItem {
   inspectorName: string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateHygieneCheckInput {
@@ -160,6 +170,8 @@ export interface CreateHygieneCheckInput {
   notes?: string;
 }
 
+export interface UpdateHygieneCheckInput extends Partial<CreateHygieneCheckInput> {}
+
 export interface PreOpSanitationCheckItem {
   id: string;
   checkDate: string;
@@ -179,6 +191,12 @@ export interface PreOpSanitationCheckItem {
   inspectorName: string;
   supervisorName?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreatePreOpCheckInput {
@@ -199,6 +217,8 @@ export interface CreatePreOpCheckInput {
   inspectorName?: string;
   supervisorName?: string;
 }
+
+export interface UpdatePreOpCheckInput extends Partial<CreatePreOpCheckInput> {}
 
 export const qcApi = {
   // Parameters
@@ -258,8 +278,17 @@ export const qcApi = {
   listHygieneChecks: async (params?: { date?: string; line?: string }): Promise<ApiResponse<PersonalHygieneCheckItem[]>> => {
     return apiClient<PersonalHygieneCheckItem[]>("/qc/hygiene", { params });
   },
+  getHygieneCheck: async (id: string): Promise<ApiResponse<PersonalHygieneCheckItem>> => {
+    return apiClient<PersonalHygieneCheckItem>(`/qc/hygiene/${id}`);
+  },
   createHygieneCheck: async (input: CreateHygieneCheckInput): Promise<ApiResponse<PersonalHygieneCheckItem>> => {
     return apiClient<PersonalHygieneCheckItem>("/qc/hygiene", { method: "POST", body: JSON.stringify(input) });
+  },
+  updateHygieneCheck: async (id: string, input: UpdateHygieneCheckInput): Promise<ApiResponse<PersonalHygieneCheckItem>> => {
+    return apiClient<PersonalHygieneCheckItem>(`/qc/hygiene/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postHygieneCheck: async (id: string): Promise<ApiResponse<PersonalHygieneCheckItem>> => {
+    return apiClient<PersonalHygieneCheckItem>(`/qc/hygiene/${id}/post`, { method: "POST" });
   },
   deleteHygieneCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/hygiene/${id}`, { method: "DELETE" });
@@ -269,8 +298,17 @@ export const qcApi = {
   listPreOpChecks: async (params?: { date?: string; room?: string }): Promise<ApiResponse<PreOpSanitationCheckItem[]>> => {
     return apiClient<PreOpSanitationCheckItem[]>("/qc/preop", { params });
   },
+  getPreOpCheck: async (id: string): Promise<ApiResponse<PreOpSanitationCheckItem>> => {
+    return apiClient<PreOpSanitationCheckItem>(`/qc/preop/${id}`);
+  },
   createPreOpCheck: async (input: CreatePreOpCheckInput): Promise<ApiResponse<PreOpSanitationCheckItem>> => {
     return apiClient<PreOpSanitationCheckItem>("/qc/preop", { method: "POST", body: JSON.stringify(input) });
+  },
+  updatePreOpCheck: async (id: string, input: UpdatePreOpCheckInput): Promise<ApiResponse<PreOpSanitationCheckItem>> => {
+    return apiClient<PreOpSanitationCheckItem>(`/qc/preop/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postPreOpCheck: async (id: string): Promise<ApiResponse<PreOpSanitationCheckItem>> => {
+    return apiClient<PreOpSanitationCheckItem>(`/qc/preop/${id}/post`, { method: "POST" });
   },
   deletePreOpCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/preop/${id}`, { method: "DELETE" });
@@ -289,6 +327,9 @@ export const qcApi = {
   updatePackagingCheck: async (id: string, input: UpdatePackagingCheckInput): Promise<ApiResponse<PackagingCheckItem>> => {
     return apiClient<PackagingCheckItem>(`/qc/packaging/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postPackagingCheck: async (id: string): Promise<ApiResponse<PackagingCheckItem>> => {
+    return apiClient<PackagingCheckItem>(`/qc/packaging/${id}/post`, { method: "POST" });
+  },
   deletePackagingCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/packaging/${id}`, { method: "DELETE" });
   },
@@ -305,6 +346,9 @@ export const qcApi = {
   },
   updateArmadaCheck: async (id: string, input: UpdateArmadaCheckInput): Promise<ApiResponse<ArmadaCheckItem>> => {
     return apiClient<ArmadaCheckItem>(`/qc/armada/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postArmadaCheck: async (id: string): Promise<ApiResponse<ArmadaCheckItem>> => {
+    return apiClient<ArmadaCheckItem>(`/qc/armada/${id}/post`, { method: "POST" });
   },
   deleteArmadaCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/armada/${id}`, { method: "DELETE" });
@@ -323,6 +367,9 @@ export const qcApi = {
   updateIncomingCheck: async (id: string, input: UpdateIncomingCheckInput): Promise<ApiResponse<IncomingCheckItem>> => {
     return apiClient<IncomingCheckItem>(`/qc/incoming/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postIncomingCheck: async (id: string): Promise<ApiResponse<IncomingCheckItem>> => {
+    return apiClient<IncomingCheckItem>(`/qc/incoming/${id}/post`, { method: "POST" });
+  },
   deleteIncomingCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/incoming/${id}`, { method: "DELETE" });
   },
@@ -339,6 +386,9 @@ export const qcApi = {
   },
   updateSievingLog: async (id: string, input: UpdateSievingInput): Promise<ApiResponse<SievingMonitoringItem>> => {
     return apiClient<SievingMonitoringItem>(`/qc/sieving/mna/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postSievingLog: async (id: string): Promise<ApiResponse<SievingMonitoringItem>> => {
+    return apiClient<SievingMonitoringItem>(`/qc/sieving/mna/${id}/post`, { method: "POST" });
   },
   deleteSievingLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/sieving/mna/${id}`, { method: "DELETE" });
@@ -357,6 +407,9 @@ export const qcApi = {
   updateMagnetTrapLog: async (id: string, input: UpdateMagnetTrapInput): Promise<ApiResponse<MagnetTrapItem>> => {
     return apiClient<MagnetTrapItem>(`/qc/sieving/cmt/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postMagnetTrapLog: async (id: string): Promise<ApiResponse<MagnetTrapItem>> => {
+    return apiClient<MagnetTrapItem>(`/qc/sieving/cmt/${id}/post`, { method: "POST" });
+  },
   deleteMagnetTrapLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/sieving/cmt/${id}`, { method: "DELETE" });
   },
@@ -373,6 +426,9 @@ export const qcApi = {
   },
   updateMeshBoltLog: async (id: string, input: UpdateMeshBoltInput): Promise<ApiResponse<MeshBoltMonitoringItem>> => {
     return apiClient<MeshBoltMonitoringItem>(`/qc/sieving/mnm/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postMeshBoltLog: async (id: string): Promise<ApiResponse<MeshBoltMonitoringItem>> => {
+    return apiClient<MeshBoltMonitoringItem>(`/qc/sieving/mnm/${id}/post`, { method: "POST" });
   },
   deleteMeshBoltLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/sieving/mnm/${id}`, { method: "DELETE" });
@@ -391,6 +447,9 @@ export const qcApi = {
   updateFilterMeshLog: async (id: string, input: UpdateFilterMeshInput): Promise<ApiResponse<FilterMeshMonitoringItem>> => {
     return apiClient<FilterMeshMonitoringItem>(`/qc/filter-mesh/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postFilterMeshLog: async (id: string): Promise<ApiResponse<FilterMeshMonitoringItem>> => {
+    return apiClient<FilterMeshMonitoringItem>(`/qc/filter-mesh/${id}/post`, { method: "POST" });
+  },
   deleteFilterMeshLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/filter-mesh/${id}`, { method: "DELETE" });
   },
@@ -407,6 +466,9 @@ export const qcApi = {
   },
   updateBrontolBladeLog: async (id: string, input: UpdateBrontolBladeInput): Promise<ApiResponse<BrontolBladeMonitoringItem>> => {
     return apiClient<BrontolBladeMonitoringItem>(`/qc/brontol/mpb/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postBrontolBladeLog: async (id: string): Promise<ApiResponse<BrontolBladeMonitoringItem>> => {
+    return apiClient<BrontolBladeMonitoringItem>(`/qc/brontol/mpb/${id}/post`, { method: "POST" });
   },
   deleteBrontolBladeLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/brontol/mpb/${id}`, { method: "DELETE" });
@@ -425,6 +487,9 @@ export const qcApi = {
   updateOvenMonitoringLog: async (id: string, input: UpdateOvenMonitoringInput): Promise<ApiResponse<OvenMonitoringItem>> => {
     return apiClient<OvenMonitoringItem>(`/qc/oven/mno/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postOvenMonitoringLog: async (id: string): Promise<ApiResponse<OvenMonitoringItem>> => {
+    return apiClient<OvenMonitoringItem>(`/qc/oven/mno/${id}/post`, { method: "POST" });
+  },
   deleteOvenMonitoringLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/oven/mno/${id}`, { method: "DELETE" });
   },
@@ -441,6 +506,9 @@ export const qcApi = {
   },
   updateNeedleLog: async (id: string, input: UpdateNeedleInput): Promise<ApiResponse<NeedleMonitoringItem>> => {
     return apiClient<NeedleMonitoringItem>(`/qc/packing/mnj/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postNeedleLog: async (id: string): Promise<ApiResponse<NeedleMonitoringItem>> => {
+    return apiClient<NeedleMonitoringItem>(`/qc/packing/mnj/${id}/post`, { method: "POST" });
   },
   deleteNeedleLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/packing/mnj/${id}`, { method: "DELETE" });
@@ -459,6 +527,9 @@ export const qcApi = {
   updateScissorLog: async (id: string, input: UpdateScissorInput): Promise<ApiResponse<ScissorMonitoringItem>> => {
     return apiClient<ScissorMonitoringItem>(`/qc/packing/mng/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postScissorLog: async (id: string): Promise<ApiResponse<ScissorMonitoringItem>> => {
+    return apiClient<ScissorMonitoringItem>(`/qc/packing/mng/${id}/post`, { method: "POST" });
+  },
   deleteScissorLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/packing/mng/${id}`, { method: "DELETE" });
   },
@@ -475,6 +546,9 @@ export const qcApi = {
   },
   updateMetalCleaningLog: async (id: string, input: UpdateMetalCleaningInput): Promise<ApiResponse<MetalCleaningItem>> => {
     return apiClient<MetalCleaningItem>(`/qc/metal-detector/cpp/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postMetalCleaningLog: async (id: string): Promise<ApiResponse<MetalCleaningItem>> => {
+    return apiClient<MetalCleaningItem>(`/qc/metal-detector/cpp/${id}/post`, { method: "POST" });
   },
   deleteMetalCleaningLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/metal-detector/cpp/${id}`, { method: "DELETE" });
@@ -493,6 +567,9 @@ export const qcApi = {
   updateMetalVerificationLog: async (id: string, input: UpdateMetalVerificationInput): Promise<ApiResponse<MetalVerificationItem>> => {
     return apiClient<MetalVerificationItem>(`/qc/metal-detector/vmd/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postMetalVerificationLog: async (id: string): Promise<ApiResponse<MetalVerificationItem>> => {
+    return apiClient<MetalVerificationItem>(`/qc/metal-detector/vmd/${id}/post`, { method: "POST" });
+  },
   deleteMetalVerificationLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/metal-detector/vmd/${id}`, { method: "DELETE" });
   },
@@ -509,6 +586,9 @@ export const qcApi = {
   },
   updateFinishedGoodsLog: async (id: string, input: UpdateFinishedGoodsInput): Promise<ApiResponse<FinishedGoodsInspectionItem>> => {
     return apiClient<FinishedGoodsInspectionItem>(`/qc/finished-goods/pjd/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postFinishedGoodsLog: async (id: string): Promise<ApiResponse<FinishedGoodsInspectionItem>> => {
+    return apiClient<FinishedGoodsInspectionItem>(`/qc/finished-goods/pjd/${id}/post`, { method: "POST" });
   },
   deleteFinishedGoodsLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/finished-goods/pjd/${id}`, { method: "DELETE" });
@@ -527,6 +607,9 @@ export const qcApi = {
   updatePackagingLabelCheck: async (id: string, input: UpdatePackagingLabelCheckInput): Promise<ApiResponse<PackagingLabelCheckItem>> => {
     return apiClient<PackagingLabelCheckItem>(`/qc/label-inspection/plk/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postPackagingLabelCheck: async (id: string): Promise<ApiResponse<PackagingLabelCheckItem>> => {
+    return apiClient<PackagingLabelCheckItem>(`/qc/label-inspection/plk/${id}/post`, { method: "POST" });
+  },
   deletePackagingLabelCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/label-inspection/plk/${id}`, { method: "DELETE" });
   },
@@ -543,6 +626,9 @@ export const qcApi = {
   },
   updateContainerChecklist: async (id: string, input: UpdateContainerChecklistInput): Promise<ApiResponse<ContainerChecklistItem>> => {
     return apiClient<ContainerChecklistItem>(`/qc/container/cco/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postContainerChecklist: async (id: string): Promise<ApiResponse<ContainerChecklistItem>> => {
+    return apiClient<ContainerChecklistItem>(`/qc/container/cco/${id}/post`, { method: "POST" });
   },
   deleteContainerChecklist: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/container/cco/${id}`, { method: "DELETE" });
@@ -567,6 +653,9 @@ export const qcApi = {
   updateBrontolReport: async (id: string, input: UpdateBrontolReportInput): Promise<ApiResponse<BrontolReportItem>> => {
     return apiClient<BrontolReportItem>(`/qc/brontol/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postBrontolReport: async (id: string): Promise<ApiResponse<BrontolReportItem>> => {
+    return apiClient<BrontolReportItem>(`/qc/brontol/${id}/post`, { method: "POST" });
+  },
   deleteBrontolReport: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/brontol/${id}`, { method: "DELETE" });
   },
@@ -587,6 +676,9 @@ export const qcApi = {
   },
   updateRejectReturn: async (id: string, input: UpdateRejectReturnInput): Promise<ApiResponse<RejectReturnItem>> => {
     return apiClient<RejectReturnItem>(`/qc/brontol/returns/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postRejectReturn: async (id: string): Promise<ApiResponse<RejectReturnItem>> => {
+    return apiClient<RejectReturnItem>(`/qc/brontol/returns/${id}/post`, { method: "POST" });
   },
   deleteRejectReturn: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/brontol/returns/${id}`, { method: "DELETE" });
@@ -609,6 +701,9 @@ export const qcApi = {
   updateSterilizationTempLog: async (id: string, input: UpdateSterilizationTempInput): Promise<ApiResponse<SterilizationTempItem>> => {
     return apiClient<SterilizationTempItem>(`/qc/liquid-sugar/mss/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postSterilizationTempLog: async (id: string): Promise<ApiResponse<SterilizationTempItem>> => {
+    return apiClient<SterilizationTempItem>(`/qc/liquid-sugar/mss/${id}/post`, { method: "POST" });
+  },
   deleteSterilizationTempLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/liquid-sugar/mss/${id}`, { method: "DELETE" });
   },
@@ -624,6 +719,9 @@ export const qcApi = {
   },
   updateLiquidPackagingVisualCheck: async (id: string, input: UpdateLiquidPackagingVisualInput): Promise<ApiResponse<LiquidPackagingVisualItem>> => {
     return apiClient<LiquidPackagingVisualItem>(`/qc/liquid-sugar/pvk/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postLiquidPackagingVisualCheck: async (id: string): Promise<ApiResponse<LiquidPackagingVisualItem>> => {
+    return apiClient<LiquidPackagingVisualItem>(`/qc/liquid-sugar/pvk/${id}/post`, { method: "POST" });
   },
   deleteLiquidPackagingVisualCheck: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/liquid-sugar/pvk/${id}`, { method: "DELETE" });
@@ -641,6 +739,9 @@ export const qcApi = {
   updateLiquidSugarProcessingLog: async (id: string, input: UpdateLiquidSugarProcessingInput): Promise<ApiResponse<LiquidSugarProcessingItem>> => {
     return apiClient<LiquidSugarProcessingItem>(`/qc/liquid-sugar/mnc/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postLiquidSugarProcessingLog: async (id: string): Promise<ApiResponse<LiquidSugarProcessingItem>> => {
+    return apiClient<LiquidSugarProcessingItem>(`/qc/liquid-sugar/mnc/${id}/post`, { method: "POST" });
+  },
   deleteLiquidSugarProcessingLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/liquid-sugar/mnc/${id}`, { method: "DELETE" });
   },
@@ -657,6 +758,9 @@ export const qcApi = {
   updateLiquidSugarFinishedGoodsLog: async (id: string, input: UpdateLiquidSugarFinishedGoodsInput): Promise<ApiResponse<LiquidSugarFinishedGoodsItem>> => {
     return apiClient<LiquidSugarFinishedGoodsItem>(`/qc/liquid-sugar/pjc/${id}`, { method: "PUT", body: JSON.stringify(input) });
   },
+  postLiquidSugarFinishedGoodsLog: async (id: string): Promise<ApiResponse<LiquidSugarFinishedGoodsItem>> => {
+    return apiClient<LiquidSugarFinishedGoodsItem>(`/qc/liquid-sugar/pjc/${id}/post`, { method: "POST" });
+  },
   deleteLiquidSugarFinishedGoodsLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/liquid-sugar/pjc/${id}`, { method: "DELETE" });
   },
@@ -672,6 +776,9 @@ export const qcApi = {
   },
   updateLiquidSugarWashVerification: async (id: string, input: UpdateLiquidSugarWashVerificationInput): Promise<ApiResponse<LiquidSugarWashVerificationItem>> => {
     return apiClient<LiquidSugarWashVerificationItem>(`/qc/liquid-sugar/vhc/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postLiquidSugarWashVerification: async (id: string): Promise<ApiResponse<LiquidSugarWashVerificationItem>> => {
+    return apiClient<LiquidSugarWashVerificationItem>(`/qc/liquid-sugar/vhc/${id}/post`, { method: "POST" });
   },
   deleteLiquidSugarWashVerification: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/liquid-sugar/vhc/${id}`, { method: "DELETE" });
@@ -708,7 +815,12 @@ export interface PackagingCheckItem {
   qaDate?: string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
   updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreatePackagingCheckInput {
@@ -792,7 +904,12 @@ export interface ArmadaCheckItem {
   qaDate?: string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
   updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateArmadaCheckInput {
@@ -908,7 +1025,12 @@ export interface IncomingCheckItem {
   qaDate?: string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
   updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateIncomingCheckInput {
@@ -991,6 +1113,12 @@ export interface SievingMonitoringItem {
   overallStatus: "passed" | "failed" | "action_required" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateSievingInput {
@@ -1081,6 +1209,12 @@ export interface MagnetTrapItem {
   overallStatus: "cleared" | "warning" | "replaced" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateMagnetTrapInput {
@@ -1170,6 +1304,12 @@ export interface MeshBoltMonitoringItem {
   overallStatus: "passed" | "hazard_alert" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateMeshBoltInput {
@@ -1273,6 +1413,12 @@ export interface FilterMeshMonitoringItem {
   overallStatus: "passed" | "action_required" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateFilterMeshInput {
@@ -1369,6 +1515,12 @@ export interface BrontolBladeMonitoringItem {
   overallStatus: "passed" | "hazard_alert" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateBrontolBladeInput {
@@ -1463,6 +1615,12 @@ export interface OvenMonitoringItem {
   overallStatus: "passed" | "failed" | "re_oven" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateOvenMonitoringInput {
@@ -1546,6 +1704,12 @@ export interface NeedleMonitoringItem {
   overallStatus: "passed" | "hazard_alert" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateNeedleInput {
@@ -1611,6 +1775,12 @@ export interface ScissorMonitoringItem {
   overallStatus: "passed" | "hazard_alert" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateScissorInput {
@@ -1672,6 +1842,12 @@ export interface MetalCleaningItem {
   overallStatus: "passed" | "needs_cleaning" | "maintenance" | "finding" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
   // Form PRO-007-CPP Revisi 01 (Catatan Pemakaian dan Pembersihan Alat)
   documentCode?: string;
   revisionCode?: string;
@@ -1777,6 +1953,12 @@ export interface MetalVerificationItem {
   overallStatus: "passed" | "failed" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateMetalVerificationInput {
@@ -1870,6 +2052,12 @@ export interface FinishedGoodsInspectionItem {
   qcPersonnelName: string;
   qaVerifiedBy?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateFinishedGoodsInput {
@@ -1992,7 +2180,12 @@ export interface PackagingLabelCheckItem {
   notes?: string;
   items?: PackagingLabelCheckLineItem[];
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreatePackagingLabelCheckInput {
@@ -2076,7 +2269,12 @@ export interface ContainerChecklistItem {
   overallDecision: "lolos" | "ditolak" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateContainerChecklistInput {
@@ -2227,7 +2425,12 @@ export interface RejectReturnItem {
   status: "pending_pickup" | "shipped" | "completed" | "cancelled";
   notes?: string;
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface BrontolReportItem {
@@ -2272,7 +2475,12 @@ export interface BrontolReportItem {
   isReturn: boolean;
   returnReport?: RejectReturnItem;
   createdAt: string;
+  createdBy?: string;
   updatedAt: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateBrontolReportInput {
@@ -2448,6 +2656,12 @@ export interface SterilizationTempItem {
   overallStatus: "passed" | "action_required" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateSterilizationTempInput {
@@ -2496,6 +2710,12 @@ export interface LiquidPackagingVisualItem {
   overallStatus: "passed" | "action_required" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateLiquidPackagingVisualInput {
@@ -2553,6 +2773,12 @@ export interface LiquidSugarProcessingItem {
   overallStatus: "passed" | "ccp_alert" | "action_required" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateLiquidSugarProcessingInput {
@@ -2612,6 +2838,12 @@ export interface LiquidSugarFinishedGoodsItem {
   qaVerifiedBy?: string;
   qaVerifiedDate?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateLiquidSugarFinishedGoodsInput {
@@ -2668,6 +2900,12 @@ export interface LiquidSugarWashVerificationItem {
   overallStatus: "passed" | "re_wash" | string;
   notes?: string;
   createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
 }
 
 export interface CreateLiquidSugarWashVerificationInput {

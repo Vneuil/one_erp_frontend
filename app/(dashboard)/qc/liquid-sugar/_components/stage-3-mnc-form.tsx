@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { qcApi, LiquidSugarProcessingItem, CreateLiquidSugarProcessingInput } from "@/lib/api/qc";
 import { exportMNCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
@@ -20,6 +22,8 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
   const [list, setList] = React.useState<LiquidSugarProcessingItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editingItem, setEditingItem] = React.useState<LiquidSugarProcessingItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   const [form, setForm] = React.useState<CreateLiquidSugarProcessingInput>({
     checkDate: new Date().toISOString().slice(0, 10),
@@ -68,6 +72,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       }
       setIsOpen(false);
       setEditingId(null);
+      setEditingItem(null);
       await fetchData();
       onDataChanged();
     } catch (err) {
@@ -75,11 +80,28 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
     }
   };
 
+  const handlePost = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postLiquidSugarProcessingLog(id);
+      await fetchData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MNC", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Hapus catatan MNC ini?")) return;
-    await qcApi.deleteLiquidSugarProcessingLog(id);
-    await fetchData();
-    onDataChanged();
+    try {
+      await qcApi.deleteLiquidSugarProcessingLog(id);
+      await fetchData();
+      onDataChanged();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MNC", err));
+    }
   };
 
   return (
@@ -94,7 +116,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
             <Download className="h-3.5 w-3.5" />
             Export MNC Excel
           </Button>
-          <Button size="sm" className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => { setEditingId(null); setIsOpen(true); }}>
+          <Button size="sm" className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={() => { setEditingId(null); setEditingItem(null); setIsOpen(true); }}>
             <Plus className="h-3.5 w-3.5" />
             Catat MNC Baru
           </Button>
@@ -114,12 +136,14 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
                 <th className="p-2.5">Akhir (Suhu / Air / Brix / pH)</th>
                 <th className="p-2.5">PIC / QC</th>
                 <th className="p-2.5 text-center">Status CCP</th>
+                <th className="p-2.5">Status Dok</th>
+                <th className="p-2.5">Audit Trail</th>
                 <th className="p-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {list.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Belum ada data Monitoring Pengolahan Gula Cair (QC-014-MNC).</td></tr>
+                <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada data Monitoring Pengolahan Gula Cair (QC-014-MNC).</td></tr>
               ) : list.map((it) => (
                 <tr key={it.id} className="hover:bg-muted/30">
                   <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -147,19 +171,31 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
                       {it.overallStatus === "passed" ? "LOLOS CCP" : it.overallStatus === "ccp_alert" ? "CCP ALERT" : "TINDAKAN"}
                     </span>
                   </td>
+                  <td className="p-2.5">
+                    <DocumentLockBadge status={it.documentStatus} postedBy={it.postedBy} postedAt={it.postedAt} />
+                  </td>
+                  <td className="p-2.5">
+                    <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
+                  </td>
                   <td className="p-2.5 text-center whitespace-nowrap">
-                    <button type="button" onClick={() => {
-                      setEditingId(it.id);
-                      setForm({
-                        checkDate: it.checkDate, batchNo: it.batchNo || "", productCode: it.productCode, productName: it.productName || "",
-                        initialTime: it.initialTime, initialTemp: it.initialTemp, initialMoisture: it.initialMoisture, initialBrix: it.initialBrix, initialPh: it.initialPh,
-                        heatingTime: it.heatingTime, heatingTemp: it.heatingTemp,
-                        finalTime: it.finalTime, finalProductTemp: it.finalProductTemp, finalMoisture: it.finalMoisture, finalBrix: it.finalBrix, finalPh: it.finalPh,
-                        issues: it.issues || "", actionTaken: it.actionTaken || "", picName: it.picName, qcName: it.qcName || "", qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
-                      });
-                      setIsOpen(true);
-                    }} className="p-1 hover:bg-muted rounded"><Pencil className="h-3.5 w-3.5" /></button>
-                    <button type="button" onClick={() => handleDelete(it.id)} className="p-1 hover:bg-rose-100 text-rose-600 rounded"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <DocumentRowActions
+                      status={it.documentStatus}
+                      posting={postingId === it.id}
+                      onPost={() => handlePost(it.id)}
+                      onEdit={() => {
+                        setEditingId(it.id);
+                        setEditingItem(it);
+                        setForm({
+                          checkDate: it.checkDate, batchNo: it.batchNo || "", productCode: it.productCode, productName: it.productName || "",
+                          initialTime: it.initialTime, initialTemp: it.initialTemp, initialMoisture: it.initialMoisture, initialBrix: it.initialBrix, initialPh: it.initialPh,
+                          heatingTime: it.heatingTime, heatingTemp: it.heatingTemp,
+                          finalTime: it.finalTime, finalProductTemp: it.finalProductTemp, finalMoisture: it.finalMoisture, finalBrix: it.finalBrix, finalPh: it.finalPh,
+                          issues: it.issues || "", actionTaken: it.actionTaken || "", picName: it.picName, qcName: it.qcName || "", qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
+                        });
+                        setIsOpen(true);
+                      }}
+                      onDelete={() => handleDelete(it.id)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -171,7 +207,9 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base">Form QC-014-MNC: Monitoring Proses Pengolahan Gula Cair</DialogTitle>
+            <DialogTitle className="text-base">
+              {editingItem ? `Edit Form QC-014-MNC (${editingItem.documentNo})` : "Form QC-014-MNC: Monitoring Proses Pengolahan Gula Cair"}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-3 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
@@ -208,9 +246,23 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
               <div><label className="font-medium">Paraf QC</label><Input value={form.qcName} onChange={(e) => setForm({ ...form, qcName: e.target.value })} className="mt-1" /></div>
             </div>
           </div>
+          {editingItem && (
+            <AuditTrailPanel
+              createdAt={editingItem.createdAt}
+              createdBy={editingItem.createdBy}
+              updatedAt={editingItem.updatedAt}
+              updatedBy={editingItem.updatedBy}
+              documentStatus={editingItem.documentStatus}
+              postedAt={editingItem.postedAt}
+              postedBy={editingItem.postedBy}
+              isOverrideMode={isDocumentFinal(editingItem.documentStatus)}
+            />
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>Batal</Button>
-            <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">Simpan MNC</Button>
+            <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">
+              {editingItem ? "Simpan Perubahan" : "Simpan Draft MNC"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

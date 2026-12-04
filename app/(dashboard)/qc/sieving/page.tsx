@@ -18,6 +18,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
+import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -58,6 +60,10 @@ export default function QCSievingPage() {
   const [isMnaOpen, setIsMnaOpen] = React.useState<boolean>(false);
   const [isCmtOpen, setIsCmtOpen] = React.useState<boolean>(false);
   const [isMnmOpen, setIsMnmOpen] = React.useState<boolean>(false);
+  const [editMna, setEditMna] = React.useState<SievingMonitoringItem | null>(null);
+  const [editCmt, setEditCmt] = React.useState<MagnetTrapItem | null>(null);
+  const [editMnm, setEditMnm] = React.useState<MeshBoltMonitoringItem | null>(null);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
 
   // Form states
   const [mnaForm, setMnaForm] = React.useState<CreateSievingInput>({
@@ -165,27 +171,154 @@ export default function QCSievingPage() {
     fetchData();
   }, [fetchData]);
 
-  // Submit handlers
+  // Open create/edit & Submit handlers
+  const handleOpenCreateMna = () => {
+    setEditMna(null);
+    setMnaForm({
+      machineNo: "Mesin Ayak 01",
+      checkDate: new Date().toISOString().slice(0, 10),
+      category: stage === "matang" ? "Matang" : "Mentah",
+      productName: "Gula Semut Kelapa Organik",
+      batchNo: "",
+      meshSize: "Mesh 18",
+      initialCondition: "Baik & Bersih",
+      initialFindings: "",
+      initialAction: "",
+      initialPicName: "Operator Ayak",
+      initialQcName: "Staff QC",
+      initialQcPassed: true,
+      finalCondition: "Baik & Bersih",
+      finalFindings: "",
+      finalAction: "",
+      finalPicName: "Operator Ayak",
+      finalQcName: "Staff QC",
+      finalQcPassed: true,
+      notes: "",
+    });
+    setIsMnaOpen(true);
+  };
+
+  const handleOpenEditMna = (item: SievingMonitoringItem) => {
+    setEditMna(item);
+    setMnaForm({
+      machineNo: item.machineNo,
+      checkDate: item.checkDate,
+      category: item.category,
+      productName: item.productName,
+      batchNo: item.batchNo,
+      meshSize: item.meshSize,
+      initialCondition: item.initialCondition,
+      initialFindings: item.initialFindings || "",
+      initialAction: item.initialAction || "",
+      initialPicName: item.initialPicName,
+      initialQcName: item.initialQcName || "Staff QC",
+      initialQcPassed: item.initialQcPassed,
+      finalCondition: item.finalCondition || "Baik & Bersih",
+      finalFindings: item.finalFindings || "",
+      finalAction: item.finalAction || "",
+      finalPicName: item.finalPicName || item.initialPicName,
+      finalQcName: item.finalQcName || "Staff QC",
+      finalQcPassed: item.finalQcPassed,
+      notes: item.notes || "",
+    });
+    setIsMnaOpen(true);
+  };
+
   const handleSaveMna = async () => {
     try {
-      await qcApi.createSievingLog(mnaForm);
+      if (editMna) {
+        await qcApi.updateSievingLog(editMna.id, mnaForm);
+      } else {
+        await qcApi.createSievingLog(mnaForm);
+      }
       setIsMnaOpen(false);
+      setEditMna(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form MNA", err));
     }
   };
 
+  const handlePostMna = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postSievingLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MNA", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteMna = async (id: string) => {
+    if (!confirm("Hapus catatan monitoring proses ayak (MNA) ini?")) return;
+    try {
+      await qcApi.deleteSievingLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MNA", err));
+    }
+  };
+
+  const handleOpenCreateCmt = () => {
+    setEditCmt(null);
+    setCmtForm({
+      machineNo: "Mesin Ayak 01",
+      checkDate: new Date().toISOString().slice(0, 10),
+      room: stage === "matang" ? "Ayak Matang" : "Ayak Mentah",
+      picResponsible: "Mandor Ayak",
+      isClean: true,
+      gaussPoints: [710],
+      foreignMatterFound: "",
+      issues: "",
+      actionTaken: "",
+      picName: "Operator Ayak",
+      qcName: "Staff QC",
+      qcPassed: true,
+      qaVerifiedBy: "Supervisor QA",
+      notes: "",
+    });
+    setIsCmtOpen(true);
+  };
+
+  const handleOpenEditCmt = (item: MagnetTrapItem) => {
+    setEditCmt(item);
+    setCmtForm({
+      machineNo: item.machineNo,
+      checkDate: item.checkDate,
+      room: item.room,
+      picResponsible: item.picResponsible,
+      isClean: item.isClean,
+      gaussPoints: getItemGaussPoints(item),
+      foreignMatterFound: item.foreignMatterFound || "",
+      issues: item.issues || "",
+      actionTaken: item.actionTaken || "",
+      picName: item.picName,
+      qcName: item.qcName || "Staff QC",
+      qcPassed: item.qcPassed,
+      qaVerifiedBy: item.qaVerifiedBy || "",
+      notes: item.notes || "",
+    });
+    setIsCmtOpen(true);
+  };
+
   const handleSaveCmt = async () => {
     try {
-      await qcApi.createMagnetTrapLog({
+      const payload = {
         ...cmtForm,
         gaussPoints: cmtGaussPoints,
         gaussPoint1: cmtGaussPoints[0] ?? 0,
         gaussPoint2: cmtGaussPoints[1] ?? 0,
         gaussPoint3: cmtGaussPoints[2] ?? 0,
-      });
+      };
+      if (editCmt) {
+        await qcApi.updateMagnetTrapLog(editCmt.id, payload);
+      } else {
+        await qcApi.createMagnetTrapLog(payload);
+      }
       setIsCmtOpen(false);
+      setEditCmt(null);
       setCmtForm((prev) => ({
         ...prev,
         gaussPoints: [710],
@@ -194,6 +327,28 @@ export default function QCSievingPage() {
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form CMT", err));
+    }
+  };
+
+  const handlePostCmt = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMagnetTrapLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form CMT", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteCmt = async (id: string) => {
+    if (!confirm("Hapus catatan magnet trap (CMT) ini?")) return;
+    try {
+      await qcApi.deleteMagnetTrapLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form CMT", err));
     }
   };
 
@@ -220,13 +375,104 @@ export default function QCSievingPage() {
     });
   };
 
+  const handleOpenCreateMnm = () => {
+    setEditMnm(null);
+    setMnmForm({
+      documentCode: "QC-011-MNM. 01",
+      formType: "MNM",
+      stageCategory: stage,
+      machineNo: "Mesin Ayak 01",
+      checkDate: new Date().toISOString().slice(0, 10),
+      room: stage === "matang" ? "Ayak Matang" : "Ayak Mentah",
+      meshSize: "Mesh 18",
+      picResponsible: stage === "matang" ? "Adi" : "Azis",
+      initialBoltCount: 16,
+      initialIsComplete: true,
+      initialIsTight: true,
+      initialCondition: "SS304 Utuh & Bebas Karat",
+      initialFindings: "",
+      initialAction: "",
+      initialPicName: stage === "matang" ? "Adi" : "Azis",
+      initialQcName: "Staff QC",
+      finalBoltCount: 16,
+      finalIsComplete: true,
+      finalIsTight: true,
+      finalFindings: "",
+      finalAction: "",
+      finalPicName: stage === "matang" ? "Adi" : "Azis",
+      finalQcName: "Staff QC",
+      qaVerifiedBy: "Supervisor QA",
+      notes: "",
+    });
+    setIsMnmOpen(true);
+  };
+
+  const handleOpenEditMnm = (item: MeshBoltMonitoringItem) => {
+    setEditMnm(item);
+    setMnmForm({
+      documentCode: item.documentCode,
+      formType: item.formType || "MNM",
+      stageCategory: item.stageCategory || stage,
+      machineNo: item.machineNo,
+      checkDate: item.checkDate,
+      room: item.room,
+      meshSize: item.meshSize,
+      picResponsible: item.picResponsible,
+      initialBoltCount: item.initialBoltCount,
+      initialIsComplete: item.initialIsComplete,
+      initialIsTight: item.initialIsTight,
+      initialCondition: item.initialCondition,
+      initialFindings: item.initialFindings || "",
+      initialAction: item.initialAction || "",
+      initialPicName: item.initialPicName,
+      initialQcName: item.initialQcName || "Staff QC",
+      finalBoltCount: item.finalBoltCount,
+      finalIsComplete: item.finalIsComplete,
+      finalIsTight: item.finalIsTight,
+      finalFindings: item.finalFindings || "",
+      finalAction: item.finalAction || "",
+      finalPicName: item.finalPicName,
+      finalQcName: item.finalQcName || "Staff QC",
+      qaVerifiedBy: item.qaVerifiedBy || "",
+      notes: item.notes || "",
+    });
+    setIsMnmOpen(true);
+  };
+
   const handleSaveMnm = async () => {
     try {
-      await qcApi.createMeshBoltLog(mnmForm);
+      if (editMnm) {
+        await qcApi.updateMeshBoltLog(editMnm.id, mnmForm);
+      } else {
+        await qcApi.createMeshBoltLog(mnmForm);
+      }
       setIsMnmOpen(false);
+      setEditMnm(null);
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form MNM", err));
+    }
+  };
+
+  const handlePostMnm = async (id: string) => {
+    setPostingId(id);
+    try {
+      await qcApi.postMeshBoltLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal memposting form MNM", err));
+    } finally {
+      setPostingId(null);
+    }
+  };
+
+  const handleDeleteMnm = async (id: string) => {
+    if (!confirm("Hapus catatan monitoring mur & baut (MNM) ini?")) return;
+    try {
+      await qcApi.deleteMeshBoltLog(id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal menghapus form MNM", err));
     }
   };
 
@@ -273,9 +519,9 @@ export default function QCSievingPage() {
           <Button
             size="sm"
             onClick={() => {
-              if (activeTab === "mna") setIsMnaOpen(true);
-              else if (activeTab === "cmt") setIsCmtOpen(true);
-              else if (activeTab === "mnm") setIsMnmOpen(true);
+              if (activeTab === "mna") handleOpenCreateMna();
+              else if (activeTab === "cmt") handleOpenCreateCmt();
+              else if (activeTab === "mnm") handleOpenCreateMnm();
             }}
             className="flex items-center gap-1.5 bg-primary"
           >
@@ -429,12 +675,15 @@ export default function QCSievingPage() {
                     <th className="p-3">Pemeriksaan Akhir (Mesh)</th>
                     <th className="p-3">PIC / QC</th>
                     <th className="p-3 text-center">Status</th>
+                    <th className="p-3">Status Dok</th>
+                    <th className="p-3">Audit Trail</th>
+                    <th className="p-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {mnaList.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={12} className="p-8 text-center text-muted-foreground">
                         Belum ada data monitoring proses ayak (MNA) untuk periode ini.
                       </td>
                     </tr>
@@ -481,6 +730,26 @@ export default function QCSievingPage() {
                             {item.overallStatus === "passed" ? "LULUS" : "TINDAKAN"}
                           </span>
                         </td>
+                        <td className="p-3">
+                          <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                        </td>
+                        <td className="p-3">
+                          <AuditTrailCell
+                            createdAt={item.createdAt}
+                            createdBy={item.createdBy}
+                            updatedAt={item.updatedAt}
+                            updatedBy={item.updatedBy}
+                          />
+                        </td>
+                        <td className="p-3 text-right">
+                          <DocumentRowActions
+                            status={item.documentStatus}
+                            posting={postingId === item.id}
+                            onPost={() => handlePostMna(item.id)}
+                            onEdit={() => handleOpenEditMna(item)}
+                            onDelete={() => handleDeleteMna(item.id)}
+                          />
+                        </td>
                       </tr>
                     ))
                   )}
@@ -508,12 +777,15 @@ export default function QCSievingPage() {
                     <th className="p-3">Benda Asing Terjaring</th>
                     <th className="p-3">PIC & QA</th>
                     <th className="p-3 text-center">Evaluasi Magnet</th>
+                    <th className="p-3">Status Dok</th>
+                    <th className="p-3">Audit Trail</th>
+                    <th className="p-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {cmtList.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={12} className="p-8 text-center text-muted-foreground">
                         Belum ada data catatan pemakaian magnet trap (CMT) untuk periode ini.
                       </td>
                     </tr>
@@ -563,6 +835,26 @@ export default function QCSievingPage() {
                             {item.isPowerSufficient ? "Normal (≥700 mT)" : "ALERT (<700 mT)"}
                           </span>
                         </td>
+                        <td className="p-3">
+                          <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                        </td>
+                        <td className="p-3">
+                          <AuditTrailCell
+                            createdAt={item.createdAt}
+                            createdBy={item.createdBy}
+                            updatedAt={item.updatedAt}
+                            updatedBy={item.updatedBy}
+                          />
+                        </td>
+                        <td className="p-3 text-right">
+                          <DocumentRowActions
+                            status={item.documentStatus}
+                            posting={postingId === item.id}
+                            onPost={() => handlePostCmt(item.id)}
+                            onEdit={() => handleOpenEditCmt(item)}
+                            onDelete={() => handleDeleteCmt(item.id)}
+                          />
+                        </td>
                       </tr>
                     ))
                   )}
@@ -590,12 +882,15 @@ export default function QCSievingPage() {
                     <th className="p-3">Temuan & Tindakan</th>
                     <th className="p-3">PIC & QA</th>
                     <th className="p-3 text-center">Status Food Safety</th>
+                    <th className="p-3">Status Dok</th>
+                    <th className="p-3">Audit Trail</th>
+                    <th className="p-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {mnmList.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={12} className="p-8 text-center text-muted-foreground">
                         Belum ada data monitoring mur & baut mesh (MNM) untuk periode ini.
                       </td>
                     </tr>
@@ -643,6 +938,26 @@ export default function QCSievingPage() {
                             {item.overallStatus === "passed" ? "LULUS" : "BAHAYA FISIK"}
                           </span>
                         </td>
+                        <td className="p-3">
+                          <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                        </td>
+                        <td className="p-3">
+                          <AuditTrailCell
+                            createdAt={item.createdAt}
+                            createdBy={item.createdBy}
+                            updatedAt={item.updatedAt}
+                            updatedBy={item.updatedBy}
+                          />
+                        </td>
+                        <td className="p-3 text-right">
+                          <DocumentRowActions
+                            status={item.documentStatus}
+                            posting={postingId === item.id}
+                            onPost={() => handlePostMnm(item.id)}
+                            onEdit={() => handleOpenEditMnm(item)}
+                            onDelete={() => handleDeleteMnm(item.id)}
+                          />
+                        </td>
                       </tr>
                     ))
                   )}
@@ -657,7 +972,9 @@ export default function QCSievingPage() {
       <Dialog open={isMnaOpen} onOpenChange={setIsMnaOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Form QC-009-MNA.01: Monitoring Proses Ayak</DialogTitle>
+            <DialogTitle>
+              {editMna ? `Edit Form QC-009-MNA.01 (${editMna.documentNo})` : "Form QC-009-MNA.01: Monitoring Proses Ayak"}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -772,11 +1089,25 @@ export default function QCSievingPage() {
               />
             </div>
           </div>
+          {editMna && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editMna.createdAt}
+                createdBy={editMna.createdBy}
+                updatedAt={editMna.updatedAt}
+                updatedBy={editMna.updatedBy}
+                documentStatus={editMna.documentStatus}
+                postedAt={editMna.postedAt}
+                postedBy={editMna.postedBy}
+                isOverrideMode={isDocumentFinal(editMna.documentStatus)}
+              />
+            </div>
+          )}
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMnaOpen(false)}>
               Batal
             </Button>
-            <Button onClick={handleSaveMna}>Simpan Form MNA</Button>
+            <Button onClick={handleSaveMna}>{editMna ? "Simpan Perubahan" : "Simpan Draft MNA"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -785,7 +1116,9 @@ export default function QCSievingPage() {
       <Dialog open={isCmtOpen} onOpenChange={setIsCmtOpen}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Form QC-038-CMT: Catatan Pemakaian Magnet Trap</DialogTitle>
+            <DialogTitle>
+              {editCmt ? `Edit Form QC-038-CMT (${editCmt.documentNo})` : "Form QC-038-CMT: Catatan Pemakaian Magnet Trap"}
+            </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -910,11 +1243,25 @@ export default function QCSievingPage() {
               />
             </div>
           </div>
+          {editCmt && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editCmt.createdAt}
+                createdBy={editCmt.createdBy}
+                updatedAt={editCmt.updatedAt}
+                updatedBy={editCmt.updatedBy}
+                documentStatus={editCmt.documentStatus}
+                postedAt={editCmt.postedAt}
+                postedBy={editCmt.postedBy}
+                isOverrideMode={isDocumentFinal(editCmt.documentStatus)}
+              />
+            </div>
+          )}
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsCmtOpen(false)}>
               Batal
             </Button>
-            <Button onClick={handleSaveCmt}>Simpan Form CMT</Button>
+            <Button onClick={handleSaveCmt}>{editCmt ? "Simpan Perubahan" : "Simpan Draft CMT"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -924,7 +1271,7 @@ export default function QCSievingPage() {
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Form QC-011-MNM. 01: Monitoring Mur & Baut Mesh Ayakan ({stage === "matang" ? "Matang" : "Mentah"})
+              {editMnm ? `Edit Form QC-011-MNM. 01 (${editMnm.documentNo})` : `Form QC-011-MNM. 01: Monitoring Mur & Baut Mesh Ayakan (${stage === "matang" ? "Matang" : "Mentah"})`}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 text-xs">
@@ -1020,11 +1367,25 @@ export default function QCSievingPage() {
               />
             </div>
           </div>
+          {editMnm && (
+            <div className="mt-3">
+              <AuditTrailPanel
+                createdAt={editMnm.createdAt}
+                createdBy={editMnm.createdBy}
+                updatedAt={editMnm.updatedAt}
+                updatedBy={editMnm.updatedBy}
+                documentStatus={editMnm.documentStatus}
+                postedAt={editMnm.postedAt}
+                postedBy={editMnm.postedBy}
+                isOverrideMode={isDocumentFinal(editMnm.documentStatus)}
+              />
+            </div>
+          )}
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMnmOpen(false)}>
               Batal
             </Button>
-            <Button onClick={handleSaveMnm}>Simpan Form MNM</Button>
+            <Button onClick={handleSaveMnm}>{editMnm ? "Simpan Perubahan" : "Simpan Draft MNM"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
