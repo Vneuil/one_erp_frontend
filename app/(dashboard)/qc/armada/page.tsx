@@ -47,7 +47,7 @@ const CAS_ROWS = [
   { key: "wallRight", label: "Dinding Kanan", def: "Bebas debu tebal / serangga / kontaminasi" },
   { key: "wallLeft", label: "Dinding Kiri", def: "Kering dan layak angkut pangan" },
   { key: "ceiling", label: "Atap (Plafon)", def: "Rapat, tidak bocor, tidak ada kotoran" },
-  { key: "tarp", label: "Terpal", def: "Bersih, tidak bocor, tidak ada kotoran (N/A jika tidak memakai terpal)" },
+  { key: "tarp", label: "Terpal", def: "Bersih, tidak bocor, tidak ada kotoran" },
   { key: "door", label: "Pintu Kendaraan", def: "Dapat menutup rapat dan tersegel" },
 ] as const;
 
