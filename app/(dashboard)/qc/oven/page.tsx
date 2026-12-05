@@ -20,15 +20,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import {
-  qcApi,
-  OvenMonitoringItem,
-  CreateOvenMonitoringInput,
-} from "@/lib/api/qc";
-import { exportMNOExcel } from "@/lib/utils/export-qc-excel";
+import { qcApi, OvenMonitoringItem, CreateOvenMonitoringInput } from "@/lib/api/qc";
+import { exportMNOExcel, resolveMnoPicAndQc } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAppStore } from "@/stores/app-store";
 
 export default function QCOvenPage() {
+  const currentUser = useAppStore((s) => s.currentUser);
+  const creatorName = (currentUser?.name || currentUser?.email || "").trim();
+
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [ovenNo, setOvenNo] = React.useState<string>("");
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -56,11 +56,11 @@ export default function QCOvenPage() {
     processMoisture3: 1.9,
     finalTemperature: 95,
     finalTime: "11:30",
-    finalMoisture: 1.8,
+    finalMoisture: 1.4,
     issues: "",
     actionTaken: "",
-    picName: "Operator Oven",
-    qcVerifierName: "Staff QC",
+    picName: "",
+    qcVerifierName: "",
     qcPassed: true,
     notes: "",
   });
@@ -101,11 +101,11 @@ export default function QCOvenPage() {
       processMoisture3: 1.9,
       finalTemperature: 95,
       finalTime: "11:30",
-      finalMoisture: 1.8,
+      finalMoisture: 1.4,
       issues: "",
       actionTaken: "",
-      picName: "Operator Oven",
-      qcVerifierName: "Staff QC",
+      picName: creatorName,
+      qcVerifierName: "",
       qcPassed: true,
       notes: "",
     });
@@ -114,6 +114,7 @@ export default function QCOvenPage() {
 
   const handleOpenEdit = (item: OvenMonitoringItem) => {
     setEditTarget(item);
+    const { pic, qc } = resolveMnoPicAndQc(item);
     setFormData({
       checkDate: item.checkDate,
       ovenNo: item.ovenNo,
@@ -132,8 +133,8 @@ export default function QCOvenPage() {
       finalMoisture: item.finalMoisture,
       issues: item.issues || "",
       actionTaken: item.actionTaken || "",
-      picName: item.picName,
-      qcVerifierName: item.qcVerifierName || "Staff QC",
+      picName: pic === "-" ? creatorName : pic,
+      qcVerifierName: qc,
       qcPassed: item.qcPassed,
       notes: item.notes || "",
     });
@@ -141,11 +142,18 @@ export default function QCOvenPage() {
   };
 
   const handleSave = async () => {
+    const targetMet = formData.finalMoisture <= 1.5 && formData.finalMoisture > 0;
+    const payload: CreateOvenMonitoringInput = {
+      ...formData,
+      picName: formData.picName.trim() || creatorName,
+      qcVerifierName: formData.qcVerifierName?.trim() || "",
+      qcPassed: targetMet,
+    };
     try {
       if (editTarget) {
-        await qcApi.updateOvenMonitoringLog(editTarget.id, formData);
+        await qcApi.updateOvenMonitoringLog(editTarget.id, payload);
       } else {
-        await qcApi.createOvenMonitoringLog(formData);
+        await qcApi.createOvenMonitoringLog(payload);
       }
       setIsOpen(false);
       setEditTarget(null);
@@ -177,7 +185,7 @@ export default function QCOvenPage() {
     }
   };
 
-  const isMoistureTargetMet = formData.finalMoisture <= 2.0 && formData.finalMoisture > 0;
+  const isMoistureTargetMet = formData.finalMoisture <= 1.5 && formData.finalMoisture > 0;
 
   const filteredLogs = ovenLogs.filter((item) => {
     if (!searchQuery) return true;
@@ -193,7 +201,7 @@ export default function QCOvenPage() {
     <div className="space-y-6 p-6">
       <PageHeader
         title="Monitoring Proses Oven (MNO)"
-        description="Pencatatan siklus pemanasan oven (QC-012-MNO.05): Suhu awal, stabil 100°C, pemantauan berkala, dan verifikasi kadar air akhir ≤ 2.0%"
+        description="Pencatatan siklus pemanasan oven (QC-012-MNO.05): Suhu awal, stabil 100°C, pemantauan berkala, dan verifikasi kadar air akhir ≤ 1.5%"
       >
         <div className="flex items-center gap-2">
           <Button
@@ -322,24 +330,36 @@ export default function QCOvenPage() {
                         <div className="font-mono font-bold text-sm">
                           {item.finalMoisture}%
                         </div>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            item.isTargetMoistureReached
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-rose-100 text-rose-800"
-                          }`}
-                        >
-                          {item.isTargetMoistureReached ? (
-                            <CheckCircle2 className="h-2.5 w-2.5" />
-                          ) : (
-                            <AlertTriangle className="h-2.5 w-2.5" />
-                          )}
-                          {item.isTargetMoistureReached ? "LULUS (≤ 2.0%)" : "OVEN ULANG"}
-                        </span>
+                        {(() => {
+                          const rowPassed = item.finalMoisture > 0 && item.finalMoisture <= 1.5;
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                rowPassed
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-rose-100 text-rose-800"
+                              }`}
+                            >
+                              {rowPassed ? (
+                                <CheckCircle2 className="h-2.5 w-2.5" />
+                              ) : (
+                                <AlertTriangle className="h-2.5 w-2.5" />
+                              )}
+                              {rowPassed ? "LULUS (≤ 1.5%)" : "OVEN ULANG"}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="p-3">
-                        <div>PIC: {item.picName}</div>
-                        <div className="text-muted-foreground text-[11px]">QC: {item.qcVerifierName || "-"}</div>
+                        {(() => {
+                          const { pic, qc } = resolveMnoPicAndQc(item);
+                          return (
+                            <>
+                              <div>PIC: {pic}</div>
+                              <div className="text-muted-foreground text-[11px]">QC: {qc || "-"}</div>
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="p-3">
                         <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
@@ -519,7 +539,7 @@ export default function QCOvenPage() {
                 <CheckCircle2 className="h-4 w-4" />
                 4. Fase AKHIR (Produk siap diturunkan)
               </span>
-              <span className="text-[11px] font-normal text-muted-foreground">Target: ≤ 2.0%</span>
+              <span className="text-[11px] font-normal text-muted-foreground">Target: ≤ 1.5%</span>
             </div>
             <div>
               <label className="font-medium">Jam Selesai (WIB)</label>
@@ -556,14 +576,14 @@ export default function QCOvenPage() {
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>
                     <strong>Parameter Mutu Lulus:</strong> Kadar air {formData.finalMoisture}% memenuhi target standar
-                    (≤ 2.0%). Produk kering siap diturunkan ke tahap ayak matang.
+                    (≤ 1.5%). Produk kering siap diturunkan ke tahap ayak matang.
                   </span>
                 </div>
               ) : (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                   <span>
-                    <strong>Belum Memenuhi Target:</strong> Kadar air {formData.finalMoisture}% masih di atas 2.0%. Wajib
+                    <strong>Belum Memenuhi Target:</strong> Kadar air {formData.finalMoisture}% masih di atas 1.5%. Wajib
                     dilakukan pemanasan tambahan sebelum produk diturunkan!
                   </span>
                 </div>
@@ -573,6 +593,7 @@ export default function QCOvenPage() {
             <div>
               <label className="font-medium">Nama Operator (PIC)</label>
               <Input
+                placeholder="Nama operator / pembuat"
                 value={formData.picName}
                 onChange={(e) => setFormData({ ...formData, picName: e.target.value })}
                 className="mt-1"
@@ -581,6 +602,7 @@ export default function QCOvenPage() {
             <div>
               <label className="font-medium">Verifikasi QC Sampling</label>
               <Input
+                placeholder="Nama verifikator QC (opsional)"
                 value={formData.qcVerifierName}
                 onChange={(e) => setFormData({ ...formData, qcVerifierName: e.target.value })}
                 className="mt-1"

@@ -21,6 +21,28 @@ const thinBorder: Partial<ExcelJS.Borders> = {
   right: { style: "thin" },
 };
 
+function applyRangeOuterBorder(
+  ws: ExcelJS.Worksheet,
+  r1: number,
+  c1: number,
+  r2: number,
+  c2: number
+) {
+  for (let r = r1; r <= r2; r++) {
+    for (let c = c1; c <= c2; c++) {
+      const cell = ws.getRow(r).getCell(c);
+      const existing = cell.border || {};
+      cell.border = {
+        ...existing,
+        ...(r === r1 ? { top: { style: "thin" } } : {}),
+        ...(r === r2 ? { bottom: { style: "thin" } } : {}),
+        ...(c === c1 ? { left: { style: "thin" } } : {}),
+        ...(c === c2 ? { right: { style: "thin" } } : {}),
+      };
+    }
+  }
+}
+
 function triggerDownload(buffer: ExcelJS.Buffer, filename: string) {
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1293,6 +1315,36 @@ export async function exportMasterQC011Excel(datasets: {
 // 4. Export Form QC-012-MNO.05 (Monitoring Proses Oven)
 // ─────────────────────────────────────────────────────────────────────────────
 
+const LEGACY_MNO_PIC_PLACEHOLDER = "operator oven";
+const LEGACY_MNO_QC_PLACEHOLDER = "staff qc";
+
+/**
+ * Resolves display PIC and QC verifier names for an MNO record, falling back
+ * from legacy hardcoded placeholders ("Operator Oven" / "Staff QC") to the
+ * actual creator (`createdBy`) and poster (`postedBy`) when available.
+ */
+export function resolveMnoPicAndQc(
+  item: Pick<OvenMonitoringItem, "picName" | "qcVerifierName" | "createdBy" | "postedBy">
+): { pic: string; qc: string; combined: string } {
+  const rawPic = (item.picName || "").trim();
+  const creator = (item.createdBy || "").trim();
+  const poster = (item.postedBy || "").trim();
+  const rawQc = (item.qcVerifierName || "").trim();
+
+  const pic =
+    rawPic && rawPic.toLowerCase() !== LEGACY_MNO_PIC_PLACEHOLDER
+      ? rawPic
+      : creator || poster || "-";
+
+  const qc =
+    rawQc && rawQc.toLowerCase() !== LEGACY_MNO_QC_PLACEHOLDER
+      ? rawQc
+      : poster;
+
+  const combined = qc && qc.toLowerCase() !== pic.toLowerCase() ? `${pic} / ${qc}` : pic;
+  return { pic, qc, combined };
+}
+
 export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
@@ -1302,16 +1354,28 @@ export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> 
     pageSetup: { paperSize: 9, orientation: "landscape", fitToWidth: 1, fitToHeight: 0 },
   });
 
-  // Title
-  ws.mergeCells("A2:N2");
+  // Title & CCP badge
+  ws.mergeCells("A2:M2");
   ws.getCell("A2").value = "Monitoring Proses Oven";
   ws.getCell("A2").font = { name: "Arial", size: 14, bold: true };
   ws.getCell("A2").alignment = { horizontal: "center", vertical: "middle" };
 
-  ws.mergeCells("A3:N3");
+  ws.mergeCells("A3:M3");
   ws.getCell("A3").value = "(MNO) • Form-QC-012-MNO. 05";
   ws.getCell("A3").font = { name: "Arial", size: 11, bold: true };
   ws.getCell("A3").alignment = { horizontal: "center", vertical: "middle" };
+
+  ws.mergeCells("N2:N3");
+  const ccpCell = ws.getCell("N2");
+  ccpCell.value = "CCP";
+  ccpCell.font = { name: "Arial", size: 11, bold: true, color: { argb: "FF000000" } };
+  ccpCell.alignment = { horizontal: "center", vertical: "middle" };
+  for (const addr of ["N2", "N3"]) {
+    ws.getCell(addr).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF0000" } };
+    ws.getCell(addr).border = thinBorder;
+  }
+  ws.getRow(2).height = 20;
+  ws.getRow(3).height = 18;
 
   const sample = data[0];
   ws.getCell("A5").value = `Bulan/Tahun : ${sample?.checkMonth || new Date().toISOString().slice(0, 7)}`;
@@ -1348,9 +1412,9 @@ export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> 
   ws.getCell("G7").value = "SUHU (°C)";
   ws.mergeCells("H7:J7");
   ws.getCell("H7").value = "Kadar Air (%) Berkala";
-  ws.getCell("H8").value = "Titik 1";
-  ws.getCell("I8").value = "Titik 2";
-  ws.getCell("J8").value = "Titik 3";
+  ws.getCell("H8").value = "Pengamatan 1";
+  ws.getCell("I8").value = "Pengamatan 2";
+  ws.getCell("J8").value = "Pengamatan 3";
 
   // AKHIR
   ws.mergeCells("K6:M6");
@@ -1377,8 +1441,12 @@ export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> 
   }
 
   let rowIdx = 9;
+  let maxPicQcLen = 18;
   for (const item of data) {
     const row = ws.getRow(rowIdx);
+    const { combined: picQcLabel } = resolveMnoPicAndQc(item);
+    maxPicQcLen = Math.max(maxPicQcLen, picQcLabel.length);
+
     row.getCell(1).value = item.checkDate;
     row.getCell(2).value = item.batchNo;
     row.getCell(3).value = item.initialTemperature;
@@ -1392,29 +1460,77 @@ export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> 
     row.getCell(11).value = item.finalTemperature;
     row.getCell(12).value = item.finalTime;
     row.getCell(13).value = `${item.finalMoisture}%`;
-    row.getCell(14).value = `${item.picName}${item.qcVerifierName ? ` / ${item.qcVerifierName}` : ""}`;
+    row.getCell(14).value = picQcLabel;
 
     row.font = { name: "Arial", size: 9 };
     for (let c = 1; c <= 14; c++) {
       row.getCell(c).border = thinBorder;
     }
+    row.getCell(14).alignment = { vertical: "middle", wrapText: true };
     rowIdx++;
   }
 
-  // SOP Notes
-  rowIdx += 2;
-  ws.getCell(`A${rowIdx}`).value =
+  // SOP Notes, Revisi 05 & Signature Boxes (Dibuat Oleh / Diverifikasi Oleh)
+  const footerStart = rowIdx + 2;
+  ws.getCell(`A${footerStart}`).value =
     "Keterangan : - Awal yaitu ketika bahan baku mulai dimasukkan dalam oven";
-  ws.getCell(`A${rowIdx + 1}`).value =
+  ws.getCell(`A${footerStart + 1}`).value =
     "             - Stabil yaitu ketika suhu telah tercapai 100°C";
-  ws.getCell(`A${rowIdx + 2}`).value =
+  ws.getCell(`A${footerStart + 2}`).value =
     "             - Proses yaitu ketika bahan baku telah berproses ± 1 jam setelah stabil";
-  ws.getCell(`A${rowIdx + 3}`).value =
-    "             - Akhir yaitu ketika produk sudah siap untuk diturunkan (Target Kadar Air <= 2.0%)";
+  ws.getCell(`A${footerStart + 3}`).value =
+    "             - Akhir yaitu ketika produk sudah siap untuk diturunkan (Target Kadar Air <= 1.5%)";
 
   for (let i = 0; i < 4; i++) {
-    ws.getCell(`A${rowIdx + i}`).font = { name: "Arial", size: 8, italic: true };
+    ws.getCell(`A${footerStart + i}`).font = { name: "Arial", size: 8, italic: true };
   }
+
+  // Signature block: Dibuat Oleh (QC) [L..M] & Diverifikasi Oleh (QA) [N]
+  ws.mergeCells(`L${footerStart}:M${footerStart}`);
+  ws.getCell(`L${footerStart}`).value = "Dibuat Oleh";
+  ws.getCell(`L${footerStart}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`L${footerStart}`).alignment = { horizontal: "center", vertical: "middle" };
+
+  ws.getCell(`N${footerStart}`).value = "Diverifikasi Oleh";
+  ws.getCell(`N${footerStart}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`N${footerStart}`).alignment = { horizontal: "center", vertical: "middle" };
+  ws.getRow(footerStart).height = 18;
+
+  ws.mergeCells(`L${footerStart + 1}:M${footerStart + 3}`);
+  ws.getCell(`L${footerStart + 1}`).value = "Tgl.";
+  ws.getCell(`L${footerStart + 1}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`L${footerStart + 1}`).alignment = { horizontal: "left", vertical: "top" };
+
+  ws.mergeCells(`N${footerStart + 1}:N${footerStart + 3}`);
+  ws.getCell(`N${footerStart + 1}`).value = "Tgl.";
+  ws.getCell(`N${footerStart + 1}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`N${footerStart + 1}`).alignment = { horizontal: "left", vertical: "top" };
+  for (let r = footerStart + 1; r <= footerStart + 3; r++) {
+    ws.getRow(r).height = 16;
+  }
+
+  ws.mergeCells(`L${footerStart + 4}:M${footerStart + 4}`);
+  ws.getCell(`L${footerStart + 4}`).value = "QC";
+  ws.getCell(`L${footerStart + 4}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`L${footerStart + 4}`).alignment = { horizontal: "center", vertical: "middle" };
+
+  ws.getCell(`N${footerStart + 4}`).value = "QA";
+  ws.getCell(`N${footerStart + 4}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`N${footerStart + 4}`).alignment = { horizontal: "center", vertical: "middle" };
+  ws.getRow(footerStart + 4).height = 18;
+
+  applyRangeOuterBorder(ws, footerStart, 12, footerStart, 13);
+  applyRangeOuterBorder(ws, footerStart + 1, 12, footerStart + 3, 13);
+  applyRangeOuterBorder(ws, footerStart + 4, 12, footerStart + 4, 13);
+  applyRangeOuterBorder(ws, footerStart, 14, footerStart, 14);
+  applyRangeOuterBorder(ws, footerStart + 1, 14, footerStart + 3, 14);
+  applyRangeOuterBorder(ws, footerStart + 4, 14, footerStart + 4, 14);
+
+  // Revisi 05 centered at the bottom row aligned with QC | QA
+  ws.mergeCells(`G${footerStart + 4}:I${footerStart + 4}`);
+  ws.getCell(`G${footerStart + 4}`).value = "Revisi 05";
+  ws.getCell(`G${footerStart + 4}`).font = { name: "Arial", size: 9 };
+  ws.getCell(`G${footerStart + 4}`).alignment = { horizontal: "center", vertical: "middle" };
 
   ws.getColumn(1).width = 14;
   ws.getColumn(2).width = 18;
@@ -1423,13 +1539,13 @@ export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> 
   ws.getColumn(5).width = 12;
   ws.getColumn(6).width = 14;
   ws.getColumn(7).width = 10;
-  ws.getColumn(8).width = 10;
-  ws.getColumn(9).width = 10;
-  ws.getColumn(10).width = 10;
+  ws.getColumn(8).width = 14;
+  ws.getColumn(9).width = 14;
+  ws.getColumn(10).width = 14;
   ws.getColumn(11).width = 10;
   ws.getColumn(12).width = 12;
   ws.getColumn(13).width = 14;
-  ws.getColumn(14).width = 18;
+  ws.getColumn(14).width = Math.max(22, Math.min(36, maxPicQcLen + 4));
 
   const buffer = await workbook.xlsx.writeBuffer();
   triggerDownload(buffer, `Form-QC-012-MNO-${new Date().toISOString().slice(0, 10)}.xlsx`);
