@@ -342,7 +342,7 @@ export default function SupplierArmadaPage() {
           .signatures { display: flex; justify-content: space-around; margin-top: 30px; }
           .sig-box { width: 180px; text-align: center; }
           .sig-line { margin-top: 55px; border-bottom: 1px solid #000; }
-          .rev { text-align: center; margin-top: 24px; font-size: 7.5pt; }
+          .rev { position: fixed; left: 0; right: 0; bottom: 0; text-align: center; font-size: 7.5pt; }
         </style>
       </head>
       <body>
