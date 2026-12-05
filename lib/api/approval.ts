@@ -1,8 +1,20 @@
 import { apiClient, ApiResponse } from "./client";
 
+export interface DocumentTypeDescriptor {
+  code: string;
+  module: string;
+  label: string;
+  shortCode: string;
+  requiresAmountRange: boolean;
+  badgeTone: string;
+  detailRoute?: string;
+}
+
 export interface WorkflowLevel {
   levelOrder: number;
+  approverRoleId?: string | null;
   approverRole: string;
+  stepName?: string;
 }
 
 export interface Workflow {
@@ -36,7 +48,9 @@ export interface UpdateWorkflowInput {
 export interface ApprovalStep {
   id: string;
   levelOrder: number;
+  approverRoleId?: string | null;
   approverRole: string;
+  stepName?: string;
   status: "pending" | "approved" | "rejected";
   actedByName?: string;
   actedAt?: string;
@@ -50,7 +64,9 @@ export interface ApprovalRequest {
   documentId: string;
   documentNumber: string;
   amount: number;
+  summary?: string;
   requesterName: string;
+  requesterEmail?: string;
   status: "pending" | "approved" | "rejected";
   currentLevel: number;
   steps: ApprovalStep[];
@@ -58,6 +74,9 @@ export interface ApprovalRequest {
 }
 
 export const approvalApi = {
+  listDocumentTypes: async (): Promise<ApiResponse<DocumentTypeDescriptor[]>> =>
+    apiClient<DocumentTypeDescriptor[]>("/approval/document-types"),
+
   listWorkflows: async (documentType?: string): Promise<ApiResponse<Workflow[]>> =>
     apiClient<Workflow[]>("/approval/workflows", { params: documentType ? { documentType } : undefined }),
 

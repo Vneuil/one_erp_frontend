@@ -5,7 +5,7 @@ import { CheckCircle2, Clock, XCircle, FileText, Send, UserCheck, ShieldAlert } 
 import { approvalApi, ApprovalRequest, ApprovalStep } from "@/lib/api/approval";
 
 export interface ApprovalTimelineProps {
-  documentType: "purchase_request" | "purchase_order" | "sales_order";
+  documentType: string;
   documentId: string;
   creatorName?: string;
   creatorEmail?: string;
@@ -23,13 +23,14 @@ export function canUserApprove(
   currentStatus?: string,
   options?: {
     roleName?: string | null;
+    roleId?: string | null;
     mayApproveModule?: boolean;
   }
 ): boolean {
   const userRoles = [userRole, options?.roleName]
     .filter((r): r is string => Boolean(r && r.trim()))
     .map((r) => r.trim().toLowerCase());
-  if (userRoles.length === 0) return false;
+  if (userRoles.length === 0 && !options?.roleId) return false;
 
   const status = (currentStatus || "").toLowerCase();
   const isPending =
@@ -50,6 +51,10 @@ export function canUserApprove(
     if (approvalRequest.status !== "pending") return false;
     const currentStep = approvalRequest.steps.find((s) => s.levelOrder === approvalRequest.currentLevel);
     if (!currentStep) return false;
+    if (userRoles.includes("admin")) return true;
+    if (currentStep.approverRoleId && options?.roleId) {
+      return currentStep.approverRoleId.toLowerCase() === options.roleId.toLowerCase();
+    }
     return userRoles.includes(currentStep.approverRole.trim().toLowerCase());
   }
 
@@ -221,7 +226,8 @@ export function ApprovalTimeline({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-semibold text-foreground">
-                        {idx + 3}. Persetujuan Tingkat {step.levelOrder} ({step.approverRole.toUpperCase()})
+                        {idx + 3}. {step.stepName ? `${step.stepName} ` : `Persetujuan Tingkat ${step.levelOrder} `}(
+                        {step.approverRole})
                       </p>
                       {step.actedAt && (
                         <span className="text-[10px] text-muted-foreground">{step.actedAt.slice(0, 10)}</span>

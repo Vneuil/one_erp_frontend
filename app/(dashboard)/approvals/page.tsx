@@ -1,32 +1,42 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardCheck, Check, X, Clock } from "lucide-react";
+import Link from "next/link";
+import { ClipboardCheck, Check, X, Clock, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
+import { approvalApi, ApprovalRequest, DocumentTypeDescriptor } from "@/lib/api/approval";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
-
-const DOCUMENT_TYPE_LABELS: Record<string, string> = {
-  purchase_request: "Permintaan Pembelian",
-  purchase_order: "Pesanan Pembelian",
-  sales_order: "Pesanan Penjualan",
-};
+import { getDocumentTypeBadgeClass, resolveDocumentDetailHref } from "@/lib/approval-document-types";
 
 export default function ApprovalCenterPage() {
   const confirm = useConfirm();
   const alert = useAlert();
   const prompt = usePrompt();
   const [requests, setRequests] = React.useState<ApprovalRequest[]>([]);
+  const [docTypes, setDocTypes] = React.useState<DocumentTypeDescriptor[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [actingId, setActingId] = React.useState<string | null>(null);
 
+  const docTypeMap = React.useMemo(() => {
+    const map: Record<string, DocumentTypeDescriptor> = {};
+    for (const d of docTypes) {
+      map[d.code] = d;
+    }
+    return map;
+  }, [docTypes]);
+
   const loadRequests = React.useCallback(() => {
-    approvalApi
-      .listMyPendingApprovals()
-      .then((res) => setRequests(res.data || []))
+    Promise.all([
+      approvalApi.listMyPendingApprovals(),
+      approvalApi.listDocumentTypes().catch(() => ({ data: [] as DocumentTypeDescriptor[] })),
+    ])
+      .then(([reqRes, dtRes]) => {
+        setRequests(reqRes.data || []);
+        setDocTypes(dtRes.data || []);
+      })
       .catch((err) => {
         console.error("Failed to load pending approvals", err);
         setLoadError("Gagal memuat daftar approval dari server.");
@@ -39,7 +49,7 @@ export default function ApprovalCenterPage() {
   }, [loadRequests]);
 
   const handleApprove = async (req: ApprovalRequest) => {
-    const docLabel = DOCUMENT_TYPE_LABELS[req.documentType] || req.documentType;
+    const docLabel = docTypeMap[req.documentType]?.label || req.documentType;
     const ok = await confirm({
       title: "Setujui Dokumen",
       message: `Setujui ${docLabel} "${req.documentNumber}"?`,
@@ -64,7 +74,7 @@ export default function ApprovalCenterPage() {
   };
 
   const handleReject = async (req: ApprovalRequest) => {
-    const docLabel = DOCUMENT_TYPE_LABELS[req.documentType] || req.documentType;
+    const docLabel = docTypeMap[req.documentType]?.label || req.documentType;
     const comments = await prompt({
       title: "Tolak Dokumen",
       message: `Masukkan alasan penolakan ${docLabel} "${req.documentNumber}":`,
@@ -120,22 +130,41 @@ export default function ApprovalCenterPage() {
         <div className="space-y-3">
           {requests.map((req) => {
             const currentStep = req.steps.find((s) => s.levelOrder === req.currentLevel);
+            const dtMeta = docTypeMap[req.documentType];
+            const isMonetary = dtMeta ? dtMeta.requiresAmountRange : req.amount > 0;
+            const detailHref = resolveDocumentDetailHref(dtMeta, req.documentId);
             return (
               <Card key={req.id} className="border-border shadow-2xs">
                 <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs font-bold text-brand-primary">{req.documentNumber}</span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-tint text-brand-primary">
-                        {DOCUMENT_TYPE_LABELS[req.documentType] || req.documentType}
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${getDocumentTypeBadgeClass(dtMeta?.badgeTone)}`}>
+                        {dtMeta?.label || req.documentType}
                       </span>
+                      {detailHref && (
+                        <Link
+                          href={detailHref}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-primary hover:underline"
+                        >
+                          <span>Lihat Detail</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Diajukan oleh {req.requesterName || "-"} · Level {req.currentLevel} dari {req.steps.length} ({currentStep?.approverRole})
+                      Diajukan oleh {req.requesterName || "-"} · Level {req.currentLevel} dari {req.steps.length} ({currentStep?.approverRole}
+                      {currentStep?.stepName ? ` — ${currentStep.stepName}` : ""})
                     </p>
                   </div>
                   <div className="flex items-center gap-4">
-                    <MoneyDisplay amount={req.amount} className="text-sm font-black text-brand-dark" />
+                    {isMonetary ? (
+                      <MoneyDisplay amount={req.amount} className="text-sm font-black text-brand-dark" />
+                    ) : (
+                      <span className="text-xs font-medium text-foreground bg-slate-100 px-2.5 py-1 rounded-md">
+                        {req.summary || "-"}
+                      </span>
+                    )}
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"

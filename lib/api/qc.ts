@@ -410,8 +410,95 @@ export const qcApi = {
   postMagnetTrapLog: async (id: string): Promise<ApiResponse<MagnetTrapItem>> => {
     return apiClient<MagnetTrapItem>(`/qc/sieving/cmt/${id}/post`, { method: "POST" });
   },
+  submitMagnetTrapLog: async (id: string): Promise<ApiResponse<MagnetTrapActionResponse>> => {
+    return apiClient<MagnetTrapActionResponse>(`/qc/sieving/cmt/${id}/submit`, { method: "POST" });
+  },
+  approveMagnetTrapLog: async (
+    id: string,
+    input?: ApproveMagnetTrapInput
+  ): Promise<ApiResponse<MagnetTrapActionResponse>> => {
+    return apiClient<MagnetTrapActionResponse>(`/qc/sieving/cmt/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify(input || {}),
+    });
+  },
+  rejectMagnetTrapLog: async (
+    id: string,
+    comments: string
+  ): Promise<ApiResponse<MagnetTrapActionResponse>> => {
+    return apiClient<MagnetTrapActionResponse>(`/qc/sieving/cmt/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
+    });
+  },
   deleteMagnetTrapLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/sieving/cmt/${id}`, { method: "DELETE" });
+  },
+
+  // ─── Magnet Trap Monthly Verification (CMT-VER) ────────────────────────────
+  previewMagnetTrapMonthly: async (params: {
+    month: string;
+    room?: string;
+    machineNo?: string;
+  }): Promise<ApiResponse<MagnetTrapMonthlyPreview>> => {
+    return apiClient<MagnetTrapMonthlyPreview>("/qc/sieving/cmt/monthly/preview", { params });
+  },
+  listMagnetTrapMonthly: async (params?: {
+    month?: string;
+    room?: string;
+    status?: string;
+  }): Promise<ApiResponse<MagnetTrapMonthlyVerification[]>> => {
+    return apiClient<MagnetTrapMonthlyVerification[]>("/qc/sieving/cmt/monthly", { params });
+  },
+  getMagnetTrapMonthly: async (id: string): Promise<ApiResponse<MagnetTrapMonthlyDetail>> => {
+    return apiClient<MagnetTrapMonthlyDetail>(`/qc/sieving/cmt/monthly/${id}`);
+  },
+  createMagnetTrapMonthly: async (
+    input: CreateMagnetTrapMonthlyInput
+  ): Promise<ApiResponse<MagnetTrapMonthlyDetail>> => {
+    return apiClient<MagnetTrapMonthlyDetail>("/qc/sieving/cmt/monthly", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  updateMagnetTrapMonthly: async (
+    id: string,
+    input: { notes?: string }
+  ): Promise<ApiResponse<MagnetTrapMonthlyDetail>> => {
+    return apiClient<MagnetTrapMonthlyDetail>(`/qc/sieving/cmt/monthly/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
+  },
+  deleteMagnetTrapMonthly: async (id: string): Promise<ApiResponse<{ id: string }>> => {
+    return apiClient<{ id: string }>(`/qc/sieving/cmt/monthly/${id}`, { method: "DELETE" });
+  },
+  submitMagnetTrapMonthly: async (
+    id: string,
+    input: { allowIncompleteLogs: boolean; notes?: string }
+  ): Promise<ApiResponse<SubmitMagnetTrapMonthlyResult>> => {
+    return apiClient<SubmitMagnetTrapMonthlyResult>(`/qc/sieving/cmt/monthly/${id}/submit`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  approveMagnetTrapMonthly: async (
+    id: string,
+    comments?: string
+  ): Promise<ApiResponse<MagnetTrapMonthlyDetail>> => {
+    return apiClient<MagnetTrapMonthlyDetail>(`/qc/sieving/cmt/monthly/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ comments: comments || "" }),
+    });
+  },
+  rejectMagnetTrapMonthly: async (
+    id: string,
+    comments: string
+  ): Promise<ApiResponse<MagnetTrapMonthlyDetail>> => {
+    return apiClient<MagnetTrapMonthlyDetail>(`/qc/sieving/cmt/monthly/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
+    });
   },
 
   // ─── Mesh Bolt Monitoring (MNM / MNB / MBB — Form QC-011) ─────────────────
@@ -1209,6 +1296,7 @@ export interface MagnetTrapItem {
   gaussPoint3: number;
   gaussPoints?: number[];
   gaussAverage: number;
+  minGaussThreshold?: number;
   isPowerSufficient: boolean;
   foreignMatterFound?: string;
   issues?: string;
@@ -1218,15 +1306,119 @@ export interface MagnetTrapItem {
   qcPassed: boolean;
   qaVerifiedBy?: string;
   qaVerifiedAt?: string;
-  overallStatus: "cleared" | "warning" | "replaced" | string;
+  approvalStatus?: "draft" | "pending_approval" | "approved" | "rejected" | string;
+  submittedBy?: string;
+  submittedByEmail?: string;
+  submittedAt?: string;
+  qcMonitoredAt?: string;
+  qcMonitoringNotes?: string;
+  rejectionReason?: string;
+  monthlyVerificationId?: string;
+  overallStatus?: string;
   notes?: string;
-  createdAt: string;
+  documentStatus?: string;
+  postedAt?: string;
+  postedBy?: string;
+  createdAt?: string;
   createdBy?: string;
   updatedAt?: string;
   updatedBy?: string;
-  documentStatus?: "draft" | "posted" | string;
+}
+
+export interface ApproveMagnetTrapInput {
+  qcPassed?: boolean;
+  actionTaken?: string;
+  issues?: string;
+  comments?: string;
+}
+
+export interface MagnetTrapActionResponse {
+  log: MagnetTrapItem;
+  approvalStatus: string;
+  approvalRequest?: unknown;
+}
+
+export interface UnmonitoredLogSummary {
+  id: string;
+  documentNo: string;
+  checkDate: string;
+  room: string;
+  machineNo: string;
+  approvalStatus: string;
+  picName: string;
+}
+
+export interface MagnetTrapMonthlyVerification {
+  id: string;
+  documentNo: string;
+  checkMonth: string;
+  room?: string;
+  machineNo?: string;
+  totalLogs: number;
+  monitoredLogs: number;
+  pendingLogs: number;
+  rejectedLogs: number;
+  warningLogs: number;
+  minGauss: number;
+  avgGauss: number;
+  maxGauss: number;
+  submittedWithWarning: boolean;
+  unmonitoredCount: number;
+  unmonitoredDocNos?: string[];
+  approvalStatus: "draft" | "pending_approval" | "approved" | "rejected" | string;
+  preparedBy?: string;
+  preparedByEmail?: string;
+  submittedAt?: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  rejectionReason?: string;
+  notes?: string;
+  documentStatus?: string;
   postedAt?: string;
   postedBy?: string;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface CreateMagnetTrapMonthlyInput {
+  checkMonth: string;
+  room?: string;
+  machineNo?: string;
+  notes?: string;
+}
+
+export interface MagnetTrapMonthlyPreview {
+  checkMonth: string;
+  room?: string;
+  machineNo?: string;
+  totalLogs: number;
+  monitoredLogs: number;
+  pendingLogs: number;
+  rejectedLogs: number;
+  warningLogs: number;
+  minGauss: number;
+  avgGauss: number;
+  maxGauss: number;
+  unmonitoredLogs: UnmonitoredLogSummary[];
+  logs: MagnetTrapItem[];
+}
+
+export interface MagnetTrapMonthlyDetail {
+  verification: MagnetTrapMonthlyVerification;
+  logs: MagnetTrapItem[];
+  unmonitoredLogs: UnmonitoredLogSummary[];
+}
+
+export interface SubmitMagnetTrapMonthlyResult {
+  requiresConfirmation: boolean;
+  warningMessage?: string;
+  monitoredCount: number;
+  unmonitoredCount: number;
+  unmonitoredLogs?: UnmonitoredLogSummary[];
+  verification?: MagnetTrapMonthlyVerification;
+  approvalRequest?: unknown;
 }
 
 export interface CreateMagnetTrapInput {

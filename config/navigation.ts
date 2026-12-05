@@ -11,6 +11,7 @@ import {
   Building2,
   Sparkles,
   ShieldCheck,
+  ClipboardCheck,
   LucideIcon,
 } from "lucide-react";
 
@@ -46,6 +47,11 @@ export const navigationConfig: NavGroup[] = [
         title: "Dashboard",
         href: "/dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        title: "Pusat Persetujuan",
+        href: "/approvals",
+        icon: ClipboardCheck,
       },
       {
         title: "AI Assistant",

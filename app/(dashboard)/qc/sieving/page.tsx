@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   ShieldAlert,
   Sparkles,
@@ -16,6 +17,8 @@ import {
   Nut,
   Grid,
   Trash2,
+  Send,
+  Eye,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -30,11 +33,17 @@ import {
   CreateSievingInput,
   MagnetTrapItem,
   CreateMagnetTrapInput,
+  MagnetTrapMonthlyVerification,
+  MagnetTrapMonthlyPreview,
   MeshBoltMonitoringItem,
   CreateMeshBoltInput,
 } from "@/lib/api/qc";
 import { exportMNAExcel, exportCMTExcel, exportMNMExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAppStore } from "@/stores/app-store";
+import { useNavigationAccess } from "@/providers/navigation-access";
+import { CMTDailyReviewDialog } from "./_components/cmt-daily-review-dialog";
+import { CMTMonthlySection } from "./_components/cmt-monthly-section";
 
 function getItemGaussPoints(item: MagnetTrapItem): number[] {
   if (Array.isArray(item.gaussPoints) && item.gaussPoints.length > 0) {
@@ -44,6 +53,15 @@ function getItemGaussPoints(item: MagnetTrapItem): number[] {
 }
 
 export default function QCSievingPage() {
+  const { currentUser } = useAppStore();
+  const { canCreate, canEdit, canDelete, canSubmit, canApprove, roleName } = useNavigationAccess();
+  const actorDisplayName = currentUser?.name || currentUser?.email || "";
+  const canCreateQC = canCreate("qc");
+  const canEditQC = canEdit("qc");
+  const canDeleteQC = canDelete("qc");
+  const canSubmitQC = canSubmit("qc");
+  const canApproveQC = canApprove("qc");
+
   const [activeTab, setActiveTab] = React.useState<"mna" | "cmt" | "mnm">("mna");
   const [stage, setStage] = React.useState<"mentah" | "matang">("mentah");
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
@@ -51,10 +69,24 @@ export default function QCSievingPage() {
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
 
+  // Dynamic CMT parameter from /qc/parameters
+  const [cmtMinThreshold, setCmtMinThreshold] = React.useState<number | null>(null);
+  const [cmtUnit, setCmtUnit] = React.useState<string>("mT");
+
   // Data states
   const [mnaList, setMnaList] = React.useState<SievingMonitoringItem[]>([]);
   const [cmtList, setCmtList] = React.useState<MagnetTrapItem[]>([]);
   const [mnmList, setMnmList] = React.useState<MeshBoltMonitoringItem[]>([]);
+  const [cmtMonthlyList, setCmtMonthlyList] = React.useState<MagnetTrapMonthlyVerification[]>([]);
+  const [cmtMonthlyPreview, setCmtMonthlyPreview] = React.useState<MagnetTrapMonthlyPreview | null>(null);
+  const [monthlyScopeRoom, setMonthlyScopeRoom] = React.useState<string>("Ayak Mentah");
+
+  // Deep link & Review modal states
+  const [reviewCmtItem, setReviewCmtItem] = React.useState<MagnetTrapItem | null>(null);
+  const [isReviewCmtOpen, setIsReviewCmtOpen] = React.useState<boolean>(false);
+  const [deepLinkCmtId, setDeepLinkCmtId] = React.useState<string | null>(null);
+  const [deepLinkMonthlyId, setDeepLinkMonthlyId] = React.useState<string | null>(null);
+  const [submittingCmtId, setSubmittingCmtId] = React.useState<string | null>(null);
 
   // Dialog states
   const [isMnaOpen, setIsMnaOpen] = React.useState<boolean>(false);
@@ -89,19 +121,19 @@ export default function QCSievingPage() {
   });
 
   const [cmtForm, setCmtForm] = React.useState<CreateMagnetTrapInput>({
-    machineNo: "Mesin Ayak 01",
+    machineNo: "",
     checkDate: new Date().toISOString().slice(0, 10),
     room: "Ayak Mentah",
-    picResponsible: "Mandor Ayak",
+    picResponsible: "",
     isClean: true,
-    gaussPoints: [710],
+    gaussPoints: [0],
     foreignMatterFound: "",
     issues: "",
     actionTaken: "",
-    picName: "Operator Ayak",
-    qcName: "Staff QC",
+    picName: "",
+    qcName: "",
     qcPassed: true,
-    qaVerifiedBy: "Supervisor QA",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -133,6 +165,45 @@ export default function QCSievingPage() {
     notes: "",
   });
 
+  // Load dynamic CMT parameter threshold (ProcessCode: CMT)
+  React.useEffect(() => {
+    qcApi
+      .listParameters({ processCode: "CMT" })
+      .then((res) => {
+        const params = res.data || [];
+        const match = params.find((p) => p.paramType === "numeric" && p.minValue !== undefined && p.minValue !== null);
+        if (match && typeof match.minValue === "number") {
+          setCmtMinThreshold(match.minValue);
+          setCmtUnit(match.unitOfMeasure || "mT");
+        } else {
+          setCmtMinThreshold(null);
+        }
+      })
+      .catch(() => {
+        setCmtMinThreshold(null);
+      });
+  }, []);
+
+  // Read deep link params (?tab=cmt&id=... or &monthlyId=...)
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    const id = params.get("id");
+    const monthlyId = params.get("monthlyId");
+    if (tab === "cmt" || tab === "mna" || tab === "mnm") {
+      setActiveTab(tab);
+    }
+    if (id) {
+      setActiveTab("cmt");
+      setDeepLinkCmtId(id);
+    }
+    if (monthlyId) {
+      setActiveTab("cmt");
+      setDeepLinkMonthlyId(monthlyId);
+    }
+  }, []);
+
   // Fetch data
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
@@ -145,12 +216,25 @@ export default function QCSievingPage() {
         });
         setMnaList(res.data || []);
       } else if (activeTab === "cmt") {
-        const res = await qcApi.listMagnetTrapLogs({
-          month,
-          machineNo: machineNo || undefined,
-          room: stage === "matang" ? "Ayak Matang" : "Ayak Mentah",
-        });
-        setCmtList(res.data || []);
+        const currentRoom = stage === "matang" ? "Ayak Matang" : "Ayak Mentah";
+        const [logsRes, monthlyRes, previewRes] = await Promise.all([
+          qcApi.listMagnetTrapLogs({
+            month,
+            machineNo: machineNo || undefined,
+            room: currentRoom,
+          }),
+          qcApi.listMagnetTrapMonthly({ month }).catch(() => ({ data: [] as MagnetTrapMonthlyVerification[] })),
+          qcApi
+            .previewMagnetTrapMonthly({
+              month,
+              room: monthlyScopeRoom || undefined,
+              machineNo: machineNo || undefined,
+            })
+            .catch(() => ({ data: null as MagnetTrapMonthlyPreview | null })),
+        ]);
+        setCmtList(logsRes.data || []);
+        setCmtMonthlyList(monthlyRes.data || []);
+        setCmtMonthlyPreview(previewRes.data || null);
       } else if (activeTab === "mnm") {
         const res = await qcApi.listMeshBoltLogs({
           month,
@@ -165,11 +249,32 @@ export default function QCSievingPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [activeTab, month, machineNo, stage]);
+  }, [activeTab, month, machineNo, stage, monthlyScopeRoom]);
 
   React.useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  React.useEffect(() => {
+    if (!deepLinkCmtId) return;
+    const found = cmtList.find((x) => x.id === deepLinkCmtId);
+    if (found) {
+      setReviewCmtItem(found);
+      setIsReviewCmtOpen(true);
+      setDeepLinkCmtId(null);
+    } else {
+      qcApi
+        .getMagnetTrapLog(deepLinkCmtId)
+        .then((res) => {
+          if (res.data) {
+            setReviewCmtItem(res.data);
+            setIsReviewCmtOpen(true);
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => setDeepLinkCmtId(null));
+    }
+  }, [deepLinkCmtId, cmtList]);
 
   // Open create/edit & Submit handlers
   const handleOpenCreateMna = () => {
@@ -263,20 +368,21 @@ export default function QCSievingPage() {
 
   const handleOpenCreateCmt = () => {
     setEditCmt(null);
+    const initialPoint = cmtMinThreshold ?? 0;
     setCmtForm({
-      machineNo: "Mesin Ayak 01",
+      machineNo: "",
       checkDate: new Date().toISOString().slice(0, 10),
       room: stage === "matang" ? "Ayak Matang" : "Ayak Mentah",
-      picResponsible: "Mandor Ayak",
+      picResponsible: actorDisplayName,
       isClean: true,
-      gaussPoints: [710],
+      gaussPoints: [initialPoint],
       foreignMatterFound: "",
       issues: "",
       actionTaken: "",
-      picName: "Operator Ayak",
-      qcName: "Staff QC",
+      picName: actorDisplayName,
+      qcName: "",
       qcPassed: true,
-      qaVerifiedBy: "Supervisor QA",
+      qaVerifiedBy: "",
       notes: "",
     });
     setIsCmtOpen(true);
@@ -295,7 +401,7 @@ export default function QCSievingPage() {
       issues: item.issues || "",
       actionTaken: item.actionTaken || "",
       picName: item.picName,
-      qcName: item.qcName || "Staff QC",
+      qcName: item.qcName || "",
       qcPassed: item.qcPassed,
       qaVerifiedBy: item.qaVerifiedBy || "",
       notes: item.notes || "",
@@ -321,13 +427,31 @@ export default function QCSievingPage() {
       setEditCmt(null);
       setCmtForm((prev) => ({
         ...prev,
-        gaussPoints: [710],
+        gaussPoints: [cmtMinThreshold ?? 0],
         foreignMatterFound: "",
       }));
       fetchData();
     } catch (err) {
       alert(formatActionError("Gagal menyimpan form CMT", err));
     }
+  };
+
+  const handleSubmitCmt = async (item: MagnetTrapItem) => {
+    if (!window.confirm(`Ajukan pengukuran magnet ${item.documentNo} ke Hierarki Approval?`)) return;
+    setSubmittingCmtId(item.id);
+    try {
+      await qcApi.submitMagnetTrapLog(item.id);
+      fetchData();
+    } catch (err) {
+      alert(formatActionError("Gagal mengajukan pengukuran CMT", err));
+    } finally {
+      setSubmittingCmtId(null);
+    }
+  };
+
+  const handleOpenReviewCmt = (item: MagnetTrapItem) => {
+    setReviewCmtItem(item);
+    setIsReviewCmtOpen(true);
   };
 
   const handlePostCmt = async (id: string) => {
@@ -353,9 +477,13 @@ export default function QCSievingPage() {
   };
 
   const handleAddGaussPoint = () => {
+    const defaultPoint = cmtMinThreshold ?? 0;
     setCmtForm((prev) => ({
       ...prev,
-      gaussPoints: [...(prev.gaussPoints && prev.gaussPoints.length > 0 ? prev.gaussPoints : [710]), 710],
+      gaussPoints: [
+        ...(prev.gaussPoints && prev.gaussPoints.length > 0 ? prev.gaussPoints : [defaultPoint]),
+        defaultPoint,
+      ],
     }));
   };
 
@@ -476,12 +604,21 @@ export default function QCSievingPage() {
     }
   };
 
-  // Gauss meter real-time calculation
+  // Gauss meter real-time calculation against dynamic parameter threshold
   const cmtGaussPoints =
     cmtForm.gaussPoints && cmtForm.gaussPoints.length > 0 ? cmtForm.gaussPoints : [0];
   const cmtSum = cmtGaussPoints.reduce((acc, val) => acc + (Number.isFinite(val) ? val : 0), 0);
   const cmtAvg = Math.round((cmtSum / cmtGaussPoints.length) * 100) / 100;
-  const isCmtPowerLow = cmtGaussPoints.some((p) => p < 700);
+  const isCmtPowerLow =
+    cmtMinThreshold !== null && cmtGaussPoints.some((p) => p < cmtMinThreshold);
+
+  const dynamicMachineOptions = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const m of mnaList) if (m.machineNo) set.add(m.machineNo);
+    for (const c of cmtList) if (c.machineNo) set.add(c.machineNo);
+    for (const b of mnmList) if (b.machineNo) set.add(b.machineNo);
+    return Array.from(set).sort();
+  }, [mnaList, cmtList, mnmList]);
 
   // Bolt count mismatch check
   const isBoltMismatch = (mnmForm.initialBoltCount || 16) !== (mnmForm.finalBoltCount || 16);
@@ -539,6 +676,7 @@ export default function QCSievingPage() {
             <button
               onClick={() => {
                 setStage("mentah");
+                setMonthlyScopeRoom((prev) => (prev === "" ? "" : "Ayak Mentah"));
                 setMnaForm((prev) => ({ ...prev, category: "Mentah" }));
                 setCmtForm((prev) => ({ ...prev, room: "Ayak Mentah" }));
                 setMnmForm((prev) => ({
@@ -556,11 +694,12 @@ export default function QCSievingPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              🌱 Ayak Mentah (PIC: Azis)
+              🌱 Ayak Mentah
             </button>
             <button
               onClick={() => {
                 setStage("matang");
+                setMonthlyScopeRoom((prev) => (prev === "" ? "" : "Ayak Matang"));
                 setMnaForm((prev) => ({ ...prev, category: "Matang" }));
                 setCmtForm((prev) => ({ ...prev, room: "Ayak Matang" }));
                 setMnmForm((prev) => ({
@@ -578,7 +717,7 @@ export default function QCSievingPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              🔥 Ayak Matang (PIC: Adi)
+              🔥 Ayak Matang
             </button>
           </div>
 
@@ -641,9 +780,11 @@ export default function QCSievingPage() {
               className="h-8 rounded-md border border-input bg-background px-2 text-xs"
             >
               <option value="">Semua Mesin</option>
-              <option value="Mesin Ayak 01">Mesin Ayak 01</option>
-              <option value="Mesin Ayak 02">Mesin Ayak 02</option>
-              <option value="Mesin Ayak 03">Mesin Ayak 03</option>
+              {dynamicMachineOptions.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
             </select>
           </div>
           <div className="relative">
@@ -762,107 +903,227 @@ export default function QCSievingPage() {
 
       {/* TAB CONTENT 2: CMT */}
       {activeTab === "cmt" && (
-        <Card className="shadow-sm border">
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-muted/60 border-b text-muted-foreground font-semibold">
-                    <th className="p-3">No. Dokumen</th>
-                    <th className="p-3">Tgl</th>
-                    <th className="p-3">Mesin & Ruangan</th>
-                    <th className="p-3">Kondisi Fisik</th>
-                    <th className="p-3">Gauss Meter (mT)</th>
-                    <th className="p-3">Rata-rata</th>
-                    <th className="p-3">Benda Asing Terjaring</th>
-                    <th className="p-3">PIC & QA</th>
-                    <th className="p-3 text-center">Evaluasi Magnet</th>
-                    <th className="p-3">Status Dok</th>
-                    <th className="p-3">Audit Trail</th>
-                    <th className="p-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {cmtList.length === 0 ? (
-                    <tr>
-                      <td colSpan={12} className="p-8 text-center text-muted-foreground">
-                        Belum ada data catatan pemakaian magnet trap (CMT) untuk periode ini.
-                      </td>
+        <div className="space-y-4">
+          {cmtMinThreshold === null && (
+            <div className="px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                <span>
+                  Parameter standar kekuatan magnet (<strong>ProcessCode: CMT</strong>) belum dikonfigurasi pada Master Parameter Mutu QC.
+                </span>
+              </div>
+              <Link href="/qc/parameters" className="text-xs font-bold text-brand-primary underline">
+                Atur Parameter Mutu →
+              </Link>
+            </div>
+          )}
+
+          <CMTMonthlySection
+            month={month}
+            activeRoom={stage === "matang" ? "Ayak Matang" : "Ayak Mentah"}
+            unit={cmtUnit}
+            verifications={cmtMonthlyList}
+            preview={cmtMonthlyPreview}
+            scopeRoom={monthlyScopeRoom}
+            onScopeRoomChange={setMonthlyScopeRoom}
+            canCreate={canCreateQC}
+            canSubmit={canSubmitQC}
+            canDelete={canDeleteQC}
+            currentUserRole={currentUser?.role || ""}
+            currentUserEmail={currentUser?.email || ""}
+            roleName={roleName}
+            roleId={currentUser?.roleId}
+            mayApproveModule={canApproveQC}
+            onRefresh={fetchData}
+            initialOpenMonthlyId={deepLinkMonthlyId}
+            onClearInitialOpenMonthlyId={() => setDeepLinkMonthlyId(null)}
+          />
+
+          <Card className="shadow-sm border">
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-muted/60 border-b text-muted-foreground font-semibold">
+                      <th className="p-3">No. Dokumen</th>
+                      <th className="p-3">Tgl</th>
+                      <th className="p-3">Mesin & Ruangan</th>
+                      <th className="p-3">Kondisi Fisik</th>
+                      <th className="p-3">Gauss Meter ({cmtUnit})</th>
+                      <th className="p-3">Rata-rata</th>
+                      <th className="p-3">Benda Asing Terjaring</th>
+                      <th className="p-3">PIC, Monitoring & Verifikasi</th>
+                      <th className="p-3 text-center">Evaluasi Magnet</th>
+                      <th className="p-3">Status Approval</th>
+                      <th className="p-3">Audit Trail</th>
+                      <th className="p-3 text-right">Aksi</th>
                     </tr>
-                  ) : (
-                    cmtList.map((item) => (
-                      <tr key={item.id} className="hover:bg-muted/30">
-                        <td className="p-3 font-mono font-medium text-primary">{item.documentNo}</td>
-                        <td className="p-3 whitespace-nowrap">{item.checkDate}</td>
-                        <td className="p-3">
-                          <div className="font-medium text-foreground">{item.machineNo}</div>
-                          <div className="text-muted-foreground text-[11px]">{item.room}</div>
-                        </td>
-                        <td className="p-3">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${
-                              item.isClean ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
-                            }`}
-                          >
-                            {item.isClean ? "√ Bersih" : "x Kotor"}
-                          </span>
-                        </td>
-                        <td className="p-3 font-mono">
-                          {getItemGaussPoints(item)
-                            .map((p, idx) => `P${idx + 1}: ${p}`)
-                            .join(" | ")}
-                        </td>
-                        <td className="p-3 font-mono font-bold">{item.gaussAverage} mT</td>
-                        <td className="p-3">
-                          {item.foreignMatterFound ? (
-                            <span className="text-rose-600 font-medium">{item.foreignMatterFound}</span>
-                          ) : (
-                            <span className="text-muted-foreground">Nihil</span>
-                          )}
-                        </td>
-                        <td className="p-3">
-                          <div>PIC: {item.picName}</div>
-                          <div className="text-muted-foreground text-[11px]">QA: {item.qaVerifiedBy || "-"}</div>
-                        </td>
-                        <td className="p-3 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                              item.isPowerSufficient
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-rose-100 text-rose-800"
-                            }`}
-                          >
-                            {item.isPowerSufficient ? "Normal (≥700 mT)" : "ALERT (<700 mT)"}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
-                        </td>
-                        <td className="p-3">
-                          <AuditTrailCell
-                            createdAt={item.createdAt}
-                            createdBy={item.createdBy}
-                            updatedAt={item.updatedAt}
-                            updatedBy={item.updatedBy}
-                          />
-                        </td>
-                        <td className="p-3 text-right">
-                          <DocumentRowActions
-                            status={item.documentStatus}
-                            posting={postingId === item.id}
-                            onPost={() => handlePostCmt(item.id)}
-                            onEdit={() => handleOpenEditCmt(item)}
-                            onDelete={() => handleDeleteCmt(item.id)}
-                          />
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {cmtList.length === 0 ? (
+                      <tr>
+                        <td colSpan={12} className="p-8 text-center text-muted-foreground">
+                          Belum ada data catatan pemakaian magnet trap (CMT) untuk periode ini.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                    ) : (
+                      cmtList.map((item) => {
+                        const rowThreshold =
+                          item.minGaussThreshold && item.minGaussThreshold > 0
+                            ? item.minGaussThreshold
+                            : cmtMinThreshold;
+                        const approvalStat = (item.approvalStatus || "draft").toLowerCase();
+                        const canSubmitRow = (approvalStat === "draft" || approvalStat === "rejected") && canSubmitQC;
+                        const isEditableRow =
+                          !isDocumentFinal(item.documentStatus) &&
+                          approvalStat !== "pending_approval" &&
+                          canEditQC;
+                        const isDeletableRow =
+                          !isDocumentFinal(item.documentStatus) &&
+                          approvalStat !== "pending_approval" &&
+                          !item.monthlyVerificationId &&
+                          canDeleteQC;
+
+                        return (
+                          <tr key={item.id} className="hover:bg-muted/30">
+                            <td className="p-3 font-mono font-medium text-primary">{item.documentNo}</td>
+                            <td className="p-3 whitespace-nowrap">{item.checkDate}</td>
+                            <td className="p-3">
+                              <div className="font-medium text-foreground">{item.machineNo}</div>
+                              <div className="text-muted-foreground text-[11px]">{item.room}</div>
+                            </td>
+                            <td className="p-3">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${
+                                  item.isClean ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                                }`}
+                              >
+                                {item.isClean ? "√ Bersih" : "x Kotor"}
+                              </span>
+                            </td>
+                            <td className="p-3 font-mono">
+                              {getItemGaussPoints(item)
+                                .map((p, idx) => `P${idx + 1}: ${p}`)
+                                .join(" | ")}
+                            </td>
+                            <td className="p-3 font-mono font-bold">
+                              {item.gaussAverage} {cmtUnit}
+                            </td>
+                            <td className="p-3">
+                              {item.foreignMatterFound ? (
+                                <span className="text-rose-600 font-medium">{item.foreignMatterFound}</span>
+                              ) : (
+                                <span className="text-muted-foreground">Nihil</span>
+                              )}
+                            </td>
+                            <td className="p-3 space-y-0.5">
+                              <div>PIC: {item.picName}</div>
+                              <div className="text-muted-foreground text-[11px]">
+                                QC: {item.qcName ? `${item.qcName}${item.qcMonitoredAt ? ` (${item.qcMonitoredAt.slice(0, 10)})` : ""}` : "-"}
+                              </div>
+                              <div className="text-muted-foreground text-[11px]">
+                                Verifikasi: {item.qaVerifiedBy ? `${item.qaVerifiedBy}${item.qaVerifiedAt ? ` (${item.qaVerifiedAt.slice(0, 10)})` : ""}` : "-"}
+                              </div>
+                            </td>
+                            <td className="p-3 text-center">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                  item.isPowerSufficient
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-rose-100 text-rose-800"
+                                }`}
+                              >
+                                {item.isPowerSufficient
+                                  ? `Normal${rowThreshold !== null ? ` (≥${rowThreshold} ${cmtUnit})` : ""}`
+                                  : `ALERT${rowThreshold !== null ? ` (<${rowThreshold} ${cmtUnit})` : ""}`}
+                              </span>
+                            </td>
+                            <td className="p-3 space-y-1">
+                              <div>
+                                {approvalStat === "approved" ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                                    <CheckCircle2 className="h-3 w-3" /> Termonitor
+                                  </span>
+                                ) : approvalStat === "pending_approval" ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                                    Menunggu Monitoring
+                                  </span>
+                                ) : approvalStat === "rejected" ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800">
+                                    Ditolak
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
+                                    Draft
+                                  </span>
+                                )}
+                              </div>
+                              <DocumentLockBadge status={item.documentStatus} postedBy={item.postedBy} postedAt={item.postedAt} />
+                            </td>
+                            <td className="p-3">
+                              <AuditTrailCell
+                                createdAt={item.createdAt}
+                                createdBy={item.createdBy}
+                                updatedAt={item.updatedAt}
+                                updatedBy={item.updatedBy}
+                              />
+                            </td>
+                            <td className="p-3 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                {canSubmitRow && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={submittingCmtId === item.id}
+                                    onClick={() => handleSubmitCmt(item)}
+                                    className="h-7 px-2 text-[11px] font-semibold text-teal-700 border-teal-300 hover:bg-teal-50 gap-1"
+                                  >
+                                    <Send className="h-3 w-3" />
+                                    {submittingCmtId === item.id ? "Mengajukan..." : "Submit"}
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleOpenReviewCmt(item)}
+                                  className="h-7 px-2 text-[11px] font-semibold gap-1"
+                                >
+                                  <Eye className="h-3 w-3" />
+                                  {approvalStat === "pending_approval" ? "Monitoring" : "Detail"}
+                                </Button>
+                                <DocumentRowActions
+                                  status={item.documentStatus}
+                                  posting={postingId === item.id}
+                                  hidePost
+                                  onEdit={isEditableRow ? () => handleOpenEditCmt(item) : undefined}
+                                  onDelete={isDeletableRow ? () => handleDeleteCmt(item.id) : undefined}
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <CMTDailyReviewDialog
+            item={reviewCmtItem}
+            open={isReviewCmtOpen}
+            onOpenChange={setIsReviewCmtOpen}
+            fallbackThreshold={cmtMinThreshold}
+            unit={cmtUnit}
+            currentUserRole={currentUser?.role || ""}
+            currentUserEmail={currentUser?.email || ""}
+            roleName={roleName}
+            roleId={currentUser?.roleId}
+            mayApproveModule={canApproveQC}
+            onUpdated={fetchData}
+          />
+        </div>
       )}
 
       {/* TAB CONTENT 3: MNM */}
@@ -1157,9 +1418,11 @@ export default function QCSievingPage() {
 
             <div className="col-span-2 border-t pt-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-semibold text-primary">Pengukuran Kekuatan Gauss Meter (mT)</div>
+                <div className="font-semibold text-primary">Pengukuran Kekuatan Gauss Meter ({cmtUnit})</div>
                 <div className="text-[11px] font-normal text-muted-foreground">
-                  Standar: ≥ 700 mT (7000 Gauss) • {cmtGaussPoints.length} Titik
+                  {cmtMinThreshold !== null
+                    ? `Standar: ≥ ${cmtMinThreshold} ${cmtUnit} (${Math.round(cmtMinThreshold * 10)} Gauss) • ${cmtGaussPoints.length} Titik`
+                    : `Standar parameter CMT belum dikonfigurasi • ${cmtGaussPoints.length} Titik`}
                 </div>
               </div>
               <Button
@@ -1178,7 +1441,7 @@ export default function QCSievingPage() {
               {cmtGaussPoints.map((point, idx) => (
                 <div key={idx} className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="font-medium">Titik {idx + 1} (mT)</label>
+                    <label className="font-medium">Titik {idx + 1} ({cmtUnit})</label>
                     {cmtGaussPoints.length > 1 && (
                       <button
                         type="button"
@@ -1203,15 +1466,15 @@ export default function QCSievingPage() {
             <div className="col-span-2">
               <label className="font-medium">Rata-rata Terkalkulasi ({cmtGaussPoints.length} Titik)</label>
               <div className="mt-1 h-9 px-3 flex items-center bg-muted/40 rounded-md font-mono font-bold text-sm">
-                {cmtAvg} mT ({Math.round(cmtAvg * 10)} Gauss)
+                {cmtAvg} {cmtUnit} ({Math.round(cmtAvg * 10)} Gauss)
               </div>
             </div>
 
-            {isCmtPowerLow && (
+            {isCmtPowerLow && cmtMinThreshold !== null && (
               <div className="col-span-2 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>
-                  <strong>Peringatan Ambang Batas:</strong> Terdapat titik dengan kekuatan &lt; 700 mT. Segera laporkan
+                  <strong>Peringatan Ambang Batas:</strong> Terdapat titik dengan kekuatan &lt; {cmtMinThreshold} {cmtUnit}. Segera laporkan
                   ke QC untuk pergantian magnet!
                 </span>
               </div>
@@ -1227,20 +1490,18 @@ export default function QCSievingPage() {
               />
             </div>
             <div>
-              <label className="font-medium">Nama PIC (Operator)</label>
+              <label className="font-medium">Nama Pelaksana / Operator</label>
               <Input
                 value={cmtForm.picName}
                 onChange={(e) => setCmtForm({ ...cmtForm, picName: e.target.value })}
+                placeholder="Nama pelaksana pengukuran"
                 className="mt-1"
               />
             </div>
-            <div>
-              <label className="font-medium">Verifikasi QA</label>
-              <Input
-                value={cmtForm.qaVerifiedBy}
-                onChange={(e) => setCmtForm({ ...cmtForm, qaVerifiedBy: e.target.value })}
-                className="mt-1"
-              />
+            <div className="flex items-end">
+              <div className="w-full px-3 py-2 rounded-md bg-slate-50 border border-border text-[11px] text-muted-foreground">
+                Monitoring QC & Verifikasi Bulanan diisi otomatis melalui <strong>Hierarki Approval</strong>.
+              </div>
             </div>
           </div>
           {editCmt && (

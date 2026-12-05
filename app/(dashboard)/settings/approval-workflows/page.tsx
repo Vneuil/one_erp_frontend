@@ -14,21 +14,10 @@ import {
 } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { approvalApi, Workflow, WorkflowLevel } from "@/lib/api/approval";
-import { rbacApi } from "@/lib/api/rbac";
+import { approvalApi, DocumentTypeDescriptor, Workflow, WorkflowLevel } from "@/lib/api/approval";
+import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
-
-const DOCUMENT_TYPES = [
-  { value: "purchase_request", short: "PR", label: "Permintaan Pembelian (Purchase Request / PR)", badgeClass: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "purchase_order", short: "PO", label: "Pesanan Pembelian (Purchase Order / PO)", badgeClass: "bg-purple-50 text-purple-700 border-purple-200" },
-  { value: "sales_order", short: "SO", label: "Pesanan Penjualan (Sales Order / SO)", badgeClass: "bg-amber-50 text-amber-800 border-amber-200" },
-];
-
-const DEFAULT_APPROVER_ROLES = [
-  { value: "admin", label: "Admin" },
-  { value: "manager", label: "Manager" },
-  { value: "staff", label: "Staff" },
-];
+import { getDocumentTypeBadgeClass } from "@/lib/approval-document-types";
 
 function rangesOverlap(
   aMin: number,
@@ -53,7 +42,8 @@ export default function ApprovalWorkflowsPage() {
   const confirm = useConfirm();
   const alert = useAlert();
   const [workflows, setWorkflows] = React.useState<Workflow[]>([]);
-  const [approverRoles, setApproverRoles] = React.useState(DEFAULT_APPROVER_ROLES);
+  const [documentTypes, setDocumentTypes] = React.useState<DocumentTypeDescriptor[]>([]);
+  const [roles, setRoles] = React.useState<RoleItem[]>([]);
   const [activeFilter, setActiveFilter] = React.useState<string>("all");
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -66,9 +56,19 @@ export default function ApprovalWorkflowsPage() {
   const [maxAmount, setMaxAmount] = React.useState("");
   const [noMaxLimit, setNoMaxLimit] = React.useState(false);
   const [isActive, setIsActive] = React.useState(true);
-  const [levels, setLevels] = React.useState<WorkflowLevel[]>([{ levelOrder: 1, approverRole: "manager" }]);
+  const [levels, setLevels] = React.useState<WorkflowLevel[]>([]);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const defaultLevel = React.useCallback((): WorkflowLevel => {
+    const first = roles[0];
+    return {
+      levelOrder: 1,
+      approverRoleId: first?.id ?? null,
+      approverRole: first?.name ?? "",
+      stepName: "",
+    };
+  }, [roles]);
 
   const loadWorkflows = React.useCallback(() => {
     setIsLoading(true);
@@ -84,26 +84,22 @@ export default function ApprovalWorkflowsPage() {
 
   React.useEffect(() => {
     loadWorkflows();
+    approvalApi
+      .listDocumentTypes()
+      .then((res) => setDocumentTypes(res.data || []))
+      .catch((err) => console.error("Failed to load approval document types", err));
+
     rbacApi
       .listRoles()
-      .then((res) => {
-        const list = res.data || [];
-        if (list.length === 0) return;
-        const merged = [...DEFAULT_APPROVER_ROLES];
-        const seen = new Set(merged.map((r) => r.value.toLowerCase()));
-        for (const r of list) {
-          const val = r.name.trim();
-          if (val && !seen.has(val.toLowerCase())) {
-            seen.add(val.toLowerCase());
-            merged.push({ value: val.toLowerCase(), label: val });
-          }
-        }
-        setApproverRoles(merged);
-      })
-      .catch(() => {
-        // Fallback to default roles if RBAC list is unavailable
-      });
+      .then((res) => setRoles(res.data || []))
+      .catch((err) => console.error("Failed to load RBAC roles", err));
   }, [loadWorkflows]);
+
+  const selectedDocType = React.useMemo(
+    () => documentTypes.find((d) => d.code === documentType),
+    [documentTypes, documentType]
+  );
+  const requiresAmountRange = selectedDocType ? selectedDocType.requiresAmountRange : true;
 
   const openCreate = () => {
     setEditingWorkflow(null);
@@ -113,7 +109,7 @@ export default function ApprovalWorkflowsPage() {
     setMaxAmount("");
     setNoMaxLimit(false);
     setIsActive(true);
-    setLevels([{ levelOrder: 1, approverRole: "manager" }]);
+    setLevels([defaultLevel()]);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -133,42 +129,80 @@ export default function ApprovalWorkflowsPage() {
     setIsActive(w.isActive ?? true);
     setLevels(
       w.levels && w.levels.length > 0
-        ? w.levels.map((l, i) => ({ levelOrder: i + 1, approverRole: l.approverRole }))
-        : [{ levelOrder: 1, approverRole: "manager" }]
+        ? w.levels.map((l, i) => {
+            const matchedRole =
+              (l.approverRoleId && roles.find((r) => r.id === l.approverRoleId)) ||
+              roles.find((r) => r.name.toLowerCase() === l.approverRole.toLowerCase());
+            return {
+              levelOrder: i + 1,
+              approverRoleId: matchedRole?.id ?? l.approverRoleId ?? null,
+              approverRole: matchedRole?.name ?? l.approverRole,
+              stepName: l.stepName || "",
+            };
+          })
+        : [defaultLevel()]
     );
     setFormError(null);
     setIsModalOpen(true);
   };
 
   const addLevel = () => {
-    setLevels((prev) => [...prev, { levelOrder: prev.length + 1, approverRole: "manager" }]);
+    const first = roles[0];
+    setLevels((prev) => [
+      ...prev,
+      {
+        levelOrder: prev.length + 1,
+        approverRoleId: first?.id ?? null,
+        approverRole: first?.name ?? "",
+        stepName: "",
+      },
+    ]);
   };
 
   const removeLevel = (idx: number) => {
     setLevels((prev) => prev.filter((_, i) => i !== idx).map((l, i) => ({ ...l, levelOrder: i + 1 })));
   };
 
-  const updateLevelRole = (idx: number, role: string) => {
-    setLevels((prev) => prev.map((l, i) => (i === idx ? { ...l, approverRole: role } : l)));
+  const updateLevelRoleById = (idx: number, selectedValue: string) => {
+    const matched = roles.find((r) => r.id === selectedValue);
+    setLevels((prev) =>
+      prev.map((l, i) =>
+        i === idx
+          ? {
+              ...l,
+              approverRoleId: matched ? matched.id : null,
+              approverRole: matched ? matched.name : selectedValue,
+            }
+          : l
+      )
+    );
   };
 
-  const parsedMinAmount = minAmount.trim() === "" ? NaN : Number(minAmount);
-  const parsedMaxAmount: number | null = noMaxLimit
+  const updateLevelStepName = (idx: number, stepName: string) => {
+    setLevels((prev) => prev.map((l, i) => (i === idx ? { ...l, stepName } : l)));
+  };
+
+  const parsedMinAmount = requiresAmountRange ? (minAmount.trim() === "" ? NaN : Number(minAmount)) : 0;
+  const parsedMaxAmount: number | null = !requiresAmountRange
     ? null
-    : maxAmount.trim() === ""
-      ? NaN
-      : Number(maxAmount);
+    : noMaxLimit
+      ? null
+      : maxAmount.trim() === ""
+        ? NaN
+        : Number(maxAmount);
 
   const rangeValidationError = React.useMemo(() => {
-    if (!Number.isFinite(parsedMinAmount) || parsedMinAmount < 0) {
-      return "Batas bawah nominal harus berupa angka minimal 0.";
-    }
-    if (!noMaxLimit) {
-      if (parsedMaxAmount === null || !Number.isFinite(parsedMaxAmount) || parsedMaxAmount < 0) {
-        return "Masukkan batas atas nominal atau centang 'Tanpa batas atas'.";
+    if (requiresAmountRange) {
+      if (!Number.isFinite(parsedMinAmount) || parsedMinAmount < 0) {
+        return "Batas bawah nominal harus berupa angka minimal 0.";
       }
-      if (parsedMaxAmount < parsedMinAmount) {
-        return "Batas atas nominal harus lebih besar atau sama dengan batas bawah.";
+      if (!noMaxLimit) {
+        if (parsedMaxAmount === null || !Number.isFinite(parsedMaxAmount) || parsedMaxAmount < 0) {
+          return "Masukkan batas atas nominal atau centang 'Tanpa batas atas'.";
+        }
+        if (parsedMaxAmount < parsedMinAmount) {
+          return "Batas atas nominal harus lebih besar atau sama dengan batas bawah.";
+        }
       }
     }
     const willBeActive = editingWorkflow ? isActive : true;
@@ -181,22 +215,28 @@ export default function ApprovalWorkflowsPage() {
           rangesOverlap(parsedMinAmount, parsedMaxAmount, other.minAmount, other.maxAmount)
       );
       if (conflict) {
-        return `Rentang nominal bersinggungan dengan workflow "${conflict.name}" (${formatRangeText(
-          conflict.minAmount,
-          conflict.maxAmount
-        )}). Ubah batas bawah/atas agar tidak tumpang tindih.`;
+        return requiresAmountRange
+          ? `Rentang nominal bersinggungan dengan workflow "${conflict.name}" (${formatRangeText(
+              conflict.minAmount,
+              conflict.maxAmount
+            )}). Ubah batas bawah/atas agar tidak tumpang tindih.`
+          : `Sudah terdapat workflow aktif "${conflict.name}" untuk jenis dokumen ini. Nonaktifkan terlebih dahulu atau edit workflow tersebut.`;
       }
     }
     return null;
-  }, [parsedMinAmount, parsedMaxAmount, noMaxLimit, documentType, editingWorkflow, isActive, workflows]);
+  }, [requiresAmountRange, parsedMinAmount, parsedMaxAmount, noMaxLimit, documentType, editingWorkflow, isActive, workflows]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!documentType) {
-      setFormError("Silakan pilih Jenis Dokumen (PR, PO, atau SO) terlebih dahulu.");
+      setFormError("Silakan pilih Jenis Dokumen terlebih dahulu.");
       return;
     }
     if (!name.trim() || levels.length === 0) return;
+    if (levels.some((l) => !l.approverRole.trim() && !l.approverRoleId)) {
+      setFormError("Setiap level wajib memiliki role penyetuju.");
+      return;
+    }
     if (rangeValidationError) {
       setFormError(rangeValidationError);
       return;
@@ -204,22 +244,28 @@ export default function ApprovalWorkflowsPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
+      const payloadLevels = levels.map((l, idx) => ({
+        levelOrder: idx + 1,
+        approverRoleId: l.approverRoleId || null,
+        approverRole: l.approverRole,
+        stepName: l.stepName?.trim() || undefined,
+      }));
       if (editingWorkflow) {
         await approvalApi.updateWorkflow(editingWorkflow.id, {
           documentType,
           name: name.trim(),
-          minAmount: parsedMinAmount,
-          maxAmount: parsedMaxAmount,
+          minAmount: requiresAmountRange ? parsedMinAmount : 0,
+          maxAmount: requiresAmountRange ? parsedMaxAmount : null,
           isActive,
-          levels,
+          levels: payloadLevels,
         });
       } else {
         await approvalApi.createWorkflow({
           documentType,
           name: name.trim(),
-          minAmount: parsedMinAmount,
-          maxAmount: parsedMaxAmount,
-          levels,
+          minAmount: requiresAmountRange ? parsedMinAmount : 0,
+          maxAmount: requiresAmountRange ? parsedMaxAmount : null,
+          levels: payloadLevels,
         });
       }
       setIsModalOpen(false);
@@ -229,7 +275,7 @@ export default function ApprovalWorkflowsPage() {
       setMaxAmount("");
       setNoMaxLimit(false);
       setIsActive(true);
-      setLevels([{ levelOrder: 1, approverRole: "manager" }]);
+      setLevels([defaultLevel()]);
       loadWorkflows();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menyimpan approval workflow.");
@@ -258,7 +304,7 @@ export default function ApprovalWorkflowsPage() {
     }
   };
 
-  const documentTypeMeta = (dt: string) => DOCUMENT_TYPES.find((d) => d.value === dt);
+  const documentTypeMeta = (dt: string) => documentTypes.find((d) => d.code === dt);
   const documentTypeLabel = (dt: string) => documentTypeMeta(dt)?.label || dt;
 
   const filteredWorkflows = React.useMemo(() => {
@@ -293,7 +339,7 @@ export default function ApprovalWorkflowsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Approval Workflow (Persetujuan Berjenjang)"
-        description="Atur aturan approval dinamis berdasarkan jenis dokumen, rentang batas bawah – batas atas nominal, serta urutan role penyetuju."
+        description="Atur aturan approval dinamis berdasarkan jenis dokumen, rentang nominal (jika berlaku), serta urutan role penyetuju."
       >
         <Button variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold" onClick={openCreate}>
           <Plus className="h-3.5 w-3.5" /> Buat Workflow Baru
@@ -306,7 +352,7 @@ export default function ApprovalWorkflowsPage() {
         </div>
       )}
 
-      {/* Filter tabs per document type */}
+      {/* Filter tabs per document type (loaded dynamically from API) */}
       <div className="flex items-center gap-1.5 flex-wrap border-b border-border pb-2">
         <button
           type="button"
@@ -319,20 +365,20 @@ export default function ApprovalWorkflowsPage() {
         >
           Semua ({workflows.length})
         </button>
-        {DOCUMENT_TYPES.map((dt) => {
-          const count = workflows.filter((w) => w.documentType === dt.value).length;
+        {documentTypes.map((dt) => {
+          const count = workflows.filter((w) => w.documentType === dt.code).length;
           return (
             <button
-              key={dt.value}
+              key={dt.code}
               type="button"
-              onClick={() => setActiveFilter(dt.value)}
+              onClick={() => setActiveFilter(dt.code)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                activeFilter === dt.value
+                activeFilter === dt.code
                   ? "bg-brand-primary text-white"
                   : "bg-slate-100 text-muted-foreground hover:text-foreground"
               }`}
             >
-              {dt.short} ({count})
+              {dt.shortCode} ({count})
             </button>
           );
         })}
@@ -342,7 +388,7 @@ export default function ApprovalWorkflowsPage() {
         <div className="px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <span>
-            Ditemukan workflow aktif dengan rentang batas bawah/atas yang bersinggungan pada jenis dokumen yang sama. Silakan edit rentang atau jenis dokumennya agar tidak tumpang tindih.
+            Ditemukan workflow aktif yang bersinggungan pada jenis dokumen yang sama. Silakan edit rentang atau nonaktifkan salah satu agar tidak tumpang tindih.
           </span>
         </div>
       )}
@@ -359,6 +405,7 @@ export default function ApprovalWorkflowsPage() {
           {filteredWorkflows.map((w) => {
             const dtMeta = documentTypeMeta(w.documentType);
             const hasOverlap = overlappingIds.has(w.id);
+            const isNonMonetary = dtMeta ? !dtMeta.requiresAmountRange : false;
             return (
               <Card key={w.id} className={`border-border shadow-2xs hover:shadow-xs transition-shadow ${hasOverlap ? "border-amber-300" : ""}`}>
                 <CardContent className="p-4 space-y-3">
@@ -366,8 +413,8 @@ export default function ApprovalWorkflowsPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         {dtMeta && (
-                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${dtMeta.badgeClass}`}>
-                            {dtMeta.short}
+                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${getDocumentTypeBadgeClass(dtMeta.badgeTone)}`}>
+                            {dtMeta.shortCode}
                           </span>
                         )}
                         <h3 className="text-sm font-bold text-foreground">{w.name}</h3>
@@ -403,16 +450,20 @@ export default function ApprovalWorkflowsPage() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-slate-50 border border-border gap-2">
-                  <span className="text-muted-foreground shrink-0">Rentang Nominal</span>
-                  <span className="font-bold text-foreground flex items-center gap-1 flex-wrap justify-end">
-                    <MoneyDisplay amount={w.minAmount} className="font-bold" />
-                    <span>–</span>
-                    {w.maxAmount !== null && w.maxAmount !== undefined ? (
-                      <MoneyDisplay amount={w.maxAmount} className="font-bold" />
-                    ) : (
-                      <span className="text-brand-primary font-bold">Tidak Terbatas</span>
-                    )}
-                  </span>
+                  <span className="text-muted-foreground shrink-0">{isNonMonetary ? "Cakupan Aturan" : "Rentang Nominal"}</span>
+                  {isNonMonetary ? (
+                    <span className="font-semibold text-teal-700">Berlaku untuk Semua Dokumen (Non-Nominal)</span>
+                  ) : (
+                    <span className="font-bold text-foreground flex items-center gap-1 flex-wrap justify-end">
+                      <MoneyDisplay amount={w.minAmount} className="font-bold" />
+                      <span>–</span>
+                      {w.maxAmount !== null && w.maxAmount !== undefined ? (
+                        <MoneyDisplay amount={w.maxAmount} className="font-bold" />
+                      ) : (
+                        <span className="text-brand-primary font-bold">Tidak Terbatas</span>
+                      )}
+                    </span>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -421,8 +472,9 @@ export default function ApprovalWorkflowsPage() {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {w.levels.map((l, idx) => (
                       <React.Fragment key={l.levelOrder}>
-                        <span className="px-2 py-1 rounded-md bg-brand-tint text-brand-primary text-[11px] font-bold capitalize">
+                        <span className="px-2 py-1 rounded-md bg-brand-tint text-brand-primary text-[11px] font-bold">
                           {l.levelOrder}. {l.approverRole}
+                          {l.stepName ? ` (${l.stepName})` : ""}
                         </span>
                         {idx < w.levels.length - 1 && <span className="text-muted-foreground text-xs">→</span>}
                       </React.Fragment>
@@ -437,7 +489,7 @@ export default function ApprovalWorkflowsPage() {
       )}
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingWorkflow ? "Edit Approval Workflow" : "Buat Approval Workflow Baru"}</DialogTitle>
           </DialogHeader>
@@ -446,16 +498,22 @@ export default function ApprovalWorkflowsPage() {
               <label className="text-xs font-medium text-foreground">Jenis Dokumen</label>
               <select
                 value={documentType}
-                onChange={(e) => setDocumentType(e.target.value)}
+                onChange={(e) => {
+                  setDocumentType(e.target.value);
+                  setFormError(null);
+                }}
                 required
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
               >
                 <option value="">-- Pilih Jenis Dokumen --</option>
-                {DOCUMENT_TYPES.map((d) => (
-                  <option key={d.value} value={d.value}>
+                {documentTypes.map((d) => (
+                  <option key={d.code} value={d.code}>
                     {d.label}
                   </option>
                 ))}
+                {documentType && !documentTypes.some((d) => d.code === documentType) && (
+                  <option value={documentType}>{documentType}</option>
+                )}
               </select>
             </div>
             <div className="space-y-1.5">
@@ -463,63 +521,71 @@ export default function ApprovalWorkflowsPage() {
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="PO di atas Rp 50 Juta"
+                placeholder={requiresAmountRange ? "Contoh: Persetujuan Dokumen di atas Rp 50 Juta" : "Contoh: Monitoring Harian Kekuatan Magnet"}
                 required
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Batas Bawah (Rp)</label>
-                <Input
-                  type="number"
-                  value={minAmount}
-                  onChange={(e) => {
-                    setMinAmount(e.target.value);
-                    setFormError(null);
-                  }}
-                  min={0}
-                  step="any"
-                  required
-                />
+            {requiresAmountRange ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Batas Bawah (Rp)</label>
+                    <Input
+                      type="number"
+                      value={minAmount}
+                      onChange={(e) => {
+                        setMinAmount(e.target.value);
+                        setFormError(null);
+                      }}
+                      min={0}
+                      step="any"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Batas Atas (Rp)</label>
+                    <Input
+                      type="number"
+                      value={noMaxLimit ? "" : maxAmount}
+                      onChange={(e) => {
+                        setMaxAmount(e.target.value);
+                        setFormError(null);
+                      }}
+                      min={0}
+                      step="any"
+                      disabled={noMaxLimit}
+                      placeholder={noMaxLimit ? "Tidak Terbatas" : "Contoh: 500000"}
+                      required={!noMaxLimit}
+                    />
+                  </div>
+                </div>
+                <label htmlFor="no-max-limit-toggle" className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+                  <input
+                    id="no-max-limit-toggle"
+                    type="checkbox"
+                    checked={noMaxLimit}
+                    onChange={(e) => {
+                      setNoMaxLimit(e.target.checked);
+                      setFormError(null);
+                    }}
+                    className="h-3.5 w-3.5 rounded border-gray-300 text-brand-primary focus:ring-brand-primary cursor-pointer"
+                  />
+                  <span>Tanpa batas atas (berlaku dari batas bawah ke atas / tak terbatas)</span>
+                </label>
+              </>
+            ) : (
+              <div className="px-3 py-2 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-800">
+                Jenis dokumen ini bersifat operasional (non-nominal), sehingga workflow berlaku untuk seluruh dokumen tanpa batas nilai Rupiah.
               </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Batas Atas (Rp)</label>
-                <Input
-                  type="number"
-                  value={noMaxLimit ? "" : maxAmount}
-                  onChange={(e) => {
-                    setMaxAmount(e.target.value);
-                    setFormError(null);
-                  }}
-                  min={0}
-                  step="any"
-                  disabled={noMaxLimit}
-                  placeholder={noMaxLimit ? "Tidak Terbatas" : "Contoh: 500000"}
-                  required={!noMaxLimit}
-                />
-              </div>
-            </div>
-            <label htmlFor="no-max-limit-toggle" className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-              <input
-                id="no-max-limit-toggle"
-                type="checkbox"
-                checked={noMaxLimit}
-                onChange={(e) => {
-                  setNoMaxLimit(e.target.checked);
-                  setFormError(null);
-                }}
-                className="h-3.5 w-3.5 rounded border-gray-300 text-brand-primary focus:ring-brand-primary cursor-pointer"
-              />
-              <span>Tanpa batas atas (berlaku dari batas bawah ke atas / tak terbatas)</span>
-            </label>
+            )}
 
             {sameTypeActiveWorkflows.length > 0 && (
               <div className="p-2.5 rounded-lg bg-slate-50 border border-border text-[11px] text-muted-foreground space-y-1">
-                <p className="font-semibold text-foreground">Rentang aktif lain pada jenis dokumen ini:</p>
+                <p className="font-semibold text-foreground">Workflow aktif lain pada jenis dokumen ini:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {sameTypeActiveWorkflows.map((other) => (
                     <span key={other.id} className="px-2 py-0.5 rounded bg-white border border-border text-[10px] font-medium text-foreground">
-                      {other.name}: {formatRangeText(other.minAmount, other.maxAmount)}
+                      {other.name}{requiresAmountRange ? `: ${formatRangeText(other.minAmount, other.maxAmount)}` : ""}
                     </span>
                   ))}
                 </div>
@@ -529,7 +595,7 @@ export default function ApprovalWorkflowsPage() {
             {(() => {
               const showLiveRangeError =
                 rangeValidationError &&
-                (noMaxLimit || maxAmount.trim() !== "" || !Number.isFinite(parsedMinAmount) || parsedMinAmount < 0);
+                (!requiresAmountRange || noMaxLimit || maxAmount.trim() !== "" || !Number.isFinite(parsedMinAmount) || parsedMinAmount < 0);
               return showLiveRangeError ? (
                 <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
@@ -560,40 +626,63 @@ export default function ApprovalWorkflowsPage() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-foreground">Urutan Level Approval</label>
-                <Button type="button" size="sm" variant="outline" onClick={addLevel} className="h-7 gap-1 text-[11px]">
+                <label className="text-xs font-medium text-foreground">Urutan Level Approval (Role dari RBAC)</label>
+                <Button type="button" size="sm" variant="outline" onClick={addLevel} className="h-7 gap-1 text-[11px]" disabled={roles.length === 0}>
                   <Plus className="h-3 w-3" /> Tambah Level
                 </Button>
               </div>
-              {levels.map((l, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-muted-foreground w-14 shrink-0">Level {l.levelOrder}</span>
-                  <select
-                    value={l.approverRole.toLowerCase()}
-                    onChange={(e) => updateLevelRole(idx, e.target.value)}
-                    className="flex h-8 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
-                  >
-                    {approverRoles.map((roleOpt) => (
-                      <option key={roleOpt.value} value={roleOpt.value}>
-                        {roleOpt.label}
-                      </option>
-                    ))}
-                    {!approverRoles.some((r) => r.value.toLowerCase() === l.approverRole.toLowerCase()) && (
-                      <option value={l.approverRole.toLowerCase()}>{l.approverRole}</option>
-                    )}
-                  </select>
-                  {levels.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeLevel(idx)}
-                      className="text-muted-foreground hover:text-rose-600 cursor-pointer shrink-0"
-                      aria-label={`Hapus Level ${l.levelOrder}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              ))}
+              {roles.length === 0 && (
+                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">
+                  Belum ada daftar role termuat. Pastikan role sudah dikonfigurasi di Pengaturan → Role & Hak Akses.
+                </p>
+              )}
+              {levels.map((l, idx) => {
+                const selectVal =
+                  l.approverRoleId && roles.some((r) => r.id === l.approverRoleId)
+                    ? l.approverRoleId
+                    : roles.find((r) => r.name.toLowerCase() === l.approverRole.toLowerCase())?.id || l.approverRole;
+                return (
+                  <div key={idx} className="space-y-1.5 p-2.5 rounded-lg border border-border bg-slate-50/40">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-muted-foreground w-14 shrink-0">Level {l.levelOrder}</span>
+                      <select
+                        value={selectVal}
+                        onChange={(e) => updateLevelRoleById(idx, e.target.value)}
+                        required
+                        className="flex h-8 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+                      >
+                        {!selectVal && <option value="">-- Pilih Role Penyetuju --</option>}
+                        {roles.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                        {selectVal && !roles.some((r) => r.id === selectVal) && (
+                          <option value={selectVal}>{l.approverRole}</option>
+                        )}
+                      </select>
+                      {levels.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeLevel(idx)}
+                          className="text-muted-foreground hover:text-rose-600 cursor-pointer shrink-0"
+                          aria-label={`Hapus Level ${l.levelOrder}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="pl-16">
+                      <Input
+                        value={l.stepName || ""}
+                        onChange={(e) => updateLevelStepName(idx, e.target.value)}
+                        placeholder="Label tahap (opsional, mis. Monitoring QC / Verifikasi Bulanan)"
+                        className="h-7 text-[11px] bg-white"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             {formError &&
@@ -612,7 +701,7 @@ export default function ApprovalWorkflowsPage() {
                 size="sm"
                 disabled={
                   isSubmitting ||
-                  Boolean(rangeValidationError && (noMaxLimit || maxAmount.trim() !== ""))
+                  Boolean(rangeValidationError && (!requiresAmountRange || noMaxLimit || maxAmount.trim() !== ""))
                 }
               >
                 {isSubmitting ? "Menyimpan..." : editingWorkflow ? "Simpan Perubahan" : "Buat Workflow"}

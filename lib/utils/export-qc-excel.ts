@@ -233,8 +233,9 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   ws.getCell("A2").alignment = { horizontal: "center", vertical: "middle" };
 
   const sample = data[0];
+  const minThreshold = sample?.minGaussThreshold && sample.minGaussThreshold > 0 ? sample.minGaussThreshold : 700;
   ws.getCell("A3").value = `Bulan/Tahun : ${sample?.checkMonth || new Date().toISOString().slice(0, 7)}`;
-  ws.getCell("E3").value = `Ruangan : ${sample?.room || "Ayak Mentah"}`;
+  ws.getCell("E3").value = `Ruangan : ${sample?.room || "-"}`;
   ws.getCell("H3").value = `No Mesin : ${sample?.machineNo || "Semua Mesin"}`;
   ws.getCell("A4").value = `Penanggung Jawab : ${sample?.picResponsible || "-"}`;
 
@@ -260,8 +261,12 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
     "PERMASALAHAN",
     "TINDAKAN",
     "NAMA / PARAF PIC",
-    "PARAF QC",
+    "MONITORING QC",
+    "VERIFIKASI BULANAN",
   ];
+  const totalColsWithVerify = totalCols + 1;
+  ws.mergeCells(1, 1, 1, totalColsWithVerify);
+  ws.mergeCells(2, 1, 2, totalColsWithVerify);
   trailingHeaders.forEach((label, idx) => {
     const col = avgCol + 1 + idx;
     ws.mergeCells(5, col, 6, col);
@@ -272,7 +277,7 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
     const row = ws.getRow(r);
     row.font = { name: "Arial", size: 9, bold: true };
     row.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    for (let c = 1; c <= totalCols; c++) {
+    for (let c = 1; c <= totalColsWithVerify; c++) {
       row.getCell(c).border = thinBorder;
       row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFEFEF" } };
     }
@@ -293,10 +298,15 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
     row.getCell(avgCol + 2).value = item.issues || "-";
     row.getCell(avgCol + 3).value = item.actionTaken || "-";
     row.getCell(avgCol + 4).value = item.picName;
-    row.getCell(avgCol + 5).value = item.qcName || (item.qcPassed ? "Passed" : "-");
+    row.getCell(avgCol + 5).value = item.qcName
+      ? `${item.qcName}${item.qcMonitoredAt ? ` (${item.qcMonitoredAt.slice(0, 10)})` : ""}`
+      : "-";
+    row.getCell(avgCol + 6).value = item.qaVerifiedBy
+      ? `${item.qaVerifiedBy}${item.qaVerifiedAt ? ` (${item.qaVerifiedAt.slice(0, 10)})` : ""}`
+      : "-";
 
     row.font = { name: "Arial", size: 9 };
-    for (let c = 1; c <= totalCols; c++) {
+    for (let c = 1; c <= totalColsWithVerify; c++) {
       row.getCell(c).border = thinBorder;
     }
     rowIdx++;
@@ -311,7 +321,7 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   ws.getCell(`A${rowIdx + 2}`).value =
     "- Catat jumlah temuan benda yang menempel";
   ws.getCell(`A${rowIdx + 3}`).value =
-    "- Jika kekuatan magnet < 7000 Gauss atau < 700 mT maka laporkan ke QC untuk mengganti magnet";
+    `- Jika kekuatan magnet < ${Math.round(minThreshold * 10)} Gauss atau < ${minThreshold} mT maka laporkan ke QC untuk mengganti magnet`;
   ws.getCell(`A${rowIdx + 4}`).value = "- 1 mT = 10 Gauss";
 
   for (let i = 0; i < 5; i++) {
@@ -328,7 +338,8 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   ws.getColumn(avgCol + 2).width = 20;
   ws.getColumn(avgCol + 3).width = 20;
   ws.getColumn(avgCol + 4).width = 16;
-  ws.getColumn(avgCol + 5).width = 16;
+  ws.getColumn(avgCol + 5).width = 20;
+  ws.getColumn(avgCol + 6).width = 22;
 
   const buffer = await workbook.xlsx.writeBuffer();
   triggerDownload(buffer, `Form-QC-038-CMT-${new Date().toISOString().slice(0, 10)}.xlsx`);

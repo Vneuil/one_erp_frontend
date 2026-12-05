@@ -42,7 +42,8 @@ import { salesApi, SalesOrderItem } from "@/lib/api/sales";
 import { inventoryApi, StockLevelItem } from "@/lib/api/inventory";
 import { financeApi, ReceivableItem } from "@/lib/api/finance";
 import { reportsApi, SalesPerformance } from "@/lib/api/reports";
-import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
+import { approvalApi, ApprovalRequest, DocumentTypeDescriptor } from "@/lib/api/approval";
+import { getDocumentTypeBadgeClass, resolveDocumentDetailHref } from "@/lib/approval-document-types";
 import { procurementApi, PurchaseOrderItem, PurchaseRequestItem } from "@/lib/api/procurement";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { useAppStore } from "@/stores/app-store";
@@ -265,6 +266,7 @@ export default function DashboardPage() {
   const [performance, setPerformance] = React.useState<SalesPerformance | null>(null);
 
   const [pendingApprovals, setPendingApprovals] = React.useState<ApprovalRequest[]>([]);
+  const [approvalDocTypes, setApprovalDocTypes] = React.useState<DocumentTypeDescriptor[]>([]);
   const [purchaseOrders, setPurchaseOrders] = React.useState<PurchaseOrderItem[]>([]);
   const [purchaseRequests, setPurchaseRequests] = React.useState<PurchaseRequestItem[]>([]);
   const [actingApprovalId, setActingApprovalId] = React.useState<string | null>(null);
@@ -297,7 +299,7 @@ export default function DashboardPage() {
       setFinanceError(false);
       setReportsError(false);
 
-      const [ordersRes, stockRes, finRes, repRes, appRes, poRes, prRes] = await Promise.allSettled([
+      const [ordersRes, stockRes, finRes, repRes, appRes, dtRes, poRes, prRes] = await Promise.allSettled([
         showSales ? fetchAllPages(salesApi.listOrders) : Promise.resolve([]),
         showStock ? fetchAllPages(inventoryApi.listStockLevels) : Promise.resolve([]),
         showFinance ? fetchAllPages(financeApi.listReceivables) : Promise.resolve([]),
@@ -306,6 +308,7 @@ export default function DashboardPage() {
           return res.data;
         }) : Promise.resolve(null),
         approvalApi.listMyPendingApprovals().then((res) => res.data || []).catch(() => []),
+        approvalApi.listDocumentTypes().then((res) => res.data || []).catch(() => []),
         fetchAllPages(procurementApi.listPurchaseOrders).catch(() => []),
         fetchAllPages(procurementApi.listPurchaseRequests).catch(() => []),
       ]);
@@ -339,6 +342,10 @@ export default function DashboardPage() {
         setPendingApprovals(appRes.value);
       }
 
+      if (dtRes.status === "fulfilled") {
+        setApprovalDocTypes(dtRes.value);
+      }
+
       if (poRes.status === "fulfilled") {
         setPurchaseOrders(poRes.value);
       }
@@ -354,10 +361,16 @@ export default function DashboardPage() {
     return () => { cancelled = true; };
   }, [attempt, showSales, showStock, showFinance, showReports]);
 
+  const approvalDocTypeMap = React.useMemo(() => {
+    const map: Record<string, DocumentTypeDescriptor> = {};
+    for (const d of approvalDocTypes) {
+      map[d.code] = d;
+    }
+    return map;
+  }, [approvalDocTypes]);
+
   const myPendingApprovals = React.useMemo(() => {
-    return pendingApprovals
-      .filter((req) => TARGET_DOC_TYPES.includes((req.documentType || "").toLowerCase()))
-      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    return [...pendingApprovals].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   }, [pendingApprovals]);
 
   const allDraftDocs = React.useMemo<UnifiedDraftDoc[]>(() => {
@@ -446,11 +459,12 @@ export default function DashboardPage() {
   };
 
   const handleApprove = async (req: ApprovalRequest) => {
+    const dynamicMeta = approvalDocTypeMap[req.documentType];
     const typeConfig = DOCUMENT_TYPE_LABELS[req.documentType] || {
-      id: req.documentType,
-      en: req.documentType,
-      badge: req.documentType.toUpperCase(),
-      badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
+      id: dynamicMeta?.label || req.documentType,
+      en: dynamicMeta?.label || req.documentType,
+      badge: dynamicMeta?.shortCode || req.documentType.toUpperCase(),
+      badgeClass: getDocumentTypeBadgeClass(dynamicMeta?.badgeTone),
     };
     const docLabel = isIndonesian ? typeConfig.id : typeConfig.en;
     const ok = await confirm({
@@ -478,11 +492,12 @@ export default function DashboardPage() {
   };
 
   const handleReject = async (req: ApprovalRequest) => {
+    const dynamicMeta = approvalDocTypeMap[req.documentType];
     const typeConfig = DOCUMENT_TYPE_LABELS[req.documentType] || {
-      id: req.documentType,
-      en: req.documentType,
-      badge: req.documentType.toUpperCase(),
-      badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
+      id: dynamicMeta?.label || req.documentType,
+      en: dynamicMeta?.label || req.documentType,
+      badge: dynamicMeta?.shortCode || req.documentType.toUpperCase(),
+      badgeClass: getDocumentTypeBadgeClass(dynamicMeta?.badgeTone),
     };
     const docLabel = isIndonesian ? typeConfig.id : typeConfig.en;
     const comments = await prompt({
@@ -969,19 +984,22 @@ export default function DashboardPage() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {myPendingApprovals.map((req) => {
-                      const typeConfig = DOCUMENT_TYPE_LABELS[req.documentType] || {
-                        id: req.documentType,
-                        en: req.documentType,
-                        badge: req.documentType.toUpperCase(),
-                        badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
-                      };
+                      const dynamicMeta = approvalDocTypeMap[req.documentType];
+                      const fallbackConfig = DOCUMENT_TYPE_LABELS[req.documentType];
+                      const typeLabel = dynamicMeta?.label || (fallbackConfig ? (isIndonesian ? fallbackConfig.id : fallbackConfig.en) : req.documentType);
+                      const typeBadge = dynamicMeta?.shortCode || fallbackConfig?.badge || req.documentType.toUpperCase();
+                      const badgeClass = dynamicMeta
+                        ? getDocumentTypeBadgeClass(dynamicMeta.badgeTone)
+                        : (fallbackConfig?.badgeClass || "bg-slate-100 text-slate-700 border-slate-300");
                       const currentStep = req.steps?.find((s) => s.levelOrder === req.currentLevel);
+                      const isMonetary = dynamicMeta ? dynamicMeta.requiresAmountRange : true;
                       const viewHref =
-                        req.documentType === "sales_order"
+                        resolveDocumentDetailHref(dynamicMeta, req.documentId) ||
+                        (req.documentType === "sales_order"
                           ? "/sales/sales-orders"
                           : req.documentType === "purchase_order"
                           ? "/procurement/purchase-orders"
-                          : "/procurement/purchase-requests";
+                          : "/approvals");
 
                       return (
                         <tr key={req.id} className="hover:bg-brand-tint/20 transition-colors">
@@ -991,8 +1009,8 @@ export default function DashboardPage() {
                             </Link>
                           </td>
                           <td className="py-3 px-3 sm:px-4">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${typeConfig.badgeClass}`}>
-                              {typeConfig.badge} · {isIndonesian ? typeConfig.id : typeConfig.en}
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}`}>
+                              {typeBadge} · {typeLabel}
                             </span>
                           </td>
                           <td className="py-3 px-3 sm:px-4 text-muted-foreground hidden md:table-cell">
@@ -1002,7 +1020,11 @@ export default function DashboardPage() {
                             {formatDocDate(req.createdAt)}
                           </td>
                           <td className="py-3 px-3 sm:px-4 text-right font-bold text-foreground whitespace-nowrap">
-                            <MoneyDisplay amount={req.amount} />
+                            {isMonetary ? (
+                              <MoneyDisplay amount={req.amount} />
+                            ) : (
+                              <span className="text-[11px] font-medium text-muted-foreground">{req.summary || "-"}</span>
+                            )}
                           </td>
                           <td className="py-3 px-3 sm:px-4 text-center whitespace-nowrap hidden lg:table-cell">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
