@@ -903,7 +903,9 @@ export interface ArmadaCheckItem {
   wallRightClean: boolean;
   wallLeftClean: boolean;
   ceilingClean: boolean;
+  tarpCondition?: "clean" | "dirty" | "na";
   doorClean: boolean;
+  rowRemarks?: string;
   overallStatus: "cleared" | "flagged" | "rejected";
   qcName?: string;
   qcDate?: string;
@@ -943,7 +945,9 @@ export interface CreateArmadaCheckInput {
   wallRightClean: boolean;
   wallLeftClean: boolean;
   ceilingClean: boolean;
+  tarpCondition?: "clean" | "dirty" | "na";
   doorClean: boolean;
+  rowRemarks?: string;
   qcName?: string;
   qaName?: string;
   notes?: string;
@@ -973,7 +977,9 @@ export interface UpdateArmadaCheckInput {
   wallRightClean?: boolean;
   wallLeftClean?: boolean;
   ceilingClean?: boolean;
+  tarpCondition?: "clean" | "dirty" | "na";
   doorClean?: boolean;
+  rowRemarks?: string;
   qcName?: string;
   qaName?: string;
   notes?: string;
@@ -2253,6 +2259,7 @@ export interface ContainerChecklistItem {
   leftWallCleanliness: "bersih" | "kotor" | string;
   roofCleanliness: "bersih" | "kotor" | string;
   doorCleanliness: "bersih" | "kotor" | string;
+  tarpCleanliness?: "bersih" | "kotor" | "na" | string;
   cleanlinessNotes?: string;
 
   floorHoleStatus: "rapat" | "bocor" | string;
@@ -2317,6 +2324,7 @@ export interface CreateContainerChecklistInput {
   leftWallCleanliness: string;
   roofCleanliness: string;
   doorCleanliness: string;
+  tarpCleanliness?: string;
   cleanlinessNotes?: string;
 
   floorHoleStatus: string;
@@ -2374,6 +2382,7 @@ export interface UpdateContainerChecklistInput {
   leftWallCleanliness?: string;
   roofCleanliness?: string;
   doorCleanliness?: string;
+  tarpCleanliness?: string;
   cleanlinessNotes?: string;
 
   floorHoleStatus?: string;

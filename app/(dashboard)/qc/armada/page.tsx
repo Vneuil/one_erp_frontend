@@ -39,6 +39,41 @@ import {
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
+const CAS_ROWS = [
+  { key: "cabin", label: "Ruang Kemudi", def: "Bebas dari bahan kimia / komoditas asing" },
+  { key: "undercarriage", label: "Bagian Bawah Kendaraan", def: "Bebas dari tetesan oli / kontaminan" },
+  { key: "cargoArea", label: "Bagian Dalam Kendaraan (Bak / Box)", def: "Hanya berisi muatan yang tertulis di surat jalan" },
+  { key: "floor", label: "Lantai Kendaraan", def: "Bebas tumpahan cairan / sisa kotoran padat" },
+  { key: "wallRight", label: "Dinding Kanan", def: "Bebas debu tebal / serangga / kontaminasi" },
+  { key: "wallLeft", label: "Dinding Kiri", def: "Kering dan layak angkut pangan" },
+  { key: "ceiling", label: "Atap (Plafon)", def: "Rapat, tidak bocor, tidak ada kotoran" },
+  { key: "tarp", label: "Terpal", def: "Bersih, tidak bocor, tidak ada kotoran (N/A jika tidak memakai terpal)" },
+  { key: "door", label: "Pintu Kendaraan", def: "Dapat menutup rapat dan tersegel" },
+] as const;
+
+type RowRemarks = Record<string, string>;
+
+const defaultRemarks = (): RowRemarks =>
+  Object.fromEntries(CAS_ROWS.map((r) => [r.key, r.def]));
+
+// Parse stored JSON; fall back to default text for records saved before remarks existed.
+const parseRemarks = (raw?: string): RowRemarks => {
+  const base = defaultRemarks();
+  if (!raw) return base;
+  try {
+    return { ...base, ...(JSON.parse(raw) as RowRemarks) };
+  } catch {
+    return base;
+  }
+};
+
+const escHtml = (v: unknown) =>
+  String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+type TarpState = "clean" | "dirty" | "na";
+// Records saved before the tarp field existed have no value → N/A.
+const tarpStateOf = (v?: string): TarpState => (v === "clean" || v === "dirty" ? v : "na");
+
 export default function SupplierArmadaPage() {
   const searchParams = useSearchParams();
   const initialLbmNo = searchParams.get("lbmNo") || "";
@@ -91,6 +126,8 @@ export default function SupplierArmadaPage() {
   // Detail View Modal
   const [viewItem, setViewItem] = React.useState<ArmadaCheckItem | null>(null);
 
+  const [remarks, setRemarks] = React.useState<RowRemarks>(defaultRemarks());
+
   // Form State
   const [formData, setFormData] = React.useState<CreateArmadaCheckInput>({
     goodsReceiptId: initialGrId || undefined,
@@ -116,6 +153,7 @@ export default function SupplierArmadaPage() {
     wallRightClean: true,
     wallLeftClean: true,
     ceilingClean: true,
+    tarpCondition: "clean",
     doorClean: true,
     qcName: "Adin (QC Inspector)",
     qaName: "Mario (QA Spv)",
@@ -148,11 +186,13 @@ export default function SupplierArmadaPage() {
       wallRightClean: true,
       wallLeftClean: true,
       ceilingClean: true,
+      tarpCondition: "clean",
       doorClean: true,
       qcName: "Adin (QC Inspector)",
       qaName: "Mario (QA Spv)",
       notes: "",
     });
+    setRemarks(defaultRemarks());
     setFormError(null);
     setIsOpen(true);
   };
@@ -183,11 +223,13 @@ export default function SupplierArmadaPage() {
       wallRightClean: item.wallRightClean,
       wallLeftClean: item.wallLeftClean,
       ceilingClean: item.ceilingClean,
+      tarpCondition: tarpStateOf(item.tarpCondition),
       doorClean: item.doorClean,
       qcName: item.qcName || "",
       qaName: item.qaName || "",
       notes: item.notes || "",
     });
+    setRemarks(parseRemarks(item.rowRemarks));
     setFormError(null);
     setIsOpen(true);
   };
@@ -206,10 +248,11 @@ export default function SupplierArmadaPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
+      const payload = { ...formData, rowRemarks: JSON.stringify(remarks) };
       if (editTarget) {
-        await qcApi.updateArmadaCheck(editTarget.id, formData);
+        await qcApi.updateArmadaCheck(editTarget.id, payload);
       } else {
-        await qcApi.createArmadaCheck(formData);
+        await qcApi.createArmadaCheck(payload);
       }
       setIsOpen(false);
       setReload((p) => p + 1);
@@ -242,7 +285,7 @@ export default function SupplierArmadaPage() {
     }
   };
 
-  // Cetak Dokumen Resmi QC-007-CAS. 02 Per-Armada
+  // Cetak Dokumen Resmi QC-007-CAS Rev 02 Per-Armada (header/footer mengikuti QC-002-PBD)
   const handlePrintSingleCheck = (item: ArmadaCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
@@ -250,132 +293,107 @@ export default function SupplierArmadaPage() {
       return;
     }
 
+    const rm = parseRemarks(item.rowRemarks);
+    const tarpState = tarpStateOf(item.tarpCondition);
+    const safeCell = (ok: boolean) => ({
+      cls: ok ? "check-ok" : "check-bad",
+      txt: ok ? "✓ Aman" : "✗ Ada Barang Mencurigakan",
+    });
+    const cleanCell = (key: string, ok: boolean) => {
+      if (key === "tarp") {
+        if (tarpState === "na") return { cls: "check-na", txt: "N/A" };
+        return { cls: tarpState === "clean" ? "check-ok" : "check-bad", txt: tarpState === "clean" ? "✓ Bersih" : "✗ Kotor" };
+      }
+      return { cls: ok ? "check-ok" : "check-bad", txt: ok ? "✓ Bersih" : "✗ Kotor" };
+    };
+    const row = (no: number, key: string, cell: { cls: string; txt: string }) => {
+      const meta = CAS_ROWS.find((r) => r.key === key)!;
+      return `
+            <tr>
+              <td style="text-align: center;">${no}</td>
+              <td>${meta.label}</td>
+              <td style="text-align: center;" class="${cell.cls}">${cell.txt}</td>
+              <td>${escHtml(rm[key])}</td>
+            </tr>`;
+    };
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Form QC-007-CAS. 02 - Checklist Armada Supplier</title>
+        <title>QC-007-CAS - Checklist Armada Supplier</title>
         <style>
-          @page { size: portrait; margin: 15mm; }
-          body { font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 9pt; color: #000; margin: 0; line-height: 1.4; }
-          .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; border-bottom: 2px solid #000; padding-bottom: 8px; }
-          .company { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
-          .title { text-align: center; font-size: 12pt; font-weight: bold; margin: 10px 0 15px; }
+          @page { size: portrait; margin: 15mm 15mm 18mm; }
+          body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #000; margin: 0; line-height: 1.4; }
+          .top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; font-size: 8pt; line-height: 1.35; }
+          .title { text-align: center; font-size: 11pt; font-weight: bold; margin: 8px 0 12px; line-height: 1.25; }
           .section-title { font-weight: bold; font-size: 9.5pt; background: #f1f5f9; padding: 4px 8px; border-left: 3px solid #000; margin: 12px 0 6px; }
           table.data-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-          table.data-table td { padding: 4px 6px; vertical-align: top; }
+          table.data-table td { padding: 3px 6px; vertical-align: top; }
           .label { width: 28%; color: #333; font-weight: 500; }
           .val { width: 72%; font-weight: 600; }
           table.grid-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-          table.grid-table th, table.grid-table td { border: 1px solid #333; padding: 5px 8px; font-size: 8.5pt; }
-          table.grid-table th { background: #f8fafc; text-align: left; }
+          table.grid-table th, table.grid-table td { border: 1px solid #000; padding: 5px 8px; font-size: 8.5pt; }
+          table.grid-table th { background: #fff; text-align: center; }
           .check-ok { color: #15803d; font-weight: bold; }
           .check-bad { color: #b91c1c; font-weight: bold; }
-          .catatan-box { font-size: 8pt; border: 1px solid #777; padding: 8px; background: #fafafa; margin-top: 15px; border-radius: 4px; }
+          .check-na { color: #475569; font-weight: bold; }
+          .catatan-box { font-size: 8pt; border: 1px solid #777; padding: 8px; margin-top: 15px; }
           .signatures { display: flex; justify-content: space-around; margin-top: 30px; }
           .sig-box { width: 180px; text-align: center; }
           .sig-line { margin-top: 55px; border-bottom: 1px solid #000; }
+          .rev { text-align: center; margin-top: 24px; font-size: 7.5pt; }
         </style>
       </head>
       <body>
-        <div class="header">
+        <div class="top-row">
           <div>
-            <div class="company">CV. Manna Anugerah Sejahtera</div>
-            <div style="font-size: 8pt; color: #444;">Food Safety & Quality Assurance System</div>
+            <div style="font-weight: bold;">CV. Manna Anugerah Sejahtera</div>
+            <div>CU 820674 D-11</div>
+            <div>104464OC</div>
+            <div>FLO-ID 43683</div>
           </div>
-          <div style="text-align: right;">
-            <div style="font-weight: bold; font-size: 10pt;">form-QC-007-CAS. 02</div>
-            <div style="font-size: 8pt;">Checklist Armada Supplier (CAS)</div>
+          <div style="text-align: right; font-weight: bold;">
+            <div>QC-007-CAS</div>
           </div>
         </div>
 
-        <div class="title">CHECKLIST ARMADA SUPPLIER (CAS)</div>
+        <div class="title">Checklist Armada Supplier<br/>(CAS)</div>
 
         <div class="section-title">1. IDENTITAS PENGEMUDI</div>
         <table class="data-table">
-          <tr>
-            <td class="label">KTP / SIM No.</td>
-            <td class="val">: ${item.idNumber || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Nama Lengkap</td>
-            <td class="val">: ${item.driverName}</td>
-          </tr>
-          <tr>
-            <td class="label">TTL</td>
-            <td class="val">: ${item.birthPlace || "-"}, ${item.birthDate || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Jenis Kelamin</td>
-            <td class="val">: ${item.gender || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Alamat</td>
-            <td class="val">: ${item.address || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Agama</td>
-            <td class="val">: ${item.religion || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Status</td>
-            <td class="val">: ${item.maritalStatus || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Masa Berlaku</td>
-            <td class="val">: ${item.idExpiry || "-"}</td>
-          </tr>
+          <tr><td class="label">KTP / SIM No.</td><td class="val">: ${escHtml(item.idNumber || "-")}</td></tr>
+          <tr><td class="label">Nama Lengkap</td><td class="val">: ${escHtml(item.driverName)}</td></tr>
+          <tr><td class="label">TTL</td><td class="val">: ${escHtml(item.birthPlace || "-")}, ${escHtml(item.birthDate || "-")}</td></tr>
+          <tr><td class="label">Jenis Kelamin</td><td class="val">: ${escHtml(item.gender || "-")}</td></tr>
+          <tr><td class="label">Alamat</td><td class="val">: ${escHtml(item.address || "-")}</td></tr>
+          <tr><td class="label">Agama</td><td class="val">: ${escHtml(item.religion || "-")}</td></tr>
+          <tr><td class="label">Status</td><td class="val">: ${escHtml(item.maritalStatus || "-")}</td></tr>
+          <tr><td class="label">Masa Berlaku</td><td class="val">: ${escHtml(item.idExpiry || "-")}</td></tr>
         </table>
 
         <div class="section-title">2. IDENTITAS KENDARAAN</div>
         <table class="data-table">
-          <tr>
-            <td class="label">Asal Perusahaan</td>
-            <td class="val">: ${item.companyOrigin || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Barang yang dibawa</td>
-            <td class="val">: ${item.cargoDesc || "-"} ${item.lbmNo ? `(Ref LBM: ${item.lbmNo})` : ""}</td>
-          </tr>
-          <tr>
-            <td class="label">Nomor Polisi Kendaraan</td>
-            <td class="val">: ${item.licensePlate || "-"}</td>
-          </tr>
-          <tr>
-            <td class="label">Jenis Armada</td>
-            <td class="val">: ${item.vehicleType || "-"}</td>
-          </tr>
+          <tr><td class="label">Asal Perusahaan</td><td class="val">: ${escHtml(item.companyOrigin || "-")}</td></tr>
+          <tr><td class="label">Barang yang dibawa</td><td class="val">: ${escHtml(item.cargoDesc || "-")} ${item.lbmNo ? `(Ref LBM: ${escHtml(item.lbmNo)})` : ""}</td></tr>
+          <tr><td class="label">Nomor Polisi Kendaraan</td><td class="val">: ${escHtml(item.licensePlate || "-")}</td></tr>
+          <tr><td class="label">Jenis Armada</td><td class="val">: ${escHtml(item.vehicleType || "-")}</td></tr>
         </table>
 
         <div class="section-title">3. PEMERIKSAAN BARANG / BAHAN MENCURIGAKAN</div>
         <table class="grid-table">
           <thead>
             <tr>
-              <th style="width: 40px; text-align: center;">No</th>
+              <th style="width: 40px;">No</th>
               <th>Area Pemeriksaan</th>
-              <th style="width: 140px; text-align: center;">Hasil Pemeriksaan</th>
+              <th style="width: 140px;">Hasil Pemeriksaan</th>
               <th>Keterangan</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td style="text-align: center;">1</td>
-              <td>Ruang Kemudi</td>
-              <td style="text-align: center;" class="${item.cabinSafe ? "check-ok" : "check-bad"}">${item.cabinSafe ? "✓ Aman" : "✗ Ada Barang Mencurigakan"}</td>
-              <td>Bebas dari bahan kimia / komoditas asing</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">2</td>
-              <td>Bagian Bawah Kendaraan</td>
-              <td style="text-align: center;" class="${item.undercarriageSafe ? "check-ok" : "check-bad"}">${item.undercarriageSafe ? "✓ Aman" : "✗ Ada Barang Mencurigakan"}</td>
-              <td>Bebas dari tetesan oli / kontaminan</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">3</td>
-              <td>Bagian Dalam Kendaraan (Bak / Box)</td>
-              <td style="text-align: center;" class="${item.cargoAreaSafe ? "check-ok" : "check-bad"}">${item.cargoAreaSafe ? "✓ Aman" : "✗ Ada Barang Mencurigakan"}</td>
-              <td>Hanya berisi muatan yang tertulis di surat jalan</td>
-            </tr>
+            ${row(1, "cabin", safeCell(item.cabinSafe))}
+            ${row(2, "undercarriage", safeCell(item.undercarriageSafe))}
+            ${row(3, "cargoArea", safeCell(item.cargoAreaSafe))}
           </tbody>
         </table>
 
@@ -383,43 +401,19 @@ export default function SupplierArmadaPage() {
         <table class="grid-table">
           <thead>
             <tr>
-              <th style="width: 40px; text-align: center;">No</th>
+              <th style="width: 40px;">No</th>
               <th>Bagian Kendaraan</th>
-              <th style="width: 140px; text-align: center;">Kondisi Kebersihan</th>
+              <th style="width: 140px;">Kondisi Kebersihan</th>
               <th>Keterangan</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td style="text-align: center;">1</td>
-              <td>Lantai Kendaraan</td>
-              <td style="text-align: center;" class="${item.floorClean ? "check-ok" : "check-bad"}">${item.floorClean ? "✓ Bersih" : "✗ Tidak Bersih"}</td>
-              <td>Bebas tumpahan cairan / sisa kotoran padat</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">2</td>
-              <td>Dinding Kanan</td>
-              <td style="text-align: center;" class="${item.wallRightClean ? "check-ok" : "check-bad"}">${item.wallRightClean ? "✓ Bersih" : "✗ Tidak Bersih"}</td>
-              <td>Bebas debu tebal / serangga / kontaminasi</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">3</td>
-              <td>Dinding Kiri</td>
-              <td style="text-align: center;" class="${item.wallLeftClean ? "check-ok" : "check-bad"}">${item.wallLeftClean ? "✓ Bersih" : "✗ Tidak Bersih"}</td>
-              <td>Kering dan layak angkut pangan</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">4</td>
-              <td>Atap (Terpal / Plafon)</td>
-              <td style="text-align: center;" class="${item.ceilingClean ? "check-ok" : "check-bad"}">${item.ceilingClean ? "✓ Bersih" : "✗ Tidak Bersih"}</td>
-              <td>Rapat, tidak bocor, tidak ada kotoran</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">5</td>
-              <td>Pintu Kendaraan</td>
-              <td style="text-align: center;" class="${item.doorClean ? "check-ok" : "check-bad"}">${item.doorClean ? "✓ Bersih" : "✗ Tidak Bersih"}</td>
-              <td>Dapat menutup rapat dan tersegel</td>
-            </tr>
+            ${row(1, "floor", cleanCell("floor", item.floorClean))}
+            ${row(2, "wallRight", cleanCell("wallRight", item.wallRightClean))}
+            ${row(3, "wallLeft", cleanCell("wallLeft", item.wallLeftClean))}
+            ${row(4, "ceiling", cleanCell("ceiling", item.ceilingClean))}
+            ${row(5, "door", cleanCell("door", item.doorClean))}
+            ${row(6, "tarp", cleanCell("tarp", true))}
           </tbody>
         </table>
 
@@ -427,23 +421,26 @@ export default function SupplierArmadaPage() {
           <strong>Catatan Kepatuhan:</strong><br/>
           &bull; <strong>Barang mencurigakan:</strong> Barang/komoditas yang tidak mendukung kedatangan bahan baku (bahan kimia dan bahan yang tidak ditulis dalam surat pengantar).<br/>
           &bull; <strong>Kebersihan:</strong> Meliputi kondisi kendaraan tidak terdapat kotoran berupa cairan atau padatan yang dapat mengontaminasi produk pangan.<br/>
-          ${item.notes ? `&bull; <strong>Catatan Khusus Pemeriksa:</strong> ${item.notes}` : ""}
+          &bull; <strong>Terpal:</strong> Pilih N/A apabila kendaraan tidak menggunakan terpal.<br/>
+          ${item.notes ? `&bull; <strong>Catatan Khusus Pemeriksa:</strong> ${escHtml(item.notes)}` : ""}
         </div>
 
         <div class="signatures">
           <div class="sig-box">
             <div>Dibuat Oleh,</div>
-            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl: ${item.checkDate}</div>
+            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl: ${escHtml(item.checkDate)}</div>
             <div class="sig-line"></div>
-            <div style="font-weight: bold; margin-top: 4px;">QC (${item.qcName || "Staff QC"})</div>
+            <div style="font-weight: bold; margin-top: 4px;">QC (${escHtml(item.qcName || "Staff QC")})</div>
           </div>
           <div class="sig-box">
             <div>Diverifikasi Oleh,</div>
-            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl: ${item.checkDate}</div>
+            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl: ${escHtml(item.checkDate)}</div>
             <div class="sig-line"></div>
-            <div style="font-weight: bold; margin-top: 4px;">QA (${item.qaName || "Staff QA"})</div>
+            <div style="font-weight: bold; margin-top: 4px;">QA (${escHtml(item.qaName || "Staff QA")})</div>
           </div>
         </div>
+
+        <div class="rev">Rev. 02</div>
 
         <script>
           window.onload = function() { window.print(); };
@@ -978,6 +975,12 @@ export default function SupplierArmadaPage() {
                       <span className="text-rose-600 font-semibold">✗ Ada Temuan</span>
                     </label>
                   </div>
+                  <Input
+                    placeholder="Keterangan"
+                    value={remarks.cabin || ""}
+                    onChange={(e) => setRemarks((p) => ({ ...p, cabin: e.target.value }))}
+                    className="h-8 text-[11px] bg-white"
+                  />
                 </div>
 
                 <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
@@ -1002,6 +1005,12 @@ export default function SupplierArmadaPage() {
                       <span className="text-rose-600 font-semibold">✗ Ada Temuan</span>
                     </label>
                   </div>
+                  <Input
+                    placeholder="Keterangan"
+                    value={remarks.undercarriage || ""}
+                    onChange={(e) => setRemarks((p) => ({ ...p, undercarriage: e.target.value }))}
+                    className="h-8 text-[11px] bg-white"
+                  />
                 </div>
 
                 <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
@@ -1026,6 +1035,12 @@ export default function SupplierArmadaPage() {
                       <span className="text-rose-600 font-semibold">✗ Ada Temuan</span>
                     </label>
                   </div>
+                  <Input
+                    placeholder="Keterangan"
+                    value={remarks.cargoArea || ""}
+                    onChange={(e) => setRemarks((p) => ({ ...p, cargoArea: e.target.value }))}
+                    className="h-8 text-[11px] bg-white"
+                  />
                 </div>
               </div>
             </div>
@@ -1040,34 +1055,54 @@ export default function SupplierArmadaPage() {
                 <span className="text-[11px] text-muted-foreground">Tidak boleh ada cairan oli/kotoran padat</span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                {[
-                  { key: "floorClean", label: "Lantai" },
-                  { key: "wallRightClean", label: "Dinding Kanan" },
-                  { key: "wallLeftClean", label: "Dinding Kiri" },
-                  { key: "ceilingClean", label: "Atap / Plafon" },
-                  { key: "doorClean", label: "Pintu Box" },
-                ].map((item) => {
-                  const val = formData[item.key as keyof CreateArmadaCheckInput] as boolean;
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {([
+                  { key: "floor", field: "floorClean" },
+                  { key: "wallRight", field: "wallRightClean" },
+                  { key: "wallLeft", field: "wallLeftClean" },
+                  { key: "ceiling", field: "ceilingClean" },
+                  { key: "door", field: "doorClean" },
+                  { key: "tarp", field: "tarpCondition" },
+                ] as const).map((item) => {
+                  const meta = CAS_ROWS.find((r) => r.key === item.key)!;
+                  const isTarp = item.key === "tarp";
+                  const state: TarpState = isTarp
+                    ? tarpStateOf(formData.tarpCondition)
+                    : (formData[item.field as Exclude<typeof item.field, "tarpCondition">] as boolean)
+                      ? "clean"
+                      : "dirty";
+                  const setState = (next: TarpState) =>
+                    setFormData((p) =>
+                      isTarp ? { ...p, tarpCondition: next } : { ...p, [item.field]: next === "clean" }
+                    );
+                  const opts: { v: TarpState; label: string; on: string }[] = [
+                    { v: "clean", label: "✓ Bersih", on: "bg-emerald-100 text-emerald-800 border-emerald-300" },
+                    { v: "dirty", label: "✗ Kotor", on: "bg-rose-100 text-rose-800 border-rose-300" },
+                    ...(isTarp ? [{ v: "na" as TarpState, label: "N/A", on: "bg-slate-200 text-slate-800 border-slate-400" }] : []),
+                  ];
                   return (
-                    <div key={item.key} className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-center space-y-1.5">
-                      <span className="text-[11px] font-bold text-slate-800 block truncate">{item.label}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((p) => ({
-                            ...p,
-                            [item.key]: !val,
-                          }))
-                        }
-                        className={`w-full py-1 text-[11px] font-semibold rounded border transition-colors ${
-                          val
-                            ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                            : "bg-rose-100 text-rose-800 border-rose-300"
-                        }`}
-                      >
-                        {val ? "✓ Bersih" : "✗ Kotor"}
-                      </button>
+                    <div key={item.key} className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                      <span className="text-[11px] font-bold text-slate-800 block">{meta.label}</span>
+                      <div className="flex gap-1">
+                        {opts.map((o) => (
+                          <button
+                            key={o.v}
+                            type="button"
+                            onClick={() => setState(o.v)}
+                            className={`flex-1 py-1 text-[11px] font-semibold rounded border transition-colors ${
+                              state === o.v ? o.on : "bg-white text-slate-500 border-slate-200"
+                            }`}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                      <Input
+                        placeholder="Keterangan"
+                        value={remarks[item.key] || ""}
+                        onChange={(e) => setRemarks((p) => ({ ...p, [item.key]: e.target.value }))}
+                        className="h-8 text-[11px] bg-white"
+                      />
                     </div>
                   );
                 })}
@@ -1184,7 +1219,7 @@ export default function SupplierArmadaPage() {
 
               <div className="border border-slate-200 rounded p-2.5 space-y-1.5">
                 <div className="font-bold text-slate-800">Status Kebersihan Fisik:</div>
-                <div className="grid grid-cols-5 gap-1 text-[10px] text-center">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 text-[10px] text-center">
                   <div className={`p-1 rounded border ${viewItem.floorClean ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
                     Lantai
                   </div>
@@ -1199,6 +1234,9 @@ export default function SupplierArmadaPage() {
                   </div>
                   <div className={`p-1 rounded border ${viewItem.doorClean ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
                     Pintu
+                  </div>
+                  <div className={`p-1 rounded border ${tarpStateOf(viewItem.tarpCondition) === "na" ? "bg-slate-100 text-slate-700 border-slate-300" : tarpStateOf(viewItem.tarpCondition) === "clean" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
+                    Terpal{tarpStateOf(viewItem.tarpCondition) === "na" ? " (N/A)" : ""}
                   </div>
                 </div>
               </div>

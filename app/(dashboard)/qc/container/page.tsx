@@ -62,6 +62,7 @@ const defaultContainerForm = (): CreateContainerChecklistInput => ({
   leftWallCleanliness: "bersih",
   roofCleanliness: "bersih",
   doorCleanliness: "bersih",
+  tarpCleanliness: "bersih",
   cleanlinessNotes: "Kering, bebas bau menyengat, bebas noda oli/cairan",
   floorHoleStatus: "rapat",
   rightWallHoleStatus: "rapat",
@@ -158,6 +159,7 @@ export default function QCContainerPage() {
       leftWallCleanliness: r.leftWallCleanliness,
       roofCleanliness: r.roofCleanliness,
       doorCleanliness: r.doorCleanliness,
+      tarpCleanliness: r.tarpCleanliness || "na",
       cleanlinessNotes: r.cleanlinessNotes || "",
       floorHoleStatus: r.floorHoleStatus,
       rightWallHoleStatus: r.rightWallHoleStatus,
@@ -743,7 +745,7 @@ export default function QCContainerPage() {
                   <strong>Standar Kebersihan Kontainer:</strong> Kondisi kendaraan tidak terdapat kotoran berupa cairan, noda oli, atau padatan yang dapat mengontaminasi produk pangan.
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
                   <div className="p-2 border rounded">
                     <label className="text-xs font-bold">Lantai</label>
                     <select
@@ -801,6 +803,19 @@ export default function QCContainerPage() {
                     >
                       <option value="bersih">Bersih</option>
                       <option value="kotor">Kotor</option>
+                    </select>
+                  </div>
+
+                  <div className="p-2 border rounded">
+                    <label className="text-xs font-bold">Terpal</label>
+                    <select
+                      className="w-full mt-1 border rounded px-2 py-1 text-xs bg-background"
+                      value={formData.tarpCleanliness || "na"}
+                      onChange={(e) => handleChange("tarpCleanliness", e.target.value)}
+                    >
+                      <option value="bersih">Bersih</option>
+                      <option value="kotor">Kotor</option>
+                      <option value="na">N/A</option>
                     </select>
                   </div>
                 </div>

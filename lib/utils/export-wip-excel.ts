@@ -625,21 +625,24 @@ export async function exportCCOExcel(report: ContainerChecklistItem): Promise<vo
   });
 
   // Header & Title
-  ws.mergeCells("A2:B2");
-  ws.getCell("A2").value = "CV. Manna Anugerah Sejahtera";
-  ws.getCell("A2").font = { name: "Arial", size: 10, bold: true };
+  // Header mengikuti format QC-002-PBD: blok perusahaan di kiri, nomor dokumen di kanan
+  ["CV. Manna Anugerah Sejahtera", "CU 820674 D-11", "104464OC", "FLO-ID 43683"].forEach((line, idx) => {
+    ws.mergeCells(`A${idx + 1}:B${idx + 1}`);
+    ws.getCell(`A${idx + 1}`).value = line;
+    ws.getCell(`A${idx + 1}`).font = { name: "Arial", size: idx === 0 ? 10 : 9, bold: idx === 0 };
+  });
 
-  ws.mergeCells("E2:F2");
-  ws.getCell("E2").value = "Form QC-008-CCO. 02";
-  ws.getCell("E2").font = { name: "Arial", size: 9, bold: true };
-  ws.getCell("E2").alignment = { horizontal: "right" };
+  ws.mergeCells("E1:F1");
+  ws.getCell("E1").value = "QC-008-CCO";
+  ws.getCell("E1").font = { name: "Arial", size: 9, bold: true };
+  ws.getCell("E1").alignment = { horizontal: "right" };
 
-  ws.mergeCells("A4:F4");
-  ws.getCell("A4").value = "Checklist Container (CCO)";
-  ws.getCell("A4").font = { name: "Arial", size: 14, bold: true };
-  ws.getCell("A4").alignment = { horizontal: "center", vertical: "middle" };
+  ws.mergeCells("A6:F6");
+  ws.getCell("A6").value = "Checklist Container (CCO)";
+  ws.getCell("A6").font = { name: "Arial", size: 14, bold: true };
+  ws.getCell("A6").alignment = { horizontal: "center", vertical: "middle" };
 
-  let r = 6;
+  let r = 8;
   const sectionHeader = (title: string) => {
     ws.mergeCells(`A${r}:F${r}`);
     const c = ws.getCell(`A${r}`);
@@ -690,7 +693,8 @@ export async function exportCCOExcel(report: ContainerChecklistItem): Promise<vo
   sectionHeader("4. Kebersihan Ruang Dalam Kontainer (Bebas cairan/padatan/noda)");
   addRow("Lantai", report.floorCleanliness.toUpperCase(), "Atap", report.roofCleanliness.toUpperCase());
   addRow("Dinding Kanan", report.rightWallCleanliness.toUpperCase(), "Dinding Kiri", report.leftWallCleanliness.toUpperCase());
-  addRow("Pintu", report.doorCleanliness.toUpperCase(), "Catatan Kebersihan", report.cleanlinessNotes || "Bersih");
+  addRow("Pintu", report.doorCleanliness.toUpperCase(), "Terpal", (report.tarpCleanliness || "na") === "na" ? "N/A" : (report.tarpCleanliness as string).toUpperCase());
+  addRow("Catatan Kebersihan", report.cleanlinessNotes || "Bersih");
 
   // 5. Uji Lubang Bocor Cahaya & Air (Posisi Pintu Tertutup Rapat)
   sectionHeader("5. Uji Lubang / Celah Bocor Cahaya (Pintu Tertutup Rapat)");
@@ -724,6 +728,13 @@ export async function exportCCOExcel(report: ContainerChecklistItem): Promise<vo
   ws.getCell(`D${r}`).value = `${report.verifierQa}\nTgl: ${report.qaSignDate || report.checkDate}`;
   ws.getCell(`D${r}`).font = { name: "Arial", size: 8 };
   ws.getCell(`D${r}`).alignment = { horizontal: "center", wrapText: true };
+
+  // Footer revisi (sama dengan QC-002-PBD)
+  r += 3;
+  ws.mergeCells(`A${r}:F${r}`);
+  ws.getCell(`A${r}`).value = "Rev. 02";
+  ws.getCell(`A${r}`).font = { name: "Arial", size: 8 };
+  ws.getCell(`A${r}`).alignment = { horizontal: "center" };
 
   ws.columns = [
     { width: 22 }, { width: 18 }, { width: 14 }, { width: 20 }, { width: 16 }, { width: 16 },
