@@ -41,13 +41,16 @@ const selectCls =
 const CERT_OPTIONS = ["NATURAL", "ORGANIC EU", "ORGANIC USDA", "ORGANIC JAS"] as const;
 
 const ITEM_TYPE_OPTIONS = [
-  "Bahan Baku",
-  "Gula Semut",
-  "Gula Cair / Nira",
-  "VCO / Kelapa",
+  "Barang Mentah",
+  "Barang Oven",
   "Barang Jadi",
-  "Bahan Kemas",
-];
+] as const;
+
+function normalizeItemType(value?: string): string {
+  const normalized = (value || "").trim().toLowerCase();
+  const matched = ITEM_TYPE_OPTIONS.find((opt) => opt.toLowerCase() === normalized);
+  return matched || "Barang Mentah";
+}
 
 const COLOR_SCORE_OPTIONS = [
   { value: 1, label: "1 - Light Brown" },
@@ -117,7 +120,7 @@ function defaultFormData(
     poNo: lbmCtx?.poNo || "",
     productName: firstLine?.productName || "Gula Semut Kelapa",
     itemCode: firstLine?.lotNumber || firstLine?.productSku || "",
-    itemType: "Bahan Baku",
+    itemType: "Barang Mentah",
     batchNo: firstLine?.lotNumber || "",
     totalBags: firstLine?.bagCount || 0,
     sampleBags: 13,
@@ -140,7 +143,6 @@ function defaultFormData(
     sugarCondition: lbmCtx?.sugarCondition || "Baik, Sesuai Spesifikasi",
     colorAppearance: "2 - Normal",
     aromaFlavor: "Khas Gula Kelapa Normal",
-    foreignMatterClean: true,
     packagingCondition: lbmCtx?.packageCondition || "Kemasan & Label Baik",
     meshSize: "",
     recommendedAction: "",
@@ -246,7 +248,7 @@ export default function IncomingGoodsQualityPage() {
       poNo: item.poNo || "",
       productName: item.productName,
       itemCode: item.itemCode || item.batchNo || "",
-      itemType: item.itemType || "Bahan Baku",
+      itemType: normalizeItemType(item.itemType),
       batchNo: item.batchNo || item.itemCode || "",
       totalBags: item.totalBags,
       sampleBags: item.sampleBags,
@@ -269,7 +271,6 @@ export default function IncomingGoodsQualityPage() {
       sugarCondition: item.sugarCondition,
       colorAppearance: item.colorAppearance || "",
       aromaFlavor: item.aromaFlavor || "",
-      foreignMatterClean: item.foreignMatterClean,
       packagingCondition: item.packagingCondition || "",
       meshSize: item.meshSize || "",
       recommendedAction: item.recommendedAction || "",
@@ -388,7 +389,7 @@ export default function IncomingGoodsQualityPage() {
           <td style="border:1px solid #000; padding:2px 4px;">${escHtml(c.supplierName)}</td>
           <td style="border:1px solid #000; padding:2px 4px;">${escHtml(c.productName)}</td>
           <td style="text-align:center; border:1px solid #000; padding:2px 3px; font-family:monospace;">${escHtml(c.itemCode || c.batchNo || "-")}</td>
-          <td style="border:1px solid #000; padding:2px 4px;">${escHtml(c.itemType || "Bahan Baku")}</td>
+          <td style="border:1px solid #000; padding:2px 4px;">${escHtml(c.itemType || "Barang Mentah")}</td>
           <td style="text-align:center; border:1px solid #000; padding:2px;">${mk(c.checkPackaging ?? true)}</td>
           <td style="text-align:center; border:1px solid #000; padding:2px;">${mk(c.checkShape ?? true)}</td>
           <td style="text-align:center; border:1px solid #000; padding:2px;">${mk(c.checkTaste ?? true)}</td>
@@ -568,7 +569,7 @@ export default function IncomingGoodsQualityPage() {
             <span className="font-mono text-[10px] bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200">
               {item.itemCode || item.batchNo || "-"}
             </span>
-            <span className="text-[10px] text-slate-600">{item.itemType || "Bahan Baku"}</span>
+            <span className="text-[10px] text-slate-600">{item.itemType || "Barang Mentah"}</span>
           </div>
         </div>
       ),
@@ -1016,7 +1017,7 @@ export default function IncomingGoodsQualityPage() {
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Jenis Barang</label>
                   <select
                     className={selectCls}
-                    value={formData.itemType || "Bahan Baku"}
+                    value={normalizeItemType(formData.itemType)}
                     onChange={(e) => setFormData((p) => ({ ...p, itemType: e.target.value }))}
                   >
                     {ITEM_TYPE_OPTIONS.map((t) => (
@@ -1065,7 +1066,7 @@ export default function IncomingGoodsQualityPage() {
                 })}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Warna* (1 / 2 / 3)</label>
                   <select
@@ -1128,20 +1129,6 @@ export default function IncomingGoodsQualityPage() {
                     }
                     className="h-9 text-xs font-mono"
                   />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 mb-1 block">Bebas Benda Asing</label>
-                  <select
-                    className={selectCls}
-                    value={formData.foreignMatterClean ? "true" : "false"}
-                    onChange={(e) =>
-                      setFormData((p) => ({ ...p, foreignMatterClean: e.target.value === "true" }))
-                    }
-                  >
-                    <option value="true">✓ Bebas Kontaminan</option>
-                    <option value="false">✗ Ada Benda Asing</option>
-                  </select>
                 </div>
               </div>
 
@@ -1340,7 +1327,7 @@ export default function IncomingGoodsQualityPage() {
                 <div>
                   <span className="text-muted-foreground block text-[10px]">Nama &amp; Jenis Barang:</span>
                   <span className="font-semibold text-slate-800">
-                    {viewItem.productName} ({viewItem.itemType || "Bahan Baku"})
+                    {viewItem.productName} ({viewItem.itemType || "Barang Mentah"})
                   </span>
                 </div>
               </div>

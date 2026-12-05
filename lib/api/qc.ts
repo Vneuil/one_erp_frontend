@@ -998,7 +998,7 @@ export interface IncomingCheckItem {
   poNo?: string;
   productName: string;
   itemCode?: string;
-  itemType?: string;
+  itemType?: "Barang Mentah" | "Barang Oven" | "Barang Jadi" | string;
   batchNo?: string;
   totalBags: number;
   sampleBags: number;
@@ -1021,7 +1021,7 @@ export interface IncomingCheckItem {
   sugarCondition: string;
   colorAppearance?: string;
   aromaFlavor?: string;
-  foreignMatterClean: boolean;
+  foreignMatterClean?: boolean;
   packagingCondition?: string;
   meshSize?: string;
   recommendedAction?: string;
@@ -1053,7 +1053,7 @@ export interface CreateIncomingCheckInput {
   poNo?: string;
   productName: string;
   itemCode?: string;
-  itemType?: string;
+  itemType?: "Barang Mentah" | "Barang Oven" | "Barang Jadi" | string;
   batchNo?: string;
   totalBags?: number;
   sampleBags?: number;
@@ -1076,7 +1076,6 @@ export interface CreateIncomingCheckInput {
   sugarCondition?: string;
   colorAppearance?: string;
   aromaFlavor?: string;
-  foreignMatterClean?: boolean;
   packagingCondition?: string;
   meshSize?: string;
   recommendedAction?: string;

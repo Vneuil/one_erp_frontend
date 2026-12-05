@@ -2265,7 +2265,7 @@ export async function exportPBDExcel(data: IncomingCheckItem[], filterMonth?: st
       row.getCell(3).value = item.supplierName;
       row.getCell(4).value = item.productName;
       row.getCell(5).value = item.itemCode || item.batchNo || "-";
-      row.getCell(6).value = item.itemType || "Bahan Baku";
+      row.getCell(6).value = item.itemType || "Barang Mentah";
       row.getCell(7).value = checkMark(item.checkPackaging ?? true);
       row.getCell(8).value = checkMark(item.checkShape ?? true);
       row.getCell(9).value = checkMark(item.checkTaste ?? true);
