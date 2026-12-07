@@ -34,6 +34,8 @@ interface Account {
   name: string;
   type: string;
   category?: string;
+  isCashBank?: boolean;
+  isHeader?: boolean;
   balance: number;
   currency: string;
   status: string;
@@ -47,23 +49,28 @@ export default function AccountsPage() {
   const [name, setName] = React.useState("");
   const [type, setType] = React.useState<(typeof ACCOUNT_TYPES)[number]>("asset");
   const [category, setCategory] = React.useState("");
+  const [currency, setCurrency] = React.useState("IDR");
+  const [isCashBank, setIsCashBank] = React.useState(false);
+  const [isHeader, setIsHeader] = React.useState(false);
 
   React.useEffect(() => {
     financeApi
       .listAccounts()
       .then((res) => {
-                  setAccounts(
-            (res.data || []).map((a) => ({
-              id: a.id,
-              code: a.code,
-              name: a.name,
-              type: a.type,
-              category: a.category,
-              balance: a.balance,
-              currency: a.currency,
-              status: a.status,
-            }))
-          );
+        setAccounts(
+          (res.data || []).map((a) => ({
+            id: a.id,
+            code: a.code,
+            name: a.name,
+            type: a.type,
+            category: a.category,
+            isCashBank: a.isCashBank,
+            isHeader: a.isHeader,
+            balance: a.balance,
+            currency: a.currency,
+            status: a.status,
+          }))
+        );
       })
       .catch((err) => {
         console.error("Failed to load chart of accounts", err);
@@ -91,7 +98,13 @@ export default function AccountsPage() {
     setFormError(null);
     try {
       const res = await financeApi.createAccount({
-        code, name, type, isActive: true,
+        code,
+        name,
+        type,
+        isActive: true,
+        currency,
+        isCashBank,
+        isHeader,
         ...(type === "revenue" || type === "expense" ? { category } : {}),
       });
       if (!res.success || !res.data) {
@@ -99,7 +112,18 @@ export default function AccountsPage() {
       }
       const a = res.data;
       setAccounts([
-        { id: a.id, code: a.code, name: a.name, type: a.type, category: a.category, balance: a.balance, currency: a.currency, status: a.status },
+        {
+          id: a.id,
+          code: a.code,
+          name: a.name,
+          type: a.type,
+          category: a.category,
+          isCashBank: a.isCashBank,
+          isHeader: a.isHeader,
+          balance: a.balance,
+          currency: a.currency,
+          status: a.status,
+        },
         ...accounts,
       ]);
       setIsAddOpen(false);
@@ -107,6 +131,9 @@ export default function AccountsPage() {
       setName("");
       setType("asset");
       setCategory("");
+      setCurrency("IDR");
+      setIsCashBank(false);
+      setIsHeader(false);
       setNotice("Akun baru berhasil ditambahkan.");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menambahkan akun. Silakan coba lagi.");
@@ -126,7 +153,17 @@ export default function AccountsPage() {
       key: "name",
       header: "Account Name",
       sortable: true,
-      render: (a) => <span className="text-xs font-semibold text-foreground">{a.name}</span>,
+      render: (a) => (
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-semibold text-foreground">{a.name}</span>
+          {a.isHeader && (
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">Header</span>
+          )}
+          {a.isCashBank && (
+            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">Kas/Bank</span>
+          )}
+        </div>
+      ),
     },
     {
       key: "type",
@@ -254,6 +291,30 @@ export default function AccountsPage() {
                 </select>
               </div>
             )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="font-bold text-foreground">Currency</label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
+                >
+                  <option value="IDR">IDR</option>
+                  <option value="USD">USD</option>
+                </select>
+              </div>
+              <div className="flex flex-col justify-end gap-1.5 pb-1">
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={isCashBank} onChange={(e) => setIsCashBank(e.target.checked)} />
+                  Akun Kas / Bank
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={isHeader} onChange={(e) => setIsHeader(e.target.checked)} />
+                  Akun Header (Induk)
+                </label>
+              </div>
+            </div>
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>

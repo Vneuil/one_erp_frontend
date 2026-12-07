@@ -309,6 +309,9 @@ export interface InvoiceItem {
   taxRateId?: string;
   invoiceDate: string;
   dueDate: string;
+  currency?: string;
+  exchangeRate?: number;
+  baseTotal?: number;
   totalAmount: number;
   subtotal?: number;
   discountAmount?: number;
@@ -319,10 +322,40 @@ export interface InvoiceItem {
   vatRate?: number;
   vatAmount?: number;
   paidAmount: number;
+  creditedAmount?: number;
   outstanding: number;
   status: string;
   salesOrderId?: string | null;
   createdAt?: string;
+}
+
+export interface InvoicePaymentItem {
+  id: string;
+  number: string;
+  date: string;
+  cashBankAccountId?: string | null;
+  currency: string;
+  exchangeRate: number;
+  totalFc: number;
+  total: number;
+  settledInvoiceAmount: number;
+  paymentMethod?: string;
+  referenceNo?: string;
+  status: string;
+  voided: boolean;
+  voidReason?: string;
+  createdAt?: string;
+}
+
+export interface RecordInvoicePaymentInput {
+  amount: number;
+  cashBankAccountId?: string;
+  date?: string;
+  exchangeRate?: number;
+  amountIdr?: number;
+  paymentMethod?: string;
+  referenceNo?: string;
+  notes?: string;
 }
 
 export interface BillingTermItem {
@@ -614,10 +647,23 @@ export const salesApi = {
     });
   },
 
-  recordInvoicePayment: async (id: string, amount: number): Promise<ApiResponse<InvoiceItem>> => {
+  recordInvoicePayment: async (
+    id: string,
+    amountOrPayload: number | RecordInvoicePaymentInput
+  ): Promise<ApiResponse<InvoiceItem>> => {
+    const body = typeof amountOrPayload === "number" ? { amount: amountOrPayload } : amountOrPayload;
     return apiClient<InvoiceItem>(`/sales/invoices/${id}/payments`, {
       method: "POST",
-      body: JSON.stringify({ amount }),
+      body: JSON.stringify(body),
+    });
+  },
+  listInvoicePayments: async (id: string): Promise<ApiResponse<InvoicePaymentItem[]>> => {
+    return apiClient<InvoicePaymentItem[]>(`/sales/invoices/${id}/payments`);
+  },
+  cancelInvoicePayment: async (id: string, voucherId: string, reason: string): Promise<ApiResponse<InvoiceItem>> => {
+    return apiClient<InvoiceItem>(`/sales/invoices/${id}/payments/${voucherId}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
     });
   },
 

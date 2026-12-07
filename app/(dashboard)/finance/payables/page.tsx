@@ -1,13 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Download } from "lucide-react";
+import { Download, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
+import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { financeApi, PayableItem, AgingReport } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
 import { describeSource } from "@/lib/utils/finance-source";
@@ -18,7 +22,17 @@ export default function PayablesPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
+  const [payTarget, setPayTarget] = React.useState<PayableItem | null>(null);
+  const [cashBankAccountId, setCashBankAccountId] = React.useState("");
+  const [payDate, setPayDate] = React.useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()));
+  const [payAmount, setPayAmount] = React.useState(0);
+  const [payMethod, setPayMethod] = React.useState("Transfer");
+  const [payRefNo, setPayRefNo] = React.useState("");
+  const [payError, setPayError] = React.useState<string | null>(null);
+  const [isPaying, setIsPaying] = React.useState(false);
+
+  const loadData = React.useCallback(() => {
+    setIsLoading(true);
     Promise.all([financeApi.listPayables(), financeApi.apAging()])
       .then(([listRes, agingRes]) => {
         setPayables(listRes.data || []);
@@ -30,6 +44,46 @@ export default function PayablesPage() {
       })
       .finally(() => setIsLoading(false));
   }, []);
+
+  React.useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const openPayModal = (p: PayableItem) => {
+    setPayTarget(p);
+    setCashBankAccountId("");
+    setPayDate(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()));
+    setPayAmount(p.outstanding);
+    setPayMethod("Transfer");
+    setPayRefNo("");
+    setPayError(null);
+  };
+
+  const submitPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payTarget || payAmount <= 0) return;
+    if (!cashBankAccountId) {
+      setPayError("Rekening sumber pembayaran wajib dipilih.");
+      return;
+    }
+    setIsPaying(true);
+    setPayError(null);
+    try {
+      await financeApi.recordPayablePayment(payTarget.id, {
+        amount: payAmount,
+        cashBankAccountId,
+        date: payDate,
+        paymentMethod: payMethod,
+        referenceNo: payRefNo,
+      });
+      setPayTarget(null);
+      loadData();
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "Gagal mencatat pelunasan hutang.");
+    } finally {
+      setIsPaying(false);
+    }
+  };
 
   const handleExportSchedule = () => {
     downloadCsv(
@@ -85,6 +139,19 @@ export default function PayablesPage() {
       header: "Status",
       render: (p) => <StatusBadge status={p.status} />,
     },
+    {
+      key: "id",
+      header: "Aksi",
+      align: "right",
+      render: (p) =>
+        p.outstanding > 0 ? (
+          <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => openPayModal(p)}>
+            <Wallet className="h-3 w-3" /> Bayar
+          </Button>
+        ) : (
+          <span className="text-[11px] font-semibold text-emerald-600">Lunas</span>
+        ),
+    },
   ];
 
   return (
@@ -129,6 +196,62 @@ export default function PayablesPage() {
           searchPlaceholder="Search vendor name..."
         />
       )}
+
+      <Dialog open={!!payTarget} onOpenChange={(o) => !o && setPayTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Pelunasan Hutang (AP)</DialogTitle>
+          </DialogHeader>
+          {payTarget && (
+            <form onSubmit={submitPayment} className="space-y-3 text-xs">
+              <PeriodLockBanner date={payDate} />
+              <div className="text-muted-foreground">
+                <span className="font-mono font-bold text-brand-primary">{payTarget.invoiceNo}</span> · {payTarget.vendorName}
+              </div>
+              <div className="flex justify-between rounded bg-slate-50 p-2">
+                <span>Sisa Hutang</span>
+                <MoneyDisplay amount={payTarget.outstanding} className="font-bold text-rose-600" />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold">Rekening Sumber Pembayaran *</label>
+                <CashBankAccountSelect value={cashBankAccountId} onChange={(id) => setCashBankAccountId(id)} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-semibold">Tanggal Bayar *</label>
+                  <Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} required />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold">Nominal (IDR) *</label>
+                  <Input type="number" min={1} max={payTarget.outstanding} value={payAmount} onChange={(e) => setPayAmount(Number(e.target.value))} required />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-semibold">Metode</label>
+                  <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">
+                    <option value="Transfer">Transfer</option>
+                    <option value="Tunai">Tunai</option>
+                    <option value="Giro">Cek / Giro</option>
+                    <option value="Kartu Kredit">Kartu Kredit</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold">No. Referensi</label>
+                  <Input value={payRefNo} onChange={(e) => setPayRefNo(e.target.value)} placeholder="Opsional" />
+                </div>
+              </div>
+              {payError && <p className="font-semibold text-rose-600">{payError}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" size="sm" onClick={() => setPayTarget(null)}>Batal</Button>
+                <Button type="submit" variant="gradient" size="sm" disabled={isPaying}>
+                  {isPaying ? "Memproses..." : "Simpan Pelunasan"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

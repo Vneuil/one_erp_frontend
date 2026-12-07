@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Wallet } from "lucide-react";
+import { Plus, Wallet, History, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,9 +15,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { usePrompt } from "@/components/shared/confirm-modal";
+import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
+import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
+import { BankAccountOptionItem } from "@/lib/api/banking";
+import { currencyApi } from "@/lib/api/currency";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
-import { procurementApi, PurchaseInvoiceItem, PurchaseOrderItem } from "@/lib/api/procurement";
+import { procurementApi, PurchaseInvoiceItem, PurchaseInvoicePaymentItem, PurchaseOrderItem } from "@/lib/api/procurement";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 
@@ -51,10 +56,22 @@ export default function PurchaseInvoicesPage() {
   const [adjust, setAdjust] = React.useState<InvoiceAdjustments>(noAdjustments);
   const [formError, setFormError] = React.useState<string | null>(null);
 
+  const prompt = usePrompt();
   const [payTarget, setPayTarget] = React.useState<PurchaseInvoiceItem | null>(null);
   const [payAmount, setPayAmount] = React.useState(0);
+  const [payBankAccountId, setPayBankAccountId] = React.useState("");
+  const [payBankOpt, setPayBankOpt] = React.useState<BankAccountOptionItem | undefined>(undefined);
+  const [payDate, setPayDate] = React.useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()));
+  const [payRate, setPayRate] = React.useState(1);
+  const [payMethod, setPayMethod] = React.useState("Transfer");
+  const [payRefNo, setPayRefNo] = React.useState("");
+  const [payNotes, setPayNotes] = React.useState("");
   const [payError, setPayError] = React.useState<string | null>(null);
   const [isPaying, setIsPaying] = React.useState(false);
+
+  const [historyTarget, setHistoryTarget] = React.useState<PurchaseInvoiceItem | null>(null);
+  const [payments, setPayments] = React.useState<PurchaseInvoicePaymentItem[]>([]);
+  const [loadingPayments, setLoadingPayments] = React.useState(false);
 
   const loadInvoices = React.useCallback(() => {
     setIsLoading(true);
@@ -156,25 +173,89 @@ export default function PurchaseInvoicesPage() {
     }
   };
 
-  const openPayDialog = (inv: PurchaseInvoiceItem) => {
+  const openPayDialog = async (inv: PurchaseInvoiceItem) => {
     setPayTarget(inv);
     setPayAmount(inv.outstanding);
+    setPayBankAccountId("");
+    setPayBankOpt(undefined);
+    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+    setPayDate(todayStr);
+    const invCurr = (inv.currency || "IDR").toUpperCase();
+    setPayRate(invCurr === "IDR" ? 1 : inv.exchangeRate || 16000);
+    setPayMethod("Transfer");
+    setPayRefNo("");
+    setPayNotes("");
     setPayError(null);
+    if (invCurr !== "IDR" && (!inv.exchangeRate || inv.exchangeRate <= 1)) {
+      try {
+        const r = await currencyApi.convert(1, invCurr, todayStr);
+        if (r.data?.rateToBase) setPayRate(r.data.rateToBase);
+      } catch {
+        // fallback
+      }
+    }
   };
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payTarget || payAmount <= 0) return;
+    if (!payBankAccountId) {
+      setPayError("Rekening sumber pembayaran wajib dipilih.");
+      return;
+    }
     setIsPaying(true);
     setPayError(null);
     try {
-      await procurementApi.recordInvoicePayment(payTarget.id, payAmount);
+      const invCurr = (payTarget.currency || "IDR").toUpperCase();
+      const acctCurr = (payBankOpt?.currency || "IDR").toUpperCase();
+      await procurementApi.recordInvoicePayment(payTarget.id, {
+        amount: payAmount,
+        cashBankAccountId: payBankAccountId,
+        date: payDate,
+        exchangeRate: invCurr !== "IDR" || acctCurr !== "IDR" ? payRate : 1,
+        amountIdr: invCurr !== "IDR" && acctCurr === "IDR" ? Math.round(payAmount * payRate) : undefined,
+        paymentMethod: payMethod,
+        referenceNo: payRefNo,
+        notes: payNotes,
+      });
       setPayTarget(null);
       loadInvoices();
     } catch (err) {
       setPayError(err instanceof Error ? err.message : "Gagal mencatat pembayaran.");
     } finally {
       setIsPaying(false);
+    }
+  };
+
+  const openHistoryDialog = async (inv: PurchaseInvoiceItem) => {
+    setHistoryTarget(inv);
+    setLoadingPayments(true);
+    try {
+      const res = await procurementApi.listInvoicePayments(inv.id);
+      setPayments(res.data || []);
+    } catch {
+      setPayments([]);
+    } finally {
+      setLoadingPayments(false);
+    }
+  };
+
+  const handleCancelPayment = async (p: PurchaseInvoicePaymentItem) => {
+    if (!historyTarget) return;
+    const reason = await prompt({
+      title: `Batalkan Pembayaran ${p.number}`,
+      message: "Alasan pembatalan pembayaran (voucher akan di-void & sisa tagihan dipulihkan):",
+      variant: "destructive",
+      confirmText: "Batalkan Pembayaran",
+    });
+    if (!reason || !reason.trim()) return;
+    try {
+      await procurementApi.cancelInvoicePayment(historyTarget.id, p.id, reason.trim());
+      loadInvoices();
+      const res = await procurementApi.listInvoicePayments(historyTarget.id);
+      setPayments(res.data || []);
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "Gagal membatalkan pembayaran.");
     }
   };
 
@@ -239,19 +320,31 @@ export default function PurchaseInvoicesPage() {
     {
       key: "id",
       header: "Aksi",
-      render: (vi) =>
-        vi.outstanding > 0 ? (
+      render: (vi) => (
+        <div className="flex items-center gap-1.5">
+          {vi.outstanding > 0 ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openPayDialog(vi)}
+              className="h-7 gap-1 text-[11px] font-bold"
+            >
+              <Wallet className="h-3 w-3" /> Bayar
+            </Button>
+          ) : (
+            <span className="text-[11px] text-emerald-600 font-semibold">Lunas</span>
+          )}
           <Button
             size="sm"
-            variant="outline"
-            onClick={() => openPayDialog(vi)}
-            className="h-7 gap-1 text-[11px] font-bold"
+            variant="ghost"
+            onClick={() => openHistoryDialog(vi)}
+            className="h-7 gap-1 text-[11px]"
+            title="Riwayat Pembayaran"
           >
-            <Wallet className="h-3 w-3" /> Bayar
+            <History className="h-3 w-3" /> Riwayat
           </Button>
-        ) : (
-          <span className="text-[11px] text-emerald-600 font-semibold">Lunas</span>
-        ),
+        </div>
+      ),
     },
   ];
 
@@ -380,40 +473,163 @@ export default function PurchaseInvoicesPage() {
       </Dialog>
 
       <Dialog open={!!payTarget} onOpenChange={(open) => !open && setPayTarget(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Catat Pembayaran Pembelian</DialogTitle>
           </DialogHeader>
           {payTarget && (
-            <form onSubmit={handleRecordPayment} className="space-y-3">
-              <div className="text-xs text-muted-foreground">
+            <form onSubmit={handleRecordPayment} className="space-y-3 text-xs">
+              <PeriodLockBanner date={payDate} />
+              <div className="text-muted-foreground">
                 <span className="font-mono font-bold text-brand-primary">{payTarget.invoiceNumber}</span>
                 {" · "}
                 {payTarget.supplierName}
               </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Sisa Tagihan</span>
-                <MoneyDisplay amount={payTarget.outstanding} className="font-bold text-rose-600" />
+              <div className="rounded-md bg-slate-50 p-2.5 space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Sisa Tagihan ({payTarget.currency || "IDR"})</span>
+                  <MoneyDisplay amount={payTarget.outstanding} currency={payTarget.currency || "IDR"} className="font-bold text-rose-600" />
+                </div>
+                {(payTarget.creditedAmount || 0) > 0 && (
+                  <div className="flex justify-between text-[11px] text-blue-700">
+                    <span>Dipotong Nota Debit</span>
+                    <MoneyDisplay amount={payTarget.creditedAmount || 0} currency={payTarget.currency || "IDR"} />
+                  </div>
+                )}
               </div>
+
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Jumlah Pembayaran</label>
-                <Input
-                  type="number"
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(Number(e.target.value))}
-                  max={payTarget.outstanding}
-                  min={1}
-                  required
+                <label className="font-semibold text-foreground">Rekening Sumber Pembayaran *</label>
+                <CashBankAccountSelect
+                  value={payBankAccountId}
+                  onChange={(id, opt) => {
+                    setPayBankAccountId(id);
+                    setPayBankOpt(opt);
+                  }}
                 />
               </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground">Tanggal Bayar *</label>
+                  <Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} required />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground">Jumlah ({payTarget.currency || "IDR"}) *</label>
+                  <Input
+                    type="number"
+                    step={(payTarget.currency || "IDR") === "IDR" ? "1" : "0.01"}
+                    value={payAmount}
+                    onChange={(e) => setPayAmount(Number(e.target.value))}
+                    max={payTarget.outstanding}
+                    min={0.01}
+                    required
+                  />
+                </div>
+              </div>
+
+              {((payTarget.currency || "IDR") !== "IDR" || (payBankOpt?.currency || "IDR") !== "IDR") && (
+                <div className="rounded-md border border-blue-200 bg-blue-50 p-2.5 grid grid-cols-2 gap-2 items-end">
+                  <div>
+                    <label className="mb-1 block font-semibold">Kurs ke IDR *</label>
+                    <Input type="number" step="0.01" value={payRate || ""} onChange={(e) => setPayRate(Number(e.target.value))} />
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Eq. IDR: <strong className="text-foreground"><MoneyDisplay amount={payAmount * payRate} /></strong>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground">Metode</label>
+                  <select
+                    value={payMethod}
+                    onChange={(e) => setPayMethod(e.target.value)}
+                    className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
+                  >
+                    <option value="Transfer">Transfer</option>
+                    <option value="Tunai">Tunai</option>
+                    <option value="Giro">Cek / Giro</option>
+                    <option value="Kartu Kredit">Kartu Kredit</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground">No. Referensi</label>
+                  <Input value={payRefNo} onChange={(e) => setPayRefNo(e.target.value)} placeholder="No. Bukti Bank" />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Catatan</label>
+                <Input value={payNotes} onChange={(e) => setPayNotes(e.target.value)} placeholder="Keterangan tambahan" />
+              </div>
+
               {payError && <p className="text-xs text-rose-600 font-semibold">{payError}</p>}
               <DialogFooter>
+                <Button type="button" variant="outline" size="sm" onClick={() => setPayTarget(null)}>
+                  Batal
+                </Button>
                 <Button type="submit" variant="gradient" disabled={isPaying} className="text-xs font-semibold">
                   {isPaying ? "Memproses..." : "Catat Pembayaran"}
                 </Button>
               </DialogFooter>
             </form>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!historyTarget} onOpenChange={(open) => !open && setHistoryTarget(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Riwayat Pembayaran — {historyTarget?.invoiceNumber}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-80 overflow-y-auto text-xs">
+            {loadingPayments ? (
+              <p className="py-6 text-center text-muted-foreground">Memuat riwayat pembayaran...</p>
+            ) : payments.length === 0 ? (
+              <p className="py-6 text-center text-muted-foreground">Belum ada pembayaran tercatat untuk invoice ini.</p>
+            ) : (
+              <table className="w-full">
+                <thead className="border-b bg-slate-50 text-left text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2">No. Bukti</th>
+                    <th className="px-3 py-2">Tanggal</th>
+                    <th className="px-3 py-2 text-right">Nominal</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-3 py-2 font-mono font-bold text-brand-primary">{p.number}</td>
+                      <td className="px-3 py-2">{p.date}</td>
+                      <td className="px-3 py-2 text-right">
+                        <MoneyDisplay amount={p.totalFc || p.total} currency={p.currency || "IDR"} />
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge status={p.voided ? "cancelled" : "completed"} label={p.voided ? "VOID" : "POSTED"} />
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        {!p.voided && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 text-xs text-rose-600"
+                            onClick={() => handleCancelPayment(p)}
+                          >
+                            <Ban className="h-3 w-3" /> Batalkan
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

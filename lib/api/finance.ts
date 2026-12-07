@@ -11,6 +11,8 @@ export interface AccountItem {
   isActive: boolean;
   /** Report category of a revenue/expense account: marketing | admin_general | non_operating | cogs. */
   category?: string;
+  isCashBank?: boolean;
+  isHeader?: boolean;
   balance: number;
   currency: string;
   status: string;
@@ -23,6 +25,9 @@ export interface CreateAccountInput {
   type: string;
   parentId?: string | null;
   isActive?: boolean;
+  isCashBank?: boolean;
+  isHeader?: boolean;
+  currency?: string;
   category?: string;
 }
 
@@ -32,20 +37,38 @@ export interface JournalLineInput {
   accountId: string;
   debit: number;
   credit: number;
+  currency?: string;
+  exchangeRate?: number;
+  debitFc?: number;
+  creditFc?: number;
+  partyType?: string;
+  partyId?: string | null;
+  partyName?: string;
   description?: string;
 }
 
 export interface JournalLineItem extends JournalLineInput {
   id: string;
+  accountCode?: string;
+  accountName?: string;
 }
 
 export interface JournalEntryItem {
   id: string;
   entryNumber: string;
   date: string;
+  period?: string;
+  journalType?: string;
   memo: string;
   sourceDoc: string;
+  sourceType?: string;
+  sourceId?: string | null;
   status: string;
+  reversalOfId?: string | null;
+  reversedById?: string | null;
+  postedAt?: string;
+  postedBy?: string;
+  createdByEmail?: string;
   totalDebit: number;
   totalCredit: number;
   lines: JournalLineItem[];
@@ -57,7 +80,20 @@ export interface CreateJournalEntryInput {
   date?: string;
   memo?: string;
   sourceDoc?: string;
+  journalType?: string;
+  autoPost?: boolean;
   lines: JournalLineInput[];
+}
+
+export interface RecordPaymentPayload {
+  amount: number;
+  cashBankAccountId?: string;
+  date?: string;
+  exchangeRate?: number;
+  amountIdr?: number;
+  paymentMethod?: string;
+  referenceNo?: string;
+  notes?: string;
 }
 
 // Payables
@@ -185,15 +221,31 @@ export interface TrialBalanceLine {
   accountId: string;
   accountCode: string;
   accountName: string;
+  accountType?: string;
+  openingDebit?: number;
+  openingCredit?: number;
+  mutationDebit?: number;
+  mutationCredit?: number;
+  closingDebit?: number;
+  closingCredit?: number;
   debit: number;
   credit: number;
 }
 
 export interface TrialBalanceReport {
+  from?: string;
+  to?: string;
   asOf: string;
   lines: TrialBalanceLine[];
+  totalOpeningDebit?: number;
+  totalOpeningCredit?: number;
+  totalMutationDebit?: number;
+  totalMutationCredit?: number;
+  totalClosingDebit?: number;
+  totalClosingCredit?: number;
   totalDebit: number;
   totalCredit: number;
+  isBalanced?: boolean;
 }
 
 export interface ProfitLossReport {
@@ -267,26 +319,51 @@ export interface FinancialInsight {
 
 // Cash / bank vouchers
 
+export type PartyType = "customer" | "supplier" | "employee" | "other";
+
 export interface CashVoucherLineInput {
   accountCode: string;
   description?: string;
   amount: number;
+  partyType?: PartyType | "";
+  partyId?: string | null;
+  partyName?: string;
 }
 
 export interface CashVoucherLine extends CashVoucherLineInput {
   id: string;
+  amountFc?: number;
 }
 
 export interface CashVoucherItem {
   id: string;
   number: string;
   type: "receipt" | "payment";
+  kind?: "cash_in" | "cash_out" | "bank_in" | "bank_out";
   date: string;
+  cashBankAccountId?: string | null;
   cashAccountCode: string;
   counterparty: string;
+  partyType?: PartyType | "";
+  partyId?: string | null;
+  partyName?: string;
   description: string;
+  currency?: string;
+  exchangeRate?: number;
+  totalFc?: number;
   total: number;
+  status?: "draft" | "posted" | "void";
   posted: boolean;
+  postedAt?: string;
+  postedBy?: string;
+  sourceDoc?: string;
+  sourceType?: string;
+  sourceId?: string | null;
+  sourceNo?: string;
+  paymentMethod?: string;
+  referenceNo?: string;
+  journalEntryId?: string | null;
+  createdByEmail?: string;
   voided?: boolean;
   voidedAt?: string;
   voidedBy?: string;
@@ -297,10 +374,235 @@ export interface CashVoucherItem {
 export interface CreateCashVoucherInput {
   type: "receipt" | "payment";
   date?: string;
+  cashBankAccountId?: string;
   cashAccountCode?: string;
+  partyType?: PartyType | "";
+  partyId?: string | null;
+  partyName?: string;
   counterparty?: string;
   description?: string;
+  exchangeRate?: number;
+  paymentMethod?: string;
+  referenceNo?: string;
+  saveAsDraft?: boolean;
   lines: CashVoucherLineInput[];
+}
+
+// Transfer / Mutasi antar Kas & Bank
+
+export interface CashBankTransferItem {
+  id: string;
+  number: string;
+  date: string;
+  fromAccountId: string;
+  fromAccountCode: string;
+  fromAccountName: string;
+  fromCurrency: string;
+  fromAmountFc: number;
+  fromRate: number;
+  fromAmountIdr: number;
+  toAccountId: string;
+  toAccountCode: string;
+  toAccountName: string;
+  toCurrency: string;
+  toAmountFc: number;
+  toRate: number;
+  toAmountIdr: number;
+  bankFeeIdr: number;
+  description: string;
+  referenceNo?: string;
+  status: "draft" | "posted" | "void";
+  journalEntryId?: string | null;
+  postedAt?: string;
+  postedBy?: string;
+  voidedAt?: string;
+  voidedBy?: string;
+  voidReason?: string;
+  createdByEmail?: string;
+  createdAt?: string;
+}
+
+export interface CashBankTransferInput {
+  date?: string;
+  fromAccountId: string;
+  toAccountId: string;
+  fromAmountFc: number;
+  fromRate?: number;
+  toAmountFc?: number;
+  toRate?: number;
+  bankFeeIdr?: number;
+  description?: string;
+  referenceNo?: string;
+  saveAsDraft?: boolean;
+}
+
+// Master Pihak Lain & Kartu Pihak
+
+export type OtherPartyCategory = "internal" | "pemegang_saham" | "vendor_jasa" | "lainnya";
+
+export interface OtherPartyItem {
+  id: string;
+  code: string;
+  name: string;
+  category: OtherPartyCategory;
+  phone?: string;
+  notes?: string;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface OtherPartyInput {
+  code?: string;
+  name: string;
+  category?: OtherPartyCategory;
+  phone?: string;
+  notes?: string;
+  isActive?: boolean;
+}
+
+export interface PartyLedgerLineItem {
+  date: string;
+  entryNumber: string;
+  journalType: string;
+  accountCode: string;
+  accountName: string;
+  memo: string;
+  description: string;
+  sourceDoc: string;
+  debit: number;
+  credit: number;
+  runningBalance: number;
+}
+
+export interface PartyLedgerReport {
+  partyType: string;
+  partyId?: string | null;
+  partyName: string;
+  from: string;
+  to: string;
+  openingBalance: number;
+  totalDebit: number;
+  totalCredit: number;
+  closingBalance: number;
+  lines: PartyLedgerLineItem[];
+}
+
+// Nota Debit & Nota Kredit
+
+export interface NoteLineInput {
+  accountCode: string;
+  description?: string;
+  amount: number;
+}
+
+export interface DebitCreditNoteLineItem extends NoteLineInput {
+  id: string;
+  amountFc?: number;
+}
+
+export interface DebitCreditNoteItem {
+  id: string;
+  number: string;
+  type: "debit" | "credit";
+  date: string;
+  dueDate?: string;
+  partyType: PartyType;
+  partyId?: string | null;
+  partyName: string;
+  controlAccountCode: string;
+  refInvoiceType?: "sales_invoice" | "purchase_invoice" | "";
+  refInvoiceId?: string | null;
+  refInvoiceNo?: string;
+  currency: string;
+  exchangeRate: number;
+  totalFc: number;
+  total: number;
+  paidAmount: number;
+  description?: string;
+  referenceNo?: string;
+  status: "draft" | "posted" | "void";
+  journalEntryId?: string | null;
+  postedAt?: string;
+  postedBy?: string;
+  voidedAt?: string;
+  voidedBy?: string;
+  voidReason?: string;
+  createdByEmail?: string;
+  lines?: DebitCreditNoteLineItem[];
+  createdAt?: string;
+}
+
+export interface DebitCreditNoteInput {
+  type: "debit" | "credit";
+  date?: string;
+  dueDate?: string;
+  partyType: PartyType;
+  partyId?: string | null;
+  partyName: string;
+  controlAccountCode?: string;
+  refInvoiceType?: "sales_invoice" | "purchase_invoice" | "";
+  refInvoiceId?: string | null;
+  currency?: string;
+  exchangeRate?: number;
+  description?: string;
+  referenceNo?: string;
+  saveAsDraft?: boolean;
+  lines: NoteLineInput[];
+}
+
+// Tutup Buku (Accounting Periods)
+
+export interface AccountingPeriodItem {
+  id?: string;
+  period: string;
+  fiscalYear: number;
+  status: "open" | "closed";
+  isCutoffStart: boolean;
+  closedAt?: string;
+  closedBy?: string;
+  reopenedAt?: string;
+  reopenedBy?: string;
+  reopenReason?: string;
+  closingJournalId?: string | null;
+}
+
+export interface UnreconciledBankAccountWarning {
+  bankAccountId: string;
+  name: string;
+  accountNumber: string;
+  unreconciledCount: number;
+}
+
+export interface PeriodWarningItem {
+  code: string;
+  level: string;
+  message: string;
+  count?: number;
+}
+
+export interface PeriodChecklistReport {
+  period: string;
+  status: string;
+  isDecember: boolean;
+  draftVouchers: number;
+  draftNotes: number;
+  draftTransfers: number;
+  draftMemorials: number;
+  unreconciledAccounts: UnreconciledBankAccountWarning[];
+  isTrialBalanced: boolean;
+  hasUnclosedPrior: boolean;
+  warnings: PeriodWarningItem[];
+  canClose: boolean;
+}
+
+export interface AccountingPeriodLogItem {
+  id: string;
+  period: string;
+  action: string;
+  actor: string;
+  reason?: string;
+  snapshot?: string;
+  createdAt: string;
 }
 
 // Kas Bon Sementara (KBS)
@@ -476,14 +778,24 @@ export interface CashAdvanceDifferenceReportItem {
 // General ledger, cash book, expense breakdowns
 
 export interface LedgerLine {
+  journalEntryId?: string;
   date: string;
   entryNumber: string;
+  journalType?: string;
   memo: string;
   description: string;
   sourceDoc: string;
+  sourceType?: string;
+  sourceId?: string | null;
+  currency?: string;
+  exchangeRate?: number;
   debit: number;
   credit: number;
   balance: number;
+  debitFc?: number;
+  creditFc?: number;
+  balanceFc?: number;
+  partyName?: string;
 }
 
 export interface LedgerAccount {
@@ -491,11 +803,17 @@ export interface LedgerAccount {
   code: string;
   name: string;
   type: string;
+  currency?: string;
+  isCashBank?: boolean;
   openingBalance: number;
+  openingBalanceFc?: number;
   lines: LedgerLine[];
   totalDebit: number;
   totalCredit: number;
   closingBalance: number;
+  totalDebitFc?: number;
+  totalCreditFc?: number;
+  closingBalanceFc?: number;
 }
 
 export interface CashBookDay {
@@ -559,7 +877,18 @@ export const financeApi = {
   },
 
   // Journal entries
-  listJournalEntries: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<JournalEntryItem[]>> => {
+  listJournalEntries: async (params?: {
+    page?: number;
+    perPage?: number;
+    search?: string;
+    journalType?: string;
+    period?: string;
+    from?: string;
+    to?: string;
+    status?: string;
+    sourceType?: string;
+    accountId?: string;
+  }): Promise<ApiResponse<JournalEntryItem[]>> => {
     return apiClient<JournalEntryItem[]>("/finance/journal-entries", { params });
   },
   createJournalEntry: async (data: CreateJournalEntryInput): Promise<ApiResponse<JournalEntryItem>> => {
@@ -579,8 +908,9 @@ export const financeApi = {
   createPayable: async (data: CreatePayableInput): Promise<ApiResponse<PayableItem>> => {
     return apiClient<PayableItem>("/finance/payables", { method: "POST", body: JSON.stringify(data) });
   },
-  recordPayablePayment: async (id: string, amount: number): Promise<ApiResponse<PayableItem>> => {
-    return apiClient<PayableItem>(`/finance/payables/${id}/payments`, { method: "POST", body: JSON.stringify({ amount }) });
+  recordPayablePayment: async (id: string, amountOrPayload: number | RecordPaymentPayload): Promise<ApiResponse<PayableItem>> => {
+    const body = typeof amountOrPayload === "number" ? { amount: amountOrPayload } : amountOrPayload;
+    return apiClient<PayableItem>(`/finance/payables/${id}/payments`, { method: "POST", body: JSON.stringify(body) });
   },
   apAging: async (): Promise<ApiResponse<AgingReport>> => {
     return apiClient<AgingReport>("/finance/payables/aging");
@@ -593,8 +923,9 @@ export const financeApi = {
   createReceivable: async (data: CreateReceivableInput): Promise<ApiResponse<ReceivableItem>> => {
     return apiClient<ReceivableItem>("/finance/receivables", { method: "POST", body: JSON.stringify(data) });
   },
-  recordReceivablePayment: async (id: string, amount: number): Promise<ApiResponse<ReceivableItem>> => {
-    return apiClient<ReceivableItem>(`/finance/receivables/${id}/payments`, { method: "POST", body: JSON.stringify({ amount }) });
+  recordReceivablePayment: async (id: string, amountOrPayload: number | RecordPaymentPayload): Promise<ApiResponse<ReceivableItem>> => {
+    const body = typeof amountOrPayload === "number" ? { amount: amountOrPayload } : amountOrPayload;
+    return apiClient<ReceivableItem>(`/finance/receivables/${id}/payments`, { method: "POST", body: JSON.stringify(body) });
   },
   arAging: async (): Promise<ApiResponse<AgingReport>> => {
     return apiClient<AgingReport>("/finance/receivables/aging");
@@ -635,8 +966,9 @@ export const financeApi = {
   },
 
   // Reports
-  trialBalance: async (asOf?: string): Promise<ApiResponse<TrialBalanceReport>> => {
-    return apiClient<TrialBalanceReport>("/finance/reports/trial-balance", { params: { asOf } });
+  trialBalance: async (asOfOrParams?: string | { from?: string; to?: string; asOf?: string; includeZero?: boolean }): Promise<ApiResponse<TrialBalanceReport>> => {
+    const params = typeof asOfOrParams === "string" ? { asOf: asOfOrParams } : asOfOrParams;
+    return apiClient<TrialBalanceReport>("/finance/reports/trial-balance", { params });
   },
   profitAndLoss: async (from?: string, to?: string): Promise<ApiResponse<ProfitLossReport>> => {
     return apiClient<ProfitLossReport>("/finance/reports/profit-loss", { params: { from, to } });
@@ -679,15 +1011,107 @@ export const financeApi = {
     apiClient<OutstandingTempAdvances>("/finance/temp-advances/outstanding", { params: { asOf } }),
 
   // Cash / bank vouchers
-  listCashVouchers: async (params?: { type?: string; from?: string; to?: string }): Promise<ApiResponse<CashVoucherItem[]>> =>
+  listCashVouchers: async (params?: {
+    type?: string;
+    kind?: string;
+    status?: string;
+    cashBankAccountId?: string;
+    sourceType?: string;
+    partyType?: string;
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<CashVoucherItem[]>> =>
     apiClient<CashVoucherItem[]>("/finance/cash-vouchers", { params }),
   voidCashVoucher: async (id: string, reason: string): Promise<ApiResponse<CashVoucherItem>> =>
     apiClient<CashVoucherItem>(`/finance/cash-vouchers/${id}/void`, { method: "POST", body: JSON.stringify({ reason }) }),
   createCashVoucher: async (data: CreateCashVoucherInput): Promise<ApiResponse<CashVoucherItem>> =>
     apiClient<CashVoucherItem>("/finance/cash-vouchers", { method: "POST", body: JSON.stringify(data) }),
+  updateCashVoucher: async (id: string, data: CreateCashVoucherInput): Promise<ApiResponse<CashVoucherItem>> =>
+    apiClient<CashVoucherItem>(`/finance/cash-vouchers/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  postCashVoucher: async (id: string): Promise<ApiResponse<CashVoucherItem>> =>
+    apiClient<CashVoucherItem>(`/finance/cash-vouchers/${id}/post`, { method: "POST" }),
+  deleteCashVoucher: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/finance/cash-vouchers/${id}`, { method: "DELETE" }),
+
+  // Cash / Bank Transfers
+  listTransfers: async (params?: { status?: string; from?: string; to?: string }): Promise<ApiResponse<CashBankTransferItem[]>> =>
+    apiClient<CashBankTransferItem[]>("/finance/cash-bank-transfers", { params }),
+  getTransfer: async (id: string): Promise<ApiResponse<CashBankTransferItem>> =>
+    apiClient<CashBankTransferItem>(`/finance/cash-bank-transfers/${id}`),
+  createTransfer: async (data: CashBankTransferInput): Promise<ApiResponse<CashBankTransferItem>> =>
+    apiClient<CashBankTransferItem>("/finance/cash-bank-transfers", { method: "POST", body: JSON.stringify(data) }),
+  postTransfer: async (id: string): Promise<ApiResponse<CashBankTransferItem>> =>
+    apiClient<CashBankTransferItem>(`/finance/cash-bank-transfers/${id}/post`, { method: "POST" }),
+  voidTransfer: async (id: string, reason: string): Promise<ApiResponse<CashBankTransferItem>> =>
+    apiClient<CashBankTransferItem>(`/finance/cash-bank-transfers/${id}/void`, { method: "POST", body: JSON.stringify({ reason }) }),
+
+  // Master Pihak Lain & Kartu Pihak
+  listOtherParties: async (params?: { category?: string; activeOnly?: boolean; search?: string }): Promise<ApiResponse<OtherPartyItem[]>> =>
+    apiClient<OtherPartyItem[]>("/finance/other-parties", { params }),
+  createOtherParty: async (data: OtherPartyInput): Promise<ApiResponse<OtherPartyItem>> =>
+    apiClient<OtherPartyItem>("/finance/other-parties", { method: "POST", body: JSON.stringify(data) }),
+  updateOtherParty: async (id: string, data: Partial<OtherPartyInput>): Promise<ApiResponse<OtherPartyItem>> =>
+    apiClient<OtherPartyItem>(`/finance/other-parties/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteOtherParty: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/finance/other-parties/${id}`, { method: "DELETE" }),
+  partyLedger: async (params: {
+    partyType?: string;
+    partyId?: string;
+    partyName?: string;
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<PartyLedgerReport>> =>
+    apiClient<PartyLedgerReport>("/finance/party-ledger", { params }),
+
+  // Nota Debit & Nota Kredit
+  listNotes: async (params?: {
+    type?: string;
+    status?: string;
+    partyType?: string;
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<DebitCreditNoteItem[]>> =>
+    apiClient<DebitCreditNoteItem[]>("/finance/notes", { params }),
+  getNote: async (id: string): Promise<ApiResponse<DebitCreditNoteItem>> =>
+    apiClient<DebitCreditNoteItem>(`/finance/notes/${id}`),
+  createNote: async (data: DebitCreditNoteInput): Promise<ApiResponse<DebitCreditNoteItem>> =>
+    apiClient<DebitCreditNoteItem>("/finance/notes", { method: "POST", body: JSON.stringify(data) }),
+  updateNote: async (id: string, data: DebitCreditNoteInput): Promise<ApiResponse<DebitCreditNoteItem>> =>
+    apiClient<DebitCreditNoteItem>(`/finance/notes/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  postNote: async (id: string): Promise<ApiResponse<DebitCreditNoteItem>> =>
+    apiClient<DebitCreditNoteItem>(`/finance/notes/${id}/post`, { method: "POST" }),
+  voidNote: async (id: string, reason: string): Promise<ApiResponse<DebitCreditNoteItem>> =>
+    apiClient<DebitCreditNoteItem>(`/finance/notes/${id}/void`, { method: "POST", body: JSON.stringify({ reason }) }),
+
+  // Tutup Buku (Accounting Periods)
+  listPeriods: async (year?: number): Promise<ApiResponse<AccountingPeriodItem[]>> =>
+    apiClient<AccountingPeriodItem[]>("/finance/periods", { params: year ? { year } : undefined }),
+  activateCutoff: async (period?: string): Promise<ApiResponse<AccountingPeriodItem>> =>
+    apiClient<AccountingPeriodItem>("/finance/periods/activate-cutoff", { method: "POST", body: JSON.stringify({ period }) }),
+  getPeriodChecklist: async (period: string): Promise<ApiResponse<PeriodChecklistReport>> =>
+    apiClient<PeriodChecklistReport>(`/finance/periods/${period}/checklist`),
+  closePeriod: async (period: string, closeFiscalYear?: boolean): Promise<ApiResponse<AccountingPeriodItem>> =>
+    apiClient<AccountingPeriodItem>(`/finance/periods/${period}/close`, {
+      method: "POST",
+      body: JSON.stringify({ closeFiscalYear }),
+    }),
+  reopenPeriod: async (period: string, reason: string): Promise<ApiResponse<AccountingPeriodItem>> =>
+    apiClient<AccountingPeriodItem>(`/finance/periods/${period}/reopen`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  listPeriodLogs: async (period: string): Promise<ApiResponse<AccountingPeriodLogItem[]>> =>
+    apiClient<AccountingPeriodLogItem[]>(`/finance/periods/${period}/logs`),
 
   // Statutory reports
-  generalLedger: async (params?: { accountId?: string; from?: string; to?: string }): Promise<ApiResponse<GeneralLedgerReport>> =>
+  generalLedger: async (params?: {
+    accountId?: string;
+    cashBankAccountId?: string;
+    partyType?: string;
+    partyId?: string;
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<GeneralLedgerReport>> =>
     apiClient<GeneralLedgerReport>("/finance/reports/general-ledger", { params }),
   cashBook: async (params?: { accountCode?: string; from?: string; to?: string }): Promise<ApiResponse<GeneralLedgerReport>> =>
     apiClient<GeneralLedgerReport>("/finance/reports/cash-book", { params }),

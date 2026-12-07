@@ -197,6 +197,9 @@ export interface PurchaseInvoiceItem {
   invoiceNumber: string;
   invoiceDate: string;
   dueDate: string;
+  currency?: string;
+  exchangeRate?: number;
+  baseTotal?: number;
   totalAmount: number;
   subtotal?: number;
   discountAmount?: number;
@@ -208,6 +211,7 @@ export interface PurchaseInvoiceItem {
   vatAmount?: number;
   vatCreditable?: boolean;
   paidAmount: number;
+  creditedAmount?: number;
   outstanding: number;
   status: string;
   category?: string;
@@ -245,6 +249,35 @@ export interface CreatePurchaseInvoiceInput {
 }
 
 // Purchase down payments
+
+export interface PurchaseInvoicePaymentItem {
+  id: string;
+  number: string;
+  date: string;
+  cashBankAccountId?: string | null;
+  currency: string;
+  exchangeRate: number;
+  totalFc: number;
+  total: number;
+  settledInvoiceAmount: number;
+  paymentMethod?: string;
+  referenceNo?: string;
+  status: string;
+  voided: boolean;
+  voidReason?: string;
+  createdAt?: string;
+}
+
+export interface RecordPurchaseInvoicePaymentInput {
+  amount: number;
+  cashBankAccountId?: string;
+  date?: string;
+  exchangeRate?: number;
+  amountIdr?: number;
+  paymentMethod?: string;
+  referenceNo?: string;
+  notes?: string;
+}
 
 export interface PurchaseDownPaymentItem {
   id: string;
@@ -446,8 +479,21 @@ export const procurementApi = {
   createPurchaseInvoice: async (data: CreatePurchaseInvoiceInput): Promise<ApiResponse<PurchaseInvoiceItem>> => {
     return apiClient<PurchaseInvoiceItem>("/procurement/invoices", { method: "POST", body: JSON.stringify(data) });
   },
-  recordInvoicePayment: async (id: string, amount: number): Promise<ApiResponse<PurchaseInvoiceItem>> => {
-    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/payments`, { method: "POST", body: JSON.stringify({ amount }) });
+  recordInvoicePayment: async (
+    id: string,
+    amountOrPayload: number | RecordPurchaseInvoicePaymentInput
+  ): Promise<ApiResponse<PurchaseInvoiceItem>> => {
+    const body = typeof amountOrPayload === "number" ? { amount: amountOrPayload } : amountOrPayload;
+    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/payments`, { method: "POST", body: JSON.stringify(body) });
+  },
+  listInvoicePayments: async (id: string): Promise<ApiResponse<PurchaseInvoicePaymentItem[]>> => {
+    return apiClient<PurchaseInvoicePaymentItem[]>(`/procurement/invoices/${id}/payments`);
+  },
+  cancelInvoicePayment: async (id: string, voucherId: string, reason: string): Promise<ApiResponse<PurchaseInvoiceItem>> => {
+    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/payments/${voucherId}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
   },
 
   // Purchase down payments

@@ -14,13 +14,26 @@ export interface SourceInfo {
 const SOURCE_LABELS: Record<string, string> = {
   "sales-invoice": "Sales Invoice",
   "sales-invoice-payment": "Sales Invoice Payment",
+  "sales-dp": "Sales Down Payment",
+  "sales-return": "Sales Return",
   "purchase-invoice": "Purchase Invoice",
   "purchase-invoice-payment": "Purchase Invoice Payment",
   "purchase-dp": "Purchase Down Payment",
+  "purchase-return": "Purchase Return",
   "payroll-accrual": "Payroll",
   "payroll-payment": "Payroll Payment",
   "reimbursement-approval": "Reimbursement",
   "reimbursement-payment": "Reimbursement Payment",
+  "opening-balance": "Saldo Awal Rekening",
+  "cash-voucher": "Kas / Bank",
+  "cash-voucher-void": "Batal Kas / Bank",
+  "transfer": "Mutasi / Transfer Kas-Bank",
+  "transfer-void": "Batal Transfer Kas-Bank",
+  "debit-note": "Nota Debit",
+  "credit-note": "Nota Kredit",
+  "note-void": "Batal Nota Debit/Kredit",
+  "closing": "Jurnal Penutup Tahun",
+  "closing-reversal": "Batal Jurnal Penutup",
 };
 
 export function describeSource(sourceDoc?: string | null): SourceInfo {

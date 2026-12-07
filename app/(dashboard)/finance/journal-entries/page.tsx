@@ -1,170 +1,210 @@
 "use client";
 
 import * as React from "react";
-import { Plus, BookOpen } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { BookOpen, Plus, Trash2, CheckCircle2, RotateCcw, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
-import { DataTable, Column } from "@/components/data-table/data-table";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { financeApi, AccountItem } from "@/lib/api/finance";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { useConfirm } from "@/components/shared/confirm-modal";
+import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
+import { PartySelect, PartySelection } from "@/components/finance/party-select";
 import { describeSource } from "@/lib/utils/finance-source";
+import { financeApi, AccountItem, JournalEntryItem } from "@/lib/api/finance";
 
-interface JournalEntry {
-  id: string;
-  entryNumber: string;
-  date: string;
-  memo: string;
-  sourceDoc: string;
-  totalDebit: number;
-  totalCredit: number;
-  status: string;
+interface DraftJournalLine {
+  accountId: string;
+  debit: number;
+  credit: number;
+  description: string;
+  party: PartySelection;
 }
 
-export default function JournalEntriesPage() {
-  const [journals, setJournals] = React.useState<JournalEntry[]>([]);
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
+const emptyJLine = (): DraftJournalLine => ({
+  accountId: "",
+  debit: 0,
+  credit: 0,
+  description: "",
+  party: { partyType: "", partyId: "", partyName: "" },
+});
+
+const JOURNAL_TYPES = [
+  { value: "", label: "Semua Jenis Jurnal" },
+  { value: "JM", label: "JM — Jurnal Memorial / Umum" },
+  { value: "KM", label: "KM — Kas Masuk" },
+  { value: "KK", label: "KK — Kas Keluar" },
+  { value: "BM", label: "BM — Bank Masuk" },
+  { value: "BK", label: "BK — Bank Keluar" },
+  { value: "TRF", label: "TRF — Transfer Kas/Bank" },
+  { value: "ND", label: "ND — Nota Debit" },
+  { value: "NK", label: "NK — Nota Kredit" },
+  { value: "AUTO", label: "AUTO — Jurnal Otomatis Modul" },
+  { value: "OB", label: "OB — Saldo Awal" },
+  { value: "CL", label: "CL — Jurnal Penutup" },
+];
+
+function JournalEntriesInner() {
+  const searchParams = useSearchParams();
+  const confirm = useConfirm();
+
+  const initialType = searchParams.get("type") || "";
+  const [journalType, setJournalType] = React.useState(initialType);
+  const [statusFilter, setStatusFilter] = React.useState("");
+  const [search, setSearch] = React.useState("");
+  const [from, setFrom] = React.useState("");
+  const [to, setTo] = React.useState("");
+
+  const [journals, setJournals] = React.useState<JournalEntryItem[]>([]);
   const [accounts, setAccounts] = React.useState<AccountItem[]>([]);
-  const [isNewOpen, setIsNewOpen] = React.useState(false);
+  const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+
+  // Create modal
+  const [open, setOpen] = React.useState(false);
+  const [date, setDate] = React.useState(today());
   const [memo, setMemo] = React.useState("");
-  const [debitAccountId, setDebitAccountId] = React.useState("");
-  const [creditAccountId, setCreditAccountId] = React.useState("");
-  const [amount, setAmount] = React.useState(0);
+  const [lines, setLines] = React.useState<DraftJournalLine[]>([emptyJLine(), emptyJLine()]);
+  const [busy, setBusy] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setJournalType(searchParams.get("type") || "");
+  }, [searchParams]);
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await financeApi.listJournalEntries({
+        perPage: 100,
+        journalType: journalType || undefined,
+        status: statusFilter || undefined,
+        search: search.trim() || undefined,
+        from: from || undefined,
+        to: to || undefined,
+      });
+      setJournals(res.data || []);
+      setError(null);
+    } catch (e) {
+      setError(errText(e, "Gagal memuat Jurnal Umum."));
+    } finally {
+      setLoading(false);
+    }
+  }, [journalType, statusFilter, search, from, to]);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
 
   React.useEffect(() => {
     financeApi
-      .listJournalEntries()
-      .then((res) => {
-        setJournals(
-          (res.data || []).map((j) => ({
-            id: j.id,
-            entryNumber: j.entryNumber,
-            date: j.date,
-            memo: j.memo,
-            sourceDoc: j.sourceDoc,
-            totalDebit: j.totalDebit,
-            totalCredit: j.totalCredit,
-            status: j.status,
-          }))
-        );
-      })
-      .catch((err) => {
-        console.error("Failed to load journal entries", err);
-      });
-
-    financeApi
-      .listAccounts()
-      .then((res) => {
-        setAccounts(res.data || []);
-        if (res.data && res.data.length >= 2) {
-          setDebitAccountId(res.data[0].id);
-          setCreditAccountId(res.data[1].id);
-        }
-      })
-      .catch((err) => console.warn("Accounts unavailable for journal voucher form", err));
+      .listAccounts({ perPage: 500 })
+      .then((res) => setAccounts((res.data || []).filter((a) => a.isActive && !a.isHeader)))
+      .catch(() => undefined);
   }, []);
 
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [formError, setFormError] = React.useState<string | null>(null);
-  const [notice, setNotice] = React.useState<string | null>(null);
+  const acctMap = React.useMemo(() => {
+    const m = new Map<string, AccountItem>();
+    for (const a of accounts) m.set(a.id, a);
+    return m;
+  }, [accounts]);
 
-  const handleAddJournal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!memo || amount <= 0 || isSubmitting) return;
+  const totalDebit = lines.reduce((s, l) => s + (l.debit || 0), 0);
+  const totalCredit = lines.reduce((s, l) => s + (l.credit || 0), 0);
+  const diff = Math.abs(totalDebit - totalCredit);
+  const isBalanced = totalDebit > 0 && diff < 0.01;
 
-    setIsSubmitting(true);
+  const updateLine = (i: number, patch: Partial<DraftJournalLine>) =>
+    setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+
+  const handleCreate = async (autoPost: boolean) => {
+    if (!memo.trim()) {
+      setFormError("Memo / keterangan jurnal wajib diisi.");
+      return;
+    }
+    if (lines.length < 2 || lines.some((l) => !l.accountId || (l.debit <= 0 && l.credit <= 0))) {
+      setFormError("Minimal 2 baris dan setiap baris wajib memiliki akun & nominal Debit atau Kredit.");
+      return;
+    }
+    if (!isBalanced) {
+      setFormError("Total Debit dan Total Kredit harus seimbang (balance).");
+      return;
+    }
+    setBusy(true);
     setFormError(null);
     try {
       const res = await financeApi.createJournalEntry({
-        date: new Date().toISOString().split("T")[0],
-        memo,
-        lines: [
-          { accountId: debitAccountId, debit: amount, credit: 0 },
-          { accountId: creditAccountId, debit: 0, credit: amount },
-        ],
+        date,
+        memo: memo.trim(),
+        journalType: "JM",
+        autoPost,
+        lines: lines.map((l) => ({
+          accountId: l.accountId,
+          debit: l.debit,
+          credit: l.credit,
+          description: l.description,
+          partyType: l.party.partyType || undefined,
+          partyId: l.party.partyId || null,
+          partyName: l.party.partyName || undefined,
+        })),
       });
-      if (!res.success || !res.data) {
-        throw new Error(res.message || "Gagal memposting voucher jurnal.");
-      }
-      const j = res.data;
-      setJournals([
-        {
-          id: j.id,
-          entryNumber: j.entryNumber,
-          date: j.date,
-          memo: j.memo,
-          sourceDoc: j.sourceDoc || "Manual",
-          totalDebit: j.totalDebit,
-          totalCredit: j.totalCredit,
-          status: j.status,
-        },
-        ...journals,
-      ]);
-      setIsNewOpen(false);
+      setOpen(false);
       setMemo("");
-      setAmount(0);
-      setNotice("Voucher jurnal umum berhasil diposting ke buku besar.");
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal memposting jurnal. Periksa koneksi atau akun yang dipilih.");
+      setLines([emptyJLine(), emptyJLine()]);
+      setNotice(
+        autoPost
+          ? `Jurnal ${res.data.entryNumber} diposting ke Buku Besar & Neraca Saldo.`
+          : `Draft jurnal ${res.data.entryNumber} berhasil disimpan.`
+      );
+      await load();
+    } catch (e) {
+      setFormError(errText(e, "Gagal menyimpan jurnal."));
     } finally {
-      setIsSubmitting(false);
+      setBusy(false);
     }
   };
 
-  const columns: Column<JournalEntry>[] = [
-    {
-      key: "entryNumber",
-      header: "Voucher No.",
-      sortable: true,
-      render: (j) => <span className="font-mono text-xs font-bold text-brand-primary">{j.entryNumber}</span>,
-    },
-    {
-      key: "date",
-      header: "Posting Date",
-      sortable: true,
-      render: (j) => <span className="text-xs text-muted-foreground">{j.date}</span>,
-    },
-    {
-      key: "memo",
-      header: "Journal Memo / Narrative",
-      render: (j) => (
-        <div>
-          <p className="text-xs font-semibold text-foreground">{j.memo}</p>
-          <span className="text-[11px] text-muted-foreground">
-            {describeSource(j.sourceDoc).auto ? (
-              <span className="mr-1.5 rounded bg-brand-primary/10 px-1.5 py-0.5 font-semibold text-brand-primary">Auto</span>
-            ) : null}
-            Source: {describeSource(j.sourceDoc).label}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: "totalDebit",
-      header: "Total Balanced Amount",
-      align: "right",
-      sortable: true,
-      render: (j) => <MoneyDisplay amount={j.totalDebit} className="text-xs font-bold" />,
-    },
-    {
-      key: "status",
-      header: "Audit State",
-      render: (j) => <StatusBadge status={j.status} />,
-    },
-  ];
+  const handlePost = async (je: JournalEntryItem) => {
+    try {
+      await financeApi.postJournalEntry(je.id);
+      setNotice(`Jurnal ${je.entryNumber} berhasil diposting ke Buku Besar.`);
+      await load();
+    } catch (e) {
+      setError(errText(e, "Gagal memposting jurnal."));
+    }
+  };
+
+  const handleReverse = async (je: JournalEntryItem) => {
+    const ok = await confirm({
+      title: `Balik (Reverse) Jurnal ${je.entryNumber}`,
+      message: "Buat jurnal pembalik otomatis untuk jurnal ini?",
+      variant: "destructive",
+      confirmText: "Buat Jurnal Pembalik",
+    });
+    if (!ok) return;
+    try {
+      const res = await financeApi.reverseJournalEntry(je.id);
+      setNotice(`Jurnal pembalik ${res.data.entryNumber} telah dibuat dan diposting.`);
+      await load();
+    } catch (e) {
+      setError(errText(e, "Gagal membalik jurnal."));
+    }
+  };
+
+  const isJMView = journalType === "JM";
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="General Ledger Journal Entries"
-        description="Double-entry transaction vouchers automatically posted from sub-ledgers and manual adjustments."
+        title={isJMView ? "Jurnal Memorial / Penyesuaian (JM)" : "Jurnal Umum (General Journal)"}
+        description="Seluruh pencatatan double-entry dari Kas/Bank, Nota Debit/Kredit, Invoice, Pembayaran, dan Jurnal Memorial manual yang otomatis masuk ke Buku Besar."
       >
         <Button
           variant="gradient"
@@ -172,98 +212,332 @@ export default function JournalEntriesPage() {
           className="h-9 gap-1.5 text-xs font-semibold"
           onClick={() => {
             setFormError(null);
-            setIsNewOpen(true);
+            setDate(today());
+            setOpen(true);
           }}
         >
-          <Plus className="h-3.5 w-3.5" /> Manual Journal Voucher
+          <Plus className="h-3.5 w-3.5" /> Buat Jurnal Memorial
         </Button>
       </PageHeader>
 
+      {error && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
       {notice && (
-        <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
           {notice}
         </div>
       )}
 
-      <DataTable
-        columns={columns}
-        data={journals}
-        searchKey="entryNumber"
-        searchPlaceholder="Search journal entry or memo..."
-      />
+      <Card>
+        <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-6">
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari no. bukti atau memo..."
+            className="h-9 text-xs md:col-span-2"
+          />
+          <select
+            value={journalType}
+            onChange={(e) => setJournalType(e.target.value)}
+            className="h-9 rounded-md border border-input bg-white px-2.5 text-xs"
+          >
+            {JOURNAL_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 rounded-md border border-input bg-white px-2.5 text-xs"
+          >
+            <option value="">Semua Status</option>
+            <option value="draft">Draft</option>
+            <option value="posted">Posted</option>
+            <option value="reversed">Reversed</option>
+          </select>
+          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 text-xs" />
+          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 text-xs" />
+        </CardContent>
+      </Card>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-md">
+      <Card>
+        <CardContent className="p-0 overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="border-b bg-slate-50 text-left text-muted-foreground">
+              <tr>
+                <th className="w-8 px-3 py-3" />
+                <th className="px-3 py-3 font-semibold">No. Jurnal</th>
+                <th className="px-3 py-3 font-semibold">Tanggal</th>
+                <th className="px-3 py-3 font-semibold">Jenis / Sumber</th>
+                <th className="px-3 py-3 font-semibold">Memo</th>
+                <th className="px-3 py-3 font-semibold text-right">Total Debit</th>
+                <th className="px-3 py-3 font-semibold text-right">Total Kredit</th>
+                <th className="px-3 py-3 font-semibold">Status</th>
+                <th className="px-3 py-3 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
+                    Memuat Jurnal Umum...
+                  </td>
+                </tr>
+              ) : journals.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
+                    Belum ada entri jurnal sesuai filter.
+                  </td>
+                </tr>
+              ) : (
+                journals.map((je) => {
+                  const isOpen = !!expanded[je.id];
+                  const src = describeSource(je.sourceDoc);
+                  return (
+                    <React.Fragment key={je.id}>
+                      <tr className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2.5">
+                          <button
+                            type="button"
+                            className="p-1 text-muted-foreground hover:text-foreground"
+                            onClick={() => setExpanded((p) => ({ ...p, [je.id]: !isOpen }))}
+                          >
+                            {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                          </button>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono font-bold text-brand-primary whitespace-nowrap">
+                          {je.entryNumber}
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">{je.date}</td>
+                        <td className="px-3 py-2.5">
+                          <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+                            {je.journalType || "JM"}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">{src.label}</span>
+                        </td>
+                        <td className="px-3 py-2.5 max-w-xs truncate" title={je.memo}>
+                          {je.memo}
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          <MoneyDisplay amount={je.totalDebit} currency="IDR" />
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          <MoneyDisplay amount={je.totalCredit} currency="IDR" />
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <StatusBadge
+                            status={je.status === "posted" ? "completed" : je.status === "reversed" ? "cancelled" : "draft"}
+                            label={je.status.toUpperCase()}
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          {je.status === "draft" && (
+                            <Button type="button" variant="gradient" size="sm" className="h-7 gap-1 text-xs" onClick={() => handlePost(je)}>
+                              <CheckCircle2 className="h-3 w-3" /> Post
+                            </Button>
+                          )}
+                          {je.status === "posted" && !je.reversedById && !je.reversalOfId && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 text-xs"
+                              onClick={() => handleReverse(je)}
+                            >
+                              <RotateCcw className="h-3 w-3" /> Reverse
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                      {isOpen && (
+                        <tr className="bg-slate-50/70">
+                          <td colSpan={9} className="px-8 py-3">
+                            <table className="w-full text-[11px]">
+                              <thead>
+                                <tr className="border-b text-muted-foreground">
+                                  <th className="py-1 text-left">Akun</th>
+                                  <th className="py-1 text-left">Pihak</th>
+                                  <th className="py-1 text-left">Keterangan Baris</th>
+                                  <th className="py-1 text-right">Debit (IDR)</th>
+                                  <th className="py-1 text-right">Kredit (IDR)</th>
+                                  <th className="py-1 text-right">Valas</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(je.lines || []).map((ln) => {
+                                  const a = acctMap.get(ln.accountId);
+                                  const code = ln.accountCode || a?.code || "";
+                                  const name = ln.accountName || a?.name || ln.accountId;
+                                  const curr = (ln.currency || "IDR").toUpperCase();
+                                  const fc = ln.debitFc || ln.creditFc || 0;
+                                  return (
+                                    <tr key={ln.id} className="border-b border-slate-200/60 last:border-0">
+                                      <td className="py-1.5 font-medium">
+                                        {code ? `${code} - ` : ""}
+                                        {name}
+                                      </td>
+                                      <td className="py-1.5 text-muted-foreground">{ln.partyName || "-"}</td>
+                                      <td className="py-1.5 text-muted-foreground">{ln.description || "-"}</td>
+                                      <td className="py-1.5 text-right">{ln.debit > 0 ? <MoneyDisplay amount={ln.debit} /> : "-"}</td>
+                                      <td className="py-1.5 text-right">{ln.credit > 0 ? <MoneyDisplay amount={ln.credit} /> : "-"}</td>
+                                      <td className="py-1.5 text-right font-mono text-muted-foreground">
+                                        {curr !== "IDR" && fc > 0 ? `${curr} ${fc.toLocaleString("id-ID")} @ ${ln.exchangeRate}` : "-"}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-brand-primary" />
-              <span>Manual Journal Voucher</span>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <BookOpen className="h-4 w-4 text-brand-primary" /> Buat Jurnal Memorial / Umum (JM)
             </DialogTitle>
           </DialogHeader>
-
-          <form onSubmit={handleAddJournal} className="space-y-3.5 text-xs text-left">
+          <div className="space-y-3.5 text-xs">
+            <PeriodLockBanner date={date} />
             {formError && (
-              <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+              <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-2.5 text-rose-700">
                 {formError}
               </div>
             )}
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">Memo / Narrative *</label>
-              <Input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="e.g. Manual adjustment for..." className="h-9 text-xs" required />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block font-semibold">Tanggal Jurnal *</label>
+                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block font-semibold">Memo / Keterangan *</label>
+                <Input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Mis. Penyesuaian biaya akrual Desember" />
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">Debit Account *</label>
-              <select
-                value={debitAccountId}
-                onChange={(e) => setDebitAccountId(e.target.value)}
-                className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.code} - {a.name}
-                  </option>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold">Baris Jurnal (Min. 2 baris & harus Balance)</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1 text-xs"
+                  onClick={() => setLines((prev) => [...prev, emptyJLine()])}
+                >
+                  <Plus className="h-3 w-3" /> Tambah Baris
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {lines.map((l, idx) => (
+                  <div key={idx} className="rounded-md border border-border p-2 space-y-2">
+                    <div className="grid grid-cols-12 gap-2 items-center">
+                      <div className="col-span-5">
+                        <select
+                          value={l.accountId}
+                          onChange={(e) => updateLine(idx, { accountId: e.target.value })}
+                          className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
+                        >
+                          <option value="">-- Pilih Akun COA --</option>
+                          {accounts.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.code} - {a.name} ({a.currency || "IDR"})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="col-span-3">
+                        <Input
+                          value={l.description}
+                          onChange={(e) => updateLine(idx, { description: e.target.value })}
+                          placeholder="Keterangan baris"
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          value={l.debit || ""}
+                          onChange={(e) => updateLine(idx, { debit: parseFloat(e.target.value) || 0, credit: 0 })}
+                          placeholder="Debit"
+                          className="h-9 text-xs text-right"
+                        />
+                      </div>
+                      <div className="col-span-2 flex items-center gap-1">
+                        <Input
+                          type="number"
+                          min={0}
+                          value={l.credit || ""}
+                          onChange={(e) => updateLine(idx, { credit: parseFloat(e.target.value) || 0, debit: 0 })}
+                          placeholder="Kredit"
+                          className="h-9 text-xs text-right"
+                        />
+                        {lines.length > 2 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-rose-600"
+                            onClick={() => setLines((prev) => prev.filter((_, j) => j !== idx))}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 ))}
-              </select>
+              </div>
+              <div className="flex flex-wrap items-center justify-between border-t pt-2 text-xs">
+                <span className={isBalanced ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>
+                  {isBalanced ? "Seimbang (Balanced)" : `Selisih: Rp ${diff.toLocaleString("id-ID")}`}
+                </span>
+                <div className="flex gap-4 font-semibold">
+                  <span>Total Debit: <MoneyDisplay amount={totalDebit} /></span>
+                  <span>Total Kredit: <MoneyDisplay amount={totalCredit} /></span>
+                </div>
+              </div>
             </div>
+          </div>
 
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">Credit Account *</label>
-              <select
-                value={creditAccountId}
-                onChange={(e) => setCreditAccountId(e.target.value)}
-                className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.code} - {a.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">Amount (Balanced Debit = Credit) *</label>
-              <Input
-                type="number"
-                value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                className="h-9 text-xs"
-                required
-              />
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsNewOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="gradient" size="sm">
-                Post Voucher
-              </Button>
-            </DialogFooter>
-          </form>
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+              Batal
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={busy || !isBalanced} onClick={() => handleCreate(false)}>
+              Simpan Draft
+            </Button>
+            <Button type="button" variant="gradient" size="sm" disabled={busy || !isBalanced} onClick={() => handleCreate(true)}>
+              {busy ? "Memposting..." : "Simpan & Posting"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function JournalEntriesPage() {
+  return (
+    <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Memuat Jurnal Umum...</div>}>
+      <JournalEntriesInner />
+    </React.Suspense>
   );
 }
