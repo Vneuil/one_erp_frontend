@@ -1,35 +1,60 @@
 "use client";
 
 import * as React from "react";
-import { Plus, ArrowDownRight, ArrowUpRight, Search, Building2, AlertCircle } from "lucide-react";
+import Link from "next/link";
+import { Plus, ArrowDownRight, ArrowUpRight, Search, Building2, AlertCircle, Pencil } from "lucide-react";
+import { EditAssetModal } from "@/components/assets/edit-asset-modal";
+import { useConfirm } from "@/components/shared/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { assetsApi, AssetItem, CreateAssetInput, AssetFundingSource } from "@/lib/api/assets";
+import {
+  assetsApi,
+  AssetItem,
+  AssetFundingSource,
+  ASSET_CATEGORIES,
+  DEPRECIATION_FREQUENCIES,
+  DepreciationFrequency,
+  RESIDUAL_VALUE_BASES,
+  ResidualValueBasis,
+} from "@/lib/api/assets";
+
+const selectClass =
+  "mt-1 flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary";
+
+const todayJakarta = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+
+const categoryLabel = (cat: string) =>
+  ASSET_CATEGORIES.find((c) => c.value === cat)?.label ?? cat;
 
 export default function AssetPurchasePage() {
+  const confirm = useConfirm();
   const [assets, setAssets] = React.useState<AssetItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
+  const [editingAssetId, setEditingAssetId] = React.useState<string | null>(null);
 
-  // Modal Pembelian (Acquisition)
   const [isBuyOpen, setIsBuyOpen] = React.useState(false);
   const [buySubmitting, setBuySubmitting] = React.useState(false);
-  const [buyForm, setBuyForm] = React.useState<CreateAssetInput>({
+  const [buyForm, setBuyForm] = React.useState({
     assetCode: "",
     name: "",
-    category: "Peralatan",
+    category: "Machinery & Equipment",
     location: "Kantor Pusat",
-    purchaseDate: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+    purchaseDate: todayJakarta(),
     purchasePrice: 0,
-    usefulLifeYears: 4,
+    usefulLifeYears: 5,
+    residualValue: 0,
+    residualValueBasis: "zero_value" as ResidualValueBasis,
+    depreciationStartDate: todayJakarta(),
+    depreciationFrequency: "monthly" as DepreciationFrequency,
     fundingSource: "cash" as AssetFundingSource,
   });
 
-  // Modal Penjualan/Pelepasan (Disposal)
   const [isSellOpen, setIsSellOpen] = React.useState(false);
   const [sellSubmitting, setSellSubmitting] = React.useState(false);
   const [selectedAsset, setSelectedAsset] = React.useState<AssetItem | null>(null);
@@ -37,7 +62,7 @@ export default function AssetPurchasePage() {
     proceeds: 0,
     receivedIn: "cash" as "cash" | "receivable",
     buyerName: "",
-    date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+    date: todayJakarta(),
     notes: "",
   });
 
@@ -61,28 +86,68 @@ export default function AssetPurchasePage() {
   const handleBuy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buyForm.name || buyForm.purchasePrice <= 0 || buyForm.usefulLifeYears <= 0) {
-      alert("Mohon lengkapi formulir pembelian aktiva dengan benar.");
+      setError("Mohon lengkapi formulir pembelian aktiva dengan benar.");
       return;
     }
     try {
       setBuySubmitting(true);
-      await assetsApi.createAsset(buyForm);
+      await assetsApi.createAsset({
+        assetCode: buyForm.assetCode || undefined,
+        name: buyForm.name,
+        category: buyForm.category,
+        location: buyForm.location,
+        purchaseDate: buyForm.purchaseDate,
+        purchasePrice: buyForm.purchasePrice,
+        usefulLifeYears: buyForm.usefulLifeYears,
+        fundingSource: buyForm.fundingSource,
+        commercialBook: {
+          depreciationMethod: "straight_line",
+          usefulLifeYears: buyForm.usefulLifeYears,
+          residualValue: buyForm.residualValue,
+          residualValueBasis:
+            buyForm.residualValue > 0 && buyForm.residualValueBasis === "zero_value"
+              ? "estimated_resale"
+              : buyForm.residualValueBasis,
+          depreciationStartDate: buyForm.depreciationStartDate || buyForm.purchaseDate,
+          depreciationFrequency: buyForm.depreciationFrequency,
+        },
+      });
       setIsBuyOpen(false);
+      const today = todayJakarta();
       setBuyForm({
         assetCode: "",
         name: "",
-        category: "Peralatan",
+        category: "Machinery & Equipment",
         location: "Kantor Pusat",
-        purchaseDate: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+        purchaseDate: today,
         purchasePrice: 0,
-        usefulLifeYears: 4,
+        usefulLifeYears: 5,
+        residualValue: 0,
+        residualValueBasis: "zero_value",
+        depreciationStartDate: today,
+        depreciationFrequency: "monthly",
         fundingSource: "cash",
       });
       fetchAssets();
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : "Gagal mencatat pembelian aktiva");
+      setError(e instanceof Error ? e.message : "Gagal mencatat pembelian aktiva");
     } finally {
       setBuySubmitting(false);
+    }
+  };
+
+  const handlePostAcquisition = async (asset: AssetItem) => {
+    const ok = await confirm({
+      title: "Posting Perolehan Aktiva",
+      message: `Posting jurnal perolehan untuk ${asset.assetCode} (${asset.name}) dari Kas / Bank?`,
+      confirmText: "Posting Perolehan",
+    });
+    if (!ok) return;
+    try {
+      await assetsApi.postAcquisition(asset.id, "cash");
+      fetchAssets();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Gagal memposting perolehan aktiva");
     }
   };
 
@@ -92,7 +157,7 @@ export default function AssetPurchasePage() {
       proceeds: Number(asset.currentBookValue) || 0,
       receivedIn: "cash",
       buyerName: "",
-      date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+      date: todayJakarta(),
       notes: "",
     });
     setIsSellOpen(true);
@@ -114,15 +179,14 @@ export default function AssetPurchasePage() {
       setSelectedAsset(null);
       fetchAssets();
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : "Gagal memproses pelepasan/penjualan aktiva");
+      setError(e instanceof Error ? e.message : "Gagal memproses pelepasan/penjualan aktiva");
     } finally {
       setSellSubmitting(false);
     }
   };
 
-  // Metrics
-  const activeAssets = assets.filter((a) => a.status === "active");
-  const disposedAssets = assets.filter((a) => a.status === "disposed");
+  const activeAssets = assets.filter((a) => a.status !== "Disposed");
+  const disposedAssets = assets.filter((a) => a.status === "Disposed");
   const totalPurchaseValue = assets.reduce((sum, a) => sum + (Number(a.purchasePrice) || 0), 0);
   const totalDisposalProceeds = disposedAssets.reduce((sum, a) => sum + (Number(a.disposalProceeds) || 0), 0);
 
@@ -141,7 +205,7 @@ export default function AssetPurchasePage() {
       </PageHeader>
 
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-600 flex items-center gap-2">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -149,31 +213,31 @@ export default function AssetPurchasePage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-4">
-        <Card className="rounded-xl border border-slate-200/80 bg-white/70 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/60">
+        <Card className="border-border bg-white shadow-xs">
           <CardContent className="p-4">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Transaksi Aktiva</div>
-            <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{assets.length}</div>
+            <div className="text-xs font-medium text-muted-foreground">Total Transaksi Aktiva</div>
+            <div className="mt-1 text-2xl font-bold text-foreground">{assets.length}</div>
           </CardContent>
         </Card>
-        <Card className="rounded-xl border border-slate-200/80 bg-white/70 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/60">
+        <Card className="border-border bg-white shadow-xs">
           <CardContent className="p-4">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Aktiva Aktif</div>
-            <div className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{activeAssets.length}</div>
+            <div className="text-xs font-medium text-muted-foreground">Aktiva Aktif</div>
+            <div className="mt-1 text-2xl font-bold text-emerald-700">{activeAssets.length}</div>
           </CardContent>
         </Card>
-        <Card className="rounded-xl border border-slate-200/80 bg-white/70 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/60">
+        <Card className="border-border bg-white shadow-xs">
           <CardContent className="p-4">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Nilai Perolehan</div>
-            <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-xs font-medium text-muted-foreground">Total Nilai Perolehan</div>
+            <div className="mt-1 text-2xl font-bold text-foreground">
               <MoneyDisplay amount={totalPurchaseValue} />
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-xl border border-slate-200/80 bg-white/70 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/60">
+        <Card className="border-border bg-white shadow-xs">
           <CardContent className="p-4">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Hasil Penjualan Aktiva</div>
-            <div className="mt-1 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-              <MoneyDisplay amount={totalDisposalProceeds} />
+            <div className="text-xs font-medium text-muted-foreground">Hasil Penjualan Aktiva</div>
+            <div className="mt-1 text-2xl font-bold text-brand-indigo">
+              <MoneyDisplay amount={totalDisposalProceeds} className="text-brand-indigo" />
             </div>
           </CardContent>
         </Card>
@@ -182,7 +246,7 @@ export default function AssetPurchasePage() {
       {/* Filter / Search */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Cari kode atau nama aktiva..."
             value={search}
@@ -193,104 +257,137 @@ export default function AssetPurchasePage() {
       </div>
 
       {/* Main Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="overflow-x-auto">
+      <Card className="overflow-hidden border-border bg-white shadow-xs">
+        <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300">
+            <thead className="border-b border-border bg-muted/60 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Kode</th>
                 <th className="px-4 py-3">Nama Aktiva</th>
                 <th className="px-4 py-3">Kategori</th>
                 <th className="px-4 py-3">Tgl Perolehan</th>
                 <th className="px-4 py-3 text-right">Harga Beli</th>
+                <th className="px-4 py-3 text-right">Nilai Residu</th>
                 <th className="px-4 py-3 text-right">Nilai Buku</th>
                 <th className="px-4 py-3 text-center">Status Transaksi</th>
                 <th className="px-4 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-border bg-white">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-8 text-center text-muted-foreground">
                     Memuat data...
                   </td>
                 </tr>
               ) : assets.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    <Building2 className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600 mb-2" />
+                  <td colSpan={9} className="py-12 text-center text-muted-foreground">
+                    <Building2 className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
                     Belum ada riwayat transaksi aktiva.
                   </td>
                 </tr>
               ) : (
-                assets.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                    <td className="px-4 py-3 font-mono font-medium text-slate-900 dark:text-slate-100">
-                      {item.assetCode || "-"}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                      {item.name}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
-                      {item.category}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
-                      {item.purchaseDate ? item.purchaseDate.slice(0, 10) : "-"}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-900 dark:text-slate-100">
-                      <MoneyDisplay amount={item.purchasePrice} />
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-emerald-600 dark:text-emerald-400">
-                      <MoneyDisplay amount={item.currentBookValue} />
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      {item.status === "disposed" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
-                          <ArrowDownRight className="h-3 w-3" />
-                          Terjual ({item.disposedAt?.slice(0, 10)})
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                          <ArrowUpRight className="h-3 w-3" />
-                          Aktif Digunakan
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {item.status === "active" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
-                          onClick={() => handleOpenSell(item)}
-                        >
-                          Jual / Lepas
-                        </Button>
-                      )}
-                      {item.status === "disposed" && (
-                        <span className="text-xs text-slate-400">
-                          Hasil: <MoneyDisplay amount={item.disposalProceeds || 0} />
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                assets.map((item) => {
+                  const isDisposed = item.status === "Disposed";
+                  const residual = item.books?.commercial?.residualValue ?? item.residualValue ?? 0;
+                  return (
+                    <tr key={item.id} className="hover:bg-brand-tint/40 transition-colors">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold">
+                        <Link href={`/assets/${item.id}`} className="text-brand-indigo hover:text-brand-primary hover:underline">
+                          {item.assetCode || "-"}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-foreground">{item.name}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{categoryLabel(item.category)}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {item.purchaseDate ? item.purchaseDate.slice(0, 10) : "-"}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <MoneyDisplay amount={item.purchasePrice} />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <MoneyDisplay amount={residual} className="text-brand-indigo" />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <MoneyDisplay amount={item.currentBookValue} className="text-emerald-700" />
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        {isDisposed ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                            <ArrowDownRight className="h-3 w-3" />
+                            Terjual ({item.disposedAt?.slice(0, 10)})
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <ArrowUpRight className="h-3 w-3" />
+                            {item.status === "Maintenance" ? "Perawatan" : "Aktif Digunakan"}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                        {!isDisposed && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 text-xs"
+                              onClick={() => setEditingAssetId(item.id)}
+                            >
+                              <Pencil className="h-3 w-3" /> Edit
+                            </Button>
+                            {!item.acquisitionPosted && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs text-brand-indigo border-brand-primary/30 hover:bg-brand-tint"
+                                onClick={() => handlePostAcquisition(item)}
+                              >
+                                Post Perolehan
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs text-rose-700 border-rose-200 hover:bg-rose-50 hover:text-rose-800"
+                              onClick={() => handleOpenSell(item)}
+                            >
+                              Jual / Lepas
+                            </Button>
+                          </>
+                        )}
+                        {isDisposed && (
+                          <span className="text-xs text-muted-foreground">
+                            Hasil: <MoneyDisplay amount={item.disposalProceeds || 0} />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
+
+      <EditAssetModal
+        assetId={editingAssetId}
+        open={Boolean(editingAssetId)}
+        onClose={() => setEditingAssetId(null)}
+        onSaved={fetchAssets}
+      />
 
       {/* Modal Beli Aktiva Baru */}
       {isBuyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-lg rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl my-8">
+            <h3 className="text-lg font-bold text-foreground mb-4">
               Pencatatan Pembelian Aktiva Baru
             </h3>
             <form onSubmit={handleBuy} className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Kode Aktiva (Opsional)</label>
+                <label className="text-xs font-semibold text-foreground">Kode Aktiva (Opsional)</label>
                 <Input
                   placeholder="Contoh: AST-2025-001"
                   value={buyForm.assetCode}
@@ -299,7 +396,7 @@ export default function AssetPurchasePage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Nama Aktiva *</label>
+                <label className="text-xs font-semibold text-foreground">Nama Aktiva *</label>
                 <Input
                   placeholder="Contoh: Mesin Produksi Laser"
                   value={buyForm.name}
@@ -310,16 +407,19 @@ export default function AssetPurchasePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Kategori</label>
-                  <Input
-                    placeholder="Contoh: Mesin & Peralatan"
+                  <label className="text-xs font-semibold text-foreground">Kategori *</label>
+                  <select
+                    className={selectClass}
                     value={buyForm.category}
                     onChange={(e) => setBuyForm({ ...buyForm, category: e.target.value })}
-                    className="mt-1"
-                  />
+                  >
+                    {ASSET_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Lokasi</label>
+                  <label className="text-xs font-semibold text-foreground">Lokasi</label>
                   <Input
                     placeholder="Contoh: Pabrik Utama"
                     value={buyForm.location}
@@ -330,20 +430,20 @@ export default function AssetPurchasePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Tanggal Pembelian</label>
+                  <label className="text-xs font-semibold text-foreground">Tanggal Pembelian</label>
                   <Input
                     type="date"
                     value={buyForm.purchaseDate}
-                    onChange={(e) => setBuyForm({ ...buyForm, purchaseDate: e.target.value })}
+                    onChange={(e) => setBuyForm({ ...buyForm, purchaseDate: e.target.value, depreciationStartDate: e.target.value })}
                     className="mt-1"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Masa Manfaat (Tahun)</label>
+                  <label className="text-xs font-semibold text-foreground">Umur Ekonomis (Tahun)</label>
                   <Input
                     type="number"
                     min="1"
-                    max="50"
+                    max="100"
                     value={buyForm.usefulLifeYears}
                     onChange={(e) => setBuyForm({ ...buyForm, usefulLifeYears: Number(e.target.value) })}
                     required
@@ -353,7 +453,7 @@ export default function AssetPurchasePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Harga Beli / Perolehan (Rp) *</label>
+                  <label className="text-xs font-semibold text-foreground">Harga Beli / Perolehan (Rp) *</label>
                   <Input
                     type="number"
                     min="0"
@@ -364,17 +464,54 @@ export default function AssetPurchasePage() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Sumber Pembiayaan</label>
+                  <label className="text-xs font-semibold text-foreground">Nilai Residu (Rp)</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={buyForm.residualValue || ""}
+                    placeholder="0"
+                    onChange={(e) => setBuyForm({ ...buyForm, residualValue: Number(e.target.value) || 0 })}
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-foreground">Pendekatan Nilai Residu</label>
                   <select
-                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
-                    value={buyForm.fundingSource}
-                    onChange={(e) => setBuyForm({ ...buyForm, fundingSource: e.target.value as AssetFundingSource })}
+                    className={selectClass}
+                    value={buyForm.residualValueBasis}
+                    onChange={(e) => setBuyForm({ ...buyForm, residualValueBasis: e.target.value as ResidualValueBasis })}
                   >
-                    <option value="cash">Kas / Bank Langsung</option>
-                    <option value="payable">Hutang Usaha (Kredit)</option>
-                    <option value="equity">Setoran Modal / Ekuitas</option>
+                    {RESIDUAL_VALUE_BASES.map((b) => (
+                      <option key={b.value} value={b.value}>{b.label}</option>
+                    ))}
                   </select>
                 </div>
+                <div>
+                  <label className="text-xs font-semibold text-foreground">Frekuensi Penyusutan</label>
+                  <select
+                    className={selectClass}
+                    value={buyForm.depreciationFrequency}
+                    onChange={(e) => setBuyForm({ ...buyForm, depreciationFrequency: e.target.value as DepreciationFrequency })}
+                  >
+                    {DEPRECIATION_FREQUENCIES.map((f) => (
+                      <option key={f.value} value={f.value}>{f.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-foreground">Sumber Pembiayaan</label>
+                <select
+                  className={selectClass}
+                  value={buyForm.fundingSource}
+                  onChange={(e) => setBuyForm({ ...buyForm, fundingSource: e.target.value as AssetFundingSource })}
+                >
+                  <option value="cash">Kas / Bank Langsung</option>
+                  <option value="payable">Hutang Usaha (Kredit)</option>
+                  <option value="equity">Setoran Modal / Ekuitas</option>
+                </select>
               </div>
               <div className="flex justify-end gap-2 pt-4">
                 <Button type="button" variant="outline" onClick={() => setIsBuyOpen(false)} disabled={buySubmitting}>
@@ -391,17 +528,17 @@ export default function AssetPurchasePage() {
 
       {/* Modal Jual / Lepas Aktiva */}
       {isSellOpen && selectedAsset && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-foreground mb-2">
               Jual / Lepas Aktiva
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            <p className="text-xs text-muted-foreground mb-4">
               {selectedAsset.name} ({selectedAsset.assetCode || "Tanpa Kode"}) — Nilai Buku Saat Ini: Rp {Number(selectedAsset.currentBookValue).toLocaleString("id-ID")}
             </p>
             <form onSubmit={handleSell} className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Harga Jual / Nilai Pelepasan (Rp) *</label>
+                <label className="text-xs font-semibold text-foreground">Harga Jual / Nilai Pelepasan (Rp) *</label>
                 <Input
                   type="number"
                   min="0"
@@ -412,9 +549,9 @@ export default function AssetPurchasePage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Metode Penerimaan</label>
+                <label className="text-xs font-semibold text-foreground">Metode Penerimaan</label>
                 <select
-                  className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+                  className={selectClass}
                   value={sellForm.receivedIn}
                   onChange={(e) => setSellForm({ ...sellForm, receivedIn: e.target.value as "cash" | "receivable" })}
                 >
@@ -423,7 +560,7 @@ export default function AssetPurchasePage() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Nama Pembeli (Opsional)</label>
+                <label className="text-xs font-semibold text-foreground">Nama Pembeli (Opsional)</label>
                 <Input
                   placeholder="Contoh: PT Pembeli Utama"
                   value={sellForm.buyerName}
@@ -432,7 +569,7 @@ export default function AssetPurchasePage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Tanggal Pelepasan</label>
+                <label className="text-xs font-semibold text-foreground">Tanggal Pelepasan</label>
                 <Input
                   type="date"
                   value={sellForm.date}
@@ -441,7 +578,7 @@ export default function AssetPurchasePage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Keterangan / Alasan</label>
+                <label className="text-xs font-semibold text-foreground">Keterangan / Alasan</label>
                 <Input
                   placeholder="Contoh: Dijual karena peremajaan unit"
                   value={sellForm.notes}

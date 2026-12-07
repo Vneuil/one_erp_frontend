@@ -234,6 +234,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Daftar Aktiva", href: "/assets" },
           { title: "Pembelian & Penjualan Aktiva", href: "/assets/purchase" },
           { title: "Laporan Penyusutan", href: "/assets/depreciation" },
+          { title: "Penilaian Ulang Aktiva", href: "/assets/reassessments" },
         ],
       },
     ],
