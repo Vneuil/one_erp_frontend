@@ -75,6 +75,25 @@ const emptyCleaningForm = (): CreateMetalCleaningInput => ({
   notes: "",
 });
 
+function TestBadge({ passed, size }: { passed: boolean; size?: string }) {
+  return (
+    <div className="inline-flex flex-col items-center gap-1">
+      <span
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide border ${
+          passed
+            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+            : "bg-red-50 text-red-700 border-red-200"
+        }`}
+      >
+        <span className={`h-1.5 w-1.5 rounded-full ${passed ? "bg-emerald-500" : "bg-red-500"}`} />
+        {passed ? "PASS" : "FAIL"}
+      </span>
+      <span className="text-[10px] text-muted-foreground leading-none">{size || "-"}</span>
+    </div>
+  );
+}
+
+
 const escapeHtml = (s?: string | number) =>
   String(s ?? "")
     .replace(/&/g, "&amp;")
@@ -336,10 +355,10 @@ export default function QCMetalDetectorPage() {
 
   const cppStatusBadge = (status: string) => {
     const map: Record<string, { label: string; cls: string }> = {
-      passed: { label: "Bersih / OK", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400" },
-      finding: { label: "Ada Temuan", cls: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400" },
-      needs_cleaning: { label: "Perlu Dibersihkan", cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400" },
-      maintenance: { label: "Perlu Perbaikan", cls: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400" },
+      passed: { label: "Bersih / OK", cls: "bg-emerald-100 text-emerald-700" },
+      finding: { label: "Ada Temuan", cls: "bg-red-100 text-red-700" },
+      needs_cleaning: { label: "Perlu Dibersihkan", cls: "bg-amber-100 text-amber-700" },
+      maintenance: { label: "Perlu Perbaikan", cls: "bg-orange-100 text-orange-700" },
     };
     const s = map[status] || { label: status, cls: "bg-muted text-muted-foreground" };
     return (
@@ -488,24 +507,24 @@ export default function QCMetalDetectorPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab("vmd")}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
                 activeTab === "vmd"
-                  ? "bg-primary text-white shadow-sm"
-                  : "bg-muted/50 hover:bg-muted text-muted-foreground"
+                  ? "bg-primary text-white border-primary shadow-sm"
+                  : "bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
-              <Zap className="h-4 w-4 text-amber-400" />
+              <Zap className="h-4 w-4" />
               VMD: Verifikasi Sensor (CCP)
             </button>
             <button
               onClick={() => setActiveTab("cpp")}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
                 activeTab === "cpp"
-                  ? "bg-primary text-white shadow-sm"
-                  : "bg-muted/50 hover:bg-muted text-muted-foreground"
+                  ? "bg-primary text-white border-primary shadow-sm"
+                  : "bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
-              <Sparkles className="h-4 w-4 text-cyan-400" />
+              <Sparkles className="h-4 w-4" />
               CPP: Pemakaian & Pembersihan (PRO-007)
             </button>
           </div>
@@ -521,8 +540,8 @@ export default function QCMetalDetectorPage() {
                   key={opt.key}
                   onClick={() => setCppSheet(opt.key)}
                   title={CPP_SHEETS.find((s) => s.key === opt.key)?.label || "Semua alat & lokasi"}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
-                    cppSheet === opt.key ? "bg-cyan-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                    cppSheet === opt.key ? "bg-card text-primary shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {opt.label}
@@ -547,9 +566,9 @@ export default function QCMetalDetectorPage() {
                     ssTestPieceSize: "3,5 mm",
                   }));
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   productType === "gula_semut"
-                    ? "bg-amber-600 text-white shadow-sm"
+                    ? "bg-card text-primary shadow-sm ring-1 ring-border"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -568,9 +587,9 @@ export default function QCMetalDetectorPage() {
                     ssTestPieceSize: "2,5 mm",
                   }));
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   productType === "gula_cair"
-                    ? "bg-blue-600 text-white shadow-sm"
+                    ? "bg-card text-primary shadow-sm ring-1 ring-border"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -608,16 +627,16 @@ export default function QCMetalDetectorPage() {
         <Card>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
+              <table className="w-full text-xs text-left [&_tbody_tr]:transition-colors">
+                <thead className="bg-muted/70 text-muted-foreground font-semibold text-[11px] uppercase tracking-wide border-b border-border [&_th]:align-middle">
                   <tr>
                     <th className="py-2.5 px-3">No. Dokumen</th>
                     <th className="py-2.5 px-3">Tanggal & Jam</th>
                     <th className="py-2.5 px-3">Round</th>
                     <th className="py-2.5 px-3">Kategori Kemasan</th>
-                    <th className="py-2.5 px-3 text-center">Uji Fe (Alarm / Stop)</th>
-                    <th className="py-2.5 px-3 text-center">Uji Non-Fe (Alarm / Stop)</th>
-                    <th className="py-2.5 px-3 text-center">Uji SS (Alarm / Stop)</th>
+                    <th className="py-3 px-3 text-center">Uji Fe (Alarm / Stop)</th>
+                    <th className="py-3 px-3 text-center">Uji Non-Fe (Alarm / Stop)</th>
+                    <th className="py-3 px-3 text-center">Uji SS (Alarm / Stop)</th>
                     <th className="py-2.5 px-3">PIC / QC</th>
                     <th className="py-2.5 px-3 text-center">Status CCP</th>
                     <th className="py-2.5 px-3">Status Dok</th>
@@ -625,7 +644,7 @@ export default function QCMetalDetectorPage() {
                     <th className="py-2.5 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border/70">
                   {isLoading ? (
                     <tr>
                       <td colSpan={12} className="text-center py-8 text-muted-foreground">
@@ -642,67 +661,40 @@ export default function QCMetalDetectorPage() {
                     verifLogs.map((log) => {
                       const isFail = log.overallStatus === "failed";
                       return (
-                        <tr key={log.id} className={`hover:bg-muted/30 ${isFail ? "bg-red-50/50 dark:bg-red-950/20" : ""}`}>
-                          <td className="py-2.5 px-3 font-mono font-medium">{log.documentNo}</td>
-                          <td className="py-2.5 px-3">
+                        <tr key={log.id} className={`hover:bg-muted/40 ${isFail ? "bg-red-50/60" : ""}`}>
+                          <td className="py-3 px-3 font-mono font-semibold whitespace-nowrap text-foreground">{log.documentNo}</td>
+                          <td className="py-3 px-3 whitespace-nowrap">
                             {log.checkDate} <span className="text-muted-foreground">({log.checkTime})</span>
                           </td>
-                          <td className="py-2.5 px-3 font-semibold">Monitoring #{log.monitoringRound}</td>
-                          <td className="py-2.5 px-3">{log.packageCategory}</td>
+                          <td className="py-3 px-3 font-semibold whitespace-nowrap">Monitoring #{log.monitoringRound}</td>
+                          <td className="py-3 px-3 whitespace-nowrap">{log.packageCategory}</td>
 
                           {/* Fe */}
                           <td className="py-2.5 px-3 text-center">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                log.fePassed
-                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                                  : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-                              }`}
-                            >
-                              {log.fePassed ? "PASS" : "FAIL"}
-                            </span>
-                            <div className="text-[10px] text-muted-foreground mt-0.5">{log.feTestPieceSize || "-"}</div>
+                            <TestBadge passed={log.fePassed} size={log.feTestPieceSize} />
                           </td>
 
                           {/* Non-Fe */}
                           <td className="py-2.5 px-3 text-center">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                log.nonFePassed
-                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                                  : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-                              }`}
-                            >
-                              {log.nonFePassed ? "PASS" : "FAIL"}
-                            </span>
-                            <div className="text-[10px] text-muted-foreground mt-0.5">{log.nonFeTestPieceSize || "-"}</div>
+                            <TestBadge passed={log.nonFePassed} size={log.nonFeTestPieceSize} />
                           </td>
 
                           {/* SS */}
                           <td className="py-2.5 px-3 text-center">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                log.ssPassed
-                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                                  : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-                              }`}
-                            >
-                              {log.ssPassed ? "PASS" : "FAIL"}
-                            </span>
-                            <div className="text-[10px] text-muted-foreground mt-0.5">{log.ssTestPieceSize || "-"}</div>
+                            <TestBadge passed={log.ssPassed} size={log.ssTestPieceSize} />
                           </td>
 
-                          <td className="py-2.5 px-3">
-                            {log.picName} / {log.qcVerifierName || "QC"}
+                          <td className="py-3 px-3">
+                            {log.picName} <span className="text-muted-foreground">/ {log.qcVerifierName || "QC"}</span>
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {isFail ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
                                 <AlertTriangle className="h-3 w-3" />
                                 CCP Gagal
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Lolos CCP
                               </span>
@@ -744,8 +736,8 @@ export default function QCMetalDetectorPage() {
         <Card>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border">
+              <table className="w-full text-xs text-left [&_tbody_tr]:transition-colors">
+                <thead className="bg-muted/70 text-muted-foreground font-semibold text-[11px] uppercase tracking-wide border-b border-border [&_th]:align-middle">
                   <tr>
                     <th rowSpan={2} className="py-2 px-2">No. Dokumen</th>
                     <th rowSpan={2} className="py-2 px-2">Tanggal</th>
@@ -770,7 +762,7 @@ export default function QCMetalDetectorPage() {
                     <th className="py-1 px-2 text-center border-l border-border">Jam (WIB)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border/70">
                   {isLoading ? (
                     <tr>
                       <td colSpan={17} className="text-center py-8 text-muted-foreground">
@@ -788,7 +780,7 @@ export default function QCMetalDetectorPage() {
                       const key = cppSheetKey(log);
                       const hasIssue = log.overallStatus !== "passed";
                       return (
-                        <tr key={log.id} className={`hover:bg-muted/30 ${hasIssue ? "bg-red-50/40 dark:bg-red-950/20" : ""}`}>
+                        <tr key={log.id} className={`hover:bg-muted/40 ${hasIssue ? "bg-red-50/60" : ""}`}>
                           <td className="py-2 px-2 font-mono font-medium">{log.documentNo}</td>
                           <td className="py-2 px-2 whitespace-nowrap">{fmtDate(log.checkDate)}</td>
                           <td className="py-2 px-2">
@@ -918,7 +910,7 @@ export default function QCMetalDetectorPage() {
 
             {/* Test Piece 1: Fe */}
             <div className="col-span-3 border-t pt-2 mt-1">
-              <span className="font-bold text-amber-700 dark:text-amber-400 uppercase text-[10px]">
+              <span className="font-bold text-amber-700 uppercase text-[10px]">
                 1. Test Piece: Fe (Ferrous)
               </span>
             </div>
@@ -954,7 +946,7 @@ export default function QCMetalDetectorPage() {
 
             {/* Test Piece 2: Non-Fe */}
             <div className="col-span-3 border-t pt-2 mt-1">
-              <span className="font-bold text-cyan-700 dark:text-cyan-400 uppercase text-[10px]">
+              <span className="font-bold text-cyan-700 uppercase text-[10px]">
                 2. Test Piece: Non-Fe (Non-Ferrous)
               </span>
             </div>
@@ -990,7 +982,7 @@ export default function QCMetalDetectorPage() {
 
             {/* Test Piece 3: SS */}
             <div className="col-span-3 border-t pt-2 mt-1">
-              <span className="font-bold text-emerald-700 dark:text-emerald-400 uppercase text-[10px]">
+              <span className="font-bold text-emerald-700 uppercase text-[10px]">
                 3. Test Piece: SS (Stainless Steel)
               </span>
             </div>
@@ -1180,7 +1172,7 @@ export default function QCMetalDetectorPage() {
 
             {/* Pemakaian */}
             <div className="col-span-4 border-t pt-2 mt-1">
-              <span className="font-bold text-amber-700 dark:text-amber-400 uppercase text-[10px]">Pemakaian</span>
+              <span className="font-bold text-amber-700 uppercase text-[10px]">Pemakaian</span>
             </div>
             <div>
               <label className="font-semibold block mb-1">Jam Mulai (WIB) *</label>
@@ -1228,7 +1220,7 @@ export default function QCMetalDetectorPage() {
 
             {/* Pembersihan */}
             <div className="col-span-4 border-t pt-2 mt-1">
-              <span className="font-bold text-cyan-700 dark:text-cyan-400 uppercase text-[10px]">Pembersihan</span>
+              <span className="font-bold text-cyan-700 uppercase text-[10px]">Pembersihan</span>
             </div>
             <div>
               <label className="font-semibold block mb-1">Jam Mulai (WIB)</label>
