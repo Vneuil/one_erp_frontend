@@ -73,6 +73,68 @@ export interface ApprovalRequest {
   createdAt: string;
 }
 
+export interface BulkActFailure {
+  requestId: string;
+  documentNumber?: string;
+  error: string;
+}
+
+export interface BulkActResult {
+  succeeded: ApprovalRequest[];
+  failed: BulkActFailure[];
+  total: number;
+}
+
+async function runBulkWithFallback(
+  endpoint: string,
+  requestIds: string[],
+  comments: string | undefined,
+  singleAction: (requestId: string, comments?: string) => Promise<ApiResponse<ApprovalRequest>>
+): Promise<ApiResponse<BulkActResult>> {
+  try {
+    return await apiClient<BulkActResult>(endpoint, {
+      method: "POST",
+      body: JSON.stringify({ requestIds, comments }),
+    });
+  } catch (err) {
+    const status = (err as { status?: number } | null)?.status;
+    if (status !== 404) {
+      throw err;
+    }
+
+    const uniqueIds = Array.from(new Set(requestIds.filter(Boolean)));
+    const succeeded: ApprovalRequest[] = [];
+    const failed: BulkActFailure[] = [];
+
+    for (const id of uniqueIds) {
+      try {
+        const res = await singleAction(id, comments);
+        if (res.data) {
+          succeeded.push(res.data);
+        }
+      } catch (singleErr) {
+        failed.push({
+          requestId: id,
+          error:
+            singleErr instanceof Error
+              ? singleErr.message
+              : "Gagal memproses dokumen.",
+        });
+      }
+    }
+
+    return {
+      success: true,
+      message: "Bulk action processed",
+      data: {
+        succeeded,
+        failed,
+        total: uniqueIds.length,
+      },
+    };
+  }
+}
+
 export const approvalApi = {
   listDocumentTypes: async (): Promise<ApiResponse<DocumentTypeDescriptor[]>> =>
     apiClient<DocumentTypeDescriptor[]>("/approval/document-types"),
@@ -103,4 +165,20 @@ export const approvalApi = {
 
   rejectStep: async (requestId: string, comments?: string): Promise<ApiResponse<ApprovalRequest>> =>
     apiClient<ApprovalRequest>(`/approval/requests/${requestId}/reject`, { method: "POST", body: JSON.stringify({ comments }) }),
+
+  bulkApproveSteps: async (requestIds: string[], comments?: string): Promise<ApiResponse<BulkActResult>> =>
+    runBulkWithFallback(
+      "/approval/requests/bulk-approve",
+      requestIds,
+      comments,
+      approvalApi.approveStep
+    ),
+
+  bulkRejectSteps: async (requestIds: string[], comments?: string): Promise<ApiResponse<BulkActResult>> =>
+    runBulkWithFallback(
+      "/approval/requests/bulk-reject",
+      requestIds,
+      comments,
+      approvalApi.rejectStep
+    ),
 };

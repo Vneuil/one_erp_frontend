@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { procurementApi, PurchaseOrderItem, GoodsReceiptItem, GoodsReceiptLineInput } from "@/lib/api/procurement";
-import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
 import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
@@ -89,7 +89,7 @@ export default function ReceiptsPage() {
     inventoryApi
       .listWarehouses({ perPage: 50 })
       .then((res) => {
-        const list = (res.data || []).filter((w) => w.isActive !== false);
+        const list = (res.data || []).filter(isWarehouseActive);
         setWarehouses(list);
         if (list.length > 0) setWarehouseId((prev) => prev || list[0].id);
       })

@@ -49,7 +49,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   },
   operations: {
     label: "Operasional & Pabrik",
-    modules: ["inventory", "manufacturing", "qc"],
+    modules: ["inventory", "manufacturing", "bom", "qc"],
   },
   finance: {
     label: "Keuangan & Akuntansi",
@@ -75,6 +75,10 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
       "report",
     ],
   },
+};
+
+const MODULE_LABELS: Record<string, string> = {
+  bom: "Bill of Materials (BOM)",
 };
 
 type PermissionField =
@@ -272,7 +276,8 @@ function PermissionsMatrixContent() {
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        return m.toLowerCase().includes(q) || m.replace(/-/g, " ").includes(q);
+        const label = (MODULE_LABELS[m] ?? m.replace(/-/g, " ")).toLowerCase();
+        return m.toLowerCase().includes(q) || label.includes(q);
       }
       return true;
     });
@@ -452,7 +457,7 @@ function PermissionsMatrixContent() {
                       return (
                         <tr key={m} className="hover:bg-slate-50/70 transition-colors">
                           <td className="px-4 py-2.5 font-medium text-foreground capitalize">
-                            <span className="font-semibold">{m.replace(/-/g, " ")}</span>
+                            <span className="font-semibold">{MODULE_LABELS[m] ?? m.replace(/-/g, " ")}</span>
                             <span className="block text-[10px] text-muted-foreground font-mono">{m}</span>
                           </td>
                           <td className="px-2 py-2 text-center">

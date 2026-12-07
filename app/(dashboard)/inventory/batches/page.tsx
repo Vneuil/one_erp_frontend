@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useNavigationAccess } from "@/providers/navigation-access";
-import { inventoryApi, StockBatchItem, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, StockBatchItem, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { usePrompt } from "@/components/shared/confirm-modal";
 
@@ -52,7 +52,7 @@ export default function StockBatchesPage() {
         if (!alive) return;
         setBatches(b.data || []);
         setAllProducts(p.data || []);
-        setWarehouses(w.data || []);
+        setWarehouses((w.data || []).filter(isWarehouseActive));
       })
       .catch((e) => alive && setError(errText(e, "Gagal memuat batch.")))
       .finally(() => alive && setLoading(false));
@@ -93,14 +93,23 @@ export default function StockBatchesPage() {
     }
   };
 
+  const activeWarehouseIds = React.useMemo(
+    () => new Set(warehouses.map((w) => w.id)),
+    [warehouses]
+  );
+
   const activeBatches = React.useMemo(() => {
-    if (allProducts.length === 0) return batches;
     return batches.filter((b) => {
-      if (!b.productId) return true;
-      const prod = productMap.get(b.productId);
-      return prod ? isProductActive(prod) : false;
+      if (warehouses.length > 0 && b.warehouseId && !activeWarehouseIds.has(b.warehouseId)) {
+        return false;
+      }
+      if (allProducts.length > 0 && b.productId) {
+        const prod = productMap.get(b.productId);
+        return prod ? isProductActive(prod) : false;
+      }
+      return true;
     });
-  }, [batches, allProducts, productMap]);
+  }, [batches, allProducts, productMap, warehouses.length, activeWarehouseIds]);
 
   const shown = activeBatches.filter((b) => !onlyRisky || b.status === "expired" || b.status === "expiring_soon");
   const expired = activeBatches.filter((b) => b.status === "expired");
@@ -124,7 +133,7 @@ export default function StockBatchesPage() {
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Batch aktif</div><div className="text-2xl font-black">{batches.length}</div></CardContent></Card>
+        <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Batch aktif</div><div className="text-2xl font-black">{activeBatches.length}</div></CardContent></Card>
         <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Segera kedaluwarsa (≤ 30 hari)</div><div className="text-2xl font-black text-amber-700">{soon.length} batch · {soon.reduce((a, b) => a + b.quantity, 0)} unit</div></CardContent></Card>
         <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Sudah kedaluwarsa</div><div className="text-2xl font-black text-rose-700">{expired.length} batch · {expired.reduce((a, b) => a + b.quantity, 0)} unit</div></CardContent></Card>
       </div>

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem } from "@/lib/api/products";
 import { reportsApi } from "@/lib/api/reports";
 import { downloadCsv } from "@/lib/utils/csv";
@@ -32,7 +32,7 @@ export default function StockReportsPage() {
   // The API returns at most 100 products per request, so the picker is searchable.
   const masters = useReport(`masters|${productSearch}`, async () => {
     const [p, w] = await Promise.all([productsApi.list({ perPage: 100, search: productSearch || undefined }), inventoryApi.listWarehouses({ perPage: 100 })]);
-    return { products: (p.data || []) as ProductItem[], warehouses: (w.data || []) as WarehouseItem[] };
+    return { products: (p.data || []) as ProductItem[], warehouses: ((w.data || []) as WarehouseItem[]).filter(isWarehouseActive) };
   });
   const products = masters.data?.products ?? [];
   const warehouses = masters.data?.warehouses ?? [];

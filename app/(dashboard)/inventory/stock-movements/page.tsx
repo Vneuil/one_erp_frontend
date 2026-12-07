@@ -14,7 +14,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { downloadCsv } from "@/lib/utils/csv";
-import { inventoryApi, WarehouseItem, MovementItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, MovementItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem, isProductActive, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
 
@@ -123,9 +123,9 @@ export default function StockMovementsPage() {
     inventoryApi
       .listWarehouses({ perPage: 100 })
       .then((res) => {
-        const list = res.data || [];
+        const list = (res.data || []).filter(isWarehouseActive);
         setWarehouses(list);
-        if (list.length > 0) setSelectedWarehouseId((prev) => prev || list[0].id);
+        setSelectedWarehouseId((prev) => (list.some((w) => w.id === prev) ? prev : list[0]?.id || ""));
       })
       .catch((err) => console.warn("Failed to load warehouses", err));
   }, [fetchMovements]);

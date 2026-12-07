@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -11,17 +11,27 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { useProductOptions } from "@/components/shared/use-product-options";
 import { errText, useReport } from "@/components/reports/report-ui";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { manufacturingApi, BOMItem } from "@/lib/api/manufacturing";
 
 interface DraftComponent {
   productId: string;
   quantity: number;
+  unit?: string;
 }
 interface DraftProcess {
   name: string;
   minutes: string;
   labor: string;
   overhead: string;
+  notes?: string;
+  isConditional?: boolean;
+  conditionField?: string;
+  conditionOperator?: string;
+  conditionValue?: number;
+  actionOnCondition?: string;
+  requiresQcPass?: boolean;
+  qcProcessCode?: string;
 }
 
 const select = "w-full h-9 px-2 rounded-lg border border-border bg-white text-xs";
@@ -31,11 +41,16 @@ export default function BOMPage() {
   const boms = useReport(`boms|${reload}`, () => manufacturingApi.listBOMs({ perPage: 100 }).then((r) => r.data || []));
   const productOptions = useProductOptions();
   const { options, known, pick } = productOptions;
+  const { canCreate, canEdit } = usePermission("bom");
 
-  const [isNewOpen, setIsNewOpen] = React.useState(false);
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [editingBom, setEditingBom] = React.useState<BOMItem | null>(null);
   const [detail, setDetail] = React.useState<BOMItem | null>(null);
   const [productId, setProductId] = React.useState("");
+  const [bomName, setBomName] = React.useState("");
+  const [nameTouched, setNameTouched] = React.useState(false);
   const [version, setVersion] = React.useState("v1.0");
+  const [isActive, setIsActive] = React.useState(true);
   const [components, setComponents] = React.useState<DraftComponent[]>([{ productId: "", quantity: 1 }]);
   const [processes, setProcesses] = React.useState<DraftProcess[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -43,8 +58,19 @@ export default function BOMPage() {
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const outputProduct = known[productId] ?? options.find((p) => p.id === productId);
+  const hasOutputProduct = Boolean(
+    outputProduct || (editingBom && editingBom.productId === productId && productId !== "")
+  );
+  const resolvedBomName =
+    bomName.trim() ||
+    (outputProduct ? `${outputProduct.name} Recipe` : editingBom?.name || "");
   const unitCost = components.reduce((s, c) => s + (known[c.productId]?.costPrice ?? 0) * (c.quantity > 0 ? c.quantity : 0), 0);
-  const valid = Boolean(outputProduct) && components.length > 0 && components.every((c) => c.productId && c.quantity > 0) && processes.every((p) => p.name.trim() !== "");
+  const valid =
+    hasOutputProduct &&
+    Boolean(resolvedBomName) &&
+    components.length > 0 &&
+    components.every((c) => c.productId && c.quantity > 0) &&
+    processes.every((p) => p.name.trim() !== "");
 
   const setComponent = (i: number, patch: Partial<DraftComponent>) => setComponents((prev) => prev.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
   const setProcess = (i: number, patch: Partial<DraftProcess>) => setProcesses((prev) => prev.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
@@ -57,28 +83,104 @@ export default function BOMPage() {
       return next;
     });
 
-  const handleCreateBom = async (e: React.FormEvent) => {
+  const openCreate = () => {
+    setEditingBom(null);
+    setProductId("");
+    setBomName("");
+    setNameTouched(false);
+    setVersion("v1.0");
+    setIsActive(true);
+    setComponents([{ productId: "", quantity: 1 }]);
+    setProcesses([]);
+    setFormError(null);
+    setIsFormOpen(true);
+  };
+
+  const openEdit = (b: BOMItem) => {
+    setEditingBom(b);
+    setProductId(b.productId);
+    setBomName(b.name || `${b.productName} Recipe`);
+    setNameTouched(true);
+    setVersion(b.version || "v1.0");
+    setIsActive(b.isActive);
+    setComponents(
+      b.lines.length > 0
+        ? b.lines.map((l) => ({
+            productId: l.componentProductId,
+            quantity: l.quantityRequired,
+            unit: l.unit,
+          }))
+        : [{ productId: "", quantity: 1 }]
+    );
+    setProcesses(
+      (b.processes ?? []).map((p) => ({
+        name: p.name,
+        minutes: p.standardMinutes ? String(p.standardMinutes) : "",
+        labor: p.laborRatePerHour ? String(p.laborRatePerHour) : "",
+        overhead: p.overheadRatePerHour ? String(p.overheadRatePerHour) : "",
+        notes: p.notes,
+        isConditional: p.isConditional,
+        conditionField: p.conditionField,
+        conditionOperator: p.conditionOperator,
+        conditionValue: p.conditionValue,
+        actionOnCondition: p.actionOnCondition,
+        requiresQcPass: p.requiresQcPass,
+        qcProcessCode: p.qcProcessCode,
+      }))
+    );
+    pick(b.productId);
+    b.lines.forEach((l) => pick(l.componentProductId));
+    setFormError(null);
+    setIsFormOpen(true);
+  };
+
+  const handleSaveBom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!outputProduct || isSubmitting) return;
+    if (!hasOutputProduct || !resolvedBomName || isSubmitting) return;
     setIsSubmitting(true);
     setFormError(null);
+    const payload = {
+      productId,
+      name: resolvedBomName,
+      version: version.trim() || "v1.0",
+      isActive,
+      lines: components.map((c) => ({
+        componentProductId: c.productId,
+        quantityRequired: c.quantity,
+        unit: known[c.productId]?.unit ?? c.unit,
+      })),
+      processes: processes.map((p) => ({
+        name: p.name.trim(),
+        standardMinutes: p.minutes === "" ? 0 : Number(p.minutes),
+        laborRatePerHour: p.labor === "" ? 0 : Number(p.labor),
+        overheadRatePerHour: p.overhead === "" ? 0 : Number(p.overhead),
+        ...(p.notes ? { notes: p.notes } : {}),
+        ...(p.isConditional ? {
+          isConditional: p.isConditional,
+          conditionField: p.conditionField,
+          conditionOperator: p.conditionOperator,
+          conditionValue: p.conditionValue,
+          actionOnCondition: p.actionOnCondition,
+        } : {}),
+        ...(p.requiresQcPass ? {
+          requiresQcPass: p.requiresQcPass,
+          qcProcessCode: p.qcProcessCode,
+        } : {}),
+      })),
+    };
     try {
-      await manufacturingApi.createBOM({
-        productId: outputProduct.id,
-        name: `${outputProduct.name} Recipe`,
-        version,
-        lines: components.map((c) => ({ componentProductId: c.productId, quantityRequired: c.quantity, unit: known[c.productId]?.unit })),
-        processes: processes.map((p) => ({ name: p.name.trim(), standardMinutes: p.minutes === "" ? 0 : Number(p.minutes), laborRatePerHour: p.labor === "" ? 0 : Number(p.labor), overheadRatePerHour: p.overhead === "" ? 0 : Number(p.overhead) })),
-      });
-      setIsNewOpen(false);
-      setProductId("");
-      setVersion("v1.0");
-      setComponents([{ productId: "", quantity: 1 }]);
-      setProcesses([]);
-      setNotice("Resep BOM berhasil dibuat.");
+      if (editingBom) {
+        await manufacturingApi.updateBOM(editingBom.id, payload);
+        setNotice("Resep BOM berhasil diperbarui.");
+      } else {
+        await manufacturingApi.createBOM(payload);
+        setNotice("Resep BOM berhasil dibuat.");
+      }
+      setIsFormOpen(false);
+      setEditingBom(null);
       setReload((n) => n + 1);
     } catch (err) {
-      setFormError(errText(err, "Gagal membuat BOM. Silakan coba lagi."));
+      setFormError(errText(err, editingBom ? "Gagal memperbarui BOM. Silakan coba lagi." : "Gagal membuat BOM. Silakan coba lagi."));
     } finally {
       setIsSubmitting(false);
     }
@@ -95,14 +197,57 @@ export default function BOMPage() {
       render: (b) => <span className="text-xs text-muted-foreground">{b.processes?.length ? b.processes.map((p) => p.name).join(" → ") : "Tanpa proses"}</span>,
     },
     { key: "isActive", header: "Status", render: (b) => <StatusBadge status={b.isActive ? "active" : "draft"} /> },
+    {
+      key: "actions",
+      header: "Aksi",
+      align: "right",
+      render: (b) => (
+        <div className="inline-flex items-center gap-1 justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetail(b);
+            }}
+            title="Lihat Detail"
+            aria-label={`Detail ${b.productName || b.name}`}
+          >
+            <Eye className="h-3.5 w-3.5" />
+          </Button>
+          {canEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 px-2 gap-1 text-[11px] font-semibold"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEdit(b);
+              }}
+              aria-label={`Edit ${b.productName || b.name}`}
+            >
+              <Pencil className="h-3 w-3" /> Edit
+            </Button>
+          )}
+        </div>
+      ),
+    },
   ];
+
+  const showOutputFallback =
+    Boolean(editingBom && productId === editingBom.productId && !options.some((p) => p.id === productId));
 
   return (
     <div className="space-y-6">
       <PageHeader title="Bill of Materials (BOM) Recipes" description="Resep produksi: bahan baku per unit dan rute proses (misalnya Potong → Jahit → QC) untuk barang jadi.">
-        <Button variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold" onClick={() => { setFormError(null); setIsNewOpen(true); }}>
-          <Plus className="h-3.5 w-3.5" /> Create BOM
-        </Button>
+        {canCreate && (
+          <Button variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5" /> Create BOM
+          </Button>
+        )}
       </PageHeader>
 
       {notice && <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">{notice}</div>}
@@ -132,22 +277,67 @@ export default function BOMPage() {
                   </tbody></table>
                 ) : <p className="text-muted-foreground">BOM ini tidak punya rute proses, jadi produksinya dicatat langsung sebagai selesai.</p>}
               </div>
+              {(detail.createdBy || detail.updatedBy) && (
+                <div className="pt-2 border-t border-border text-[11px] text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
+                  {detail.createdBy && <span>Dibuat oleh: <strong className="text-foreground">{detail.createdBy}</strong></span>}
+                  {detail.updatedBy && <span>Diperbarui oleh: <strong className="text-foreground">{detail.updatedBy}</strong></span>}
+                </div>
+              )}
+              {canEdit && (
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                    onClick={() => {
+                      const target = detail;
+                      setDetail(null);
+                      openEdit(target);
+                    }}
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit BOM
+                  </Button>
+                </DialogFooter>
+              )}
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>Create New BOM</DialogTitle></DialogHeader>
-          <form onSubmit={handleCreateBom} className="space-y-4 text-xs">
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) setEditingBom(null);
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editingBom ? `Edit BOM · ${editingBom.productName || editingBom.name}` : "Create New BOM"}</DialogTitle></DialogHeader>
+          <form onSubmit={handleSaveBom} className="space-y-4 text-xs">
             {formError && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">{formError}</div>}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <label className="space-y-1 font-semibold sm:col-span-2">Output Product *
                 <div className="flex gap-1.5">
                   <Input value={productOptions.search} onChange={(e) => productOptions.setSearch(e.target.value)} placeholder="Cari SKU / nama" className="w-32 h-9 text-xs" aria-label="Cari produk" />
-                  <select value={productId} onChange={(e) => { setProductId(e.target.value); pick(e.target.value); }} className={select} aria-label="Output product">
+                  <select
+                    value={productId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setProductId(nextId);
+                      pick(nextId);
+                      const picked = known[nextId] ?? options.find((p) => p.id === nextId);
+                      if (!nameTouched && picked) {
+                        setBomName(`${picked.name} Recipe`);
+                      }
+                    }}
+                    className={select}
+                    aria-label="Output product"
+                  >
                     <option value="">Pilih produk...</option>
+                    {showOutputFallback && editingBom && (
+                      <option value={editingBom.productId}>{editingBom.productSku} — {editingBom.productName}</option>
+                    )}
                     {options.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>)}
                   </select>
                 </div>
@@ -155,18 +345,64 @@ export default function BOMPage() {
               <label className="space-y-1 font-semibold">Revision<Input value={version} onChange={(e) => setVersion(e.target.value)} /></label>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <label className="space-y-1 font-semibold sm:col-span-2">Nama Resep BOM *
+                <Input
+                  value={bomName}
+                  onChange={(e) => {
+                    setBomName(e.target.value);
+                    setNameTouched(true);
+                  }}
+                  placeholder="Mis. Gula Semut Organik Recipe"
+                  className="h-9 text-xs"
+                />
+              </label>
+              <label className="space-y-1 font-semibold">Status
+                <select
+                  value={isActive ? "active" : "draft"}
+                  onChange={(e) => setIsActive(e.target.value === "active")}
+                  className={select}
+                  aria-label="Status BOM"
+                >
+                  <option value="active">Aktif</option>
+                  <option value="draft">Draft / Nonaktif</option>
+                </select>
+              </label>
+            </div>
+
             <div className="space-y-2">
               <div className="font-bold">Bahan per 1 unit *</div>
-              {components.map((c, i) => (
-                <div key={i} className="grid grid-cols-12 gap-2 items-center">
-                  <select value={c.productId} onChange={(e) => { setComponent(i, { productId: e.target.value }); pick(e.target.value); }} className={`${select} col-span-8`} aria-label={`Komponen ${i + 1}`}>
-                    <option value="">Pilih komponen...</option>
-                    {options.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name} ({p.unit})</option>)}
-                  </select>
-                  <Input type="number" min={0} step="any" value={c.quantity || ""} onChange={(e) => setComponent(i, { quantity: Number(e.target.value) })} className="col-span-3 h-9 text-xs" aria-label={`Jumlah komponen ${i + 1}`} />
-                  <Button type="button" variant="outline" size="sm" className="h-9 col-span-1" disabled={components.length === 1} onClick={() => setComponents((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Hapus komponen ${i + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>
-                </div>
-              ))}
+              {components.map((c, i) => {
+                const fallbackLine =
+                  c.productId && !options.some((p) => p.id === c.productId)
+                    ? editingBom?.lines.find((l) => l.componentProductId === c.productId)
+                    : undefined;
+                return (
+                  <div key={i} className="grid grid-cols-12 gap-2 items-center">
+                    <select
+                      value={c.productId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        const picked = known[nextId] ?? options.find((p) => p.id === nextId);
+                        setComponent(i, { productId: nextId, unit: picked?.unit });
+                        pick(nextId);
+                      }}
+                      className={`${select} col-span-8`}
+                      aria-label={`Komponen ${i + 1}`}
+                    >
+                      <option value="">Pilih komponen...</option>
+                      {fallbackLine && (
+                        <option value={fallbackLine.componentProductId}>
+                          {fallbackLine.componentSku} — {fallbackLine.componentName}{fallbackLine.unit ? ` (${fallbackLine.unit})` : ""}
+                        </option>
+                      )}
+                      {options.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name} ({p.unit})</option>)}
+                    </select>
+                    <Input type="number" min={0} step="any" value={c.quantity || ""} onChange={(e) => setComponent(i, { quantity: Number(e.target.value) })} className="col-span-3 h-9 text-xs" aria-label={`Jumlah komponen ${i + 1}`} />
+                    <Button type="button" variant="outline" size="sm" className="h-9 col-span-1" disabled={components.length === 1} onClick={() => setComponents((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Hapus komponen ${i + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  </div>
+                );
+              })}
               <div className="flex items-center justify-between">
                 <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setComponents((prev) => [...prev, { productId: "", quantity: 1 }])}><Plus className="h-3.5 w-3.5" /> Tambah bahan</Button>
                 <span className="font-semibold">Biaya material per unit: <MoneyDisplay amount={unitCost} /></span>
@@ -194,7 +430,9 @@ export default function BOMPage() {
             </div>
 
             <DialogFooter>
-              <Button type="submit" variant="gradient" className="text-xs font-semibold" disabled={!valid || isSubmitting}>{isSubmitting ? "Menyimpan..." : "Create BOM"}</Button>
+              <Button type="submit" variant="gradient" className="text-xs font-semibold" disabled={!valid || isSubmitting}>
+                {isSubmitting ? "Menyimpan..." : editingBom ? "Simpan Perubahan" : "Create BOM"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { downloadCsv } from "@/lib/utils/csv";
-import { inventoryApi, MovementSummary, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, MovementSummary, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -22,7 +22,7 @@ export default function MovementSummaryPage() {
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    inventoryApi.listWarehouses({ perPage: 100 }).then((r) => setWarehouses(r.data || [])).catch(() => setWarehouses([]));
+    inventoryApi.listWarehouses({ perPage: 100 }).then((r) => setWarehouses((r.data || []).filter(isWarehouseActive))).catch(() => setWarehouses([]));
   }, []);
 
   const load = () => {

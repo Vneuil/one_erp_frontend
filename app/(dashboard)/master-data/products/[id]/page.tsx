@@ -30,7 +30,7 @@ import {
   CertificationItem,
 } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryApi, isWarehouseActive } from "@/lib/api/inventory";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigationAccess } from "@/providers/navigation-access";
@@ -86,7 +86,7 @@ function ProductDetail() {
   });
   const warehousesQuery = useQuery({
     queryKey: ["warehouses"],
-    queryFn: () => fetchAllPages(inventoryApi.listWarehouses),
+    queryFn: async () => (await fetchAllPages(inventoryApi.listWarehouses)).filter(isWarehouseActive),
   });
   const certsQuery = useQuery({
     queryKey: ["product-certifications"],

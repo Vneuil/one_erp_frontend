@@ -316,26 +316,26 @@ export const useModalStore = create<ModalState>((set, get) => ({
   },
 
   close: (result = false) => {
-    const type = get().type;
-    const resolve = get()._resolve;
-    const resolvePrompt = get()._resolvePrompt;
-    const promptValue = get().promptValue;
+    const { type, _resolve, _resolvePrompt, promptValue } = get();
 
-    set({ isOpen: false, isLoading: false });
+    set({
+      isOpen: false,
+      isLoading: false,
+      _resolve: undefined,
+      _resolvePrompt: undefined,
+      onConfirmAction: undefined,
+    });
 
-    if (type === "prompt" && resolvePrompt) {
-      resolvePrompt(result ? promptValue : null);
-    } else if (resolve) {
-      resolve(result);
+    if (type === "prompt" && _resolvePrompt) {
+      _resolvePrompt(result ? promptValue : null);
+    } else if (_resolve) {
+      _resolve(result);
     }
 
     setTimeout(() => {
-      set({
-        _resolve: undefined,
-        _resolvePrompt: undefined,
-        onConfirmAction: undefined,
-        promptValue: "",
-      });
+      if (!get().isOpen) {
+        set({ promptValue: "" });
+      }
     }, 200);
   },
 

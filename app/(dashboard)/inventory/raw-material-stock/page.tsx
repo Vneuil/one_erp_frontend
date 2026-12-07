@@ -43,7 +43,7 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { errText } from "@/components/reports/report-ui";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAppStore } from "@/stores/app-store";
-import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { useDocumentAccess } from "@/components/shared/document-status-actions";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
@@ -247,7 +247,7 @@ function RawMaterialStockContent() {
       productsApi.list({ perPage: 500 }).catch(() => ({ data: [] })),
       procurementApi.listGoodsReceipts({ perPage: 100 }).catch(() => ({ data: [] })),
     ]).then(([whRes, prodRes, grRes]) => {
-      setWarehouses(whRes.data || []);
+      setWarehouses((whRes.data || []).filter(isWarehouseActive));
       setProducts((prodRes.data || []).filter(isProductActive));
       setReceipts(grRes.data || []);
     });
@@ -317,7 +317,12 @@ function RawMaterialStockContent() {
         qtyReceived: acceptedQty,
         qtyRejected: rejectedQty,
         totalPackages: pkgCount,
-        warehouseId: ctx.warehouseId || prev.warehouseId,
+        warehouseId:
+          ctx.warehouseId && warehouses.some((w) => w.id === ctx.warehouseId)
+            ? ctx.warehouseId
+            : warehouses.some((w) => w.id === prev.warehouseId)
+            ? prev.warehouseId
+            : warehouses[0]?.id || "",
         storageZone: defaultZone,
         handedOverBy: pbd?.qcName || ctx.cas?.qcName || prev.handedOverBy,
         targetStatus:
@@ -328,7 +333,7 @@ function RawMaterialStockContent() {
             : "quarantine",
       }));
     },
-    []
+    [warehouses]
   );
 
   // Fetch LBM context whenever user selects an LBM

@@ -147,7 +147,7 @@ import { useRole } from "@/lib/hooks/use-role";
 import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { marketplaceApi } from "@/lib/api/marketplace";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
-import { inventoryApi, WarehouseItem, StockLevelItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, StockLevelItem, isWarehouseActive } from "@/lib/api/inventory";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
@@ -314,7 +314,7 @@ export default function SalesOrdersPage() {
       .then((res) => {
         // Inactive warehouses (e.g. a closed Jakarta WH) must never be selectable.
         const list = (res.data || []).filter(
-          (w) => w.isActive === true && !String(w.name || "").toLowerCase().includes("inactive")
+          (w) => isWarehouseActive(w) && !String(w.name || "").toLowerCase().includes("inactive")
         );
         setWarehouses(list);
         setNewWarehouseId((prev) => (list.some((w) => w.id === prev) ? prev : list[0]?.id || ""));

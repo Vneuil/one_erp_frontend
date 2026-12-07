@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { warehouseApi, PickWaveItem } from "@/lib/api/warehouse";
-import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryApi, isWarehouseActive } from "@/lib/api/inventory";
 
 interface PickList {
   id: string;
@@ -62,9 +62,10 @@ export default function PickingPage() {
       });
 
     inventoryApi
-      .listWarehouses({ perPage: 1 })
+      .listWarehouses({ perPage: 20 })
       .then((res) => {
-                  setWarehouseId((res.data || [])[0].id);
+        const activeWh = (res.data || []).filter(isWarehouseActive)[0];
+        setWarehouseId(activeWh?.id || null);
       })
       .catch((err) => {
         console.warn("Failed to fetch warehouses for pick wave generation", err);

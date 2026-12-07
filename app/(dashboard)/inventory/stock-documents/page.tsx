@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { inventoryApi, StockDocument, StockDocumentType } from "@/lib/api/inventory";
+import { inventoryApi, StockDocument, StockDocumentType, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem } from "@/lib/api/products";
 import { manufacturingApi } from "@/lib/api/manufacturing";
 import { Tabs, errText, selectCls, td, tdr, th, thr, today, useReport } from "@/components/reports/report-ui";
@@ -45,7 +45,7 @@ export default function StockDocumentsPage() {
   const [type, setType] = React.useState<StockDocumentType>("material_issue");
   const cfg = TYPES[type];
 
-  const [warehouses, setWarehouses] = React.useState<{ id: string; name: string }[]>([]);
+  const [warehouses, setWarehouses] = React.useState<WarehouseItem[]>([]);
   const [warehouseId, setWarehouseId] = React.useState("");
   const [date, setDate] = React.useState(today());
   const [reference, setReference] = React.useState("");
@@ -64,7 +64,7 @@ export default function StockDocumentsPage() {
   const [detail, setDetail] = React.useState<StockDocument | null>(null);
 
   React.useEffect(() => {
-    inventoryApi.listWarehouses({ perPage: 100 }).then((r) => setWarehouses(r.data || [])).catch((e) => setError(errText(e, "Gagal memuat gudang.")));
+    inventoryApi.listWarehouses({ perPage: 100 }).then((r) => setWarehouses((r.data || []).filter(isWarehouseActive))).catch((e) => setError(errText(e, "Gagal memuat gudang.")));
   }, []);
 
   // The API returns at most 100 products per request, so the picker is searchable.

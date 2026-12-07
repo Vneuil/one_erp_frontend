@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, MapPin, Pencil, Trash2 } from "lucide-react";
+import { Plus, MapPin, Pencil, Trash2, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,13 +14,14 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 
 export default function WarehousesPage() {
   const confirm = useConfirm();
   const alert = useAlert();
   const [warehouses, setWarehouses] = React.useState<WarehouseItem[]>([]);
+  const [statusFilter, setStatusFilter] = React.useState<"active" | "inactive" | "all">("active");
   const [isAddOpen, setIsAddOpen] = React.useState(false);
   const [code, setCode] = React.useState("");
   const [name, setName] = React.useState("");
@@ -39,7 +40,7 @@ export default function WarehousesPage() {
 
   const fetchWarehouses = React.useCallback(() => {
     inventoryApi
-      .listWarehouses({ perPage: 100 })
+      .listWarehouses({ perPage: 100, includeInactive: true })
       .then((res) => setWarehouses(res.data || []))
       .catch((err) => console.warn("Backend inventory API unavailable", err));
   }, []);
@@ -47,6 +48,15 @@ export default function WarehousesPage() {
   React.useEffect(() => {
     fetchWarehouses();
   }, [fetchWarehouses]);
+
+  const activeCount = React.useMemo(() => warehouses.filter(isWarehouseActive).length, [warehouses]);
+  const inactiveCount = React.useMemo(() => warehouses.filter((w) => !isWarehouseActive(w)).length, [warehouses]);
+
+  const displayedWarehouses = React.useMemo(() => {
+    if (statusFilter === "active") return warehouses.filter(isWarehouseActive);
+    if (statusFilter === "inactive") return warehouses.filter((w) => !isWarehouseActive(w));
+    return warehouses;
+  }, [warehouses, statusFilter]);
 
   const handleAddWarehouse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,6 +116,36 @@ export default function WarehousesPage() {
     }
   };
 
+  const handleToggleStatus = async (wh: WarehouseItem) => {
+    const active = isWarehouseActive(wh);
+    const ok = await confirm({
+      title: active ? "Nonaktifkan Gudang" : "Aktifkan Gudang",
+      message: active
+        ? `Nonaktifkan gudang "${wh.name}" (${wh.code})? Semua stok, transaksi, laporan terkait gudang ini akan disembunyikan dan gudang akan dihilangkan dari seluruh pilihan dropdown. Riwayat tetap tersimpan aman dan dapat dipulihkan jika diaktifkan kembali.`
+        : `Aktifkan kembali gudang "${wh.name}" (${wh.code})? Gudang beserta stok dan riwayat terkait akan kembali tampil dan dapat dipilih pada dropdown.`,
+      confirmText: active ? "Nonaktifkan" : "Aktifkan",
+      variant: active ? "destructive" : "default",
+    });
+    if (!ok) return;
+
+    const newActive = !active;
+    try {
+      const res = await inventoryApi.setWarehouseStatus(wh.id, newActive);
+      const updated = res.data;
+      setWarehouses((prev) =>
+        prev.map((item) =>
+          item.id === wh.id ? { ...item, ...updated, isActive: updated?.isActive ?? newActive } : item
+        )
+      );
+    } catch (err) {
+      await alert({
+        title: "Gagal Mengubah Status Gudang",
+        message: err instanceof Error ? err.message : "Kesalahan server",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleDeleteWarehouse = async (id: string) => {
     const ok = await confirm({
       title: "Hapus Gudang",
@@ -142,15 +182,69 @@ export default function WarehousesPage() {
         </Button>
       </PageHeader>
 
+      {/* Filter Keaktifan Gudang */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg">
+          <button
+            type="button"
+            onClick={() => setStatusFilter("active")}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              statusFilter === "active"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Gudang Aktif ({activeCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter("inactive")}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              statusFilter === "inactive"
+                ? "bg-white text-rose-800 shadow-xs border border-rose-200"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Non-Aktif ({inactiveCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter("all")}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+              statusFilter === "all"
+                ? "bg-white text-brand-primary shadow-xs border border-border"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Semua ({warehouses.length})
+          </button>
+        </div>
+        {statusFilter === "active" && inactiveCount > 0 && (
+          <span className="text-xs text-muted-foreground">
+            {inactiveCount} gudang non-aktif disembunyikan dari operasional & dropdown
+          </span>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {warehouses.map((wh) => (
-          <Card key={wh.id} className="hover:border-brand-primary/40 transition-all flex flex-col">
+        {displayedWarehouses.map((wh) => {
+          const active = isWarehouseActive(wh);
+          return (
+          <Card
+            key={wh.id}
+            className={`hover:border-brand-primary/40 transition-all flex flex-col ${
+              !active ? "bg-slate-50/80 opacity-80 border-dashed" : ""
+            }`}
+          >
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs font-bold text-brand-primary bg-brand-tint px-2 py-0.5 rounded">
                   {wh.code}
                 </span>
-                <StatusBadge status={wh.isActive ? "active" : "inactive"} />
+                <StatusBadge
+                  status={active ? "active" : "inactive"}
+                  label={active ? "Aktif" : "Non-Aktif"}
+                />
               </div>
               <CardTitle className="text-base font-bold mt-2">{wh.name}</CardTitle>
             </CardHeader>
@@ -159,7 +253,7 @@ export default function WarehousesPage() {
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
                 <span className="line-clamp-2">{wh.address || "-"}</span>
               </div>
-              <div className="flex gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-1">
                 <Button
                   size="sm"
                   variant="outline"
@@ -168,6 +262,19 @@ export default function WarehousesPage() {
                 >
                   <Pencil className="h-3 w-3" />
                   <span>Edit</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleToggleStatus(wh)}
+                  className={`h-7 px-2 text-[11px] gap-1 ${
+                    active
+                      ? "border-amber-200 text-amber-800 hover:bg-amber-50"
+                      : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  }`}
+                >
+                  <Power className="h-3 w-3" />
+                  <span>{active ? "Nonaktifkan" : "Aktifkan"}</span>
                 </Button>
                 <Button
                   size="sm"
@@ -181,11 +288,16 @@ export default function WarehousesPage() {
               </div>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
 
-        {warehouses.length === 0 && (
+        {displayedWarehouses.length === 0 && (
           <div className="col-span-full p-8 text-center text-xs text-muted-foreground/60 border border-dashed border-border rounded-lg">
-            Belum ada gudang. Klik "Add Warehouse" untuk membuat yang pertama.
+            {statusFilter === "inactive"
+              ? "Tidak ada gudang non-aktif."
+              : statusFilter === "active" && warehouses.length > 0
+              ? "Semua gudang sedang non-aktif. Buka tab Non-Aktif atau Semua untuk mengaktifkan kembali."
+              : 'Belum ada gudang. Klik "Add Warehouse" untuk membuat yang pertama.'}
           </div>
         )}
       </div>
@@ -257,7 +369,7 @@ export default function WarehousesPage() {
                 className="h-3.5 w-3.5"
               />
               <label htmlFor="edit-warehouse-active" className="text-xs font-medium text-foreground">
-                Active
+                Aktif (hilangkan centang untuk menyembunyikan gudang dari operasional & dropdown)
               </label>
             </div>
             <DialogFooter>

@@ -18,6 +18,11 @@ export interface CreateWarehouseInput {
   isActive?: boolean;
 }
 
+export const isWarehouseActive = (w?: WarehouseItem | { isActive?: boolean } | null): boolean => {
+  if (!w) return false;
+  return w.isActive !== false;
+};
+
 // Stock levels
 
 export interface StockLevelItem {
@@ -236,14 +241,26 @@ export const inventoryApi = {
     apiClient<StockBatchItem>(`/inventory/batches/${id}/write-off`, { method: "POST", body: JSON.stringify({ reason }) }),
 
   // Warehouses
-  listWarehouses: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<WarehouseItem[]>> => {
-    return apiClient<WarehouseItem[]>("/inventory/warehouses", { params });
+  listWarehouses: async (params?: { page?: number; perPage?: number; search?: string; includeInactive?: boolean }): Promise<ApiResponse<WarehouseItem[]>> => {
+    return apiClient<WarehouseItem[]>("/inventory/warehouses", {
+      params: params
+        ? {
+            page: params.page,
+            perPage: params.perPage,
+            search: params.search,
+            includeInactive: params.includeInactive ? "true" : undefined,
+          }
+        : undefined,
+    });
   },
   createWarehouse: async (data: CreateWarehouseInput): Promise<ApiResponse<WarehouseItem>> => {
     return apiClient<WarehouseItem>("/inventory/warehouses", { method: "POST", body: JSON.stringify(data) });
   },
   updateWarehouse: async (id: string, data: Partial<CreateWarehouseInput>): Promise<ApiResponse<WarehouseItem>> => {
     return apiClient<WarehouseItem>(`/inventory/warehouses/${id}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+  setWarehouseStatus: async (id: string, isActive: boolean): Promise<ApiResponse<WarehouseItem>> => {
+    return apiClient<WarehouseItem>(`/inventory/warehouses/${id}`, { method: "PUT", body: JSON.stringify({ isActive }) });
   },
   deleteWarehouse: async (id: string): Promise<ApiResponse<null>> => {
     return apiClient<null>(`/inventory/warehouses/${id}`, { method: "DELETE" });

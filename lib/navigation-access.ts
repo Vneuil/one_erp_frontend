@@ -4,6 +4,7 @@ import type { PermissionItem } from "@/lib/api/rbac";
 // API path segments mirror the backend RBAC middleware, including legacy exemptions.
 const routeModules: Record<string, string[]> = {
   "/crm/whatsapp": ["omnichannel"], "/pos/loyalty": ["loyalty"],
+  "/manufacturing/bom": ["bom"],
   "/master-data/products": ["products"], "/master-data/categories-units": ["product-categories", "units-of-measure"],
   "/master-data/certifications": ["products"], "/master-data/currencies": ["finance"],
   "/master-data/pricing-terms": ["payment-terms", "customer-types", "tax-rates"],
@@ -17,11 +18,23 @@ const routeModules: Record<string, string[]> = {
   "/settings/integration": ["integration"],
   "/settings/roles": ["rbac"], "/settings/permissions": ["rbac"],
 };
+const moduleParentFallback: Record<string, string> = {
+  bom: "manufacturing",
+};
+
+function findPermission(permissions: PermissionItem[] | null | undefined, module: string): PermissionItem | undefined {
+  if (!permissions) return undefined;
+  const direct = permissions.find((p) => p.module === module);
+  if (direct) return direct;
+  const parent = moduleParentFallback[module];
+  return parent ? permissions.find((p) => p.module === parent) : undefined;
+}
+
 const exempt = ["/dashboard", "/profile", "/approvals", "/billing/subscription", "/settings/tenants", "/settings/company", "/ai/assistant", "/settings/ai"];
 export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {
   if (permissions === null || exempt.includes(href)) return true;
   const modules = routeModules[href] ?? [href.split("/")[1]];
-  return modules.every((module) => permissions.some((p) => p.module === module && p.canView));
+  return modules.every((module) => Boolean(findPermission(permissions, module)?.canView));
 }
 export function filterNavigation(navigation: NavGroup[], permissions: PermissionItem[] | null): NavGroup[] {
   return navigation.map((group) => ({ ...group, items: group.items.flatMap((item) => {
@@ -42,7 +55,7 @@ export function canApproveModule(
 ): boolean {
   const role = account.role.toLowerCase();
   if (role === "admin") return true;
-  if (account.roleId) return permissions?.some((p) => p.module === module && p.canApprove === true) ?? false;
+  if (account.roleId) return Boolean(findPermission(permissions, module)?.canApprove);
   return role === "manager";
 }
 
@@ -54,7 +67,7 @@ export function canCreateModule(
   const role = account.role.toLowerCase();
   if (role === "admin") return true;
   if (account.roleId && permissions) {
-    const perm = permissions.find((p) => p.module === module);
+    const perm = findPermission(permissions, module);
     return perm ? Boolean(perm.canCreate || perm.canManage) : false;
   }
   return true;
@@ -68,7 +81,7 @@ export function canEditModule(
   const role = account.role.toLowerCase();
   if (role === "admin") return true;
   if (account.roleId && permissions) {
-    const perm = permissions.find((p) => p.module === module);
+    const perm = findPermission(permissions, module);
     return perm ? Boolean(perm.canEdit || perm.canManage) : false;
   }
   return true;
@@ -82,7 +95,7 @@ export function canDeleteModule(
   const role = account.role.toLowerCase();
   if (role === "admin") return true;
   if (account.roleId && permissions) {
-    const perm = permissions.find((p) => p.module === module);
+    const perm = findPermission(permissions, module);
     return perm ? Boolean(perm.canDelete) : false;
   }
   return role === "manager";
@@ -96,7 +109,7 @@ export function canSubmitModule(
   const role = account.role.toLowerCase();
   if (role === "admin") return true;
   if (account.roleId && permissions) {
-    const perm = permissions.find((p) => p.module === module);
+    const perm = findPermission(permissions, module);
     return perm ? Boolean(perm.canSubmit || perm.canCreate || perm.canManage) : false;
   }
   return true;
@@ -111,7 +124,7 @@ export function canViewPricesModule(
   const role = account.role.toLowerCase();
   if (role === "admin" || role === "owner" || role === "superadmin" || role === "finance") return true;
   if (account.roleId && permissions) {
-    const perm = permissions.find((p) => p.module === module);
+    const perm = findPermission(permissions, module);
     if (perm && perm.canViewPrices !== undefined) {
       return perm.canViewPrices;
     }
@@ -127,7 +140,7 @@ export function canEditPricesModule(
   const role = account.role.toLowerCase();
   if (role === "admin" || role === "owner" || role === "superadmin") return true;
   if (account.roleId && permissions) {
-    const perm = permissions.find((p) => p.module === module);
+    const perm = findPermission(permissions, module);
     if (perm && perm.canEditPrices !== undefined) {
       return perm.canEditPrices;
     }

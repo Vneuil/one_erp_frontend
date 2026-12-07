@@ -82,7 +82,7 @@ export default function GoodsReceiptDetailPage() {
       const [grRes, poRes, whRes, prodRes, ctxRes] = await Promise.all([
         procurementApi.getGoodsReceiptById(receiptId),
         procurementApi.listPurchaseOrders({ perPage: 100 }),
-        inventoryApi.listWarehouses({ perPage: 50 }),
+        inventoryApi.listWarehouses({ perPage: 100, includeInactive: true }),
         productsApi.list({ perPage: 200 }),
         rawMaterialStockApi.getLbmContext(receiptId).catch(() => ({ success: false, data: null })),
       ]);

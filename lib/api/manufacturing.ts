@@ -51,6 +51,15 @@ export interface CreateBOMInput {
   processes?: BOMProcessInput[];
 }
 
+export interface UpdateBOMInput {
+  productId?: string;
+  name?: string;
+  version?: string;
+  isActive?: boolean;
+  lines?: BOMLineInput[];
+  processes?: BOMProcessInput[];
+}
+
 export interface BOMLineItem {
   id: string;
   componentProductId: string;
@@ -290,6 +299,9 @@ export const manufacturingApi = {
   },
   createBOM: async (data: CreateBOMInput): Promise<ApiResponse<BOMItem>> => {
     return apiClient<BOMItem>("/manufacturing/bom", { method: "POST", body: JSON.stringify(data) });
+  },
+  updateBOM: async (id: string, data: UpdateBOMInput): Promise<ApiResponse<BOMItem>> => {
+    return apiClient<BOMItem>(`/manufacturing/bom/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },
 
   // Production orders

@@ -14,7 +14,7 @@ import {
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { useConfirm } from "@/components/shared/confirm-modal";
 
@@ -75,7 +75,7 @@ export default function TransfersPage() {
     inventoryApi
       .listWarehouses({ perPage: 50 })
       .then((res) => {
-        if (res.data) setWarehouses(res.data);
+        if (res.data) setWarehouses(res.data.filter(isWarehouseActive));
       })
       .catch((err) => {
         (console.error("Failed to load data", err), setLoadError("Gagal memuat data dari server."));

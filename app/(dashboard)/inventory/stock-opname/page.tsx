@@ -16,7 +16,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { inventoryApi, OpnameImportResult, OpnameItem, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, OpnameImportResult, OpnameItem, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { downloadCsv } from "@/lib/utils/csv";
 import { parseCountSheet, RowError } from "@/lib/utils/opname-count-sheet";
 import { useConfirm } from "@/components/shared/confirm-modal";
@@ -71,7 +71,7 @@ export default function StockOpnamePage() {
     fetchAudits();
     inventoryApi
       .listWarehouses({ perPage: 50 })
-      .then((res) => setWarehouses(res.data || []))
+      .then((res) => setWarehouses((res.data || []).filter(isWarehouseActive)))
       .catch((err) => console.warn("Failed to load warehouses", err));
   }, [fetchAudits]);
 

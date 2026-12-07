@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { errText, today, useReport } from "@/components/reports/report-ui";
-import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryApi, isWarehouseActive } from "@/lib/api/inventory";
 import { manufacturingApi, ProductionBatchItem, ProductionOrderItem } from "@/lib/api/manufacturing";
 import { useConfirm, usePrompt } from "@/components/shared/confirm-modal";
 
@@ -25,7 +25,7 @@ export default function ProductionOrdersPage() {
   const list = useReport(`orders|${reload}`, () => manufacturingApi.listProductionOrders({ perPage: 100 }).then((r) => r.data || []));
   const masters = useReport("masters", async () => {
     const [b, w] = await Promise.all([manufacturingApi.listBOMs({ perPage: 100 }), inventoryApi.listWarehouses({ perPage: 100 })]);
-    return { boms: (b.data || []).filter((x) => x.isActive), warehouses: w.data || [] };
+    return { boms: (b.data || []).filter((x) => x.isActive), warehouses: (w.data || []).filter(isWarehouseActive) };
   });
   const [notice, setNotice] = React.useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);

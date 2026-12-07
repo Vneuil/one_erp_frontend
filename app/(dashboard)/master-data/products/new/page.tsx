@@ -20,9 +20,13 @@ import {
 } from "@/lib/api/products";
 import { currencyApi, CurrencyItem, ExchangeRateItem } from "@/lib/api/currency";
 import { formatNumber } from "@/lib/utils";
+import { useNavigationAccess } from "@/providers/navigation-access";
 
 export default function NewProductPage() {
   const router = useRouter();
+  const { canViewPrices, canEditPrices } = useNavigationAccess();
+  const canShowPrices =
+    SHOW_PRICE_IN_PRODUCT_MASTER || canViewPrices("products") || canEditPrices("products");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [baseProducts, setBaseProducts] = React.useState<ProductItem[]>([]);
   const [variantOf, setVariantOf] = React.useState("");
@@ -43,6 +47,25 @@ export default function NewProductPage() {
 
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [exchangeRates, setExchangeRates] = React.useState<ExchangeRateItem[]>([]);
+  const [formData, setFormData] = React.useState({
+    sku: "PRD-RAW-",
+    barcode: "",
+    name: "",
+    grade: "",
+    category: "",
+    unit: "KG",
+    minStock: "10",
+    costPrice: "",
+    sellingPrice: "",
+    currency: "IDR",
+    // Packaging fields
+    dimensionLength: "",
+    dimensionWidth: "",
+    dimensionHeight: "",
+    packagingType: "Box",
+    packagingSpec: "1 Gelombang",
+    remarks: "",
+  });
 
   React.useEffect(() => {
     productsApi
@@ -109,26 +132,6 @@ export default function NewProductPage() {
       .catch(console.error);
   }, []);
 
-  const [formData, setFormData] = React.useState({
-    sku: "PRD-RAW-",
-    barcode: "",
-    name: "",
-    grade: "",
-    category: "",
-    unit: "KG",
-    minStock: "10",
-    costPrice: "",
-    sellingPrice: "",
-    currency: "IDR",
-    // Packaging fields
-    dimensionLength: "",
-    dimensionWidth: "",
-    dimensionHeight: "",
-    packagingType: "Box",
-    packagingSpec: "1 Gelombang",
-    remarks: "",
-  });
-
   // When category changes, auto adjust defaults
   const handleCategoryChange = (cat: string) => {
     let nextSku = formData.sku;
@@ -176,8 +179,8 @@ export default function NewProductPage() {
         category: formData.category,
         unit: formData.unit,
         stock: Number(formData.minStock) || 0,
-        costPrice: Number(formData.costPrice) || 0,
-        sellingPrice: Number(formData.sellingPrice) || 0,
+        costPrice: canShowPrices ? Number(formData.costPrice) || 0 : 0,
+        sellingPrice: canShowPrices ? Number(formData.sellingPrice) || 0 : 0,
         currency: formData.currency,
         status: "Active",
         grade: formData.grade || undefined,
@@ -613,8 +616,8 @@ export default function NewProductPage() {
                 )}
               </div>
 
-              {/* Standard Cost & Selling Price conditional on SHOW_PRICE_IN_PRODUCT_MASTER */}
-              {SHOW_PRICE_IN_PRODUCT_MASTER && (
+              {/* Standard Cost & Selling Price shown dynamically based on price permission */}
+              {canShowPrices && (
                 <>
                   {/* Standard Cost Price (Feedback 7: input tidak default terkunci di 0) */}
                   <div className="space-y-2">

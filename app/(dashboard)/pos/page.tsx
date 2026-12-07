@@ -38,7 +38,7 @@ import {
 import { posApi } from "@/lib/api/pos";
 import { loyaltyApi, MemberCard } from "@/lib/api/loyalty";
 import { productsApi, ProductItem, isProductActive, productCategoriesApi } from "@/lib/api/products";
-import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
+import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { computeSale, defaultPosSettings, PosSettings } from "@/lib/utils/pos-totals";
 import { useAppStore } from "@/stores/app-store";
 
@@ -106,7 +106,7 @@ export default function PosCashierPage() {
             stock: p.stock,
           }))
         );
-        const wh = (warehousesRes.data || [])[0];
+        const wh = (warehousesRes.data || []).filter(isWarehouseActive)[0];
         setWarehouse(wh || null);
         setMasterCategories((catRes.data || []).map((c) => c.name));
       })
