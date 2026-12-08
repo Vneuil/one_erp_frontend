@@ -30,6 +30,7 @@ export interface CustomerItem {
   city?: string;
   countryId?: string;
   countryName?: string;
+  cityId?: string;
   province?: string;
   postalCode?: string;
   /** NPWP (15/16 digits) and NIK (16 digits); the buyer identity on Faktur Pajak. */
@@ -52,6 +53,13 @@ export interface CountryItem {
   name: string;
 }
 
+/** A city belongs to exactly one country (one country, many cities). */
+export interface CityItem {
+  id: string;
+  countryId: string;
+  name: string;
+}
+
 export const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
 export interface CreateCustomerInput {
@@ -70,6 +78,8 @@ export interface CreateCustomerInput {
   /** Update: zero UUID (00000000-0000-0000-0000-000000000000) clears the country. */
   countryId?: string;
   countryName?: string;
+  /** Update: zero UUID clears the city link. */
+  cityId?: string;
   province?: string;
   postalCode?: string;
   npwp?: string;
@@ -121,6 +131,14 @@ export const customersApi = {
     apiClient<CountryItem>("/customer-countries", { method: "POST", body: JSON.stringify({ name }) }),
   updateCountry: async (id: string, name: string): Promise<ApiResponse<CountryItem>> =>
     apiClient<CountryItem>(`/customer-countries/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  listCities: async (countryId?: string): Promise<ApiResponse<CityItem[]>> =>
+    apiClient<CityItem[]>("/customer-cities", { params: countryId ? { countryId } : undefined }),
+  createCity: async (countryId: string, name: string): Promise<ApiResponse<CityItem>> =>
+    apiClient<CityItem>("/customer-cities", { method: "POST", body: JSON.stringify({ countryId, name }) }),
+  updateCity: async (id: string, name: string): Promise<ApiResponse<CityItem>> =>
+    apiClient<CityItem>(`/customer-cities/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  deleteCity: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/customer-cities/${id}`, { method: "DELETE" }),
   deleteCountry: async (id: string): Promise<ApiResponse<null>> =>
     apiClient<null>(`/customer-countries/${id}`, { method: "DELETE" }),
 };
