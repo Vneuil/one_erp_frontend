@@ -28,6 +28,8 @@ export interface CustomerItem {
   phone: string;
   address: string;
   city?: string;
+  countryId?: string;
+  countryName?: string;
   province?: string;
   postalCode?: string;
   /** NPWP (15/16 digits) and NIK (16 digits); the buyer identity on Faktur Pajak. */
@@ -45,6 +47,13 @@ export interface CustomerItem {
   updatedAt?: string;
 }
 
+export interface CountryItem {
+  id: string;
+  name: string;
+}
+
+export const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
 export interface CreateCustomerInput {
   /** Leave empty to auto-generate B2B-NNNN / B2C-NNNN. */
   code?: string;
@@ -58,6 +67,9 @@ export interface CreateCustomerInput {
   phone: string;
   address: string;
   city?: string;
+  /** Update: zero UUID (00000000-0000-0000-0000-000000000000) clears the country. */
+  countryId?: string;
+  countryName?: string;
   province?: string;
   postalCode?: string;
   npwp?: string;
@@ -103,4 +115,12 @@ export const customersApi = {
       method: "DELETE",
     });
   },
+
+  listCountries: async (): Promise<ApiResponse<CountryItem[]>> => apiClient<CountryItem[]>("/customer-countries"),
+  createCountry: async (name: string): Promise<ApiResponse<CountryItem>> =>
+    apiClient<CountryItem>("/customer-countries", { method: "POST", body: JSON.stringify({ name }) }),
+  updateCountry: async (id: string, name: string): Promise<ApiResponse<CountryItem>> =>
+    apiClient<CountryItem>(`/customer-countries/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  deleteCountry: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/customer-countries/${id}`, { method: "DELETE" }),
 };

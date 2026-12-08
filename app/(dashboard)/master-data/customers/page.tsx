@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, X, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, X, ChevronDown, ChevronRight, Globe, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { customersApi, CustomerItem, CustomerAddress, CustomerType } from "@/lib/api/customers";
+import { customersApi, CustomerItem, CustomerAddress, CustomerType, CountryItem, NIL_UUID } from "@/lib/api/customers";
 import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,8 @@ interface FormState {
   phone: string;
   address: string;
   city: string;
+  countryId: string;
+  countryName: string;
   province: string;
   postalCode: string;
   npwp: string;
@@ -60,6 +62,8 @@ const emptyForm = (): FormState => ({
   phone: "",
   address: "",
   city: DEFAULT_CITY,
+  countryId: "",
+  countryName: "",
   province: "",
   postalCode: "",
   npwp: "",
@@ -84,6 +88,8 @@ const fromItem = (c: CustomerItem): FormState => ({
   phone: c.phone || "",
   address: c.address || "",
   city: c.city || DEFAULT_CITY,
+  countryId: c.countryId || "",
+  countryName: c.countryName || "",
   province: c.province || "",
   postalCode: c.postalCode || "",
   npwp: c.npwp || "",
@@ -117,6 +123,8 @@ export default function CustomersPage() {
   const [customers, setCustomers] = React.useState<CustomerItem[]>([]);
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
   const [customerTypes, setCustomerTypes] = React.useState<CustomerTypeItem[]>([]);
+  const [countries, setCountries] = React.useState<CountryItem[]>([]);
+  const [countryDialogOpen, setCountryDialogOpen] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -142,6 +150,7 @@ export default function CustomersPage() {
   React.useEffect(() => {
     fetchCustomers();
     pricingApi.listPaymentTerms().then((res) => setPaymentTerms(res.data || [])).catch(() => {});
+    customersApi.listCountries().then((res) => setCountries(res.data || [])).catch(() => {});
     pricingApi.listCustomerTypes().then((res) => setCustomerTypes(res.data || [])).catch(() => {});
   }, [fetchCustomers]);
 
@@ -190,6 +199,9 @@ export default function CustomersPage() {
       phone: form.phone,
       address: form.address,
       city: form.city.trim() || DEFAULT_CITY,
+      // Create: omit when empty. Update: nil UUID clears a previously chosen country.
+      countryId: form.countryId || (editingId ? NIL_UUID : undefined),
+      countryName: form.countryName,
       province: form.province,
       postalCode: form.postalCode,
       npwp: form.npwp,
@@ -260,8 +272,8 @@ export default function CustomersPage() {
   const handleExport = () => {
     downloadCsv(
       "pelanggan.csv",
-      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Status"],
-      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.status])
+      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Status"],
+      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.status])
     );
   };
 
@@ -316,6 +328,11 @@ export default function CustomersPage() {
       key: "city",
       header: "Kota",
       render: (c) => <span className="text-xs text-muted-foreground">{c.city || DEFAULT_CITY}</span>,
+    },
+    {
+      key: "countryName",
+      header: "Negara",
+      render: (c) => <span className="text-xs text-muted-foreground">{c.countryName || "-"}</span>,
     },
     {
       key: "shipping",
@@ -495,9 +512,38 @@ export default function CustomersPage() {
               )}
             </div>
 
-            <Field label="Kota" hint="default Semarang">
-              <Input value={form.city} onChange={(e) => set({ city: e.target.value })} placeholder={DEFAULT_CITY} />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Kota" hint="default Semarang">
+                <Input value={form.city} onChange={(e) => set({ city: e.target.value })} placeholder={DEFAULT_CITY} />
+              </Field>
+              <Field label="Negara" hint="Master Negara">
+                <div className="flex gap-2">
+                  <select
+                    className="flex h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
+                    value={form.countryId}
+                    onChange={(e) => {
+                      const co = countries.find((x) => x.id === e.target.value);
+                      set({ countryId: e.target.value, countryName: co ? co.name : "" });
+                    }}
+                  >
+                    <option value="">-- Pilih Negara --</option>
+                    {countries.map((co) => (
+                      <option key={co.id} value={co.id}>{co.name}</option>
+                    ))}
+                  </select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 w-10 shrink-0 p-0"
+                    aria-label="Kelola daftar negara"
+                    title="Kelola daftar negara"
+                    onClick={() => setCountryDialogOpen(true)}
+                  >
+                    <Globe className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Field>
+            </div>
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 space-y-2.5">
               <button
                 type="button"
@@ -584,6 +630,145 @@ export default function CustomersPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <CountryManagerDialog
+        open={countryDialogOpen}
+        onOpenChange={setCountryDialogOpen}
+        countries={countries}
+        setCountries={setCountries}
+        onRenamed={(id, name) => {
+          setForm((f) => (f.countryId === id ? { ...f, countryName: name } : f));
+          setCustomers((prev) => prev.map((c) => (c.countryId === id ? { ...c, countryName: name } : c)));
+        }}
+        onDeleted={(id) => setForm((f) => (f.countryId === id ? { ...f, countryId: "", countryName: "" } : f))}
+        onCreated={(co) => setForm((f) => (f.countryId ? f : { ...f, countryId: co.id, countryName: co.name }))}
+      />
     </div>
+  );
+}
+
+function CountryManagerDialog({
+  open, onOpenChange, countries, setCountries, onRenamed, onDeleted, onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  countries: CountryItem[];
+  setCountries: React.Dispatch<React.SetStateAction<CountryItem[]>>;
+  onRenamed: (id: string, name: string) => void;
+  onDeleted: (id: string) => void;
+  onCreated: (c: CountryItem) => void;
+}) {
+  const confirm = useConfirm();
+  const alert = useAlert();
+  const [newName, setNewName] = React.useState("");
+  const [editId, setEditId] = React.useState<string | null>(null);
+  const [editName, setEditName] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+
+  const sortByName = (list: CountryItem[]) => [...list].sort((a, b) => a.name.localeCompare(b.name));
+  const fail = (title: string, err: unknown) =>
+    alert({ title, message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    setBusy(true);
+    try {
+      const res = await customersApi.createCountry(name);
+      setCountries((prev) => sortByName([...prev, res.data]));
+      onCreated(res.data);
+      setNewName("");
+    } catch (err) {
+      await fail("Gagal Menambahkan Negara", err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveEdit = async () => {
+    const name = editName.trim();
+    if (!editId || !name) return;
+    setBusy(true);
+    try {
+      const res = await customersApi.updateCountry(editId, name);
+      setCountries((prev) => sortByName(prev.map((c) => (c.id === editId ? res.data : c))));
+      onRenamed(editId, res.data.name);
+      setEditId(null);
+    } catch (err) {
+      await fail("Gagal Memperbarui Negara", err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (c: CountryItem) => {
+    const ok = await confirm({ title: "Hapus Negara", message: `Hapus ${c.name} dari daftar negara?`, variant: "destructive", confirmText: "Hapus" });
+    if (!ok) return;
+    try {
+      await customersApi.deleteCountry(c.id);
+      setCountries((prev) => prev.filter((x) => x.id !== c.id));
+      onDeleted(c.id);
+    } catch (err) {
+      await fail("Gagal Menghapus Negara", err);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Kelola Daftar Negara</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 text-xs">
+          <form onSubmit={add} className="flex gap-2">
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama negara baru" aria-label="Nama negara baru" />
+            <Button type="submit" size="sm" variant="gradient" className="h-10 gap-1" disabled={busy || !newName.trim()}>
+              <Plus className="h-3.5 w-3.5" /> Tambah
+            </Button>
+          </form>
+          <ul className="divide-y divide-border rounded-lg border border-border max-h-72 overflow-y-auto">
+            {countries.length === 0 && <li className="p-3 text-center text-muted-foreground">Belum ada negara.</li>}
+            {countries.map((c) => (
+              <li key={c.id} className="flex items-center gap-2 p-2">
+                {editId === c.id ? (
+                  <>
+                    <Input
+                      autoFocus
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") { e.preventDefault(); saveEdit(); }
+                        if (e.key === "Escape") setEditId(null);
+                      }}
+                      className="h-8"
+                    />
+                    <Button type="button" size="sm" variant="outline" className="h-8 px-2" aria-label="Simpan" disabled={busy || !editName.trim()} onClick={saveEdit}>
+                      <Check className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" className="h-8 px-2" aria-label="Batal" onClick={() => setEditId(null)}>
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex-1 font-medium text-foreground">{c.name}</span>
+                    <Button type="button" size="sm" variant="outline" className="h-7 px-2" aria-label={`Edit ${c.name}`} onClick={() => { setEditId(c.id); setEditName(c.name); }}>
+                      <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7 px-2 border-rose-200 text-rose-700 hover:bg-rose-50" aria-label={`Hapus ${c.name}`} onClick={() => remove(c)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>Tutup</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
