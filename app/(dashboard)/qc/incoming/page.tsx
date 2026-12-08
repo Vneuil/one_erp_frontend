@@ -119,7 +119,7 @@ function defaultFormData(
     supplierName: lbmCtx?.supplierName || "",
     deliveryNoteNo: lbmCtx?.deliveryNoteNo || "",
     poNo: lbmCtx?.poNo || "",
-    productName: firstLine?.productName || "Gula Semut Kelapa",
+    productName: firstLine?.productName || "",
     itemCode: firstLine?.lotNumber || firstLine?.productSku || "",
     itemType: "Barang Mentah",
     batchNo: firstLine?.lotNumber || "",
