@@ -24,6 +24,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
+import { MachineSelect, EmployeeSelect, BatchSelect, ProductSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -99,7 +101,7 @@ export default function QCSievingPage() {
 
   // Form states
   const [mnaForm, setMnaForm] = React.useState<CreateSievingInput>({
-    machineNo: "Mesin Ayak 01",
+    machineNo: "",
     checkDate: new Date().toISOString().slice(0, 10),
     category: "Mentah",
     productName: "Gula Semut Kelapa Organik",
@@ -141,7 +143,7 @@ export default function QCSievingPage() {
     documentCode: "QC-011-MNM. 01",
     formType: "MNM",
     stageCategory: "mentah",
-    machineNo: "Mesin Ayak 01",
+    machineNo: "",
     checkDate: new Date().toISOString().slice(0, 10),
     room: "Ayak Mentah",
     meshSize: "Mesh 18",
@@ -280,7 +282,7 @@ export default function QCSievingPage() {
   const handleOpenCreateMna = () => {
     setEditMna(null);
     setMnaForm({
-      machineNo: "Mesin Ayak 01",
+      machineNo: "",
       checkDate: new Date().toISOString().slice(0, 10),
       category: stage === "matang" ? "Matang" : "Mentah",
       productName: "Gula Semut Kelapa Organik",
@@ -509,7 +511,7 @@ export default function QCSievingPage() {
       documentCode: "QC-011-MNM. 01",
       formType: "MNM",
       stageCategory: stage,
-      machineNo: "Mesin Ayak 01",
+      machineNo: "",
       checkDate: new Date().toISOString().slice(0, 10),
       room: stage === "matang" ? "Ayak Matang" : "Ayak Mentah",
       meshSize: "Mesh 18",
@@ -888,6 +890,8 @@ export default function QCSievingPage() {
                             posting={postingId === item.id}
                             onPost={() => handlePostMna(item.id)}
                             onEdit={() => handleOpenEditMna(item)}
+                          onCopy={() => { handleOpenEditMna(item); setEditMna(null); setMnaForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Monitoring Mesin Ayak (MNA)", record: item })}
                             onDelete={() => handleDeleteMna(item.id)}
                           />
                         </td>
@@ -1096,6 +1100,8 @@ export default function QCSievingPage() {
                                   posting={postingId === item.id}
                                   hidePost
                                   onEdit={isEditableRow ? () => handleOpenEditCmt(item) : undefined}
+                                  onCopy={() => { handleOpenEditCmt(item); setEditCmt(null); setCmtForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                                  onPrint={() => printQcRecord({ title: "Tes Magnet Trap (CMT)", record: item })}
                                   onDelete={isDeletableRow ? () => handleDeleteCmt(item.id) : undefined}
                                 />
                               </div>
@@ -1216,6 +1222,8 @@ export default function QCSievingPage() {
                             posting={postingId === item.id}
                             onPost={() => handlePostMnm(item.id)}
                             onEdit={() => handleOpenEditMnm(item)}
+                          onCopy={() => { handleOpenEditMnm(item); setEditMnm(null); setMnmForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Monitoring Mesh & Baut (MNM)", record: item })}
                             onDelete={() => handleDeleteMnm(item.id)}
                           />
                         </td>
@@ -1249,28 +1257,33 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-semibold">Nomor Mesin</label>
-              <Input
-                value={mnaForm.machineNo}
-                onChange={(e) => setMnaForm({ ...mnaForm, machineNo: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <MachineSelect
+                  nameFilter={/ayak|sieve|sifter/i}
+                  value={mnaForm.machineNo}
+                  onChange={(v) => setMnaForm({ ...mnaForm, machineNo: v })}
+                />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Nama Produk</label>
-              <Input
-                value={mnaForm.productName}
-                onChange={(e) => setMnaForm({ ...mnaForm, productName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <ProductSelect
+                  value={mnaForm.productName}
+                  onChange={(v) => setMnaForm({ ...mnaForm, productName: v })}
+                />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Nomor Batch / Lot</label>
-              <Input
-                value={mnaForm.batchNo}
-                onChange={(e) => setMnaForm({ ...mnaForm, batchNo: e.target.value })}
-                placeholder="e.g. 26O10PW001"
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <BatchSelect
+                  value={mnaForm.batchNo}
+                  onChange={(v, info) =>
+                    setMnaForm({ ...mnaForm, batchNo: v, productName: info?.productName || mnaForm.productName })
+                  }
+                />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Ukuran Mesh</label>
@@ -1305,11 +1318,12 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-medium">Nama PIC Awal (Operator)</label>
-              <Input
-                value={mnaForm.initialPicName}
-                onChange={(e) => setMnaForm({ ...mnaForm, initialPicName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <EmployeeSelect
+                  value={mnaForm.initialPicName}
+                  onChange={(v) => setMnaForm({ ...mnaForm, initialPicName: v })}
+                />
+              </div>
             </div>
             <div className="col-span-2">
               <label className="font-medium">Temuan & Tindakan Awal</label>
@@ -1334,11 +1348,12 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-medium">Nama PIC Akhir (Operator)</label>
-              <Input
-                value={mnaForm.finalPicName}
-                onChange={(e) => setMnaForm({ ...mnaForm, finalPicName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <EmployeeSelect
+                  value={mnaForm.finalPicName}
+                  onChange={(v) => setMnaForm({ ...mnaForm, finalPicName: v })}
+                />
+              </div>
             </div>
             <div className="col-span-2">
               <label className="font-medium">Temuan & Tindakan Akhir</label>
@@ -1393,11 +1408,13 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-semibold">Nomor Mesin</label>
-              <Input
-                value={cmtForm.machineNo}
-                onChange={(e) => setCmtForm({ ...cmtForm, machineNo: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <MachineSelect
+                  nameFilter={/ayak|sieve|sifter/i}
+                  value={cmtForm.machineNo}
+                  onChange={(v) => setCmtForm({ ...cmtForm, machineNo: v })}
+                />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Ruangan</label>
@@ -1491,12 +1508,12 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-medium">Nama Pelaksana / Operator</label>
-              <Input
-                value={cmtForm.picName}
-                onChange={(e) => setCmtForm({ ...cmtForm, picName: e.target.value })}
-                placeholder="Nama pelaksana pengukuran"
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <EmployeeSelect
+                  value={cmtForm.picName}
+                  onChange={(v) => setCmtForm({ ...cmtForm, picName: v })}
+                />
+              </div>
             </div>
             <div className="flex items-end">
               <div className="w-full px-3 py-2 rounded-md bg-slate-50 border border-border text-[11px] text-muted-foreground">
@@ -1547,11 +1564,13 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-semibold">Nomor Mesin</label>
-              <Input
-                value={mnmForm.machineNo}
-                onChange={(e) => setMnmForm({ ...mnmForm, machineNo: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <MachineSelect
+                  nameFilter={/ayak|sieve|sifter/i}
+                  value={mnmForm.machineNo ?? ""}
+                  onChange={(v) => setMnmForm({ ...mnmForm, machineNo: v })}
+                />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Ukuran Mesh</label>
@@ -1604,11 +1623,12 @@ export default function QCSievingPage() {
 
             <div>
               <label className="font-medium">Nama PIC (Operator)</label>
-              <Input
-                value={mnmForm.finalPicName}
-                onChange={(e) => setMnmForm({ ...mnmForm, finalPicName: e.target.value, initialPicName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1">
+                <EmployeeSelect
+                  value={mnmForm.finalPicName}
+                  onChange={(v) => setMnmForm({ ...mnmForm, finalPicName: v, initialPicName: v })}
+                />
+              </div>
             </div>
             <div>
               <label className="font-medium">Verifikasi QA</label>

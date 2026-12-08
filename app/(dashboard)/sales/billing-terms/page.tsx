@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { salesApi, SalesOrderItem, BillingTermItem } from "@/lib/api/sales";
+import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 
 interface DraftTerm {
   label: string;
@@ -31,6 +32,11 @@ export default function BillingTermsPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [topList, setTopList] = React.useState<PaymentTermItem[]>([]);
+
+  React.useEffect(() => {
+    pricingApi.listPaymentTerms().then((r) => setTopList(r.data || [])).catch(() => undefined);
+  }, []);
 
   React.useEffect(() => {
     let alive = true;
@@ -157,7 +163,19 @@ export default function BillingTermsPage() {
                   <div key={i} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
                     <label className="space-y-1 text-xs font-semibold sm:col-span-2">Nama<Input value={t.label} onChange={(e) => setTerm(i, { label: e.target.value })} /></label>
                     <label className="space-y-1 text-xs font-semibold">Persen<Input type="number" min={0} max={100} step="0.001" value={t.percent} onChange={(e) => setTerm(i, { percent: Number(e.target.value) })} /></label>
-                    <label className="space-y-1 text-xs font-semibold">Jatuh tempo (hari dari hari ini)<Input type="number" min={0} value={t.dueInDays} onChange={(e) => setTerm(i, { dueInDays: Number(e.target.value) })} /></label>
+                    <label className="space-y-1 text-xs font-semibold">Jatuh tempo (pilih dari Master TOP)
+                      <select
+                        className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
+                        value={topList.find((p) => p.days === t.dueInDays)?.id ?? "__custom__"}
+                        onChange={(e) => {
+                          const p = topList.find((x) => x.id === e.target.value);
+                          if (p) setTerm(i, { dueInDays: p.days });
+                        }}
+                      >
+                        {topList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.days} hari)</option>)}
+                        {!topList.some((p) => p.days === t.dueInDays) && <option value="__custom__">Kustom ({t.dueInDays} hari)</option>}
+                      </select>
+                    </label>
                     <Button size="sm" variant="outline" disabled={draft.length <= 1} onClick={() => setDraft((d) => d.filter((_, idx) => idx !== i))} className="h-9 text-xs">Hapus</Button>
                   </div>
                 ))}

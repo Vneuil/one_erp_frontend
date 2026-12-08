@@ -17,6 +17,7 @@ import {
   Eye,
   Droplets,
   Layers,
+  Printer,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -30,54 +31,77 @@ import {
   ContainerChecklistItem,
   CreateContainerChecklistInput,
 } from "@/lib/api/qc";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { exportCCOExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+
+// Pilihan checklist. Nilai selain nilai baik (aman / bersih / rapat) dihitung sebagai temuan di backend.
+const SECURITY_OPTIONS = [
+  { value: "aman", label: "Aman (Bebas temuan)" },
+  { value: "mencurigakan", label: "Mencurigakan" },
+  { value: "ada_barang_asing", label: "Ada barang asing" },
+];
+const CLEAN_OPTIONS = [
+  { value: "bersih", label: "Bersih" },
+  { value: "kotor", label: "Kotor" },
+  { value: "basah", label: "Basah / Lembap" },
+  { value: "berbau", label: "Berbau" },
+  { value: "berkarat", label: "Berkarat" },
+  { value: "na", label: "N/A" },
+];
+const HOLE_OPTIONS = [
+  { value: "rapat", label: "Rapat / Kedap" },
+  { value: "bocor", label: "Bocor / Celah" },
+  { value: "berlubang", label: "Berlubang" },
+  { value: "robek", label: "Robek / Sobek" },
+  { value: "penyok", label: "Penyok / Rusak" },
+];
 
 const defaultContainerForm = (): CreateContainerChecklistInput => ({
   checkDate: new Date().toISOString().slice(0, 10),
   idCardType: "SIM",
-  idCardNumber: "920193819203",
-  driverName: "Agus Santoso",
-  birthDetails: "Cilacap, 12 Mei 1985",
+  idCardNumber: "",
+  driverName: "",
+  birthDetails: "",
   gender: "Laki-laki",
-  address: "Jl. Raya Pelabuhan No. 45, Cilacap",
+  address: "",
   religion: "Islam",
   maritalStatus: "Menikah",
-  cardValidity: "2028-05-12",
-  transporterCompany: "PT Samudera Logistik Nusantara",
-  vehicleLicensePlate: "B 9182 UE",
-  containerName: "Maersk Line (MSKU)",
-  containerNumber: "MSKU9182391",
+  cardValidity: "",
+  transporterCompany: "",
+  vehicleLicensePlate: "",
+  containerName: "",
+  containerNumber: "",
   containerSize: "20ft",
-  sealNumber: "ML-ID-918201",
-  shippingInstructionNo: "SI-2026-11-098",
-  eirNumber: "EIR-882190",
-  erNumber: "ER-99120",
+  sealNumber: "",
+  shippingInstructionNo: "",
+  eirNumber: "",
+  erNumber: "",
   cabinAreaStatus: "aman",
   underVehicleStatus: "aman",
   insideContainerStatus: "aman",
-  suspiciousNotes: "Bebas dari bahan kimia dan barang berbahaya",
+  suspiciousNotes: "",
   floorCleanliness: "bersih",
   rightWallCleanliness: "bersih",
   leftWallCleanliness: "bersih",
   roofCleanliness: "bersih",
   doorCleanliness: "bersih",
   tarpCleanliness: "bersih",
-  cleanlinessNotes: "Kering, bebas bau menyengat, bebas noda oli/cairan",
+  cleanlinessNotes: "",
   floorHoleStatus: "rapat",
   rightWallHoleStatus: "rapat",
   leftWallHoleStatus: "rapat",
   roofHoleStatus: "rapat",
   doorHoleStatus: "rapat",
-  holeNotes: "Uji gelap posisi pintu tertutup: tidak ada celah cahaya masuk",
-  sealTime: "14:30",
-  capTime: "14:45",
-  departureTime: "15:30",
-  palletDetails: "10 Pallet Kayu Fumigasi ISPM 15",
-  shipmentDestination: "Rotterdam Port, Netherlands (Eco Organic BV)",
-  inspectorQc: "Rudi Hartono (QC)",
-  verifierQa: "Steven (QA Lead)",
-  notes: "Kontainer dalam kondisi prima dan siap muat ekspor",
+  holeNotes: "",
+  sealTime: "",
+  capTime: "",
+  departureTime: "",
+  palletDetails: "",
+  shipmentDestination: "",
+  inspectorQc: "",
+  verifierQa: "",
+  notes: "",
 });
 
 export default function QCContainerPage() {
@@ -379,9 +403,15 @@ export default function QCContainerPage() {
                           Keamanan: {r.insideContainerStatus === "aman" ? "✓" : "✗"}
                         </span>
                         <br />
-                        <span className={r.roofHoleStatus === "rapat" ? "text-emerald-600 font-medium" : "text-red-500 font-bold"}>
-                          Kedap: {r.roofHoleStatus === "rapat" ? "✓" : "✗"}
-                        </span>
+                        {(() => {
+                          const holes = [r.floorHoleStatus, r.rightWallHoleStatus, r.leftWallHoleStatus, r.roofHoleStatus, r.doorHoleStatus];
+                          const bad = holes.filter((h) => h && h !== "rapat");
+                          return (
+                            <span className={bad.length === 0 ? "text-emerald-600 font-medium" : "text-red-500 font-bold"}>
+                              Kedap: {bad.length === 0 ? "✓" : `✗ ${bad[0]}`}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-3 px-4 text-center">
                         {r.overallDecision === "lolos" ? (
@@ -415,6 +445,16 @@ export default function QCContainerPage() {
                           >
                             <Download className="h-3.5 w-3.5" />
                             Excel
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            title="Cetak / simpan sebagai PDF"
+                            onClick={() => printQcRecord({ title: "Checklist Container (QC-008-CCO. 02)", record: r })}
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            PDF
                           </Button>
                           <DocumentRowActions
                             status={r.documentStatus}
@@ -696,8 +736,9 @@ export default function QCContainerPage() {
                       value={formData.cabinAreaStatus}
                       onChange={(e) => handleChange("cabinAreaStatus", e.target.value)}
                     >
-                      <option value="aman">Aman (Bebas temuan)</option>
-                      <option value="mencurigakan">Mencurigakan</option>
+                      {SECURITY_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -708,8 +749,9 @@ export default function QCContainerPage() {
                       value={formData.underVehicleStatus}
                       onChange={(e) => handleChange("underVehicleStatus", e.target.value)}
                     >
-                      <option value="aman">Aman (Bebas temuan)</option>
-                      <option value="mencurigakan">Mencurigakan</option>
+                      {SECURITY_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -720,8 +762,9 @@ export default function QCContainerPage() {
                       value={formData.insideContainerStatus}
                       onChange={(e) => handleChange("insideContainerStatus", e.target.value)}
                     >
-                      <option value="aman">Aman (Bebas temuan)</option>
-                      <option value="mencurigakan">Mencurigakan</option>
+                      {SECURITY_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -753,8 +796,9 @@ export default function QCContainerPage() {
                       value={formData.floorCleanliness}
                       onChange={(e) => handleChange("floorCleanliness", e.target.value)}
                     >
-                      <option value="bersih">Bersih</option>
-                      <option value="kotor">Kotor</option>
+                      {CLEAN_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -765,8 +809,9 @@ export default function QCContainerPage() {
                       value={formData.rightWallCleanliness}
                       onChange={(e) => handleChange("rightWallCleanliness", e.target.value)}
                     >
-                      <option value="bersih">Bersih</option>
-                      <option value="kotor">Kotor</option>
+                      {CLEAN_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -777,8 +822,9 @@ export default function QCContainerPage() {
                       value={formData.leftWallCleanliness}
                       onChange={(e) => handleChange("leftWallCleanliness", e.target.value)}
                     >
-                      <option value="bersih">Bersih</option>
-                      <option value="kotor">Kotor</option>
+                      {CLEAN_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -789,8 +835,9 @@ export default function QCContainerPage() {
                       value={formData.roofCleanliness}
                       onChange={(e) => handleChange("roofCleanliness", e.target.value)}
                     >
-                      <option value="bersih">Bersih</option>
-                      <option value="kotor">Kotor</option>
+                      {CLEAN_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -801,8 +848,9 @@ export default function QCContainerPage() {
                       value={formData.doorCleanliness}
                       onChange={(e) => handleChange("doorCleanliness", e.target.value)}
                     >
-                      <option value="bersih">Bersih</option>
-                      <option value="kotor">Kotor</option>
+                      {CLEAN_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -813,9 +861,9 @@ export default function QCContainerPage() {
                       value={formData.tarpCleanliness || "na"}
                       onChange={(e) => handleChange("tarpCleanliness", e.target.value)}
                     >
-                      <option value="bersih">Bersih</option>
-                      <option value="kotor">Kotor</option>
-                      <option value="na">N/A</option>
+                      {CLEAN_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -847,8 +895,9 @@ export default function QCContainerPage() {
                       value={formData.floorHoleStatus}
                       onChange={(e) => handleChange("floorHoleStatus", e.target.value)}
                     >
-                      <option value="rapat">Rapat / Kedap</option>
-                      <option value="bocor">Bocor / Celah</option>
+                      {HOLE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -859,8 +908,9 @@ export default function QCContainerPage() {
                       value={formData.rightWallHoleStatus}
                       onChange={(e) => handleChange("rightWallHoleStatus", e.target.value)}
                     >
-                      <option value="rapat">Rapat / Kedap</option>
-                      <option value="bocor">Bocor / Celah</option>
+                      {HOLE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -871,8 +921,9 @@ export default function QCContainerPage() {
                       value={formData.leftWallHoleStatus}
                       onChange={(e) => handleChange("leftWallHoleStatus", e.target.value)}
                     >
-                      <option value="rapat">Rapat / Kedap</option>
-                      <option value="bocor">Bocor / Celah</option>
+                      {HOLE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -883,8 +934,9 @@ export default function QCContainerPage() {
                       value={formData.roofHoleStatus}
                       onChange={(e) => handleChange("roofHoleStatus", e.target.value)}
                     >
-                      <option value="rapat">Rapat / Kedap</option>
-                      <option value="bocor">Bocor / Celah</option>
+                      {HOLE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -895,8 +947,9 @@ export default function QCContainerPage() {
                       value={formData.doorHoleStatus}
                       onChange={(e) => handleChange("doorHoleStatus", e.target.value)}
                     >
-                      <option value="rapat">Rapat / Kedap</option>
-                      <option value="bocor">Bocor / Celah</option>
+                      {HOLE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
                 </div>

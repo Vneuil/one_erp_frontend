@@ -27,6 +27,19 @@ import {
   PackagingCheckItem,
   CreatePackagingCheckInput,
 } from "@/lib/api/qc";
+import { SupplierSelect, ProductSelect, ListSelect } from "@/components/qc/master-pickers";
+
+const MATERIAL_TYPES = [
+  "Plastik PE",
+  "Karung / Sak",
+  "Kardus / Karton",
+  "Jerigen",
+  "Botol",
+  "Pouch / Standing Pouch",
+  "Pallet",
+  "Label / Stiker",
+  "Lakban",
+] as const;
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -1015,23 +1028,27 @@ export default function PackagingQualityPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Nama Supplier *</label>
-                <Input
-                  placeholder="PT / CV Supplier Kemasan..."
+                <SupplierSelect
+                  vendorType="PCK"
                   value={formData.supplierName}
-                  onChange={(e) => setFormData((p) => ({ ...p, supplierName: e.target.value }))}
+                  onChange={(name) => setFormData((p) => ({ ...p, supplierName: name }))}
                   required
-                  className="h-9 text-xs"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Nama Barang *</label>
-                <Input
-                  placeholder="Cth: Karung Sak 25 kg / Inner PE / Kardus"
+                <ProductSelect
                   value={formData.itemName}
-                  onChange={(e) => setFormData((p) => ({ ...p, itemName: e.target.value }))}
+                  onChange={(name, prod) =>
+                    setFormData((p) => ({
+                      ...p,
+                      itemName: name,
+                      itemCode: prod?.sku || p.itemCode,
+                      materialType: prod ? prod.packagingType || p.materialType : p.materialType,
+                    }))
+                  }
                   required
-                  className="h-9 text-xs"
                 />
               </div>
             </div>
@@ -1049,12 +1066,12 @@ export default function PackagingQualityPage() {
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Jenis Bahan *</label>
-                <Input
-                  placeholder="Cth: Plastik PE / Kardus / Jerigen / Pallet"
+                <ListSelect
+                  values={MATERIAL_TYPES}
                   value={formData.materialType}
-                  onChange={(e) => setFormData((p) => ({ ...p, materialType: e.target.value }))}
+                  onChange={(v) => setFormData((p) => ({ ...p, materialType: v }))}
+                  placeholder="-- Pilih Jenis Bahan --"
                   required
-                  className="h-9 text-xs"
                 />
               </div>
 

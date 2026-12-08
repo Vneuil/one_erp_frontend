@@ -14,6 +14,7 @@ import {
   Filter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -276,6 +277,8 @@ export default function PersonalHygienePage() {
           posting={postingId === r.id}
           onPost={() => handlePost(r.id)}
           onEdit={() => handleOpenEdit(r)}
+                          onCopy={() => { handleOpenEdit(r); setEditTarget(null); setFormData((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Catatan Personal Hygiene (CPH)", record: r })}
           onDelete={() => handleDelete(r.id)}
         />
       ),

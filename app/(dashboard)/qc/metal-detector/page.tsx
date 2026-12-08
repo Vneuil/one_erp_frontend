@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -717,6 +718,8 @@ export default function QCMetalDetectorPage() {
                               posting={postingId === log.id}
                               onPost={() => handlePostVerif(log.id)}
                               onEdit={() => openEditVerif(log)}
+                          onCopy={() => { openEditVerif(log); setEditVerif(null); setVerifForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Verifikasi Metal Detector", record: log })}
                               onDelete={() => handleDeleteVerif(log)}
                             />
                           </td>
@@ -826,6 +829,8 @@ export default function QCMetalDetectorPage() {
                               posting={postingId === log.id}
                               onPost={() => handlePostCleaning(log.id)}
                               onEdit={() => openEditCleaning(log)}
+                          onCopy={() => { openEditCleaning(log); setEditingCleaningId(null); setEditingCleaningItem(null); setCleaningForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Pembersihan Metal Detector", record: log })}
                               onDelete={() => handleDeleteCleaning(log)}
                             />
                           </td>

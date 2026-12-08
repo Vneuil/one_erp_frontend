@@ -33,6 +33,7 @@ import {
   CreateIncomingCheckInput,
 } from "@/lib/api/qc";
 import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
+import { SupplierSelect, ProductSelect } from "@/components/qc/master-pickers";
 import { exportPBDExcel } from "@/lib/utils/export-qc-excel";
 
 const selectCls =
@@ -981,23 +982,21 @@ export default function IncomingGoodsQualityPage() {
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Supplier *</label>
-                  <Input
-                    placeholder="Nama petani / supplier..."
+                  <SupplierSelect
                     value={formData.supplierName}
-                    onChange={(e) => setFormData((p) => ({ ...p, supplierName: e.target.value }))}
+                    onChange={(name, sup) =>
+                      setFormData((p) => ({ ...p, supplierName: name, supplierId: sup?.id ?? (name ? p.supplierId : undefined) }))
+                    }
                     required
-                    className="h-9 text-xs"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Nama Barang *</label>
-                  <Input
-                    placeholder="Gula Semut Kelapa..."
+                  <ProductSelect
                     value={formData.productName}
-                    onChange={(e) => setFormData((p) => ({ ...p, productName: e.target.value }))}
+                    onChange={(name) => setFormData((p) => ({ ...p, productName: name }))}
                     required
-                    className="h-9 text-xs"
                   />
                 </div>
 

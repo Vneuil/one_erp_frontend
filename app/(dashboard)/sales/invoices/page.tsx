@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Download, Wallet, History, Ban } from "lucide-react";
+import { Plus, Download, Wallet, History, Ban, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,6 +21,7 @@ import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { BankAccountOptionItem } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 import { downloadCsv } from "@/lib/utils/csv";
+import { printInvoice } from "@/lib/utils/print-invoice";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
 import { salesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem } from "@/lib/api/sales";
@@ -320,6 +321,15 @@ export default function InvoicesPage() {
             title="Riwayat Pembayaran"
           >
             <History className="h-3 w-3" /> Riwayat
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void printInvoice(inv)}
+            className="h-7 gap-1 text-[11px]"
+            title="Cetak / simpan PDF"
+          >
+            <Printer className="h-3 w-3" /> PDF
           </Button>
         </div>
       ),

@@ -1,6 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { MachineSelect, ListSelect } from "@/components/qc/master-pickers";
+
+const SCISSOR_LOCATIONS = [
+  "Ruang Packing",
+  "Meja Jahit Karung Line 1",
+  "Meja Jahit Karung Line 2",
+  "Ruang Pengayakan",
+  "Ruang Oven",
+  "Gudang Barang Jadi",
+  "Ruang VCO",
+  "Ruang Gula Cair",
+] as const;
 import {
   Scissors,
   Plus,
@@ -18,6 +30,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -51,7 +64,7 @@ export default function QCPackingPage() {
   // Form states
   const [needleForm, setNeedleForm] = React.useState<CreateNeedleInput>({
     checkDate: new Date().toISOString().slice(0, 10),
-    sewingMachineNo: "Mesin Jahit 01",
+    sewingMachineNo: "",
     picResponsible: "Roji",
     initialIsPresent: true,
     initialCondition: "Baik",
@@ -111,7 +124,7 @@ export default function QCPackingPage() {
     setEditNeedle(null);
     setNeedleForm({
       checkDate: new Date().toISOString().slice(0, 10),
-      sewingMachineNo: "Mesin Jahit 01",
+      sewingMachineNo: "",
       picResponsible: "Roji",
       initialIsPresent: true,
       initialCondition: "Baik",
@@ -438,6 +451,8 @@ export default function QCPackingPage() {
                               posting={postingId === log.id}
                               onPost={() => handlePostNeedle(log.id)}
                               onEdit={() => handleOpenEditNeedle(log)}
+                          onCopy={() => { handleOpenEditNeedle(log); setEditNeedle(null); setNeedleForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Monitoring Jarum Mesin Jahit (MNJ)", record: log })}
                               onDelete={() => handleDeleteNeedle(log.id)}
                             />
                           </td>
@@ -540,6 +555,8 @@ export default function QCPackingPage() {
                               posting={postingId === log.id}
                               onPost={() => handlePostScissor(log.id)}
                               onEdit={() => handleOpenEditScissor(log)}
+                          onCopy={() => { handleOpenEditScissor(log); setEditScissor(null); setScissorForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Pemeriksaan Gunting (MNG)", record: log })}
                               onDelete={() => handleDeleteScissor(log.id)}
                             />
                           </td>
@@ -576,11 +593,10 @@ export default function QCPackingPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">No Mesin Jahit</label>
-              <Input
+              <MachineSelect
+                nameFilter={/jahit|sewing/i}
                 value={needleForm.sewingMachineNo}
-                onChange={(e) => setNeedleForm({ ...needleForm, sewingMachineNo: e.target.value })}
-                placeholder="Mesin Jahit 01"
-                className="text-xs h-8"
+                onChange={(v) => setNeedleForm({ ...needleForm, sewingMachineNo: v })}
               />
             </div>
 
@@ -702,10 +718,11 @@ export default function QCPackingPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Lokasi</label>
-              <Input
-                value={scissorForm.location || "Ruang Packing"}
-                onChange={(e) => setScissorForm({ ...scissorForm, location: e.target.value })}
-                className="text-xs h-8"
+              <ListSelect
+                values={SCISSOR_LOCATIONS}
+                value={scissorForm.location || ""}
+                onChange={(v) => setScissorForm({ ...scissorForm, location: v })}
+                placeholder="-- Pilih Lokasi --"
               />
             </div>
 

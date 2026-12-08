@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -358,6 +359,8 @@ export default function QCVcoPage() {
                           posting={postingId === item.id}
                           onPost={() => handlePostMmv(item.id)}
                           onEdit={() => handleOpenEditMmv(item)}
+                          onCopy={() => { handleOpenEditMmv(item); setEditMmv(null); setMmvForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                          onPrint={() => printQcRecord({ title: "Monitoring Kondisi Mesh VCO (MMV)", record: item })}
                           onDelete={() => handleDeleteMmv(item.id)}
                         />
                       </td>

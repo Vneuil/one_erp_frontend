@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, FileEdit, Lock, Pencil, Trash2 } from "lucide-react";
+import { CheckCircle2, Copy, FileEdit, Lock, Pencil, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRole } from "@/lib/hooks/use-role";
 import { formatAuditTimestamp } from "./audit-trail-info";
@@ -74,6 +74,10 @@ export interface DocumentRowActionsProps {
   onEdit?: () => void;
   onPost?: () => void | Promise<void>;
   onDelete?: () => void;
+  /** Salin: buka form baru berisi data baris ini (tanggal hari ini) untuk pekerjaan rutin harian. */
+  onCopy?: () => void;
+  /** Cetak / simpan PDF baris ini. */
+  onPrint?: () => void;
   posting?: boolean;
   hidePost?: boolean;
   postConfirmMessage?: string;
@@ -84,6 +88,8 @@ export function DocumentRowActions({
   onEdit,
   onPost,
   onDelete,
+  onCopy,
+  onPrint,
   posting,
   hidePost,
   postConfirmMessage,
@@ -114,6 +120,30 @@ export function DocumentRowActions({
         >
           <CheckCircle2 className="h-3 w-3 shrink-0" />
           <span>{posting ? "Posting..." : "Post"}</span>
+        </Button>
+      )}
+      {onCopy && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onCopy}
+          className="h-7 w-7 p-0 text-sky-600 hover:text-sky-800 hover:bg-sky-50"
+          title="Salin ke catatan baru (tanggal hari ini)"
+        >
+          <Copy className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      {onPrint && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onPrint}
+          className="h-7 w-7 p-0 text-slate-600 hover:text-slate-900"
+          title="Cetak / simpan PDF"
+        >
+          <Printer className="h-3.5 w-3.5" />
         </Button>
       )}
       {onEdit &&

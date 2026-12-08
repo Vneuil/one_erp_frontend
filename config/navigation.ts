@@ -51,6 +51,11 @@ export const navigationConfig: NavGroup[] = [
         icon: LayoutDashboard,
       },
       {
+        title: "Pusat Laporan",
+        href: "/reports/center",
+        icon: BookOpen,
+      },
+      {
         title: "Pusat Persetujuan",
         href: "/approvals",
         icon: ClipboardCheck,
@@ -110,6 +115,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Nota / Invoice", href: "/sales/invoices" },
           { title: "Retur Penjualan", href: "/sales/returns" },
           { title: "Pelunasan Piutang", href: "/sales/down-payments" },
+          { title: "Daftar Sales Order", href: "/reports/sales-orders" },
           { title: "Laporan Penjualan", href: "/reports/sales" },
         ],
       },
@@ -120,6 +126,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Stok Gudang Bahan Baku (SBB)", href: "/inventory/raw-material-stock" },
           { title: "Kartu Stock / Mutasi", href: "/inventory/stock-movements" },
           { title: "Laporan Persediaan", href: "/inventory/stock" },
+          { title: "Daftar Stok BB / BJ / Kemasan", href: "/reports/stock" },
           { title: "Transaksi Stock", href: "/inventory/stock-documents" },
           { title: "Stock Opname", href: "/inventory/stock-opname" },
           { title: "Analisa Umur Stock", href: "/inventory/reports" },

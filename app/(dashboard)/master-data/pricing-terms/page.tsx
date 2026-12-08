@@ -80,6 +80,20 @@ export default function PricingTermsPage() {
     }
   };
 
+  const handleAddExportTerms = async () => {
+    const wanted = [
+      { name: "CAD (Cash Against Documents)", days: 0 },
+      { name: "LC at Sight", days: 0 },
+      { name: "TT in Advance", days: 0 },
+    ].filter((w) => !paymentTerms.some((p) => p.name.toLowerCase() === w.name.toLowerCase()));
+    try {
+      for (const w of wanted) await pricingApi.createPaymentTerm(w.name, w.days);
+      loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal menambah termin ekspor.");
+    }
+  };
+
   const handleDeletePaymentTerm = async (id: string) => {
     const ok = await confirm({
       title: "Hapus Termin Pembayaran",
@@ -264,6 +278,9 @@ export default function PricingTermsPage() {
                   </Button>
                 </div>
               </form>
+              <Button type="button" size="sm" variant="outline" className="h-8 w-full text-xs" onClick={handleAddExportTerms}>
+                + Tambah termin standar ekspor (CAD, LC at Sight, TT in Advance)
+              </Button>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
                 {paymentTerms.length === 0 && <p className="text-xs text-muted-foreground py-4 text-center">Belum ada termin.</p>}
                 {paymentTerms.map((p) => (
