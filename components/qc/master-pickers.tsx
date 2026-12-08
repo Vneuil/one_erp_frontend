@@ -211,9 +211,37 @@ export function machineLabel(a: AssetItem) {
 }
 
 export function MachineSelect({ onChange, nameFilter, ...rest }: MachineSelectProps) {
-  const { items, loading } = useLoaded<AssetItem>("assets", () =>
+  const { items: loaded, loading } = useLoaded<AssetItem>("assets", () =>
     assetsApi.listAssets({ perPage: 500 }).then((r) => r.data || [])
   );
+  // Machines registered from this picker, so they are selectable right away.
+  const [added, setAdded] = React.useState<AssetItem[]>([]);
+  const items = React.useMemo(() => [...loaded, ...added.filter((x) => !loaded.some((l) => l.id === x.id))], [loaded, added]);
+  const [adding, setAdding] = React.useState(false);
+  const [newName, setNewName] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const [addError, setAddError] = React.useState("");
+  const registerMachine = async () => {
+    const name = newName.trim();
+    if (!name) return;
+    setSaving(true);
+    setAddError("");
+    try {
+      const res = await assetsApi.createAsset({ name, category: "Machinery & Equipment", purchasePrice: 0, usefulLifeYears: 5 });
+      const asset = res.data;
+      if (asset) {
+        cache.delete("assets");
+        setAdded((prev) => [...prev, asset]);
+        onChange(machineLabel(asset), asset);
+      }
+      setNewName("");
+      setAdding(false);
+    } catch (e) {
+      setAddError(e instanceof Error ? e.message : "Gagal mendaftarkan mesin.");
+    } finally {
+      setSaving(false);
+    }
+  };
   const options = React.useMemo(() => {
     const machinery = items.filter((a) => a.status !== "Disposed" && /machinery|mesin|peralatan/i.test(a.category || ""));
     const filtered = nameFilter ? machinery.filter((a) => nameFilter.test(`${a.name} ${a.assetCode}`)) : machinery;
@@ -224,14 +252,44 @@ export function MachineSelect({ onChange, nameFilter, ...rest }: MachineSelectPr
       .map<PickerOption>((a) => ({ value: machineLabel(a), label: a.name, hint: a.assetCode, data: a }));
   }, [items, nameFilter]);
   return (
-    <MasterSelect
-      {...rest}
-      options={options}
-      loading={loading}
-      placeholder={rest.placeholder || "-- Pilih Mesin (Daftar Inventaris) --"}
-      emptyHint="Belum ada mesin di Daftar Inventaris. Tambahkan di Aset → kategori Mesin & Peralatan Produksi."
-      onChange={(v, o) => onChange(v, o?.data as AssetItem | undefined)}
-    />
+    <div className="space-y-1">
+      <MasterSelect
+        {...rest}
+        options={options}
+        loading={loading}
+        placeholder={rest.placeholder || "-- Pilih Mesin (Daftar Inventaris) --"}
+        emptyHint="Belum ada mesin di Daftar Inventaris. Daftarkan lewat tombol di bawah."
+        onChange={(v, o) => onChange(v, o?.data as AssetItem | undefined)}
+      />
+      {adding ? (
+        <div className="flex items-center gap-1.5">
+          <Input
+            autoFocus
+            placeholder="Nama mesin, mis. Mesin Ayak 03"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                registerMachine();
+              }
+            }}
+            className="h-8 text-xs"
+          />
+          <button type="button" disabled={saving || !newName.trim()} onClick={registerMachine} className="h-8 px-2 rounded-lg bg-primary text-white text-xs font-semibold disabled:opacity-50">
+            {saving ? "..." : "Simpan"}
+          </button>
+          <button type="button" onClick={() => setAdding(false)} className="h-8 px-2 rounded-lg border border-border text-xs">
+            Batal
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAdding(true)} className="text-[11px] font-semibold text-primary hover:underline">
+          + Daftarkan mesin baru ke Daftar Inventaris
+        </button>
+      )}
+      {addError && <p className="text-[10px] text-rose-600">{addError}</p>}
+    </div>
   );
 }
 
