@@ -278,7 +278,7 @@ export default function PricingTermsPage() {
                   </Button>
                 </div>
               </form>
-              <Button type="button" size="sm" variant="outline" className="h-8 w-full text-xs" onClick={handleAddExportTerms}>
+              <Button type="button" size="sm" variant="outline" className="h-auto min-h-8 w-full whitespace-normal py-1.5 text-left text-xs leading-snug" onClick={handleAddExportTerms}>
                 + Tambah termin standar ekspor (CAD, LC at Sight, TT in Advance)
               </Button>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
