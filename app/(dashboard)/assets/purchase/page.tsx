@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Plus, ArrowDownRight, ArrowUpRight, Search, Building2, AlertCircle, Pencil } from "lucide-react";
 import { EditAssetModal } from "@/components/assets/edit-asset-modal";
+import { CategorySelect } from "@/components/assets/category-select";
+import { useAssetCategories } from "@/components/assets/use-asset-categories";
 import { useConfirm } from "@/components/shared/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +16,6 @@ import {
   assetsApi,
   AssetItem,
   AssetFundingSource,
-  ASSET_CATEGORIES,
   DEPRECIATION_FREQUENCIES,
   DepreciationFrequency,
   RESIDUAL_VALUE_BASES,
@@ -27,10 +28,8 @@ const selectClass =
 const todayJakarta = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
-const categoryLabel = (cat: string) =>
-  ASSET_CATEGORIES.find((c) => c.value === cat)?.label ?? cat;
-
 export default function AssetPurchasePage() {
+  const { categories, reload: reloadCategories, labelOf: categoryLabel } = useAssetCategories();
   const confirm = useConfirm();
   const [assets, setAssets] = React.useState<AssetItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -408,15 +407,12 @@ export default function AssetPurchasePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-foreground">Kategori *</label>
-                  <select
-                    className={selectClass}
-                    value={buyForm.category}
-                    onChange={(e) => setBuyForm({ ...buyForm, category: e.target.value })}
-                  >
-                    {ASSET_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
+                  <CategorySelect
+                      value={buyForm.category}
+                      onChange={(v) => setBuyForm({ ...buyForm, category: v })}
+                      categories={categories}
+                      onCategoriesChanged={reloadCategories}
+                    />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-foreground">Lokasi</label>

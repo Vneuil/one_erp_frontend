@@ -25,9 +25,9 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { useAssetCategories } from "@/components/assets/use-asset-categories";
 import {
   assetsApi,
-  ASSET_CATEGORIES,
   ASSET_STATUS_LABELS,
   AssetAuditLog,
   AssetItem,
@@ -57,9 +57,6 @@ const basisLabel = (b?: string) =>
 
 const freqLabel = (f?: string) =>
   DEPRECIATION_FREQUENCIES.find((x) => x.value === f)?.label ?? f ?? "-";
-
-const categoryLabel = (cat?: string) =>
-  ASSET_CATEGORIES.find((c) => c.value === cat)?.label ?? cat ?? "-";
 
 const statusBadge = (status: AssetReassessment["status"], autoApproved?: boolean) => {
   switch (status) {
@@ -99,6 +96,7 @@ const statusBadge = (status: AssetReassessment["status"], autoApproved?: boolean
 };
 
 export default function AssetDetailPage() {
+  const { labelOf: categoryLabel } = useAssetCategories();
   const confirm = useConfirm();
   const prompt = usePrompt();
   const params = useParams<{ id: string }>();

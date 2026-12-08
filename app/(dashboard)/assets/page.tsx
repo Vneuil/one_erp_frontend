@@ -13,7 +13,6 @@ import {
   assetsApi,
   AssetItem,
   AssetFundingSource,
-  ASSET_CATEGORIES,
   ASSET_STATUS_LABELS,
   DEPRECIATION_FREQUENCIES,
   DepreciationFrequency,
@@ -21,6 +20,8 @@ import {
   RESIDUAL_VALUE_BASES,
   ResidualValueBasis,
 } from "@/lib/api/assets";
+import { CategorySelect } from "@/components/assets/category-select";
+import { useAssetCategories } from "@/components/assets/use-asset-categories";
 import { useConfirm } from "@/components/shared/confirm-modal";
 
 const selectClass =
@@ -40,10 +41,8 @@ const freqLabel = (freq?: string) => {
   }
 };
 
-const categoryLabel = (cat: string) =>
-  ASSET_CATEGORIES.find((c) => c.value === cat)?.label ?? cat;
-
 export default function AssetsPage() {
+  const { categories, reload: reloadCategories, labelOf: categoryLabel } = useAssetCategories();
   const confirm = useConfirm();
   const [assets, setAssets] = React.useState<AssetItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -461,15 +460,12 @@ export default function AssetsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-foreground">Kategori *</label>
-                    <select
-                      className={selectClass}
+                    <CategorySelect
                       value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    >
-                      {ASSET_CATEGORIES.map((c) => (
-                        <option key={c.value} value={c.value}>{c.label}</option>
-                      ))}
-                    </select>
+                      onChange={(v) => setFormData({ ...formData, category: v })}
+                      categories={categories}
+                      onCategoriesChanged={reloadCategories}
+                    />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-foreground">Lokasi</label>

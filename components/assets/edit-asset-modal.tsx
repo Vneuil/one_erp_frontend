@@ -5,10 +5,11 @@ import Link from "next/link";
 import { Lock, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CategorySelect } from "@/components/assets/category-select";
+import { useAssetCategories } from "@/components/assets/use-asset-categories";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import {
   assetsApi,
-  ASSET_CATEGORIES,
   AssetItem,
   DEPRECIATION_FREQUENCIES,
   DepreciationBookType,
@@ -37,6 +38,7 @@ export function EditAssetModal({
   onSaved,
   onRequestReassessment,
 }: EditAssetModalProps) {
+  const { categories, reload: reloadCategories } = useAssetCategories();
   const [loading, setLoading] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -256,15 +258,12 @@ export function EditAssetModal({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-foreground">Kategori</label>
-                  <select
-                    className={selectClass}
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  >
-                    {ASSET_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
+                  <CategorySelect
+                      value={form.category}
+                      onChange={(v) => setForm({ ...form, category: v })}
+                      categories={categories}
+                      onCategoriesChanged={reloadCategories}
+                    />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-foreground">Lokasi</label>

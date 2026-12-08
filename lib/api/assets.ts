@@ -10,13 +10,29 @@ export type ResidualValueBasis =
   | "technical_estimation"
   | "zero_value";
 
-export const ASSET_CATEGORIES = [
+export interface AssetCategory {
+  id?: string;
+  value: string;
+  label: string;
+  /** Number of assets using this category (from the API). */
+  assetCount?: number;
+}
+
+export interface AssetCategoryAsset {
+  id: string;
+  assetCode: string;
+  name: string;
+  status: string;
+}
+
+/** Fallback shown until categories are loaded from the API. */
+export const ASSET_CATEGORIES: readonly AssetCategory[] = [
   { value: "Machinery & Equipment", label: "Mesin & Peralatan Produksi" },
   { value: "Vehicles", label: "Kendaraan" },
   { value: "IT & Computers", label: "Perangkat IT & Komputer" },
   { value: "Furniture & Office", label: "Furnitur & Peralatan Kantor" },
   { value: "Buildings", label: "Bangunan & Properti" },
-] as const;
+];
 
 export const RESIDUAL_VALUE_BASES: { value: ResidualValueBasis; label: string; description: string }[] = [
   { value: "zero_value", label: "Zero Residual Value (Rp0)", description: "Aset diperkirakan tidak memiliki nilai jual material di akhir umur ekonomis." },
@@ -336,6 +352,21 @@ export interface DepreciationPostResult {
 }
 
 export const assetsApi = {
+  listCategories() {
+    return apiClient<(AssetCategory & { id: string })[]>("/assets/categories");
+  },
+  listCategoryAssets(id: string) {
+    return apiClient<AssetCategoryAsset[]>(`/assets/categories/${id}/assets`);
+  },
+  createCategory(label: string) {
+    return apiClient<AssetCategory & { id: string }>("/assets/categories", { method: "POST", body: JSON.stringify({ label }) });
+  },
+  updateCategory(id: string, label: string) {
+    return apiClient<AssetCategory & { id: string }>(`/assets/categories/${id}`, { method: "PUT", body: JSON.stringify({ label }) });
+  },
+  deleteCategory(id: string) {
+    return apiClient<null>(`/assets/categories/${id}`, { method: "DELETE" });
+  },
   listAssets: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<AssetItem[]>> => {
     return apiClient<AssetItem[]>("/assets", { params });
   },
