@@ -2,25 +2,27 @@
 
 import * as React from "react";
 import {
-  UserCheck,
+  Users,
   Plus,
   Search,
-  Filter,
-  Download,
-  Mail,
-  Phone,
-  Building,
-  Briefcase,
+  Award,
+  CheckCircle2,
+  Clock,
   FileText,
-  Calendar,
-  Shield,
+  Eye,
+  Trash2,
+  Upload,
+  KeyRound,
+  Copy,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import { downloadCsv } from "@/lib/utils/csv";
-import { hrmApi, EmployeeItem as ApiEmp, TrainingHistoryItem } from "@/lib/api/hrm";
+import { MoneyDisplay } from "@/components/shared/money-display";
+import { useConfirm } from "@/components/shared/confirm-modal";
 import {
   Dialog,
   DialogContent,
@@ -28,638 +30,1156 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useConfirm } from "@/components/shared/confirm-modal";
+import { hrmApi, type EmployeeItem, type ProvisionedAccount } from "@/lib/api/hrm";
+import { hrisApi, type EmployeeCertificate, type JobdescAcknowledgmentAudit } from "@/lib/api/hris";
+import { apiClientDownload } from "@/lib/api/client";
+import { useNavigationAccess } from "@/providers/navigation-access";
+import { MAX_UPLOAD_BYTES } from "@/lib/utils/download";
 
-interface EmployeeItem {
-  id: string;
-  nip: string;
-  name: string;
-  department: string;
-  role: string;
-  email: string;
-  phone: string;
-  contractType: "Permanent" | "Contract (PKWT)" | "Probation";
-  joinDate: string;
-  status: "Active" | "On Leave" | "Resigned";
-  baseSalary: number;
-  ptkpStatus: string;
-  managerId: string;
+const CONTRACT_STATUS_LABELS: Record<string, string> = {
+  PROBATION_3M: "Probation 3 Bulan",
+  CONTRACT_1Y: "Kontrak 1 Tahun",
+  PERMANENT: "Karyawan Tetap",
+  FREELANCE: "Freelance Produksi",
+};
+
+const FACILITY_PRESETS = [
+  "BPJS Kesehatan",
+  "BPJS Ketenagakerjaan",
+  "Seragam Kerja",
+  "Laptop / PC",
+  "Mess / Tempat Tinggal",
+  "Kendaraan Operasional",
+  "HP / Kuota Kerja",
+];
+
+function statusColor(cs?: string) {
+  switch (cs) {
+    case "PERMANENT":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "CONTRACT_1Y":
+      return "bg-blue-50 text-blue-700 border-blue-200";
+    case "PROBATION_3M":
+      return "bg-amber-50 text-amber-700 border-amber-200";
+    case "FREELANCE":
+      return "bg-purple-50 text-purple-700 border-purple-200";
+    default:
+      return "bg-slate-50 text-slate-700 border-slate-200";
+  }
 }
 
 export default function EmployeesPage() {
   const confirm = useConfirm();
+  const { canView } = useNavigationAccess();
+  const canViewSalary = canView("/payroll/runs");
+
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [formError, setFormError] = React.useState<string | null>(null);
-  const [search, setSearch] = React.useState("");
-  const [selectedDept, setSelectedDept] = React.useState("all");
-  const [isNewEmpOpen, setIsNewEmpOpen] = React.useState(false);
-  const [detailEmployee, setDetailEmployee] = React.useState<EmployeeItem | null>(null);
-  const [edit, setEdit] = React.useState<{ name: string; email: string; phone: string; department: string; role: string; status: string; baseSalary: number; ptkpStatus: string; managerId: string } | null>(null);
-  const [editError, setEditError] = React.useState<string | null>(null);
-  const [editBusy, setEditBusy] = React.useState(false);
-  const [trainingHistory, setTrainingHistory] = React.useState<TrainingHistoryItem[]>([]);
-  const [trainingLoading, setTrainingLoading] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [contractFilter, setContractFilter] = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+  const [notice, setNotice] = React.useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
-  // Form State
-  const [name, setName] = React.useState("");
-  const [department, setDepartment] = React.useState("Operations & Supply Chain");
-  const [role, setRole] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [phone, setPhone] = React.useState("");
-  const [nip, setNip] = React.useState("");
-  const [baseSalary, setBaseSalary] = React.useState(0);
-  const [ptkpStatus, setPtkpStatus] = React.useState("TK/0");
-  const [hasNpwp, setHasNpwp] = React.useState(true);
-  const [contractType, setContractType] = React.useState<EmployeeItem["contractType"]>("Permanent");
+  // Create Modal State
+  const [isNewOpen, setIsNewOpen] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
+  const [formTab, setFormTab] = React.useState<"biodata" | "edu" | "jobdesc">("biodata");
+  const [form, setForm] = React.useState({
+    nip: "",
+    name: "",
+    email: "",
+    phone: "",
+    nik: "",
+    birthPlace: "",
+    birthDate: "",
+    gender: "Laki-laki",
+    maritalStatus: "Belum Menikah",
+    originCity: "",
+    address: "",
+    emergencyContactName: "",
+    emergencyContactPhone: "",
+    department: "Operasional",
+    role: "",
+    contractStatus: "PROBATION_3M",
+    payCycle: "MONTHLY",
+    contractStartDate: "",
+    contractEndDate: "",
+    joinDate: new Date().toISOString().slice(0, 10),
+    status: "Active",
+    ptkpStatus: "TK/0",
+    hasNpwp: true,
+    baseSalary: 0,
+    weeklyDailyRate: 0,
+    lastEducation: "S1",
+    educationMajor: "",
+    educationInstitution: "",
+    facilities: [] as string[],
+    skillsText: "",
+    jobDescription: "",
+    isAttendanceDeductionExempt: false,
+  });
 
-  const fetchEmployees = () => {
-    hrmApi
-      .listEmployees()
-      .then((res) => {
-                  const mapped: EmployeeItem[] = (res.data || []).map((e: ApiEmp) => ({
-            id: e.id,
-            nip: e.nip,
-            name: e.name,
-            department: e.department,
-            role: e.role,
-            email: e.email || "",
-            phone: e.phone || "-",
-            contractType: (e.contractType as EmployeeItem["contractType"]) || "Permanent",
-            joinDate: e.joinDate || "2026-01-01",
-            status: (e.status as EmployeeItem["status"]) || "Active",
-            baseSalary: e.baseSalary ?? 0,
-            ptkpStatus: e.ptkpStatus ?? "TK/0",
-            managerId: e.managerId ?? "",
-          }));
-          setEmployees(mapped);
-          setLoadError(null);
-      })
-      .catch((err) => {
-        console.error("Failed to load employees", err);
-        setLoadError("Gagal memuat data karyawan dari server.");
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  };
+  // Provisioned Credentials Modal
+  const [credModal, setCredModal] = React.useState<ProvisionedAccount | null>(null);
 
-  React.useEffect(() => {
-    fetchEmployees();
+  // Detail / Edit Modal
+  const [selected, setSelected] = React.useState<EmployeeItem | null>(null);
+  const [detailTab, setDetailTab] = React.useState<"profile" | "edu" | "certs" | "audit">("profile");
+  const [saving, setSaving] = React.useState(false);
+  const [edit, setEdit] = React.useState<Partial<EmployeeItem> & { skillsText?: string; requireJobdescReAck?: boolean }>({});
+
+  // Certificates & Audit Logs for Selected Employee
+  const [certs, setCerts] = React.useState<EmployeeCertificate[]>([]);
+  const [auditLogs, setAuditLogs] = React.useState<JobdescAcknowledgmentAudit[]>([]);
+  const [certForm, setCertForm] = React.useState({ competencyName: "", certificateTitle: "", issuer: "", issueDate: "", expiryDate: "" });
+  const [certFile, setCertFile] = React.useState<File | null>(null);
+  const [uploadingCert, setUploadingCert] = React.useState(false);
+  const [previewCert, setPreviewCert] = React.useState<{ title: string; url: string; contentType: string } | null>(null);
+
+  const loadEmployees = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await hrmApi.listEmployees({ page: 1, perPage: 200 });
+      if (res.success && Array.isArray(res.data)) {
+        setEmployees(res.data);
+      }
+    } catch (e: unknown) {
+      setNotice({ kind: "err", text: e instanceof Error ? e.message : "Gagal memuat data karyawan." });
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const openEmployeeDetail = (emp: EmployeeItem) => {
-    setDetailEmployee(emp);
-    setTrainingHistory([]);
-    setTrainingLoading(true);
-    hrmApi
-      .getTrainingHistory(emp.id)
-      .then((res) => setTrainingHistory(res.data || []))
-      .catch((err) => console.warn("Failed to load training history", err))
-      .finally(() => setTrainingLoading(false));
-  };
+  React.useEffect(() => {
+    loadEmployees();
+  }, [loadEmployees]);
 
-  const startEdit = (emp: EmployeeItem) => {
-    setEditError(null);
-    setEdit({ name: emp.name, email: emp.email, phone: emp.phone === "-" ? "" : emp.phone, department: emp.department, role: emp.role, status: emp.status, baseSalary: emp.baseSalary, ptkpStatus: emp.ptkpStatus, managerId: emp.managerId });
-  };
-
-  const saveEdit = async () => {
-    if (!detailEmployee || !edit) return;
-    setEditBusy(true);
-    setEditError(null);
+  const loadEmployeeExtras = async (empId: string) => {
     try {
-      await hrmApi.updateEmployee(detailEmployee.id, edit);
-      setDetailEmployee({ ...detailEmployee, ...edit, phone: edit.phone || "-", status: edit.status as EmployeeItem["status"] });
-      setEdit(null);
-      fetchEmployees();
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Gagal menyimpan perubahan.");
-    } finally {
-      setEditBusy(false);
+      const [cRes, aRes] = await Promise.all([
+        hrisApi.listCertificates(empId),
+        hrisApi.getJobdescAudit(empId),
+      ]);
+      setCerts(cRes.success ? cRes.data || [] : []);
+      setAuditLogs(aRes.success ? aRes.data || [] : []);
+    } catch {
+      setCerts([]);
+      setAuditLogs([]);
     }
   };
 
-  const removeEmployee = async () => {
-    if (!detailEmployee) return;
+  const openDetail = (emp: EmployeeItem) => {
+    setSelected(emp);
+    setDetailTab("profile");
+    setEdit({
+      ...emp,
+      skillsText: (emp.skills || []).join(", "),
+      facilities: emp.facilities || [],
+      requireJobdescReAck: false,
+    });
+    loadEmployeeExtras(emp.id);
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.nip.trim() || !form.name.trim()) {
+      setNotice({ kind: "err", text: "NIP dan Nama Lengkap wajib diisi." });
+      return;
+    }
+    setCreating(true);
+    setNotice(null);
+    try {
+      const skills = form.skillsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await hrmApi.createEmployee({
+        nip: form.nip.trim(),
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        nik: form.nik.trim(),
+        birthPlace: form.birthPlace.trim(),
+        birthDate: form.birthDate,
+        gender: form.gender,
+        maritalStatus: form.maritalStatus,
+        originCity: form.originCity.trim(),
+        address: form.address.trim(),
+        emergencyContactName: form.emergencyContactName.trim(),
+        emergencyContactPhone: form.emergencyContactPhone.trim(),
+        department: form.department.trim(),
+        role: form.role.trim() || "Staff",
+        contractStatus: form.contractStatus,
+        payCycle: form.contractStatus === "FREELANCE" ? "WEEKLY" : form.payCycle,
+        contractStartDate: form.contractStartDate,
+        contractEndDate: form.contractEndDate,
+        joinDate: form.joinDate,
+        status: form.status,
+        ptkpStatus: form.ptkpStatus,
+        hasNpwp: form.hasNpwp,
+        ...(canViewSalary ? { baseSalary: form.baseSalary, weeklyDailyRate: form.weeklyDailyRate, isAttendanceDeductionExempt: form.isAttendanceDeductionExempt } : {}),
+        lastEducation: form.lastEducation,
+        educationMajor: form.educationMajor.trim(),
+        educationInstitution: form.educationInstitution.trim(),
+        facilities: form.facilities,
+        skills,
+        jobDescription: form.jobDescription.trim(),
+      });
+      if (res.success && res.data) {
+        setIsNewOpen(false);
+        setNotice({ kind: "ok", text: `Karyawan ${res.data.name} berhasil ditambahkan.` });
+        if (res.data.provisionedAccount?.temporaryPassword) {
+          setCredModal(res.data.provisionedAccount);
+        }
+        await loadEmployees();
+      }
+    } catch (err: unknown) {
+      setNotice({ kind: "err", text: err instanceof Error ? err.message : "Gagal menyimpan karyawan baru." });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    setSaving(true);
+    try {
+      const skills = (edit.skillsText ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const payload: Parameters<typeof hrmApi.updateEmployee>[1] = {
+        name: edit.name,
+        email: edit.email,
+        phone: edit.phone,
+        nik: edit.nik,
+        birthPlace: edit.birthPlace,
+        birthDate: edit.birthDate,
+        gender: edit.gender,
+        maritalStatus: edit.maritalStatus,
+        originCity: edit.originCity,
+        address: edit.address,
+        emergencyContactName: edit.emergencyContactName,
+        emergencyContactPhone: edit.emergencyContactPhone,
+        department: edit.department,
+        role: edit.role,
+        contractStatus: edit.contractStatus,
+        payCycle: edit.contractStatus === "FREELANCE" ? "WEEKLY" : edit.payCycle,
+        contractStartDate: edit.contractStartDate,
+        contractEndDate: edit.contractEndDate,
+        status: edit.status,
+        lastEducation: edit.lastEducation,
+        educationMajor: edit.educationMajor,
+        educationInstitution: edit.educationInstitution,
+        facilities: edit.facilities || [],
+        hasFacilities: true,
+        skills,
+        hasSkills: true,
+        jobDescription: edit.jobDescription,
+        requireJobdescReAck: Boolean(edit.requireJobdescReAck),
+      };
+      if (canViewSalary) {
+        payload.baseSalary = edit.baseSalary;
+        payload.weeklyDailyRate = edit.weeklyDailyRate;
+        payload.isAttendanceDeductionExempt = edit.isAttendanceDeductionExempt;
+      }
+      const res = await hrmApi.updateEmployee(selected.id, payload);
+      if (res.success && res.data) {
+        setSelected(res.data);
+        setNotice({ kind: "ok", text: `Profil ${res.data.name} berhasil diperbarui.` });
+        await loadEmployees();
+      }
+    } catch (err: unknown) {
+      setNotice({ kind: "err", text: err instanceof Error ? err.message : "Gagal memperbarui data karyawan." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUploadCertificate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !certFile) return;
+    if (certFile.size > MAX_UPLOAD_BYTES) {
+      setNotice({ kind: "err", text: "Ukuran sertifikat maksimal 10 MB." });
+      return;
+    }
+    const ext = certFile.name.split(".").pop()?.toLowerCase() || "";
+    if (!["pdf", "jpg", "jpeg", "png"].includes(ext)) {
+      setNotice({ kind: "err", text: "Format sertifikat harus PDF, JPG, atau PNG." });
+      return;
+    }
+    setUploadingCert(true);
+    try {
+      const res = await hrisApi.uploadCertificate(selected.id, certForm, certFile);
+      if (res.success) {
+        setCertForm({ competencyName: "", certificateTitle: "", issuer: "", issueDate: "", expiryDate: "" });
+        setCertFile(null);
+        await loadEmployeeExtras(selected.id);
+        setNotice({ kind: "ok", text: "Sertifikat kompetensi berhasil diunggah." });
+      }
+    } catch (err: unknown) {
+      setNotice({ kind: "err", text: err instanceof Error ? err.message : "Gagal mengunggah sertifikat." });
+    } finally {
+      setUploadingCert(false);
+    }
+  };
+
+  const handlePreviewCert = async (cert: EmployeeCertificate) => {
+    try {
+      const res = await apiClientDownload(`/hrm/certificates/${cert.id}/file`);
+      if ("blob" in res) {
+        const url = URL.createObjectURL(res.blob);
+        setPreviewCert({ title: cert.certificateTitle, url, contentType: cert.contentType || res.blob.type });
+      }
+    } catch (err: unknown) {
+      setNotice({ kind: "err", text: err instanceof Error ? err.message : "Gagal membuka pratinjau sertifikat." });
+    }
+  };
+
+  const handleResetAccount = async (emp: EmployeeItem) => {
+    try {
+      const res = await hrmApi.resetEmployeeAccount(emp.id);
+      if (res.success && res.data) {
+        setCredModal(res.data);
+      }
+    } catch (err: unknown) {
+      setNotice({ kind: "err", text: err instanceof Error ? err.message : "Gagal mereset kredensial akun." });
+    }
+  };
+
+  const handleDelete = async (emp: EmployeeItem) => {
     const ok = await confirm({
-      title: "Hapus Karyawan",
-      message: `Hapus karyawan ${detailEmployee.name}?`,
-      description: "Untuk karyawan yang berhenti atau dinonaktifkan, disarankan untuk mengubah statusnya daripada menghapusnya permanen.",
-      variant: "destructive",
+      title: `Hapus ${emp.name}?`,
+      description: `Data karyawan ${emp.nip} akan dinonaktifkan dari daftar aktif.`,
       confirmText: "Hapus",
+      variant: "destructive",
     });
     if (!ok) return;
-    setEditError(null);
     try {
-      await hrmApi.deleteEmployee(detailEmployee.id);
-      setDetailEmployee(null);
-      fetchEmployees();
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Gagal menghapus karyawan.");
+      await hrmApi.deleteEmployee(emp.id);
+      setSelected(null);
+      await loadEmployees();
+      setNotice({ kind: "ok", text: `Data karyawan ${emp.name} berhasil dihapus.` });
+    } catch (err: unknown) {
+      setNotice({ kind: "err", text: err instanceof Error ? err.message : "Gagal menghapus karyawan." });
     }
   };
 
   const filtered = employees.filter((e) => {
-    const matchSearch =
-      e.name.toLowerCase().includes(search.toLowerCase()) ||
-      e.nip.toLowerCase().includes(search.toLowerCase()) ||
-      e.email.toLowerCase().includes(search.toLowerCase()) ||
-      e.role.toLowerCase().includes(search.toLowerCase());
-    const matchDept = selectedDept === "all" || e.department === selectedDept;
-    return matchSearch && matchDept;
+    const q = searchTerm.toLowerCase();
+    const matchText =
+      !q ||
+      e.name.toLowerCase().includes(q) ||
+      e.nip.toLowerCase().includes(q) ||
+      e.department.toLowerCase().includes(q) ||
+      e.role.toLowerCase().includes(q);
+    const matchContract = !contractFilter || e.contractStatus === contractFilter;
+    return matchText && matchContract;
   });
-
-  const handleCreateEmployee = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name || !role || !nip.trim()) return;
-    setFormError(null);
-
-    try {
-      await hrmApi.createEmployee({
-        nip: nip.trim(),
-        name,
-        department,
-        role,
-        email,
-        phone,
-        contractType,
-        baseSalary,
-        ptkpStatus,
-        hasNpwp,
-      });
-      fetchEmployees();
-      setIsNewEmpOpen(false);
-      setNip("");
-      setName("");
-      setRole("");
-      setEmail("");
-      setPhone("");
-      setBaseSalary(0);
-      setPtkpStatus("TK/0");
-      setHasNpwp(true);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal menyimpan karyawan.");
-    }
-  };
 
   const columns: Column<EmployeeItem>[] = [
     {
-      key: "nip",
-      header: "NIP & Karyawan",
-      render: (row) => (
+      key: "name",
+      header: "Karyawan",
+      render: (r) => (
         <div>
-          <span className="font-mono font-bold text-brand-dark text-xs">{row.nip}</span>
-          <div className="font-bold text-foreground text-xs mt-0.5">{row.name}</div>
-          <div className="text-[11px] text-muted-foreground flex items-center gap-1">
-            <Mail className="h-3 w-3 text-brand-primary" />
-            <span>{row.email}</span>
+          <div className="font-semibold text-foreground">{r.name}</div>
+          <div className="text-[11px] text-muted-foreground">
+            {r.nip} · {r.email || "Tanpa email"}
           </div>
         </div>
       ),
     },
     {
       key: "department",
-      header: "Departemen & Jabatan",
-      render: (row) => (
+      header: "Divisi & Jabatan",
+      render: (r) => (
         <div>
-          <span className="font-semibold text-xs text-foreground">{row.department}</span>
-          <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
-            <Briefcase className="h-3 w-3 text-muted-foreground" />
-            <span>{row.role}</span>
+          <div className="font-medium text-foreground">{r.role}</div>
+          <div className="text-[11px] text-muted-foreground">{r.department}</div>
+        </div>
+      ),
+    },
+    {
+      key: "contractStatus",
+      header: "Status Kontrak",
+      render: (r) => (
+        <div className="space-y-1">
+          <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusColor(r.contractStatus)}`}>
+            {CONTRACT_STATUS_LABELS[r.contractStatus || "PERMANENT"] || r.contractType}
+          </span>
+          <div className="text-[10px] text-muted-foreground">
+            Siklus: {r.payCycle === "WEEKLY" ? "Mingguan" : "Bulanan"}
           </div>
         </div>
       ),
     },
     {
-      key: "contractType",
-      header: "Status Kontrak",
-      render: (row) => (
-        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
-          {row.contractType}
-        </span>
-      ),
+      key: "isJobdescAcknowledged",
+      header: "Audit Jobdesc",
+      render: (r) =>
+        r.isJobdescAcknowledged ? (
+          <div className="inline-flex items-center gap-1 text-emerald-700 text-xs font-medium">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>Disetujui</span>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-1 text-amber-700 text-xs font-medium">
+            <Clock className="h-3.5 w-3.5" />
+            <span>Belum Disetujui</span>
+          </div>
+        ),
     },
+    ...(canViewSalary
+      ? [
+          {
+            key: "baseSalary",
+            header: "Gaji Pokok",
+            render: (r: EmployeeItem) => (
+              <div className="font-semibold text-foreground">
+                {r.payCycle === "WEEKLY" ? (
+                  <span>
+                    <MoneyDisplay amount={r.weeklyDailyRate ?? 0} /> <span className="text-[10px] text-muted-foreground">/hari</span>
+                  </span>
+                ) : (
+                  <MoneyDisplay amount={r.baseSalary ?? 0} />
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
     {
-      key: "joinDate",
-      header: "Tanggal Bergabung",
-      render: (row) => (
-        <span className="text-xs text-muted-foreground flex items-center gap-1">
-          <Calendar className="h-3 w-3 text-muted-foreground" />
-          {row.joinDate}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status Kepegawaian",
-      render: (row) => (
-        <span
-          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-            row.status === "Active"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-amber-50 text-amber-700 border-amber-200"
-          }`}
-        >
-          ● {row.status}
-        </span>
-      ),
-    },
-    {
-      key: "id",
-      header: "Detail",
-      render: (row) => (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => openEmployeeDetail(row)}
-          className="h-7 px-2 text-[11px] font-bold"
-        >
-          Lihat Detail
-        </Button>
+      key: "actions",
+      header: "Aksi",
+      render: (r) => (
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openDetail(r)}>
+            Detail & Sertifikat
+          </Button>
+        </div>
       ),
     },
   ];
 
+  const acknowledgedCount = employees.filter((e) => e.isJobdescAcknowledged).length;
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
-            <UserCheck className="h-6 w-6 text-brand-primary" />
-            <span>Direktori Karyawan & Organisasi (HRM)</span>
+            <Users className="h-6 w-6 text-brand-primary" />
+            <span>Master Data Karyawan & Onboarding</span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Kelola data staf, NIP, departemen, jabatan kerja, status kontrak PKWT/Tetap, dan arsip dokumen kepegawaian.
+            Biodata lengkap, status kontrak, fasilitas non-nominal, sertifikat kompetensi (PDF/JPG/PNG), auto-provisioning akun, & jejak audit Jobdesc.
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              downloadCsv(
-                "employee-recap.csv",
-                ["NIP", "Nama", "Departemen", "Jabatan", "Email", "Telepon", "Tipe Kontrak", "Tanggal Masuk", "Status"],
-                employees.map((e) => [e.nip, e.name, e.department, e.role, e.email, e.phone, e.contractType, e.joinDate, e.status])
-              )
-            }
-            className="h-9 gap-1.5 text-xs border-border"
-          >
-            <Download className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>Ekspor Karyawan</span>
-          </Button>
-
-          <Button
-            variant="gradient"
-            size="sm"
-            onClick={() => setIsNewEmpOpen(true)}
-            className="h-9 gap-1.5 text-xs font-bold"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Tambah Karyawan Baru</span>
-          </Button>
-        </div>
+        <Button variant="gradient" size="sm" className="gap-1.5 font-bold" onClick={() => setIsNewOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Tambah Karyawan Baru
+        </Button>
       </div>
 
-      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="border-border shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-xs text-muted-foreground font-semibold">Total Karyawan Aktif</span>
-            <div className="text-2xl font-black text-brand-dark">{employees.length} Personel</div>
-            <span className="text-[11px] text-muted-foreground">5 Departemen Operasional</span>
+          <CardContent className="p-4">
+            <div className="text-xs text-muted-foreground font-semibold">Total Karyawan Terdaftar</div>
+            <div className="text-2xl font-black text-foreground mt-1">{employees.length} Orang</div>
           </CardContent>
         </Card>
-
         <Card className="border-border shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-xs text-muted-foreground font-semibold">Karyawan Tetap (PKWTT)</span>
-            <div className="text-2xl font-black text-brand-indigo">
-              {employees.filter((e) => e.contractType === "Permanent").length} Orang
+          <CardContent className="p-4">
+            <div className="text-xs text-muted-foreground font-semibold">Audit Jobdesc Disetujui</div>
+            <div className="text-2xl font-black text-emerald-600 mt-1">
+              {acknowledgedCount} / {employees.length}
             </div>
-            <span className="text-[11px] text-emerald-600 font-semibold">Retensi Organisasi 100%</span>
           </CardContent>
         </Card>
-
         <Card className="border-border shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-xs text-muted-foreground font-semibold">Kontrak & Probation</span>
-            <div className="text-2xl font-black text-foreground">
-              {employees.filter((e) => e.contractType !== "Permanent").length} Orang
+          <CardContent className="p-4">
+            <div className="text-xs text-muted-foreground font-semibold">Mode Akses Data Gaji</div>
+            <div className="text-sm font-bold text-foreground mt-1.5 flex items-center gap-1.5">
+              <ShieldCheck className={`h-4 w-4 ${canViewSalary ? "text-emerald-600" : "text-amber-600"}`} />
+              {canViewSalary ? "HRIS_PAYROLL (Nominal Terbuka)" : "HRIS_GENERAL (Nominal Tersembunyi)"}
             </div>
-            <span className="text-[11px] text-muted-foreground">Review evaluasi berkala</span>
           </CardContent>
         </Card>
       </div>
 
-      {/* Filter and Table */}
-      <div className="bg-white rounded-xl border border-border shadow-xs overflow-hidden space-y-3 p-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2 w-full sm:w-80">
-            <Search className="h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              placeholder="Cari nama, NIP, email, jabatan..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-8 text-xs"
-            />
-          </div>
+      {notice && (
+        <div
+          role={notice.kind === "err" ? "alert" : "status"}
+          className={`px-3 py-2 rounded-lg border text-xs font-medium ${
+            notice.kind === "err" ? "bg-rose-50 border-rose-200 text-rose-700" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
 
-          <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto">
-            {["all", "Executive Management", "Operations & Supply Chain", "Finance & Accounting", "Sales & Marketing", "Manufacturing & Production"].map((d) => (
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-2.5" />
+          <Input
+            placeholder="Cari nama, NIP, divisi, jabatan..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 h-9 text-xs"
+          />
+        </div>
+        <select
+          value={contractFilter}
+          onChange={(e) => setContractFilter(e.target.value)}
+          className="h-9 rounded-md border border-input bg-background px-3 text-xs font-medium"
+        >
+          <option value="">Semua Status Kontrak</option>
+          {Object.entries(CONTRACT_STATUS_LABELS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <Card className="border-border shadow-2xs">
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="p-8 text-center text-xs text-muted-foreground">Memuat data karyawan...</div>
+          ) : (
+            <DataTable data={filtered} columns={columns} />
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Modal Tambah Karyawan Baru */}
+      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-bold">Tambah Karyawan Baru & Auto-Create Akun Login</DialogTitle>
+          </DialogHeader>
+
+          <div className="flex gap-2 border-b border-border pb-2">
+            {(
+              [
+                ["biodata", "1. Biodata & Kontrak"],
+                ["edu", "2. Pendidikan, Fasilitas & Skill"],
+                ["jobdesc", "3. Job Description (Gate Login)"],
+              ] as const
+            ).map(([id, label]) => (
               <button
-                key={d}
-                onClick={() => setSelectedDept(d)}
-                className={`px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                  selectedDept === d
-                    ? "bg-brand-primary text-white"
-                    : "bg-slate-100 text-muted-foreground hover:text-foreground"
+                key={id}
+                type="button"
+                onClick={() => setFormTab(id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  formTab === id ? "bg-brand-tint text-brand-primary" : "text-muted-foreground hover:bg-slate-100"
                 }`}
               >
-                {d === "all" ? "Semua Divisi" : d}
+                {label}
               </button>
             ))}
           </div>
-        </div>
 
-        {loadError && (
-          <div role="alert" className="m-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
-            {loadError}
-          </div>
-        )}
-        <DataTable data={filtered} columns={columns} />
-      </div>
-
-      {/* Modal Tambah Karyawan */}
-      <Dialog open={isNewEmpOpen} onOpenChange={setIsNewEmpOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Registrasi Karyawan Baru</span>
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateEmployee} className="space-y-3 text-xs text-left">
-            {formError && (
-              <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
-                {formError}
+          <form onSubmit={handleCreate} className="space-y-4">
+            {formTab === "biodata" && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <label className="space-y-1 font-semibold">
+                  NIP *
+                  <Input value={form.nip} onChange={(e) => setForm({ ...form, nip: e.target.value })} placeholder="EMP-021" required />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Nama Lengkap *
+                  <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Email Login (Auto-Create Akun) *
+                  <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="nama@perusahaan.com" required />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  No. HP / WhatsApp
+                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  NIK (KTP)
+                  <Input value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Kota Asal (mis. Sukoharjo/Temanggung)
+                  <Input value={form.originCity} onChange={(e) => setForm({ ...form, originCity: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Divisi / Departemen
+                  <Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Jabatan
+                  <Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Status Kontrak
+                  <select
+                    value={form.contractStatus}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        contractStatus: e.target.value,
+                        payCycle: e.target.value === "FREELANCE" ? "WEEKLY" : "MONTHLY",
+                      })
+                    }
+                    className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    {Object.entries(CONTRACT_STATUS_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Tanggal Mulai Kontrak
+                  <Input type="date" value={form.contractStartDate} onChange={(e) => setForm({ ...form, contractStartDate: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Tanggal Berakhir Kontrak
+                  <Input type="date" value={form.contractEndDate} onChange={(e) => setForm({ ...form, contractEndDate: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Tanggal Bergabung
+                  <Input type="date" value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold sm:col-span-3">
+                  Alamat Domisili
+                  <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+                </label>
+                {canViewSalary && (
+                  <>
+                    <label className="space-y-1 font-semibold">
+                      Gaji Pokok Bulanan (Rp)
+                      <Input type="number" min={0} value={form.baseSalary} onChange={(e) => setForm({ ...form, baseSalary: Number(e.target.value) })} />
+                    </label>
+                    <label className="space-y-1 font-semibold">
+                      Tarif Harian Freelance (Rp)
+                      <Input type="number" min={0} value={form.weeklyDailyRate} onChange={(e) => setForm({ ...form, weeklyDailyRate: Number(e.target.value) })} />
+                    </label>
+                    <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.isAttendanceDeductionExempt}
+                        onChange={(e) => setForm({ ...form, isAttendanceDeductionExempt: e.target.checked })}
+                      />
+                      Bebas Potongan Kehadiran
+                    </label>
+                  </>
+                )}
               </div>
             )}
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">NIP *</label>
-              <Input
-                placeholder="Contoh: EMP-010"
-                value={nip}
-                onChange={(e) => setNip(e.target.value)}
-                required
-                className="h-9 text-xs"
-              />
-            </div>
 
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">Nama Lengkap Karyawan *</label>
-              <Input
-                placeholder="Contoh: Hendra Saputra"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="h-9 text-xs"
-              />
-            </div>
+            {formTab === "edu" && (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <label className="space-y-1 font-semibold">
+                    Pendidikan Terakhir
+                    <select
+                      value={form.lastEducation}
+                      onChange={(e) => setForm({ ...form, lastEducation: e.target.value })}
+                      className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                    >
+                      {["SD", "SMP", "SMA/SMK", "D3", "S1", "S2", "S3"].map((ed) => (
+                        <option key={ed} value={ed}>
+                          {ed}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 font-semibold">
+                    Jurusan
+                    <Input value={form.educationMajor} onChange={(e) => setForm({ ...form, educationMajor: e.target.value })} />
+                  </label>
+                  <label className="space-y-1 font-semibold">
+                    Institusi / Sekolah
+                    <Input value={form.educationInstitution} onChange={(e) => setForm({ ...form, educationInstitution: e.target.value })} />
+                  </label>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="font-bold text-foreground">Departemen</label>
-                <select
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
-                >
-                  <option value="Operations & Supply Chain">Operations & Supply Chain</option>
-                  <option value="Finance & Accounting">Finance & Accounting</option>
-                  <option value="Sales & Marketing">Sales & Marketing</option>
-                  <option value="Manufacturing & Production">Manufacturing & Production</option>
-                  <option value="Executive Management">Executive Management</option>
-                </select>
+                <div className="space-y-2">
+                  <div className="font-semibold">Fasilitas Non-Nominal yang Diterima</div>
+                  <div className="flex flex-wrap gap-2">
+                    {FACILITY_PRESETS.map((fac) => {
+                      const active = form.facilities.includes(fac);
+                      return (
+                        <button
+                          key={fac}
+                          type="button"
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              facilities: active ? form.facilities.filter((f) => f !== fac) : [...form.facilities, fac],
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-full border text-xs font-medium ${
+                            active ? "bg-brand-tint border-brand-primary text-brand-primary" : "bg-background border-border text-muted-foreground"
+                          }`}
+                        >
+                          {fac}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="block space-y-1 font-semibold">
+                  Daftar Skill / Kompetensi (pisahkan dengan koma)
+                  <Input
+                    value={form.skillsText}
+                    onChange={(e) => setForm({ ...form, skillsText: e.target.value })}
+                    placeholder="Contoh: Quality Control, Forklift, Negosiasi Ekspor"
+                  />
+                </label>
               </div>
+            )}
 
-              <div className="space-y-1">
-                <label className="font-bold text-foreground">Jabatan / Role *</label>
-                <Input
-                  placeholder="Contoh: Staff Gudang WMS"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  required
-                  className="h-9 text-xs"
+            {formTab === "jobdesc" && (
+              <div className="space-y-3 text-xs">
+                <p className="text-muted-foreground">
+                  Uraian tugas di bawah akan otomatis ditampilkan sebagai <strong>First-Login Jobdesc Gate</strong> ketika karyawan baru login pertama kali, dan wajib disetujui sebelum membuka menu lain.
+                </p>
+                <textarea
+                  rows={8}
+                  value={form.jobDescription}
+                  onChange={(e) => setForm({ ...form, jobDescription: e.target.value })}
+                  placeholder="Tuliskan tugas pokok, tanggung jawab, target kerja, dan SOP yang harus dipahami karyawan..."
+                  className="w-full rounded-md border border-input bg-background p-3 text-xs leading-relaxed"
                 />
               </div>
-            </div>
+            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="font-bold text-foreground">Email Kantor</label>
-                <Input
-                  type="email"
-                  placeholder="hendra@one-erp.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-foreground">Nomor Telepon</label>
-                <Input
-                  placeholder="+62 812-xxxx-xxxx"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="font-bold text-foreground">Gaji Pokok (Rp)</label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={baseSalary}
-                  onChange={(e) => setBaseSalary(Number(e.target.value))}
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-foreground">Status PTKP (PPh 21)</label>
-                <select
-                  value={ptkpStatus}
-                  onChange={(e) => setPtkpStatus(e.target.value)}
-                  className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
-                >
-                  {["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"].map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2 font-medium text-foreground">
-              <input type="checkbox" checked={hasNpwp} onChange={(e) => setHasNpwp(e.target.checked)} />
-              <span>Karyawan memiliki NPWP</span>
-            </label>
-
-            <div className="space-y-1">
-              <label className="font-bold text-foreground">Jenis Hubungan Kerja (Kontrak)</label>
-              <select
-                value={contractType}
-                onChange={(e) => setContractType(e.target.value as EmployeeItem["contractType"])}
-                className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
-              >
-                <option value="Permanent">Karyawan Tetap (PKWTT)</option>
-                <option value="Contract (PKWT)">Kontrak Waktu Tertentu (PKWT)</option>
-                <option value="Probation">Masa Percobaan (Probation)</option>
-              </select>
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsNewEmpOpen(false)}
-                className="h-9 text-xs"
-              >
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsNewOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
-                Simpan Karyawan
+              <Button type="submit" variant="gradient" size="sm" disabled={creating}>
+                {creating ? "Menyimpan & Membuat Akun..." : "Simpan Karyawan & Buat Akun"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Employee Detail / Training History */}
-      <Dialog open={Boolean(detailEmployee)} onOpenChange={(open) => !open && setDetailEmployee(null)}>
-        <DialogContent className="max-w-lg">
+      {/* Modal Kredensial Akun Baru */}
+      <Dialog open={Boolean(credModal)} onOpenChange={(open) => !open && setCredModal(null)}>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-brand-primary" />
-              <span>{detailEmployee?.name}</span>
+            <DialogTitle className="flex items-center gap-2 font-bold">
+              <KeyRound className="h-5 w-5 text-brand-primary" />
+              Kredensial Login Karyawan
             </DialogTitle>
           </DialogHeader>
-
-          {detailEmployee && (
-            <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-lg border border-border">
+          {credModal && (
+            <div className="space-y-3 text-xs">
+              <p className="text-muted-foreground">
+                Akun portal karyawan telah disiapkan secara otomatis dengan role <strong>EMPLOYEE</strong>. Simpan dan serahkan kredensial berikut kepada karyawan:
+              </p>
+              <div className="rounded-xl border border-border bg-slate-50 p-3.5 space-y-2 font-mono">
                 <div>
-                  <span className="text-muted-foreground">NIP</span>
-                  <div className="font-semibold text-foreground">{detailEmployee.nip}</div>
+                  <span className="text-muted-foreground">Email: </span>
+                  <strong className="text-foreground">{credModal.email}</strong>
                 </div>
-                <div>
-                  <span className="text-muted-foreground">Departemen</span>
-                  <div className="font-semibold text-foreground">{detailEmployee.department}</div>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Jabatan</span>
-                  <div className="font-semibold text-foreground">{detailEmployee.role}</div>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Status Kontrak</span>
-                  <div className="font-semibold text-foreground">{detailEmployee.contractType}</div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold text-foreground flex items-center gap-1.5">
-                  Riwayat Pelatihan (Training History)
-                </p>
-                {trainingLoading ? (
-                  <p className="text-muted-foreground">Memuat riwayat pelatihan...</p>
-                ) : trainingHistory.length === 0 ? (
-                  <p className="text-muted-foreground">Belum ada riwayat pelatihan/kursus LMS untuk karyawan ini.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {trainingHistory.map((t) => (
-                      <div
-                        key={t.id}
-                        className="flex items-center justify-between p-2 rounded-lg border border-border bg-white"
-                      >
-                        <div>
-                          <div className="font-semibold text-foreground">Course ID: {t.courseId}</div>
-                          <div className="text-[11px] text-muted-foreground">
-                            Terdaftar: {t.enrolledDate || "-"}
-                            {t.completedDate ? ` • Selesai: ${t.completedDate}` : ""}
-                          </div>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            t.status === "completed"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border-amber-200"
-                          }`}
-                        >
-                          {t.status === "completed" ? "Selesai" : `${t.progressPercent}%`}
-                        </span>
-                      </div>
-                    ))}
+                {credModal.temporaryPassword && (
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-muted-foreground">Password Sementara: </span>
+                      <strong className="text-emerald-700">{credModal.temporaryPassword}</strong>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2"
+                      onClick={() => navigator.clipboard?.writeText(`Email: ${credModal.email}\nPassword: ${credModal.temporaryPassword}`)}
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 )}
               </div>
             </div>
           )}
-
-          {editError && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{editError}</div>}
-          {edit && (
-            <div className="grid grid-cols-2 gap-2 text-xs border rounded-lg p-3">
-              {(["name", "email", "phone", "department", "role", "status"] as const).map((k) => (
-                <label key={k} className="space-y-1 font-semibold capitalize">{k}
-                  <Input value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} className="h-8 text-xs" />
-                </label>
-              ))}
-              <label className="space-y-1 font-semibold">Gaji pokok
-                <Input type="number" min={0} value={edit.baseSalary} onChange={(e) => setEdit({ ...edit, baseSalary: Number(e.target.value) })} className="h-8 text-xs" />
-              </label>
-              <label className="space-y-1 font-semibold">Status PTKP
-                <Input value={edit.ptkpStatus} onChange={(e) => setEdit({ ...edit, ptkpStatus: e.target.value })} className="h-8 text-xs" />
-              </label>
-              <label className="space-y-1 font-semibold col-span-2">Atasan langsung
-                <select value={edit.managerId} onChange={(e) => setEdit({ ...edit, managerId: e.target.value })} className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs">
-                  <option value="">Tidak ada (puncak struktur)</option>
-                  {employees.filter((x) => x.id !== detailEmployee?.id).map((x) => <option key={x.id} value={x.id}>{x.name} — {x.role}</option>)}
-                </select>
-              </label>
-              <div className="col-span-2 flex gap-2 justify-end">
-                <Button size="sm" variant="ghost" onClick={() => setEdit(null)} className="h-8 text-xs">Batal</Button>
-                <Button size="sm" disabled={editBusy} onClick={saveEdit} className="h-8 text-xs font-bold">{editBusy ? "Menyimpan…" : "Simpan"}</Button>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter className="pt-2">
-            {detailEmployee && !edit && (
-              <>
-                <Button variant="outline" size="sm" onClick={() => startEdit(detailEmployee)} className="h-9 text-xs">Ubah</Button>
-                <Button variant="outline" size="sm" onClick={removeEmployee} className="h-9 text-xs text-rose-600">Hapus</Button>
-              </>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDetailEmployee(null)}
-              className="h-9 text-xs"
-            >
+          <DialogFooter>
+            <Button variant="gradient" size="sm" onClick={() => setCredModal(null)}>
               Tutup
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Detail, Edit, Sertifikat & Audit Trail */}
+      <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {selected.name} ({selected.nip})
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => handleResetAccount(selected)}>
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Reset / Buat Akun Login
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7 text-xs text-rose-600" onClick={() => handleDelete(selected)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </DialogTitle>
+              </DialogHeader>
+
+              <div className="flex flex-wrap gap-2 border-b border-border pb-2">
+                {(
+                  [
+                    ["profile", "Biodata & Kontrak"],
+                    ["edu", "Pendidikan, Fasilitas & Jobdesc"],
+                    ["certs", `Sertifikat Kompetensi (${certs.length})`],
+                    ["audit", `Audit Trail Jobdesc (${auditLogs.length})`],
+                  ] as const
+                ).map(([tab, label]) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setDetailTab(tab)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                      detailTab === tab ? "bg-brand-tint text-brand-primary" : "text-muted-foreground hover:bg-slate-100"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {(detailTab === "profile" || detailTab === "edu") && (
+                <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+                  {detailTab === "profile" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <label className="space-y-1 font-semibold">
+                        Nama Lengkap
+                        <Input value={edit.name ?? ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Email
+                        <Input value={edit.email ?? ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        No. HP
+                        <Input value={edit.phone ?? ""} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Divisi
+                        <Input value={edit.department ?? ""} onChange={(e) => setEdit({ ...edit, department: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Jabatan
+                        <Input value={edit.role ?? ""} onChange={(e) => setEdit({ ...edit, role: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Status Kontrak
+                        <select
+                          value={edit.contractStatus ?? "PERMANENT"}
+                          onChange={(e) =>
+                            setEdit({
+                              ...edit,
+                              contractStatus: e.target.value,
+                              payCycle: e.target.value === "FREELANCE" ? "WEEKLY" : "MONTHLY",
+                            })
+                          }
+                          className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          {Object.entries(CONTRACT_STATUS_LABELS).map(([k, v]) => (
+                            <option key={k} value={k}>
+                              {v}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        NIK (KTP)
+                        <Input value={edit.nik ?? ""} onChange={(e) => setEdit({ ...edit, nik: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Kota Asal
+                        <Input value={edit.originCity ?? ""} onChange={(e) => setEdit({ ...edit, originCity: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Status Kerja
+                        <select
+                          value={edit.status ?? "Active"}
+                          onChange={(e) => setEdit({ ...edit, status: e.target.value })}
+                          className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                          <option value="Terminated">Terminated</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1 font-semibold sm:col-span-3">
+                        Alamat
+                        <Input value={edit.address ?? ""} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />
+                      </label>
+                      {canViewSalary && (
+                        <>
+                          <label className="space-y-1 font-semibold">
+                            Gaji Pokok Bulanan (Rp)
+                            <Input type="number" min={0} value={edit.baseSalary ?? 0} onChange={(e) => setEdit({ ...edit, baseSalary: Number(e.target.value) })} />
+                          </label>
+                          <label className="space-y-1 font-semibold">
+                            Tarif Harian Freelance (Rp)
+                            <Input type="number" min={0} value={edit.weeklyDailyRate ?? 0} onChange={(e) => setEdit({ ...edit, weeklyDailyRate: Number(e.target.value) })} />
+                          </label>
+                          <label className="flex items-center gap-2 pt-5 font-semibold">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(edit.isAttendanceDeductionExempt)}
+                              onChange={(e) => setEdit({ ...edit, isAttendanceDeductionExempt: e.target.checked })}
+                            />
+                            Exempt Potongan Kehadiran
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {detailTab === "edu" && (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label className="space-y-1 font-semibold">
+                          Pendidikan Terakhir
+                          <Input value={edit.lastEducation ?? ""} onChange={(e) => setEdit({ ...edit, lastEducation: e.target.value })} />
+                        </label>
+                        <label className="space-y-1 font-semibold">
+                          Jurusan
+                          <Input value={edit.educationMajor ?? ""} onChange={(e) => setEdit({ ...edit, educationMajor: e.target.value })} />
+                        </label>
+                        <label className="space-y-1 font-semibold">
+                          Institusi
+                          <Input value={edit.educationInstitution ?? ""} onChange={(e) => setEdit({ ...edit, educationInstitution: e.target.value })} />
+                        </label>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="font-semibold">Fasilitas Non-Nominal</div>
+                        <div className="flex flex-wrap gap-2">
+                          {FACILITY_PRESETS.map((fac) => {
+                            const cur = edit.facilities || [];
+                            const active = cur.includes(fac);
+                            return (
+                              <button
+                                key={fac}
+                                type="button"
+                                onClick={() =>
+                                  setEdit({
+                                    ...edit,
+                                    facilities: active ? cur.filter((f) => f !== fac) : [...cur, fac],
+                                  })
+                                }
+                                className={`px-2.5 py-1 rounded-full border text-xs font-medium ${
+                                  active ? "bg-brand-tint border-brand-primary text-brand-primary" : "bg-background border-border text-muted-foreground"
+                                }`}
+                              >
+                                {fac}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <label className="block space-y-1 font-semibold">
+                        Kompetensi / Skill (pisahkan dengan koma)
+                        <Input value={edit.skillsText ?? ""} onChange={(e) => setEdit({ ...edit, skillsText: e.target.value })} />
+                      </label>
+                      <label className="block space-y-1 font-semibold">
+                        Job Description
+                        <textarea
+                          rows={5}
+                          value={edit.jobDescription ?? ""}
+                          onChange={(e) => setEdit({ ...edit, jobDescription: e.target.value })}
+                          className="w-full rounded-md border border-input bg-background p-2.5 text-xs"
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 font-medium text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(edit.requireJobdescReAck)}
+                          onChange={(e) => setEdit({ ...edit, requireJobdescReAck: e.target.checked })}
+                        />
+                        Minta persetujuan ulang Jobdesc saat login berikutnya jika Jobdesc berubah
+                      </label>
+                    </div>
+                  )}
+
+                  <DialogFooter>
+                    <Button type="submit" variant="gradient" size="sm" disabled={saving}>
+                      {saving ? "Menyimpan..." : "Simpan Perubahan"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              )}
+
+              {detailTab === "certs" && (
+                <div className="space-y-4 text-xs">
+                  <form onSubmit={handleUploadCertificate} className="rounded-xl border border-border bg-slate-50/70 p-4 space-y-3">
+                    <div className="font-bold text-foreground flex items-center gap-1.5">
+                      <Upload className="h-4 w-4 text-brand-primary" />
+                      Unggah Sertifikat Kompetensi Baru (PDF / JPG / PNG, maks 10 MB)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <Input
+                        placeholder="Nama Kompetensi *"
+                        value={certForm.competencyName}
+                        onChange={(e) => setCertForm({ ...certForm, competencyName: e.target.value })}
+                        required
+                      />
+                      <Input
+                        placeholder="Judul Sertifikat *"
+                        value={certForm.certificateTitle}
+                        onChange={(e) => setCertForm({ ...certForm, certificateTitle: e.target.value })}
+                        required
+                      />
+                      <Input
+                        placeholder="Lembaga Penerbit"
+                        value={certForm.issuer}
+                        onChange={(e) => setCertForm({ ...certForm, issuer: e.target.value })}
+                      />
+                      <Input
+                        type="date"
+                        title="Tanggal Terbit"
+                        value={certForm.issueDate}
+                        onChange={(e) => setCertForm({ ...certForm, issueDate: e.target.value })}
+                      />
+                      <Input
+                        type="date"
+                        title="Tanggal Berlaku s/d"
+                        value={certForm.expiryDate}
+                        onChange={(e) => setCertForm({ ...certForm, expiryDate: e.target.value })}
+                      />
+                      <Input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => setCertFile(e.target.files?.[0] || null)}
+                        required
+                      />
+                    </div>
+                    <Button type="submit" size="sm" variant="gradient" disabled={uploadingCert || !certFile}>
+                      {uploadingCert ? "Mengunggah..." : "Unggah Sertifikat"}
+                    </Button>
+                  </form>
+
+                  <div className="space-y-2">
+                    {certs.length === 0 ? (
+                      <div className="p-6 text-center text-muted-foreground border border-dashed rounded-xl">
+                        Belum ada sertifikat kompetensi yang diunggah.
+                      </div>
+                    ) : (
+                      certs.map((c) => (
+                        <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+                          <div className="flex items-start gap-2.5">
+                            <Award className="h-4 w-4 text-brand-primary mt-0.5 shrink-0" />
+                            <div>
+                              <div className="font-bold text-foreground">{c.certificateTitle}</div>
+                              <div className="text-[11px] text-muted-foreground">
+                                Kompetensi: {c.competencyName} · Penerbit: {c.issuer || "-"} · Berkas: {c.fileName}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => handlePreviewCert(c)}>
+                              <Eye className="h-3.5 w-3.5" />
+                              Pratinjau
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs text-rose-600"
+                              onClick={async () => {
+                                await hrisApi.deleteCertificate(c.id);
+                                await loadEmployeeExtras(selected.id);
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {detailTab === "audit" && (
+                <div className="space-y-3 text-xs">
+                  <div className="rounded-xl border border-border bg-slate-50 p-3 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-foreground">Status Saat Ini</div>
+                      <div className="text-muted-foreground">
+                        {selected.isJobdescAcknowledged
+                          ? `Disetujui pada ${selected.jobdescAcknowledgedAt ? new Date(selected.jobdescAcknowledgedAt).toLocaleString("id-ID") : "-"}`
+                          : "Belum disetujui oleh karyawan saat login pertama"}
+                      </div>
+                    </div>
+                    <Badge variant={selected.isJobdescAcknowledged ? "default" : "secondary"}>
+                      {selected.isJobdescAcknowledged ? "TERVERIFIKASI" : "PENDING"}
+                    </Badge>
+                  </div>
+
+                  {auditLogs.length === 0 ? (
+                    <div className="p-6 text-center text-muted-foreground border border-dashed rounded-xl">
+                      Belum ada riwayat persetujuan Job Description tercatat.
+                    </div>
+                  ) : (
+                    auditLogs.map((log) => (
+                      <div key={log.id} className="rounded-xl border border-border p-3 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-emerald-700 flex items-center gap-1">
+                            <FileText className="h-3.5 w-3.5" />
+                            Versi v{log.jobdescVersion} Disetujui
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {new Date(log.acknowledgedAt).toLocaleString("id-ID")} · IP: {log.ipAddress || "-"}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground whitespace-pre-wrap bg-slate-50 p-2.5 rounded-lg border border-border">
+                          {log.jobdescSnapshot}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Pratinjau Sertifikat */}
+      <Dialog
+        open={Boolean(previewCert)}
+        onOpenChange={(open) => {
+          if (!open && previewCert) {
+            URL.revokeObjectURL(previewCert.url);
+            setPreviewCert(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{previewCert?.title}</DialogTitle>
+          </DialogHeader>
+          {previewCert && (
+            <div className="rounded-xl border border-border overflow-hidden bg-slate-100">
+              {previewCert.contentType.includes("pdf") ? (
+                <iframe src={previewCert.url} title={previewCert.title} className="w-full h-[520px]" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewCert.url} alt={previewCert.title} className="max-h-[520px] mx-auto object-contain" />
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

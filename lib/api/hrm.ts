@@ -1,7 +1,15 @@
 import { apiClient, ApiResponse } from "./client";
 
+export interface ProvisionedAccount {
+  userId: string;
+  email: string;
+  temporaryPassword?: string;
+  isNewAccount: boolean;
+}
+
 export interface EmployeeItem {
   id: string;
+  userId?: string | null;
   nip: string;
   name: string;
   email: string;
@@ -11,7 +19,9 @@ export interface EmployeeItem {
   contractType: string;
   joinDate: string;
   status: string;
-  baseSalary: number;
+  /** Omitted by backend when caller lacks payroll permissions (HRIS_GENERAL). */
+  baseSalary?: number;
+  weeklyDailyRate?: number;
   leaveQuotaDays?: number;
   leaveUsedDays?: number;
   leaveBalance?: number;
@@ -20,6 +30,35 @@ export interface EmployeeItem {
   hasNpwp?: boolean;
   managerId?: string | null;
   createdAt?: string;
+
+  // Sprint 3 fields
+  nik?: string;
+  birthPlace?: string;
+  birthDate?: string;
+  gender?: string;
+  maritalStatus?: string;
+  address?: string;
+  originCity?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
+  contractStatus?: "PROBATION_3M" | "CONTRACT_1Y" | "PERMANENT" | "FREELANCE" | string;
+  contractStartDate?: string;
+  contractEndDate?: string;
+  payCycle?: "MONTHLY" | "WEEKLY" | string;
+  lastEducation?: string;
+  educationMajor?: string;
+  educationInstitution?: string;
+  facilities?: string[];
+  skills?: string[];
+  jobDescription?: string;
+  jobdescVersion?: number;
+  isJobdescAcknowledged?: boolean;
+  jobdescAcknowledgedAt?: string | null;
+  isAttendanceDeductionExempt?: boolean;
+  provisionedAccount?: ProvisionedAccount;
 }
 
 export interface OrgNode {
@@ -62,9 +101,33 @@ export interface CreateEmployeeInput {
   contractType?: string;
   joinDate?: string;
   baseSalary?: number;
+  weeklyDailyRate?: number;
   status?: string;
   ptkpStatus?: string;
   hasNpwp?: boolean;
+  nik?: string;
+  birthPlace?: string;
+  birthDate?: string;
+  gender?: string;
+  maritalStatus?: string;
+  address?: string;
+  originCity?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
+  contractStatus?: string;
+  contractStartDate?: string;
+  contractEndDate?: string;
+  payCycle?: string;
+  lastEducation?: string;
+  educationMajor?: string;
+  educationInstitution?: string;
+  facilities?: string[];
+  skills?: string[];
+  jobDescription?: string;
+  isAttendanceDeductionExempt?: boolean;
 }
 
 export interface AttendanceItem {
@@ -89,7 +152,6 @@ export interface ClockInInput {
   nip: string;
   location?: string;
   method?: string;
-  /** Required by the backend when the company has configured attendance locations. */
   latitude?: number;
   longitude?: number;
   photoRef?: string;
@@ -126,9 +188,14 @@ export const hrmApi = {
   organization: async (): Promise<ApiResponse<Organization>> => {
     return apiClient<Organization>("/hrm/organization");
   },
-  updateEmployee: async (id: string, data: Partial<Omit<EmployeeItem, "id" | "nip">>): Promise<ApiResponse<EmployeeItem>> => {
+
+  updateEmployee: async (
+    id: string,
+    data: Partial<Omit<EmployeeItem, "id" | "nip">> & { hasFacilities?: boolean; hasSkills?: boolean; requireJobdescReAck?: boolean }
+  ): Promise<ApiResponse<EmployeeItem>> => {
     return apiClient<EmployeeItem>(`/hrm/employees/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },
+
   deleteEmployee: async (id: string): Promise<ApiResponse<null>> => {
     return apiClient<null>(`/hrm/employees/${id}`, { method: "DELETE" });
   },
@@ -138,6 +205,10 @@ export const hrmApi = {
       method: "POST",
       body: JSON.stringify(data),
     });
+  },
+
+  resetEmployeeAccount: async (id: string): Promise<ApiResponse<ProvisionedAccount>> => {
+    return apiClient<ProvisionedAccount>(`/hrm/employees/${id}/reset-account`, { method: "POST" });
   },
 
   listAttendance: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<AttendanceItem[]>> => {

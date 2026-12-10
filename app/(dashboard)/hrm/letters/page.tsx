@@ -11,6 +11,7 @@ import { Tabs, errText, selectCls, td, th, today, useReport } from "@/components
 import { useAppStore } from "@/stores/app-store";
 import { hrLettersApi, Letter, LetterData, LetterInput, LetterType } from "@/lib/api/hrletters";
 import { usePrompt } from "@/components/shared/confirm-modal";
+import { useNavigationAccess } from "@/providers/navigation-access";
 
 interface TypeConfig {
   label: string;
@@ -57,6 +58,8 @@ const f = "space-y-1 text-xs font-semibold";
 
 export default function HRLettersPage() {
   const prompt = usePrompt();
+  const { canView } = useNavigationAccess();
+  const canViewSalary = canView("/payroll/runs");
   const companyName = useAppStore((s) => s.currentCompany.name);
   const [type, setType] = React.useState<LetterType>("contract");
   const cfg = TYPES[type];
@@ -90,7 +93,7 @@ export default function HRLettersPage() {
     const e = employees.options.find((o) => o.id === id);
     if (e) employees.remember(e);
     set({ employeeId: id });
-    if (e && type === "contract") setData({ position: e.role, salary: e.baseSalary });
+    if (e && type === "contract") setData({ position: e.role, salary: canViewSalary ? (e.baseSalary ?? 0) : undefined });
   };
 
   const toInput = (withBody = true): LetterInput => ({
@@ -241,7 +244,9 @@ export default function HRLettersPage() {
               <label className={f}>Berakhir<Input type="date" value={form.endDate} disabled={form.data.contractType === "PKWTT"} onChange={(e) => set({ endDate: e.target.value })} /></label>
               <label className={f}>Masa percobaan (bulan)<Input type="number" min={0} max={3} value={form.data.probationMonths ?? ""} onChange={(e) => setData({ probationMonths: Number(e.target.value) })} /></label>
               <label className={f}>Jabatan<Input value={form.data.position ?? ""} onChange={(e) => setData({ position: e.target.value })} /></label>
-              <label className={f}>Upah pokok / bulan (Rp)<Input type="number" min={0} value={form.data.salary ?? ""} onChange={(e) => setData({ salary: Number(e.target.value) })} /></label>
+              {canViewSalary && (
+                <label className={f}>Upah pokok / bulan (Rp)<Input type="number" min={0} value={form.data.salary ?? ""} onChange={(e) => setData({ salary: Number(e.target.value) })} /></label>
+              )}
               <label className={`${f} sm:col-span-2`}>Tempat kerja<Input value={form.data.workplace ?? ""} onChange={(e) => setData({ workplace: e.target.value })} /></label>
             </div>
           )}
@@ -292,9 +297,13 @@ export default function HRLettersPage() {
               <label className={`${f} sm:col-span-3`}>Alasan PHK *<Input list="termination-reasons" value={form.data.terminationReason ?? ""} onChange={(e) => setData({ terminationReason: e.target.value })} /></label>
               <datalist id="termination-reasons">{TERMINATION_REASONS.map((r) => <option key={r} value={r} />)}</datalist>
               <label className={f}>Hari terakhir bekerja *<Input type="date" value={form.data.lastWorkDay ?? ""} onChange={(e) => setData({ lastWorkDay: e.target.value })} /></label>
-              <label className={f}>Uang pesangon (Rp)<Input type="number" min={0} value={form.data.severance ?? ""} onChange={(e) => setData({ severance: Number(e.target.value) })} /></label>
-              <label className={f}>Uang penghargaan masa kerja (Rp)<Input type="number" min={0} value={form.data.serviceAward ?? ""} onChange={(e) => setData({ serviceAward: Number(e.target.value) })} /></label>
-              <label className={f}>Uang penggantian hak (Rp)<Input type="number" min={0} value={form.data.compensationRights ?? ""} onChange={(e) => setData({ compensationRights: Number(e.target.value) })} /></label>
+              {canViewSalary && (
+                <>
+                  <label className={f}>Uang pesangon (Rp)<Input type="number" min={0} value={form.data.severance ?? ""} onChange={(e) => setData({ severance: Number(e.target.value) })} /></label>
+                  <label className={f}>Uang penghargaan masa kerja (Rp)<Input type="number" min={0} value={form.data.serviceAward ?? ""} onChange={(e) => setData({ serviceAward: Number(e.target.value) })} /></label>
+                  <label className={f}>Uang penggantian hak (Rp)<Input type="number" min={0} value={form.data.compensationRights ?? ""} onChange={(e) => setData({ compensationRights: Number(e.target.value) })} /></label>
+                </>
+              )}
               <p className="text-[11px] text-muted-foreground self-end">Nominal diisi manual sesuai perhitungan HR; sistem tidak menghitung pesangon.</p>
               <label className={`${f} sm:col-span-4`}>Catatan tambahan<Input value={form.data.notes ?? ""} onChange={(e) => setData({ notes: e.target.value })} /></label>
             </div>

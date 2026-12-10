@@ -13,6 +13,8 @@ import {
   Building2,
   Sparkles,
   ShieldCheck,
+  DollarSign,
+  UserCircle,
   ClipboardCheck,
   LucideIcon,
 } from "lucide-react";
@@ -248,19 +250,44 @@ export const navigationConfig: NavGroup[] = [
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // SDM & PERSONALIA
+  // SDM & PERSONALIA (HRIS GENERAL, PAYROLL PRIVATE, PORTAL KARYAWAN)
   // ─────────────────────────────────────────────────────────────────────────────
   {
     group: "SDM & Personalia",
     items: [
       {
-        title: "Absensi & Personalia",
+        title: "HRIS General",
         icon: UserCheck,
         items: [
-          { title: "Karyawan", href: "/hrm/employees" },
+          { title: "Data Karyawan", href: "/hrm/employees" },
+          { title: "Evaluasi Kompetensi", href: "/hrm/competency-evaluations" },
+          { title: "Jadwal Training Tahunan", href: "/hrm/training-schedules" },
+          { title: "Evaluasi Training Karyawan", href: "/hrm/training-evaluations" },
+          { title: "Laporan Evaluasi Training", href: "/hrm/training-reports" },
+          { title: "Permohonan Karyawan Baru", href: "/hrm/requisitions" },
           { title: "Absensi (Fingerprint)", href: "/hrm/fingerprint" },
-          { title: "Mutasi Karyawan", href: "/hrm/letters" },
-          { title: "Surat Perintah Lembur", href: "/hrm/schedule" },
+          { title: "Mutasi & Surat HR", href: "/hrm/letters" },
+        ],
+      },
+      {
+        title: "HRIS Private & Payroll",
+        icon: DollarSign,
+        items: [
+          { title: "Rekap & Kalkulator Payroll", href: "/payroll/runs" },
+          { title: "Gaji Pokok & Tunjangan", href: "/payroll/compensation" },
+          { title: "Bonus Pengiriman Sales", href: "/payroll/shipment-bonuses" },
+          { title: "Reward Karyawan Teladan", href: "/payroll/teladan-rewards" },
+          { title: "Konfigurasi Rumus & Tarif", href: "/payroll/configs" },
+          { title: "Peraturan Perusahaan (PP)", href: "/payroll/company-regulations" },
+        ],
+      },
+      {
+        title: "Portal Karyawan",
+        icon: UserCircle,
+        items: [
+          { title: "Profil & Jobdesc Saya", href: "/hr-self/profile" },
+          { title: "Training & Evaluasi Saya", href: "/hr-self/trainings" },
+          { title: "Slip Gaji Saya", href: "/hrm/my-payslips" },
         ],
       },
     ],

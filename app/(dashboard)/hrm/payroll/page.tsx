@@ -28,6 +28,7 @@ import { payrollApi, PayrollEntry as ApiPayrollEntry, PayrollPolicy } from "@/li
 import { hrmApi, EmployeeItem } from "@/lib/api/hrm";
 import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { useConfirm } from "@/components/shared/confirm-modal";
+import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 
 interface PayrollEntry {
   id: string;
@@ -103,7 +104,7 @@ const mapEntry = (e: ApiPayrollEntry): PayrollEntry => ({
 export default function PayrollPage() {
   const confirm = useConfirm();
   const { canApprove } = useNavigationAccess();
-  const mayApprove = canApprove("hrm");
+  const mayApprove = canApprove("payroll");
   const isOwn = useIsOwnDocument();
   // NIPs whose owner is the signed-in user: nobody approves or pays their own salary.
   const [ownNips, setOwnNips] = React.useState<Set<string>>(new Set());
@@ -420,6 +421,7 @@ export default function PayrollPage() {
   ];
 
   return (
+    <PayrollAccessGuard>
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -779,5 +781,6 @@ export default function PayrollPage() {
         </Dialog>
       )}
     </div>
+    </PayrollAccessGuard>
   );
 }

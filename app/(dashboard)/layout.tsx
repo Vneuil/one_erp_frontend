@@ -6,6 +6,8 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { JobDescriptionPopup } from "@/components/layout/job-description-popup";
+import { FirstLoginJobdescGate } from "@/components/hris/first-login-jobdesc-gate";
+import { TeladanCongratsPopup } from "@/components/hris/teladan-congrats-popup";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
 import { QueryProvider } from "@/providers/query-provider";
 import { useSidebarStore } from "@/stores/sidebar-store";
@@ -60,6 +62,10 @@ export default function DashboardLayout({
 
         {/* First-Login Role Job Description Popup */}
         <JobDescriptionPopup />
+
+        {/* Sprint 3: Hard First-Login Jobdesc Audit Gate & Teladan Congratulations Popup */}
+        <FirstLoginJobdescGate />
+        <TeladanCongratsPopup />
 
         {/* Main Content Area */}
         <div

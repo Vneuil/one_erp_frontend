@@ -13,6 +13,13 @@ const routeModules: Record<string, string[]> = {
   "/master-data/shipping-methods": ["shipping-methods"],
   "/tools/chat": ["collaboration"], "/tools/drive": ["collaboration"],
   "/tools/meetings": ["docflow"], "/tools/forms": ["docflow"], "/tools/signatures": ["docflow"], "/tools/exports": ["collaboration"],
+  "/hrm/payroll": ["payroll"],
+  "/payroll/runs": ["payroll"],
+  "/payroll/compensation": ["payroll"],
+  "/payroll/shipment-bonuses": ["payroll"],
+  "/payroll/teladan-rewards": ["payroll"],
+  "/payroll/configs": ["payroll"],
+  "/payroll/company-regulations": ["payroll"],
   "/settings/users": ["users"], "/settings/activity-log": ["activity-logs"],
   "/settings/approval-workflows": ["rbac"], "/settings/currencies": ["finance"],
   "/settings/integration": ["integration"],
@@ -30,7 +37,7 @@ function findPermission(permissions: PermissionItem[] | null | undefined, module
   return parent ? permissions.find((p) => p.module === parent) : undefined;
 }
 
-const exempt = ["/dashboard", "/profile", "/approvals", "/billing/subscription", "/settings/tenants", "/settings/company", "/ai/assistant", "/settings/ai"];
+const exempt = ["/dashboard", "/profile", "/approvals", "/billing/subscription", "/settings/tenants", "/settings/company", "/ai/assistant", "/settings/ai", "/hr-self/profile", "/hr-self/trainings", "/hrm/my-payslips"];
 export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {
   if (permissions === null || exempt.includes(href)) return true;
   const modules = routeModules[href] ?? [href.split("/")[1]];
