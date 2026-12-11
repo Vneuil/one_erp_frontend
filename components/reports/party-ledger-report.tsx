@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { reportsApi } from "@/lib/api/reports";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportSubLedgerBalancesToExcel, exportSubLedgerCardToExcel } from "@/lib/utils/export-finance-excel";
 import { Note, RangeFilter, ReportState, Tabs, monthStart, selectCls, td, tdr, th, thr, today, useReport } from "@/components/reports/report-ui";
 
 type Tab = "balances" | "card";
@@ -54,6 +55,18 @@ export function PartyLedgerReport({ kind }: { kind: "ar" | "ap" }) {
   return (
     <div className="space-y-6">
       <PageHeader title={L.title} description={L.desc}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={tab === "card" ? !card.data : !balances.data}
+          onClick={() => {
+            if (tab === "balances" && balances.data) exportSubLedgerBalancesToExcel(kind, balances.data);
+            else if (tab === "card" && card.data) exportSubLedgerCardToExcel(kind, card.data);
+          }}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" disabled={tab === "card" ? !card.data : !balances.data} onClick={exportCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
         <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => window.print()}>Cetak</Button>
       </PageHeader>

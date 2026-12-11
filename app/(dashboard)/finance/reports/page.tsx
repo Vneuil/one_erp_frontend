@@ -6,8 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { financeApi, FinancialInsight, ProfitLossReport, BalanceSheetReport, CashFlowReport, TrialBalanceReport } from "@/lib/api/finance";
-import { downloadCsv } from "@/lib/utils/csv";
+import { financeApi, FinancialInsight, ProfitLossReport, BalanceSheetReport, CashFlowReport, TrialBalanceReport, JournalEntryItem } from "@/lib/api/finance";
+import {
+  exportBalanceSheetToExcel,
+  exportCashFlowToExcel,
+  exportFinancialPackageToExcel,
+  exportJournalEntriesToExcel,
+  exportProfitLossToExcel,
+  exportTrialBalanceToExcel,
+} from "@/lib/utils/export-finance-excel";
+import { todayStamp } from "@/lib/utils/excel-helpers";
 
 type ReportKey = "pnl" | "balanceSheet" | "cashFlow" | "trialBalance" | "memorialJournals";
 
@@ -16,7 +24,7 @@ export default function FinancialReportsPage() {
   const [balanceSheet, setBalanceSheet] = React.useState<BalanceSheetReport | null>(null);
   const [cashFlow, setCashFlow] = React.useState<CashFlowReport | null>(null);
   const [trialBalance, setTrialBalance] = React.useState<TrialBalanceReport | null>(null);
-  const [memorialJournals, setMemorialJournals] = React.useState<any[] | null>(null);
+  const [memorialJournals, setMemorialJournals] = React.useState<JournalEntryItem[] | null>(null);
 
   const [insights, setInsights] = React.useState<FinancialInsight[] | null>(null);
   const [insightsError, setInsightsError] = React.useState<string | null>(null);
@@ -33,63 +41,27 @@ export default function FinancialReportsPage() {
     financeApi.memorialJournals().then((res) => setMemorialJournals(res.data)).catch((err) => console.warn("Memorial journals unavailable", err));
   }, []);
 
-  const handleExportExcel = (key: ReportKey) => {
+  const handleExportExcel = async (key: ReportKey) => {
     if (key === "pnl" && pnl) {
-      downloadCsv(
-        "profit-and-loss.csv",
-        ["Metric", "Amount"],
-        [
-          ["Revenue", pnl.revenue],
-          ["Cost of Goods Sold", pnl.costOfGoodsSold],
-          ["Gross Profit", pnl.grossProfit],
-          ["Operating Expense", pnl.operatingExpense],
-          ["Net Profit", pnl.netProfit],
-        ]
-      );
+      await exportProfitLossToExcel(pnl);
     } else if (key === "balanceSheet" && balanceSheet) {
-      downloadCsv(
-        "balance-sheet.csv",
-        ["Metric", "Amount"],
-        [
-          ["Assets", balanceSheet.assets],
-          ["Liabilities", balanceSheet.liabilities],
-          ["Equity (capital less drawings)", balanceSheet.equity],
-          ["Retained Earnings", balanceSheet.retainedEarnings ?? 0],
-          ["Total Liabilities & Equity", balanceSheet.totalLiabilitiesAndEquity],
-        ]
-      );
+      await exportBalanceSheetToExcel(balanceSheet);
     } else if (key === "cashFlow" && cashFlow) {
-      downloadCsv(
-        "cash-flow.csv",
-        ["Metric", "Amount"],
-        [
-          ["Cash Inflow", cashFlow.cashInflow],
-          ["Cash Outflow", cashFlow.cashOutflow],
-          ["Net Cash Flow", cashFlow.netCashFlow],
-        ]
-      );
+      await exportCashFlowToExcel(cashFlow);
     } else if (key === "trialBalance" && trialBalance) {
-      downloadCsv(
-        "trial-balance.csv",
-        ["Account Code", "Account Name", "Debit", "Credit"],
-        trialBalance.lines.map((l) => [l.accountCode, l.accountName, l.debit, l.credit])
-      );
+      await exportTrialBalanceToExcel(trialBalance);
     } else if (key === "memorialJournals" && memorialJournals) {
-      const rows: any[] = [];
-      memorialJournals.forEach(j => {
-        j.lines.forEach((l: any) => {
-          rows.push([j.entryNumber, j.date, j.memo, l.accountCode, l.accountName, l.debit, l.credit, l.description || ""]);
-        });
+      await exportJournalEntriesToExcel(memorialJournals, {
+        title: "LAPORAN JURNAL MEMORIAL / PENYESUAIAN (JM)",
+        subtitle: `Jumlah Jurnal Memorial: ${memorialJournals.length}`,
+        filename: `Jurnal-Memorial-${todayStamp()}.xlsx`,
       });
-      downloadCsv(
-        "memorial-journals.csv",
-        ["Entry Number", "Date", "Memo", "Account Code", "Account Name", "Debit", "Credit", "Description"],
-        rows
-      );
     } else {
       window.alert("No posted journal entries yet to export.");
     }
   };
+
+  const hasAnyReport = !!(pnl || balanceSheet || cashFlow || trialBalance || (memorialJournals && memorialJournals.length > 0));
 
   const financialReports: { key: ReportKey; title: string; description: string; frequency: string; icon: typeof TrendingUp; summary: React.ReactNode }[] = [
     {
@@ -175,7 +147,25 @@ export default function FinancialReportsPage() {
       <PageHeader
         title="Financial Statements & Reports"
         description="Generate GAAP/IFRS standard financial statements and statutory accounting reports."
-      />
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!hasAnyReport}
+          onClick={() =>
+            exportFinancialPackageToExcel({
+              pnl,
+              balanceSheet,
+              cashFlow,
+              trialBalance,
+              memorialJournals,
+            })
+          }
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Semua (.xlsx)
+        </Button>
+      </PageHeader>
 
       <Card className="border-border">
         <CardHeader>

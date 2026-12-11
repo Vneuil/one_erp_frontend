@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { BookUser, Download } from "lucide-react";
+import { BookUser, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { PartySelect, PartySelection } from "@/components/finance/party-select";
 import { financeApi, PartyLedgerReport, PartyType } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportPartyLedgerToExcel } from "@/lib/utils/export-finance-excel";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const monthStart = () => today().slice(0, 8) + "01";
@@ -79,6 +80,15 @@ function PartyLedgerInner() {
         title="Kartu Pihak (Customer / Supplier / Karyawan / Pihak Lain)"
         description="Lacak riwayat saldo & transaksi per pihak tertentu — termasuk dana talangan Bu Ela, kasbon karyawan, maupun rincian customer/supplier."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!report}
+          onClick={() => report && exportPartyLedgerToExcel(report)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" disabled={!report} onClick={exportCsv}>
           <Download className="h-3.5 w-3.5" /> Export CSV
         </Button>

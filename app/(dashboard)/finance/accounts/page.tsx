@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Wallet, Download } from "lucide-react";
+import { Plus, Wallet, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,6 +17,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { financeApi } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportChartOfAccountsToExcel } from "@/lib/utils/export-finance-excel";
 
 const ACCOUNT_TYPES = ["asset", "liability", "equity", "revenue", "expense"] as const;
 
@@ -201,8 +202,24 @@ export default function AccountsPage() {
         title="Chart of Accounts (COA)"
         description="Master ledger classifications, balance sheet accounts, and profit & loss structure."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={accounts.length === 0}
+          onClick={() =>
+            exportChartOfAccountsToExcel(
+              accounts.map((a) => ({
+                ...a,
+                isActive: a.status === "active",
+              }))
+            )
+          }
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExport}>
-          <Download className="h-3.5 w-3.5" /> Export COA
+          <Download className="h-3.5 w-3.5" /> Export CSV
         </Button>
         <Button
           variant="gradient"

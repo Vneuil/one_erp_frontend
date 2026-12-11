@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeftRight, Plus, CheckCircle2, Ban } from "lucide-react";
+import { ArrowLeftRight, Plus, CheckCircle2, Ban, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { bankingApi, BankAccountOptionItem } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 import { financeApi, CashBankTransferItem } from "@/lib/api/finance";
+import { exportCashBankTransfersToExcel } from "@/lib/utils/export-finance-excel";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -183,6 +184,15 @@ export default function CashBankTransferPage() {
         title="Transfer / Mutasi Antar Kas & Bank"
         description="Pemindahan dana internal antar rekening (termasuk tukar valas USD ↔ IDR beserta selisih kurs & biaya admin bank)."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={items.length === 0}
+          onClick={() => exportCashBankTransfersToExcel(items)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Link href="/finance/cash-bank">
           <Button variant="outline" size="sm" className="h-9 text-xs">
             Kembali ke Kas & Bank

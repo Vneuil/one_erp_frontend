@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Download, Scale, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Download, FileSpreadsheet, Scale, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { financeApi, TrialBalanceReport } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportTrialBalanceToExcel } from "@/lib/utils/export-finance-excel";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const monthStart = () => today().slice(0, 8) + "01";
@@ -84,6 +85,15 @@ export default function TrialBalancePage() {
         title="Neraca Saldo (Trial Balance 6 Kolom)"
         description="Rekap otomatis seluruh akun Buku Besar: Saldo Awal, Mutasi Periode, dan Saldo Akhir (Debit & Kredit)."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!report}
+          onClick={() => report && exportTrialBalanceToExcel(report, { from, to })}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" disabled={!report} onClick={exportCsv}>
           <Download className="h-3.5 w-3.5" /> Export CSV
         </Button>
