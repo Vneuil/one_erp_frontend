@@ -6,8 +6,14 @@ export interface UserItem {
   email: string;
   role: "admin" | "manager" | "staff";
   roleId?: string | null;
+  roleName?: string;
   isActive: boolean;
   hasLoggedIn?: boolean;
+  employeeId?: string | null;
+  employeeNip?: string;
+  department?: string;
+  position?: string;
+  employeeStatus?: string;
   createdAt?: string;
 }
 
@@ -19,12 +25,21 @@ export interface CreateUserInput {
   roleId?: string | null;
 }
 
+export interface UpdateUserInput {
+  name?: string;
+  role?: UserItem["role"];
+  isActive?: boolean;
+}
+
 export const usersApi = {
   list: async (params?: { page?: number; perPage?: number }): Promise<ApiResponse<UserItem[]>> => {
     return apiClient<UserItem[]>("/users", { params });
   },
   create: async (data: CreateUserInput): Promise<ApiResponse<UserItem>> => {
     return apiClient<UserItem>("/users", { method: "POST", body: JSON.stringify(data) });
+  },
+  update: async (id: string, data: UpdateUserInput): Promise<ApiResponse<UserItem>> => {
+    return apiClient<UserItem>(`/users/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },
   assignRole: async (id: string, roleId: string | null): Promise<ApiResponse<UserItem>> => {
     return apiClient<UserItem>(`/users/${id}/role`, { method: "PUT", body: JSON.stringify({ roleId }) });

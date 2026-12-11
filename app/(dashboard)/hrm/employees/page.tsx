@@ -32,8 +32,10 @@ import {
 } from "@/components/ui/dialog";
 import { hrmApi, type EmployeeItem, type ProvisionedAccount } from "@/lib/api/hrm";
 import { hrisApi, type EmployeeCertificate, type JobdescAcknowledgmentAudit } from "@/lib/api/hris";
+import { rbacApi, type RoleItem } from "@/lib/api/rbac";
 import { apiClientDownload } from "@/lib/api/client";
 import { useNavigationAccess } from "@/providers/navigation-access";
+import { useAppStore } from "@/stores/app-store";
 import { MAX_UPLOAD_BYTES } from "@/lib/utils/download";
 
 const CONTRACT_STATUS_LABELS: Record<string, string> = {
@@ -70,10 +72,15 @@ function statusColor(cs?: string) {
 
 export default function EmployeesPage() {
   const confirm = useConfirm();
-  const { canView } = useNavigationAccess();
+  const { currentUser } = useAppStore();
+  const { canView, roleName } = useNavigationAccess();
   const canViewSalary = canView("/payroll/runs");
+  const isAdminOrOwner =
+    ["admin", "superadmin", "super_admin", "owner"].includes((currentUser?.role || "").toLowerCase()) ||
+    ["admin", "superadmin", "super_admin", "owner"].includes((roleName || "").toLowerCase());
 
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
+  const [roles, setRoles] = React.useState<RoleItem[]>([]);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [contractFilter, setContractFilter] = React.useState("");
   const [loading, setLoading] = React.useState(true);
@@ -99,6 +106,7 @@ export default function EmployeesPage() {
     emergencyContactPhone: "",
     department: "Operasional",
     role: "",
+    rbacRoleId: "",
     contractStatus: "PROBATION_3M",
     payCycle: "MONTHLY",
     contractStartDate: "",
@@ -151,7 +159,40 @@ export default function EmployeesPage() {
 
   React.useEffect(() => {
     loadEmployees();
+    rbacApi
+      .listRoles()
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setRoles(res.data);
+          const empRole = res.data.find((r) => r.name.toUpperCase() === "EMPLOYEE");
+          if (empRole) {
+            setForm((prev) =>
+              prev.rbacRoleId
+                ? prev
+                : {
+                    ...prev,
+                    rbacRoleId: empRole.id,
+                    jobDescription: prev.jobDescription || empRole.jobDescription || "",
+                  }
+            );
+          }
+        }
+      })
+      .catch(() => {
+        // Ignore if caller lacks role-listing access
+      });
   }, [loadEmployees]);
+
+  const isRoleRestricted = React.useCallback(
+    (r: RoleItem) => {
+      if (isAdminOrOwner) return false;
+      const lower = r.name.toLowerCase();
+      if (["admin", "superadmin", "super_admin", "owner"].includes(lower)) return true;
+      if (!canViewSalary && lower === "hris_payroll") return true;
+      return false;
+    },
+    [isAdminOrOwner, canViewSalary]
+  );
 
   const loadEmployeeExtras = async (empId: string) => {
     try {
@@ -174,6 +215,7 @@ export default function EmployeesPage() {
       ...emp,
       skillsText: (emp.skills || []).join(", "),
       facilities: emp.facilities || [],
+      accountActive: emp.accountActive ?? emp.status === "Active",
       requireJobdescReAck: false,
     });
     loadEmployeeExtras(emp.id);
@@ -208,6 +250,7 @@ export default function EmployeesPage() {
         emergencyContactPhone: form.emergencyContactPhone.trim(),
         department: form.department.trim(),
         role: form.role.trim() || "Staff",
+        ...(form.rbacRoleId ? { rbacRoleId: form.rbacRoleId } : {}),
         contractStatus: form.contractStatus,
         payCycle: form.contractStatus === "FREELANCE" ? "WEEKLY" : form.payCycle,
         contractStartDate: form.contractStartDate,
@@ -263,6 +306,8 @@ export default function EmployeesPage() {
         emergencyContactPhone: edit.emergencyContactPhone,
         department: edit.department,
         role: edit.role,
+        ...(edit.rbacRoleId ? { rbacRoleId: edit.rbacRoleId } : {}),
+        ...(typeof edit.accountActive === "boolean" ? { accountActive: edit.accountActive } : {}),
         contractStatus: edit.contractStatus,
         payCycle: edit.contractStatus === "FREELANCE" ? "WEEKLY" : edit.payCycle,
         contractStartDate: edit.contractStartDate,
@@ -429,6 +474,22 @@ export default function EmployeesPage() {
             <span>Belum Disetujui</span>
           </div>
         ),
+    },
+    {
+      key: "rbacRoleName",
+      header: "Akun & Role RBAC",
+      render: (r) => (
+        <div className="space-y-1">
+          <Badge variant="outline" className="text-[10px] font-semibold">
+            {r.rbacRoleName || (r.userId ? "Staff / Default" : "Belum Ada Akun")}
+          </Badge>
+          {r.userId && (
+            <div className={`text-[10px] font-medium ${r.accountActive === false ? "text-rose-600" : r.hasLoggedIn ? "text-emerald-700" : "text-amber-700"}`}>
+              {r.accountActive === false ? "Akun Nonaktif" : r.hasLoggedIn ? "Akun Aktif" : "Belum Login"}
+            </div>
+          )}
+        </div>
+      ),
     },
     ...(canViewSalary
       ? [
@@ -613,8 +674,35 @@ export default function EmployeesPage() {
                   <Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} />
                 </label>
                 <label className="space-y-1 font-semibold">
-                  Jabatan
-                  <Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
+                  Jabatan / Posisi Organisasi
+                  <Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder="Contoh: Staff Gudang WMS" />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Role Akses Sistem (RBAC)
+                  <select
+                    value={form.rbacRoleId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      const chosen = roles.find((r) => r.id === nextId);
+                      setForm((prev) => ({
+                        ...prev,
+                        rbacRoleId: nextId,
+                        jobDescription:
+                          prev.jobDescription.trim() === "" && chosen?.jobDescription
+                            ? chosen.jobDescription
+                            : prev.jobDescription,
+                      }));
+                    }}
+                    className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    <option value="">Default (EMPLOYEE)</option>
+                    {roles.map((r) => (
+                      <option key={r.id} value={r.id} disabled={isRoleRestricted(r)}>
+                        {r.name}
+                        {isRoleRestricted(r) ? " (Khusus Owner/Admin)" : ""}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="space-y-1 font-semibold">
                   Status Kontrak
@@ -741,9 +829,26 @@ export default function EmployeesPage() {
 
             {formTab === "jobdesc" && (
               <div className="space-y-3 text-xs">
-                <p className="text-muted-foreground">
-                  Uraian tugas di bawah akan otomatis ditampilkan sebagai <strong>First-Login Jobdesc Gate</strong> ketika karyawan baru login pertama kali, dan wajib disetujui sebelum membuka menu lain.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-muted-foreground">
+                    Uraian tugas di bawah akan otomatis ditampilkan sebagai <strong>First-Login Jobdesc Gate</strong> ketika karyawan baru login pertama kali, dan wajib disetujui sebelum membuka menu lain.
+                  </p>
+                  {(() => {
+                    const selRole = roles.find((r) => r.id === form.rbacRoleId);
+                    if (!selRole?.jobDescription) return null;
+                    return (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => setForm({ ...form, jobDescription: selRole.jobDescription })}
+                      >
+                        Salin Jobdesc dari Role {selRole.name}
+                      </Button>
+                    );
+                  })()}
+                </div>
                 <textarea
                   rows={8}
                   value={form.jobDescription}
@@ -778,7 +883,7 @@ export default function EmployeesPage() {
           {credModal && (
             <div className="space-y-3 text-xs">
               <p className="text-muted-foreground">
-                Akun portal karyawan telah disiapkan secara otomatis dengan role <strong>EMPLOYEE</strong>. Simpan dan serahkan kredensial berikut kepada karyawan:
+                Akun portal karyawan telah disiapkan secara otomatis dengan role <strong>{credModal.rbacRoleName || "EMPLOYEE"}</strong>. Simpan dan serahkan kredensial berikut kepada karyawan:
               </p>
               <div className="rounded-xl border border-border bg-slate-50 p-3.5 space-y-2 font-mono">
                 <div>
@@ -877,8 +982,24 @@ export default function EmployeesPage() {
                         <Input value={edit.department ?? ""} onChange={(e) => setEdit({ ...edit, department: e.target.value })} />
                       </label>
                       <label className="space-y-1 font-semibold">
-                        Jabatan
+                        Jabatan / Posisi Organisasi
                         <Input value={edit.role ?? ""} onChange={(e) => setEdit({ ...edit, role: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Role Akses Sistem (RBAC)
+                        <select
+                          value={edit.rbacRoleId ?? ""}
+                          onChange={(e) => setEdit({ ...edit, rbacRoleId: e.target.value || undefined })}
+                          className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          <option value="">Default / Tidak Diubah</option>
+                          {roles.map((r) => (
+                            <option key={r.id} value={r.id} disabled={isRoleRestricted(r)}>
+                              {r.name}
+                              {isRoleRestricted(r) ? " (Khusus Owner/Admin)" : ""}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                       <label className="space-y-1 font-semibold">
                         Status Kontrak
@@ -912,13 +1033,28 @@ export default function EmployeesPage() {
                         Status Kerja
                         <select
                           value={edit.status ?? "Active"}
-                          onChange={(e) => setEdit({ ...edit, status: e.target.value })}
+                          onChange={(e) => {
+                            const nextStatus = e.target.value;
+                            setEdit({
+                              ...edit,
+                              status: nextStatus,
+                              accountActive: nextStatus === "Active",
+                            });
+                          }}
                           className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
                         >
                           <option value="Active">Active</option>
                           <option value="Inactive">Inactive</option>
                           <option value="Terminated">Terminated</option>
                         </select>
+                      </label>
+                      <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={edit.accountActive !== false}
+                          onChange={(e) => setEdit({ ...edit, accountActive: e.target.checked })}
+                        />
+                        Akun Login Aktif (Sync 1:1)
                       </label>
                       <label className="space-y-1 font-semibold sm:col-span-3">
                         Alamat
@@ -993,15 +1129,32 @@ export default function EmployeesPage() {
                         Kompetensi / Skill (pisahkan dengan koma)
                         <Input value={edit.skillsText ?? ""} onChange={(e) => setEdit({ ...edit, skillsText: e.target.value })} />
                       </label>
-                      <label className="block space-y-1 font-semibold">
-                        Job Description
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold">Job Description</span>
+                          {(() => {
+                            const selRole = roles.find((r) => r.id === edit.rbacRoleId);
+                            if (!selRole?.jobDescription) return null;
+                            return (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-[11px]"
+                                onClick={() => setEdit({ ...edit, jobDescription: selRole.jobDescription })}
+                              >
+                                Salin Jobdesc dari Role {selRole.name}
+                              </Button>
+                            );
+                          })()}
+                        </div>
                         <textarea
                           rows={5}
                           value={edit.jobDescription ?? ""}
                           onChange={(e) => setEdit({ ...edit, jobDescription: e.target.value })}
                           className="w-full rounded-md border border-input bg-background p-2.5 text-xs"
                         />
-                      </label>
+                      </div>
                       <label className="flex items-center gap-2 font-medium text-muted-foreground">
                         <input
                           type="checkbox"

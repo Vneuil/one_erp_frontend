@@ -5,6 +5,8 @@ export interface ProvisionedAccount {
   email: string;
   temporaryPassword?: string;
   isNewAccount: boolean;
+  rbacRoleId?: string | null;
+  rbacRoleName?: string;
 }
 
 export interface EmployeeItem {
@@ -58,6 +60,10 @@ export interface EmployeeItem {
   isJobdescAcknowledged?: boolean;
   jobdescAcknowledgedAt?: string | null;
   isAttendanceDeductionExempt?: boolean;
+  rbacRoleId?: string | null;
+  rbacRoleName?: string;
+  accountActive?: boolean;
+  hasLoggedIn?: boolean;
   provisionedAccount?: ProvisionedAccount;
 }
 
@@ -128,6 +134,7 @@ export interface CreateEmployeeInput {
   skills?: string[];
   jobDescription?: string;
   isAttendanceDeductionExempt?: boolean;
+  rbacRoleId?: string | null;
 }
 
 export interface AttendanceItem {

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { Plus, Users, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -52,6 +53,15 @@ export default function UsersSettingsPage() {
       fetchUsers();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Gagal mengubah role.");
+    }
+  };
+
+  const handleToggleActive = async (u: UserItem) => {
+    try {
+      await usersApi.update(u.id, { isActive: !u.isActive });
+      fetchUsers();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal memperbarui status akun.");
     }
   };
 
@@ -130,6 +140,29 @@ export default function UsersSettingsPage() {
       ),
     },
     {
+      key: "employeeNip",
+      header: "Data Karyawan (Sync 1:1)",
+      hiddenBelow: "md",
+      render: (u) =>
+        u.employeeId || u.employeeNip ? (
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[11px] font-semibold text-foreground">{u.employeeNip || "TERTAUT"}</span>
+              {u.employeeStatus && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                  {u.employeeStatus}
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              {u.department || "-"} · {u.position || "-"}
+            </div>
+          </div>
+        ) : (
+          <span className="text-[11px] text-muted-foreground italic">Akun Non-Karyawan / Belum Tertaut</span>
+        ),
+    },
+    {
       key: "isActive",
       header: "Account State",
       render: (u) => <StatusBadge status={u.isActive ? "active" : "inactive"} />,
@@ -150,23 +183,53 @@ export default function UsersSettingsPage() {
         </span>
       ),
     },
+    {
+      key: "actions",
+      header: "Aksi",
+      render: (u) => (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 text-[11px] gap-1"
+          onClick={() => handleToggleActive(u)}
+        >
+          <Power className="h-3 w-3" />
+          {u.isActive ? "Nonaktifkan" : "Aktifkan"}
+        </Button>
+      ),
+    },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="User Accounts & Access"
-        description="Manage company employee accounts and assign organizational roles."
+        title="Akses Akun & Role RBAC"
+        description="Manajemen kredensial login & hak akses RBAC yang tersinkronisasi 1:1 dengan Data Karyawan."
       >
-        <Button
-          variant="gradient"
-          size="sm"
-          className="h-9 gap-1.5 text-xs font-semibold"
-          onClick={() => setIsInviteOpen(true)}
-        >
-          <Plus className="h-3.5 w-3.5" /> Add User
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link href="/hrm/employees">
+            <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
+              <Users className="h-3.5 w-3.5" /> Kelola Data Karyawan
+            </Button>
+          </Link>
+          <Button
+            variant="gradient"
+            size="sm"
+            className="h-9 gap-1.5 text-xs font-semibold"
+            onClick={() => setIsInviteOpen(true)}
+          >
+            <Plus className="h-3.5 w-3.5" /> Add User
+          </Button>
+        </div>
       </PageHeader>
+
+      <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-900">
+        <strong>Sinkronisasi 1:1 Karyawan & Pengguna:</strong> Registrasi karyawan baru disarankan melalui menu{" "}
+        <Link href="/hrm/employees" className="underline font-semibold">
+          HRIS → Data Karyawan
+        </Link>{" "}
+        (otomatis membuat akun login). Penambahan akun baru, perubahan role RBAC, atau status aktif di halaman ini juga akan otomatis disinkronkan ke data karyawan.
+      </div>
 
       {loadError && (
         <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
