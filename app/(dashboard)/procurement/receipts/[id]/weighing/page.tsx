@@ -42,6 +42,9 @@ export default function WeighingModePage() {
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // Text shown in the input. Pre-filled with the target's whole part + comma
+  // (e.g. "10,") so the user only types the decimals ("83" -> 10,83).
+  const [weightText, setWeightText] = React.useState<string>("");
 
   // Load GR and find matching line
   React.useEffect(() => {
@@ -93,27 +96,46 @@ export default function WeighingModePage() {
       });
   }, [receiptId, lineId]);
 
-  // Focus input on row change
+  const targetWeight = line?.packageSize || 10;
+  const targetPrefix = `${Math.trunc(targetWeight)},`;
+
+  // On row change: sync input text, then focus with cursor at the end
   React.useEffect(() => {
-    if (!isLoading && entries.length > 0) {
-      setTimeout(() => {
-        inputRef.current?.focus();
-        inputRef.current?.select();
-      }, 50);
-    }
-  }, [currentIndex, isLoading, entries.length]);
+    if (isLoading || entries.length === 0) return;
+    const w = entries[currentIndex]?.weightActual;
+    setWeightText(w !== null && w !== undefined ? String(w).replace(".", ",") : targetPrefix);
+    const t = setTimeout(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    }, 50);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentIndex, isLoading, entries.length, targetPrefix]);
 
   const currentEntry = entries[currentIndex];
-  const targetWeight = line?.packageSize || 10;
   const currentDiff =
     currentEntry && currentEntry.weightActual !== null
       ? parseFloat((currentEntry.weightActual - targetWeight).toFixed(3))
       : null;
 
   // Handle weight change on current entry
-  const handleWeightChange = (valueStr: string) => {
-    const parsed = parseFloat(valueStr);
-    const val = isNaN(parsed) || valueStr.trim() === "" ? null : parsed;
+  const handleWeightChange = (raw: string) => {
+    // Digits and a single comma only ("." is treated as comma)
+    let cleaned = raw.replace(/\./g, ",").replace(/[^0-9,]/g, "");
+    const firstComma = cleaned.indexOf(",");
+    if (firstComma >= 0) {
+      cleaned =
+        cleaned.slice(0, firstComma + 1) + cleaned.slice(firstComma + 1).replace(/,/g, "");
+    }
+    setWeightText(cleaned);
+
+    // "10," (no decimals typed yet) counts as not filled
+    const hasDecimals = firstComma < 0 || cleaned.length > firstComma + 1;
+    const parsed = parseFloat(cleaned.replace(",", "."));
+    const val = isNaN(parsed) || !hasDecimals ? null : parsed;
 
     setEntries((prev) =>
       prev.map((e, idx) => (idx === currentIndex ? { ...e, weightActual: val } : e))
@@ -266,12 +288,11 @@ export default function WeighingModePage() {
           <div className="relative">
             <input
               ref={inputRef}
-              type="number"
-              step="0.001"
-              value={currentEntry?.weightActual !== null ? currentEntry.weightActual : ""}
+              type="text"
+              value={weightText}
               onChange={(e) => handleWeightChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={targetWeight ? targetWeight.toFixed(2) : "0.00"}
+              placeholder={`${targetPrefix}00`}
               inputMode="decimal"
               autoComplete="off"
               className="w-full text-center text-4xl sm:text-5xl font-mono font-bold border-2 border-slate-300 rounded-xl px-4 py-6 text-slate-900 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-slate-300"
@@ -282,7 +303,8 @@ export default function WeighingModePage() {
           </div>
 
           <p className="text-[11px] text-center text-muted-foreground">
-            Tekan <strong>Enter</strong> atau <strong>Next</strong> untuk lanjut ke karung berikutnya
+            Ketik angka desimal saja (mis. <strong>83</strong> &rarr; {targetPrefix}83), lalu tekan{" "}
+            <strong>Enter</strong> untuk lanjut ke karung berikutnya
           </p>
         </div>
 
