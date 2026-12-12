@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { FilePlus2, Plus, Trash2, CheckCircle2, Ban, Pencil } from "lucide-react";
+import { FilePlus2, Plus, Trash2, CheckCircle2, Ban, Pencil, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { PartySelect, PartySelection } from "@/components/finance/party-select";
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { currencyApi } from "@/lib/api/currency";
 import { financeApi, AccountItem, DebitCreditNoteItem } from "@/lib/api/finance";
+import { exportDebitCreditNotesToExcel } from "@/lib/utils/export-finance-excel";
 import { salesApi, InvoiceItem } from "@/lib/api/sales";
 import { procurementApi, PurchaseInvoiceItem } from "@/lib/api/procurement";
 
@@ -301,6 +302,15 @@ function NotesInner() {
         title="Nota Debit & Nota Kredit"
         description="Input transaksi manual di luar alur kas/invoice standar — bisa berdiri sendiri (Customer/Supplier/Karyawan/Pihak Lain) atau dikaitkan untuk memotong sisa tagihan Invoice."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={notes.length === 0}
+          onClick={() => exportDebitCreditNotesToExcel(notes)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => openCreate("debit")}>
           <Plus className="h-3.5 w-3.5" /> Buat Nota Debit (ND)
         </Button>

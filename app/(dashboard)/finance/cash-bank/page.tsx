@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Plus, Trash2, ArrowLeftRight, CheckCircle2, Pencil, Ban } from "lucide-react";
+import { Plus, Trash2, ArrowLeftRight, CheckCircle2, Pencil, Ban, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { bankingApi, BankAccountOptionItem } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 import { financeApi, AccountItem, CashVoucherItem } from "@/lib/api/finance";
+import { exportCashBankVouchersToExcel } from "@/lib/utils/export-finance-excel";
 
 interface DraftLine {
   accountCode: string;
@@ -301,6 +302,15 @@ function CashBankInner() {
         title="Kas & Bank (Masuk & Keluar)"
         description="Pencatatan BKM / BKK / BBM / BBK per rekening kas/bank/kartu kredit yang langsung mengalir ke Jurnal Umum, Buku Besar, dan Rekap Rekening."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={vouchers.length === 0}
+          onClick={() => exportCashBankVouchersToExcel(vouchers)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Link href="/finance/cash-bank/transfer">
           <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs">
             <ArrowLeftRight className="h-3.5 w-3.5" /> Transfer Antar Rekening

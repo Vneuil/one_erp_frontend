@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { financeApi, ExpenseBreakdownReport, NonOperatingReport, AmountLine } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportExpenseBreakdownToExcel } from "@/lib/utils/export-finance-excel";
 
 type Tab = "operating" | "nonOperating";
 
@@ -83,6 +84,15 @@ export default function ExpenseReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Rincian Biaya & Pendapatan Luar Usaha" description="Biaya usaha (pemasaran, administrasi & umum) dan pendapatan/biaya di luar usaha, diambil dari jurnal yang sudah diposting. Pengelompokan akun diatur di Chart of Accounts.">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!operating && !nonOp}
+          onClick={() => exportExpenseBreakdownToExcel(operating, nonOp, { from, to, activeTab: tab })}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={exportCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
         <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => window.print()}>Cetak</Button>
       </PageHeader>

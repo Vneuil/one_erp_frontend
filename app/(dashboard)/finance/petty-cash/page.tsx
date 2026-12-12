@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   AlertCircle,
   TrendingDown,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { financeApi, PettyCashTransactionItem } from "@/lib/api/finance";
+import { exportPettyCashToExcel } from "@/lib/utils/export-finance-excel";
 
 interface PettyCashBranch {
   id: string;
@@ -315,18 +317,29 @@ export default function PettyCashPage() {
           </p>
         </div>
 
-        <Button
-          variant="gradient"
-          size="sm"
-          onClick={() => {
-            setFormError(null);
-            setIsNewOpen(true);
-          }}
-          className="h-9 gap-1.5 text-xs font-bold"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Buka Kas Cabang Baru</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+            disabled={branches.length === 0}
+            onClick={() => exportPettyCashToExcel(branches)}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+          </Button>
+          <Button
+            variant="gradient"
+            size="sm"
+            onClick={() => {
+              setFormError(null);
+              setIsNewOpen(true);
+            }}
+            className="h-9 gap-1.5 text-xs font-bold"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Buka Kas Cabang Baru</span>
+          </Button>
+        </div>
       </div>
 
       {pageError && (

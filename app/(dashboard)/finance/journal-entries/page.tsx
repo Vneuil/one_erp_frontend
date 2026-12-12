@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { BookOpen, Plus, Trash2, CheckCircle2, RotateCcw, ChevronDown, ChevronRight } from "lucide-react";
+import { BookOpen, Plus, Trash2, CheckCircle2, RotateCcw, ChevronDown, ChevronRight, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,8 @@ import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { PartySelect, PartySelection } from "@/components/finance/party-select";
 import { describeSource } from "@/lib/utils/finance-source";
 import { financeApi, AccountItem, JournalEntryItem } from "@/lib/api/finance";
+import { exportJournalEntriesToExcel } from "@/lib/utils/export-finance-excel";
+import { todayStamp } from "@/lib/utils/excel-helpers";
 
 interface DraftJournalLine {
   accountId: string;
@@ -206,6 +208,28 @@ function JournalEntriesInner() {
         title={isJMView ? "Jurnal Memorial / Penyesuaian (JM)" : "Jurnal Umum (General Journal)"}
         description="Seluruh pencatatan double-entry dari Kas/Bank, Nota Debit/Kredit, Invoice, Pembayaran, dan Jurnal Memorial manual yang otomatis masuk ke Buku Besar."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={journals.length === 0}
+          onClick={() => {
+            const filterParts = [
+              journalType ? `Jenis: ${journalType}` : "Semua Jenis",
+              statusFilter ? `Status: ${statusFilter.toUpperCase()}` : "Semua Status",
+              from || to ? `Periode: ${from || "..."} s/d ${to || "..."}` : "",
+              search.trim() ? `Pencarian: "${search.trim()}"` : "",
+            ].filter(Boolean);
+            exportJournalEntriesToExcel(journals, {
+              acctMap,
+              title: isJMView ? "LAPORAN JURNAL MEMORIAL / PENYESUAIAN (JM)" : "LAPORAN JURNAL UMUM (GENERAL JOURNAL)",
+              subtitle: `${filterParts.join(" | ")} | Jumlah: ${journals.length}`,
+              filename: `${isJMView ? "Jurnal-Memorial" : "Jurnal-Umum"}-${todayStamp()}.xlsx`,
+            });
+          }}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button
           variant="gradient"
           size="sm"

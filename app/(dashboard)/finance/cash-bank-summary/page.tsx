@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, Download, ArrowDownLeft, ArrowUpRight, Wallet, X } from "lucide-react";
+import { BarChart3, Download, ArrowDownLeft, ArrowUpRight, Wallet, X, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import {
   OverviewSummaryReport,
 } from "@/lib/api/banking";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportAccountMutationsToExcel, exportCashBankSummaryToExcel } from "@/lib/utils/export-finance-excel";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const monthStart = () => today().slice(0, 8) + "01";
@@ -116,6 +117,15 @@ function CashBankSummaryInner() {
             Master Rekening
           </Button>
         </Link>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!overview}
+          onClick={() => overview && exportCashBankSummaryToExcel(overview)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" disabled={!overview} onClick={exportOverviewCsv}>
           <Download className="h-3.5 w-3.5" /> Export CSV
         </Button>
@@ -429,9 +439,20 @@ function CashBankSummaryInner() {
                   <MoneyDisplay amount={acctDetail.closingFc} currency={acctDetail.currency} highlight />
                 </p>
               </div>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setAcctDetail(null)}>
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                  onClick={() => exportAccountMutationsToExcel(acctDetail)}
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Export Mutasi (.xlsx)
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setAcctDetail(null)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
             <div className="overflow-x-auto">

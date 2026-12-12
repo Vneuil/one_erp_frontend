@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { salesApi, InvoiceItem } from "@/lib/api/sales";
 import { procurementApi, PurchaseInvoiceItem } from "@/lib/api/procurement";
 import { taxApi, PosCandidate, TaxDirection, TaxInvoice, TaxStatus, UpdateTaxInvoiceInput } from "@/lib/api/tax";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportTaxInvoicesToExcel } from "@/lib/utils/export-finance-excel";
 import { usePrompt } from "@/components/shared/confirm-modal";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -184,7 +185,17 @@ export default function TaxInvoicesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Faktur Pajak" description="Faktur Pajak Keluaran dari invoice penjualan atau transaksi kasir (POS) ber-PPN dan Faktur Pajak Masukan dari invoice pembelian ber-PPN." />
+      <PageHeader title="Faktur Pajak" description="Faktur Pajak Keluaran dari invoice penjualan atau transaksi kasir (POS) ber-PPN dan Faktur Pajak Masukan dari invoice pembelian ber-PPN.">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!items || items.length === 0}
+          onClick={() => items && exportTaxInvoicesToExcel(items, direction)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
+      </PageHeader>
 
       {error && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{error}</div>}
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}

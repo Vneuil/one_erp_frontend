@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, Wallet } from "lucide-react";
+import { Download, Wallet, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-se
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { financeApi, ReceivableItem, AgingReport } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportReceivablesToExcel } from "@/lib/utils/export-finance-excel";
 import { describeSource } from "@/lib/utils/finance-source";
 
 export default function ReceivablesPage() {
@@ -164,6 +165,15 @@ export default function ReceivablesPage() {
         title="Accounts Receivable (AR) Aging"
         description="Monitor outstanding customer balances, payment aging buckets, and collection actions."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={receivables.length === 0 && !agingReport}
+          onClick={() => exportReceivablesToExcel(receivables, agingReport)}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExportAging}>
           <Download className="h-3.5 w-3.5" /> Aging Report
         </Button>

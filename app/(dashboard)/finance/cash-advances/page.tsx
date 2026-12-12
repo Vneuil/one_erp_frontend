@@ -23,6 +23,7 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Calendar,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,10 @@ import {
   CashAdvanceOutstandingReportItem,
   CashAdvanceDifferenceReportItem,
 } from "@/lib/api/finance";
+import {
+  exportCashAdvancesDifferenceToExcel,
+  exportCashAdvancesOutstandingToExcel,
+} from "@/lib/utils/export-finance-excel";
 
 const todayStr = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -851,6 +856,16 @@ export default function CashAdvancesPage() {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={outstandingItems.length === 0}
+                onClick={() => exportCashAdvancesOutstandingToExcel(outstandingItems)}
+                className="gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Export Excel (.xlsx)
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => exportCSV(outstandingItems, `laporan_kbs_terbuka_${todayStr()}.csv`)}
                 className="gap-1.5 text-xs"
               >
@@ -949,6 +964,16 @@ export default function CashAdvancesPage() {
               Laporan analisa selisih antara dana kas bon yang dicairkan terhadap realisasi nota bukti pertanggungjawaban (Pengembalian Kas vs Penggantian Kekurangan).
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={diffItems.length === 0}
+                onClick={() => exportCashAdvancesDifferenceToExcel(diffItems)}
+                className="gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Export Excel (.xlsx)
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { taxApi, SalesBook, VATSummary } from "@/lib/api/tax";
 import { downloadCsv } from "@/lib/utils/csv";
+import { exportTaxReportsToExcel } from "@/lib/utils/export-finance-excel";
 
 type Tab = "salesBook" | "vat";
 
@@ -62,6 +63,15 @@ export default function TaxReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Laporan Pajak" description="Buku Penjualan dan ringkasan PPN Keluaran dikurangi PPN Masukan per masa pajak.">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+          disabled={!book && !vat}
+          onClick={() => exportTaxReportsToExcel({ book, vat, from, to })}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel (.xlsx)
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" disabled={!book && !vat} onClick={exportCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
         <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => window.print()}>Cetak</Button>
       </PageHeader>
