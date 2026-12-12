@@ -37,6 +37,8 @@ import { inventoryApi, WarehouseItem } from "@/lib/api/inventory";
 import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
 import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
 import { printLBMExcelDocument } from "@/lib/utils/print-lbm-excel";
+import { computeBagMarking } from "@/lib/utils/bag-weighing";
+import { printBagStickers } from "@/lib/utils/print-bag-stickers";
 
 const PAGE_SIZE = 25;
 
@@ -44,11 +46,13 @@ interface LineUIState {
   lineId: string;
   productId: string;
   productName: string;
+  lotNumber?: string;
   quantityOrderedRef: number;
   weightGross: number;
   weightTare: number;
   weightNet: number;
   packageSize: number;
+  savedPackageSize: number;
   bagCount: number;
   entries: BagEntryItem[];
   currentPage: number;
@@ -115,11 +119,13 @@ export default function GoodsReceiptDetailPage() {
           lineId: l.id,
           productId: l.productId,
           productName: prod?.name || `Produk #${l.productId.slice(0, 8)}`,
+          lotNumber: l.lotNumber,
           quantityOrderedRef: l.quantityOrderedReference || net,
           weightGross: l.weightGross ?? net,
           weightTare: l.weightTare ?? 0,
           weightNet: net,
           packageSize: pSize,
+          savedPackageSize: pSize,
           bagCount,
           entries: existingEntries,
           currentPage: 1,
@@ -159,16 +165,16 @@ export default function GoodsReceiptDetailPage() {
   };
 
   // Generate / Reset Bag Entries
-  const handleGenerateBagEntries = async (lineId: string) => {
+  const handleGenerateBagEntries = async (lineId: string): Promise<boolean> => {
     const line = lines.find((l) => l.lineId === lineId);
     if (!line || line.packageSize <= 0) {
       setErrorMsg("Masukkan ukuran per kemasan (kg) yang valid (lebih dari 0).");
-      return;
+      return false;
     }
     const count = Math.ceil(line.weightNet / line.packageSize);
     if (count <= 0) {
       setErrorMsg("Netto aktual harus lebih dari 0 kg untuk membuat baris kemasan.");
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -187,17 +193,42 @@ export default function GoodsReceiptDetailPage() {
       setLines((prev) =>
         prev.map((l) =>
           l.lineId === lineId
-            ? { ...l, bagCount: count, entries: res.data || [], currentPage: 1 }
+            ? {
+                ...l,
+                bagCount: count,
+                savedPackageSize: line.packageSize,
+                entries: res.data || [],
+                currentPage: 1,
+              }
             : l
         )
       );
       setSuccessMsg(`Tabel ${count} kemasan berhasil dibuat.`);
       setTimeout(() => setSuccessMsg(null), 3000);
+      return true;
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Gagal membuat daftar kemasan.");
+      return false;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // Navigate to single-entry Weighing Mode while keeping packageSize in sync
+  const handleOpenWeighingMode = async (line: LineUIState) => {
+    if (receipt?.status === "draft" && line.packageSize !== line.savedPackageSize) {
+      const ok = window.confirm(
+        `Target kemasan diubah dari ${line.savedPackageSize} kg menjadi ${line.packageSize} kg, tetapi tabel belum di-generate ulang.\n\nGenerate ulang tabel dengan target ${line.packageSize} kg sebelum masuk Mode Input Karung?`
+      );
+      if (!ok) return;
+      const generated = await handleGenerateBagEntries(line.lineId);
+      if (!generated) return;
+    }
+    router.push(
+      `/procurement/receipts/${receiptId}/weighing?lineId=${line.lineId}&target=${encodeURIComponent(
+        String(line.packageSize)
+      )}`
+    );
   };
 
   // Update entry weight manually in the table
@@ -688,21 +719,46 @@ export default function GoodsReceiptDetailPage() {
                   </Button>
                 )}
 
-                {/* Direct to Single-Entry Weighing Mode */}
+                {/* Direct to Single-Entry Weighing Mode & Print Bag Stickers */}
                 {line.entries.length > 0 && (
-                  <Button
-                    variant="gradient"
-                    size="sm"
-                    className="h-8 text-xs gap-1.5 ml-auto font-semibold"
-                    onClick={() =>
-                      router.push(
-                        `/procurement/receipts/${receiptId}/weighing?lineId=${line.lineId}`
-                      )
-                    }
-                  >
-                    <ClipboardList className="h-3.5 w-3.5" />
-                    Mode Input Karung (Satu per Satu)
-                  </Button>
+                  <div className="flex items-center gap-2 ml-auto">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs gap-1.5 text-indigo-700 border-indigo-200 hover:bg-indigo-50 bg-white"
+                      disabled={filledCount === 0}
+                      onClick={() =>
+                        printBagStickers({
+                          receiptNo: receipt.receiptNo,
+                          documentCode: receipt.documentCode,
+                          receivedDate: receipt.receivedDate,
+                          deliveryNoteNo: receipt.deliveryNoteNo,
+                          vendorName: referencedPo?.supplierName,
+                          productName: line.productName,
+                          lotNumber: line.lotNumber,
+                          packageSize: line.packageSize,
+                          totalBags: line.entries.length,
+                          entries: line.entries,
+                          defaultLayout: "grid",
+                        })
+                      }
+                      title="Cetak Stiker Nomor Kemas sesuai desimal berat aktual"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Cetak Stiker ({filledCount})
+                    </Button>
+
+                    <Button
+                      variant="gradient"
+                      size="sm"
+                      className="h-8 text-xs gap-1.5 font-semibold"
+                      disabled={isSaving}
+                      onClick={() => handleOpenWeighingMode(line)}
+                    >
+                      <ClipboardList className="h-3.5 w-3.5" />
+                      Mode Input Karung (Satu per Satu)
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -722,8 +778,11 @@ export default function GoodsReceiptDetailPage() {
                       <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
                         <tr>
                           <th className="px-3 py-2 text-left w-20 font-semibold">No. Sak</th>
-                          <th className="px-3 py-2 text-left w-48 font-semibold">
+                          <th className="px-3 py-2 text-left w-44 font-semibold">
                             Berat Aktual Timbang (kg)
+                          </th>
+                          <th className="px-3 py-2 text-left w-32 font-semibold">
+                            Nomor Kemas
                           </th>
                           <th className="px-3 py-2 text-left w-40 font-semibold">
                             Selisih Target ({line.packageSize} kg)
@@ -733,10 +792,8 @@ export default function GoodsReceiptDetailPage() {
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {pageEntries.map((entry) => {
-                          const diff =
-                            entry.weightActual !== null
-                              ? parseFloat((entry.weightActual - line.packageSize).toFixed(3))
-                              : null;
+                          const marking = computeBagMarking(entry.weightActual, line.packageSize);
+                          const diff = marking.diff;
 
                           return (
                             <tr key={entry.rowNumber} className="hover:bg-slate-50/50">
@@ -766,6 +823,33 @@ export default function GoodsReceiptDetailPage() {
                                   data-bag={`${line.lineId}-${entry.rowNumber}`}
                                 />
                               </td>
+                              <td className="px-3 py-1.5">
+                                {marking.code === null ? (
+                                  <span className="text-slate-400 font-mono">—</span>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <span
+                                      title={marking.hint}
+                                      className={`inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded font-mono text-xs font-black border ${
+                                        marking.status === "excess"
+                                          ? "bg-teal-50 text-teal-800 border-teal-200"
+                                          : marking.status === "exact"
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : marking.status === "over_one_kg"
+                                          ? "bg-amber-50 text-amber-800 border-amber-200"
+                                          : "bg-rose-50 text-rose-700 border-rose-200"
+                                      }`}
+                                    >
+                                      {marking.code}
+                                    </span>
+                                    {marking.status === "exact" && (
+                                      <span className="text-[10px] text-emerald-700 font-medium">
+                                        Pas
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </td>
                               <td className="px-3 py-1.5 font-mono text-xs">
                                 {diff === null ? (
                                   <span className="text-slate-400">—</span>
@@ -785,9 +869,35 @@ export default function GoodsReceiptDetailPage() {
                               </td>
                               <td className="px-3 py-1.5 text-xs text-muted-foreground">
                                 {entry.weightActual !== null ? (
-                                  <span className="inline-flex items-center text-emerald-600 gap-1 text-[11px] font-medium">
-                                    <Check className="h-3 w-3" /> Terdata
-                                  </span>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center text-emerald-600 gap-1 text-[11px] font-medium">
+                                      <Check className="h-3 w-3" /> Terdata
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-6 px-2 text-[11px] gap-1 text-indigo-700 hover:bg-indigo-50"
+                                      onClick={() =>
+                                        printBagStickers({
+                                          receiptNo: receipt.receiptNo,
+                                          documentCode: receipt.documentCode,
+                                          receivedDate: receipt.receivedDate,
+                                          deliveryNoteNo: receipt.deliveryNoteNo,
+                                          vendorName: referencedPo?.supplierName,
+                                          productName: line.productName,
+                                          lotNumber: line.lotNumber,
+                                          packageSize: line.packageSize,
+                                          totalBags: line.entries.length,
+                                          entries: [entry],
+                                          defaultLayout: "thermal",
+                                        })
+                                      }
+                                      title={`Cetak Stiker Sak #${entry.rowNumber}`}
+                                    >
+                                      <Printer className="h-3 w-3" /> Stiker
+                                    </Button>
+                                  </div>
                                 ) : (
                                   <span className="text-slate-400 text-[11px]">Belum ditimbang</span>
                                 )}

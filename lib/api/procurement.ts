@@ -143,6 +143,7 @@ export interface GoodsReceiptLineItem extends GoodsReceiptLineInput {
   weightNet?: number;
   bagWeights?: string;
   weightDiffPo?: number;
+  lotNumber?: string;
   packageSize?: number;
   bagEntries?: BagEntryItem[];
 }
