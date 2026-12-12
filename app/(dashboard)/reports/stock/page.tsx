@@ -46,10 +46,10 @@ export default function StockByTypeReportPage() {
       {rows.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-4"><Stat label="Jumlah item">{rows.length}</Stat><Stat label="Item di bawah stok minimum">{rows.filter((p) => p.isBelowSafetyStock).length}</Stat></div>
-          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-            <table className="w-full"><thead><tr><th className={th}>SKU</th><th className={th}>Nama</th><th className={th}>Kategori</th><th className={th}>Satuan</th><th className={thr}>Stok</th><th className={thr}>Minimum</th></tr></thead>
+          <Card><CardContent className="p-0 erp-table-scroll">
+            <table className="erp-table erp-table-cards"><thead><tr><th className={th}>SKU</th><th className={th}>Nama</th><th className={th}>Kategori</th><th className={th}>Satuan</th><th className={thr}>Stok</th><th className={thr}>Minimum</th></tr></thead>
               <tbody>{rows.map((p) => (
-                <tr key={p.id} className="border-t border-border"><td className={`${td} font-mono`}>{p.sku}</td><td className={td}>{p.name}</td><td className={td}>{p.category || "-"}</td><td className={td}>{p.unit}</td><td className={`${tdr} ${p.isBelowSafetyStock ? "text-rose-700 font-bold" : ""}`}>{num(p.stock)}</td><td className={tdr}>{num(p.safetyStock ?? 0)}</td></tr>
+                <tr key={p.id} className="border-t border-border"><td data-label="SKU" className={`${td} font-mono`}>{p.sku}</td><td data-label="Nama" className={td}>{p.name}</td><td data-label="Kategori" className={td}>{p.category || "-"}</td><td data-label="Satuan" className={td}>{p.unit}</td><td data-label="Stok" className={`${tdr} ${p.isBelowSafetyStock ? "text-rose-700 font-bold" : ""}`}>{num(p.stock)}</td><td data-label="Minimum" className={tdr}>{num(p.safetyStock ?? 0)}</td></tr>
               ))}</tbody></table>
           </CardContent></Card>
         </>

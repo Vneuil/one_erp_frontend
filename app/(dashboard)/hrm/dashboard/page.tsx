@@ -8,11 +8,11 @@ import { hropsApi, HRDashboard } from "@/lib/api/hrops";
 
 function Tile({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: string; tone?: string }) {
   return (
-    <Card><CardContent className="p-4">
-      <div className="text-[11px] text-muted-foreground font-semibold">{label}</div>
-      <div className={`text-2xl font-black ${tone ?? ""}`}>{value}</div>
-      {hint && <div className="text-[10px] text-muted-foreground">{hint}</div>}
-    </CardContent></Card>
+    <div className="erp-kpi-card">
+      <div className="erp-kpi-label">{label}</div>
+      <div className={`erp-kpi-value ${tone ?? ""}`}>{value}</div>
+      {hint && <div className="erp-kpi-meta">{hint}</div>}
+    </div>
   );
 }
 
@@ -70,9 +70,9 @@ export default function HRDashboardPage() {
               {d.expiringDocuments.length === 0 ? <p className="text-xs text-muted-foreground">Tidak ada.</p> : (
                 <ul className="text-xs divide-y">
                   {d.expiringDocuments.map((x) => (
-                    <li key={x.documentId} className="py-1.5 flex justify-between">
-                      <span><b>{x.employeeName}</b> — {x.title} <span className="text-muted-foreground">({x.docType})</span></span>
-                      <span className={x.daysLeft < 0 ? "text-rose-600 font-bold" : "text-amber-700"}>{x.daysLeft < 0 ? `lewat ${-x.daysLeft} hari` : `${x.daysLeft} hari lagi`} · {x.expiresOn}</span>
+                    <li key={x.documentId} className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
+                      <span className="min-w-0 break-words"><b>{x.employeeName}</b> — {x.title} <span className="text-muted-foreground">({x.docType})</span></span>
+                      <span className={`shrink-0 ${x.daysLeft < 0 ? "text-rose-600 font-bold" : "text-amber-700"}`}>{x.daysLeft < 0 ? `lewat ${-x.daysLeft} hari` : `${x.daysLeft} hari lagi`} · {x.expiresOn}</span>
                     </li>
                   ))}
                 </ul>

@@ -79,6 +79,7 @@ export default function PosCashierPage() {
   const [paymentMethod, setPaymentMethod] = React.useState<"cash" | "qris" | "card">("cash");
   const [cashGiven, setCashGiven] = React.useState<number>(0);
   const [isReceiptOpen, setIsReceiptOpen] = React.useState(false);
+  const [isMobileCartOpen, setIsMobileCartOpen] = React.useState(false);
   const [lastOrderNo, setLastOrderNo] = React.useState("");
   const [lastLoyalty, setLastLoyalty] = React.useState<{
     memberCode?: string;
@@ -258,7 +259,7 @@ export default function PosCashierPage() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-5 lg:h-[calc(100vh-6rem)]">
+    <div className="flex flex-col lg:flex-row gap-5 lg:h-[calc(100dvh-6rem)]">
       {/* LEFT AREA: Product Catalog & Fast Search */}
       <div className="flex-1 flex flex-col space-y-4 lg:overflow-hidden">
         {/* Top Cashier Bar */}
@@ -360,8 +361,40 @@ export default function PosCashierPage() {
         )}
       </div>
 
+      {/* MOBILE FLOATING CART SUMMARY BAR */}
+      <div className="lg:hidden erp-sticky-bar">
+        <button
+          type="button"
+          onClick={() => setIsMobileCartOpen(true)}
+          className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-brand-dark text-white shadow-lg cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="h-8 w-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <ShoppingCart className="h-4 w-4" />
+            </span>
+            <div className="text-left min-w-0">
+              <div className="text-xs font-bold">
+                Keranjang ({cart.reduce((acc, i) => acc + i.qty, 0)} item)
+              </div>
+              <div className="text-[11px] text-white/80 truncate">
+                Tap untuk bayar & cetak struk
+              </div>
+            </div>
+          </div>
+          <div className="text-sm font-black shrink-0">
+            <MoneyDisplay amount={total} />
+          </div>
+        </button>
+      </div>
+
       {/* RIGHT AREA: Cart & Payment Checkout */}
-      <div className="w-full lg:w-96 bg-white rounded-2xl border border-border flex flex-col justify-between lg:overflow-hidden shadow-sm">
+      <div
+        className={
+          isMobileCartOpen
+            ? "fixed inset-0 z-50 bg-white flex flex-col justify-between overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:static lg:z-auto lg:w-96 lg:rounded-2xl lg:border lg:border-border lg:overflow-hidden lg:shadow-sm"
+            : "hidden lg:flex w-full lg:w-96 bg-white rounded-2xl border border-border flex-col justify-between lg:overflow-hidden shadow-sm"
+        }
+      >
         {/* Cart Header */}
         <div className="p-4 border-b border-border flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2">
@@ -370,14 +403,23 @@ export default function PosCashierPage() {
               Keranjang Transaksi ({cart.reduce((acc, i) => acc + i.qty, 0)} item)
             </h3>
           </div>
-          {cart.length > 0 && (
+          <div className="flex items-center gap-3">
+            {cart.length > 0 && (
+              <button
+                onClick={clearCart}
+                className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
             <button
-              onClick={clearCart}
-              className="text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition-colors cursor-pointer"
+              type="button"
+              onClick={() => setIsMobileCartOpen(false)}
+              className="lg:hidden px-2.5 py-1 rounded-md border border-border bg-white text-xs font-semibold text-foreground cursor-pointer"
             >
-              Reset
+              Tutup
             </button>
-          )}
+          </div>
         </div>
 
         {/* Customer & Loyalty Member lookup */}

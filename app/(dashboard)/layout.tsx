@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { CommandMenu } from "@/components/layout/command-menu";
+import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { JobDescriptionPopup } from "@/components/layout/job-description-popup";
 import { FirstLoginJobdescGate } from "@/components/hris/first-login-jobdesc-gate";
 import { TeladanCongratsPopup } from "@/components/hris/teladan-congrats-popup";
@@ -76,10 +77,13 @@ export default function DashboardLayout({
           )}
         >
           <Header />
-          <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <main className="flex-1 w-full max-w-7xl mx-auto min-w-0 px-[var(--erp-page-px)] py-[var(--erp-page-py)] pb-[calc(var(--erp-bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] lg:pb-8">
             {children}
           </main>
         </div>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <MobileBottomNav />
       </div>
     </NavigationAccessProvider>
     </QueryProvider>

@@ -540,7 +540,7 @@ export default function MasterCashBankAccountsPage() {
                   <span className="text-[11px] text-amber-700">Terkunci (sudah ada transaksi)</span>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="mb-1 block text-[11px] text-muted-foreground">Nominal ({currency})</label>
                   <Input

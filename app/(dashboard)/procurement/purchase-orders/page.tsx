@@ -914,8 +914,8 @@ export default function PurchaseOrdersPage() {
                     Belum ada item. Pilih produk di bawah atau pilih PR di atas.
                   </p>
                 ) : (
-                  <div className="rounded-lg border border-border bg-white overflow-hidden">
-                    <table className="w-full text-xs">
+                  <div className="erp-table-wrap">
+                    <table className="erp-table text-xs">
                       <thead className="bg-slate-50 text-muted-foreground border-b border-border">
                         <tr>
                           <th className="py-1.5 px-3 text-left font-medium">Produk</th>
@@ -1062,8 +1062,8 @@ export default function PurchaseOrdersPage() {
                 {editLines.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-2">Belum ada item.</p>
                 ) : (
-                  <div className="rounded-lg border border-border bg-white overflow-hidden">
-                    <table className="w-full text-xs">
+                  <div className="erp-table-wrap">
+                    <table className="erp-table text-xs">
                       <thead className="bg-slate-50 text-muted-foreground border-b border-border">
                         <tr>
                           <th className="py-1.5 px-3 text-left font-medium">Produk</th>
@@ -1202,8 +1202,8 @@ export default function PurchaseOrdersPage() {
             {/* Line Items Table */}
             <div className="space-y-1.5">
               <h4 className="text-xs font-bold text-foreground">Rincian Item Pesanan Pembelian</h4>
-              <div className="rounded-xl border border-border overflow-hidden">
-                <table className="w-full text-xs">
+              <div className="erp-table-wrap">
+                <table className="erp-table text-xs">
                   <thead className="bg-slate-50 text-muted-foreground border-b border-border">
                     <tr>
                       <th className="py-2 px-3 text-left font-semibold">Nama Produk</th>

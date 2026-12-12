@@ -100,10 +100,12 @@ export default function MyPayslipsPage() {
                 {slip.overtime.length > 0 && (
                   <section>
                     <div className="font-bold mb-1">Rincian lembur ({slip.overtimeHours} jam)</div>
-                    <table className="w-full">
-                      <thead><tr className="text-left text-muted-foreground"><th>Tanggal</th><th>Durasi</th><th className="text-right">Nilai</th></tr></thead>
-                      <tbody>{slip.overtime.map((o) => <tr key={o.date + o.minutes}><td>{o.date}</td><td>{fmtHours(o.minutes)}</td><td className="text-right"><MoneyDisplay amount={o.amount} /></td></tr>)}</tbody>
-                    </table>
+                    <div className="erp-table-scroll">
+                      <table className="erp-table w-full">
+                        <thead><tr className="text-left text-muted-foreground"><th>Tanggal</th><th>Durasi</th><th className="text-right">Nilai</th></tr></thead>
+                        <tbody>{slip.overtime.map((o) => <tr key={o.date + o.minutes}><td>{o.date}</td><td>{fmtHours(o.minutes)}</td><td className="text-right"><MoneyDisplay amount={o.amount} /></td></tr>)}</tbody>
+                      </table>
+                    </div>
                   </section>
                 )}
               </CardContent>

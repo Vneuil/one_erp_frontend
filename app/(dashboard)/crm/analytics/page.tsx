@@ -38,13 +38,11 @@ export default function CrmAnalyticsPage() {
   const th = "text-left text-[11px] font-bold text-muted-foreground px-3 py-2";
   const td = "px-3 py-2 text-xs";
   const stat = (label: string, value: React.ReactNode, hint?: string) => (
-    <Card className="border-border shadow-2xs">
-      <CardContent className="p-4 space-y-1">
-        <div className="text-xs text-muted-foreground font-semibold">{label}</div>
-        <div className="text-xl font-black">{value}</div>
-        {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
-      </CardContent>
-    </Card>
+    <div className="erp-kpi-card">
+      <div className="erp-kpi-label">{label}</div>
+      <div className="erp-kpi-value">{value}</div>
+      {hint && <div className="erp-kpi-meta">{hint}</div>}
+    </div>
   );
 
   return (
@@ -59,9 +57,9 @@ export default function CrmAnalyticsPage() {
             Corong penjualan, tingkat menang, alasan deal kalah, performa per sales, sumber prospek, dan deal yang lama tidak disentuh. Deal terbuka selalu dihitung penuh; deal menang/kalah dibatasi periode tutupnya.
           </p>
         </div>
-        <div className="flex items-end gap-2 text-xs font-semibold">
-          <label className="space-y-1">Dari<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 w-36 text-xs" /></label>
-          <label className="space-y-1">Sampai<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 w-36 text-xs" /></label>
+        <div className="flex flex-wrap items-end gap-2 text-xs font-semibold w-full sm:w-auto">
+          <label className="space-y-1 flex-1 sm:flex-initial">Dari<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 sm:h-8 w-full sm:w-36 text-xs" /></label>
+          <label className="space-y-1 flex-1 sm:flex-initial">Sampai<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 sm:h-8 w-full sm:w-36 text-xs" /></label>
         </div>
       </div>
 

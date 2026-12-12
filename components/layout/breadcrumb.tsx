@@ -27,7 +27,7 @@ export function Breadcrumbs() {
   };
 
   return (
-    <nav className="flex items-center text-xs font-medium text-muted-foreground min-w-0">
+    <nav className="flex items-center text-xs font-medium text-muted-foreground min-w-0 flex-1 overflow-hidden">
       <Link
         href="/dashboard"
         className="hidden sm:flex items-center hover:text-brand-primary transition-colors shrink-0"

@@ -345,8 +345,8 @@ export default function StockOpnamePage() {
                 </div>
               )}
 
-              <div className="max-h-[420px] overflow-y-auto border border-border rounded-lg">
-                <table className="w-full text-xs">
+              <div className="max-h-[420px] overflow-auto border border-border rounded-lg">
+                <table className="erp-table w-full text-xs">
                   <thead className="bg-slate-50 sticky top-0">
                     <tr className="text-left text-muted-foreground">
                       <th className="p-2.5 font-semibold">SKU</th>

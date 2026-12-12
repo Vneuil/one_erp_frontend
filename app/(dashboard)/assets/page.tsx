@@ -614,7 +614,7 @@ export default function AssetsPage() {
                 </div>
 
                 {/* Live Straight-Line Preview */}
-                <div className="grid grid-cols-3 gap-2 rounded-lg bg-white p-3 border border-border text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg bg-white p-3 border border-border text-xs">
                   <div>
                     <div className="text-muted-foreground">Nilai yang Disusutkan</div>
                     <div className="font-bold text-foreground"><MoneyDisplay amount={commDepreciable} /></div>

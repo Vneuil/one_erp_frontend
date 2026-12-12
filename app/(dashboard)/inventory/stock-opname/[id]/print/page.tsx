@@ -35,6 +35,7 @@ export default function OpnamePrintPage() {
             <div><span className="inline-block w-28 text-muted-foreground">No. dokumen</span>: SO-AUD-{data.auditDate}-{data.id.slice(0, 4).toUpperCase()}</div>
             <div><span className="inline-block w-28 text-muted-foreground">Jumlah SKU</span>: {data.lines.length}</div>
           </div>
+          <div className="erp-table-scroll">
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-slate-100">
@@ -53,7 +54,8 @@ export default function OpnamePrintPage() {
               ))}
             </tbody>
           </table>
-          <div className="grid grid-cols-3 gap-6 mt-10 text-xs text-center" style={{ breakInside: "avoid" }}>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-6 mt-10 text-xs text-center" style={{ breakInside: "avoid" }}>
             {["Dihitung oleh", "Diperiksa oleh", "Disetujui oleh"].map((r) => (
               <div key={r}><div>{r}</div><div className="h-16" /><div className="border-t border-slate-500 pt-1">( _____________________ )</div><div className="text-muted-foreground mt-1">Tanggal: ____ / ____ / ________</div></div>
             ))}

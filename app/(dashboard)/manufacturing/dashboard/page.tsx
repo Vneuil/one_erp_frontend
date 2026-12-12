@@ -50,39 +50,31 @@ export default function ManufacturingDashboardPage() {
         <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="border-border shadow-2xs">
-              <CardContent className="p-4 space-y-1">
-                <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                  <ClipboardList className="h-3.5 w-3.5 text-brand-primary" /> BOM Aktif
-                </span>
-                <div className="text-2xl font-black text-brand-dark">{summary?.activeBoms ?? 0}</div>
-              </CardContent>
-            </Card>
-            <Card className="border-border shadow-2xs">
-              <CardContent className="p-4 space-y-1">
-                <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                  <Factory className="h-3.5 w-3.5 text-amber-500" /> Sedang Diproduksi
-                </span>
-                <div className="text-2xl font-black text-amber-600">{inProgress}</div>
-              </CardContent>
-            </Card>
-            <Card className="border-border shadow-2xs">
-              <CardContent className="p-4 space-y-1">
-                <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                  <CalendarClock className="h-3.5 w-3.5 text-brand-indigo" /> Terjadwal
-                </span>
-                <div className="text-2xl font-black text-brand-indigo">{planned}</div>
-              </CardContent>
-            </Card>
-            <Card className="border-border shadow-2xs">
-              <CardContent className="p-4 space-y-1">
-                <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-                  <PackageCheck className="h-3.5 w-3.5 text-emerald-600" /> Unit Selesai Bulan Ini
-                </span>
-                <div className="text-2xl font-black text-emerald-600">{summary?.unitsCompletedThisMonth ?? 0}</div>
-              </CardContent>
-            </Card>
+          <div className="erp-kpi-grid">
+            <div className="erp-kpi-card">
+              <span className="erp-kpi-label flex items-center gap-1.5">
+                <ClipboardList className="h-3.5 w-3.5 text-brand-primary" /> BOM Aktif
+              </span>
+              <div className="erp-kpi-value text-brand-dark">{summary?.activeBoms ?? 0}</div>
+            </div>
+            <div className="erp-kpi-card">
+              <span className="erp-kpi-label flex items-center gap-1.5">
+                <Factory className="h-3.5 w-3.5 text-amber-500" /> Sedang Diproduksi
+              </span>
+              <div className="erp-kpi-value text-amber-600">{inProgress}</div>
+            </div>
+            <div className="erp-kpi-card">
+              <span className="erp-kpi-label flex items-center gap-1.5">
+                <CalendarClock className="h-3.5 w-3.5 text-brand-indigo" /> Terjadwal
+              </span>
+              <div className="erp-kpi-value text-brand-indigo">{planned}</div>
+            </div>
+            <div className="erp-kpi-card">
+              <span className="erp-kpi-label flex items-center gap-1.5">
+                <PackageCheck className="h-3.5 w-3.5 text-emerald-600" /> Unit Selesai Bulan Ini
+              </span>
+              <div className="erp-kpi-value text-emerald-600">{summary?.unitsCompletedThisMonth ?? 0}</div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

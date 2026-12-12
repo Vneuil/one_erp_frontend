@@ -484,6 +484,7 @@ export default function OvenProductionPage() {
             </div>
           </div>
 
+          <div className="erp-table-scroll">
           <table className="w-full border-collapse border border-black text-[10px] mb-4">
             <thead>
               <tr className="bg-gray-200 text-center">
@@ -536,6 +537,7 @@ export default function OvenProductionPage() {
               </tr>
             </tfoot>
           </table>
+          </div>
 
           <div className="grid grid-cols-2 mt-8 pt-4 text-center text-xs">
             <div>
@@ -588,7 +590,7 @@ export default function OvenProductionPage() {
               />
             )}
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Tanggal</label>
                 <Input
@@ -673,7 +675,7 @@ export default function OvenProductionPage() {
                       </Button>
                     </div>
 
-                    <div className="grid grid-cols-5 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                       <div>
                         <label className="text-[10px] text-muted-foreground">Jam Masuk</label>
                         <Input
@@ -723,7 +725,7 @@ export default function OvenProductionPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-5 gap-2 pt-1 border-t border-border">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 border-t border-border">
                       <div>
                         <label className="text-[10px] text-muted-foreground">Gross Masuk (kg)</label>
                         <Input

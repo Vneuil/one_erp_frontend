@@ -20,6 +20,28 @@ export function Sidebar() {
   const { currentCompany } = useAppStore();
   const { t, isIndonesian } = useTranslation();
 
+  // Keep mobile drawer expanded even if desktop sidebar was collapsed.
+  const effectiveCollapsed = isCollapsed && !isMobileOpen;
+
+  // Close mobile drawer on route change, lock body scroll, and support Escape key.
+  React.useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname, setMobileOpen]);
+
+  React.useEffect(() => {
+    if (!isMobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isMobileOpen, setMobileOpen]);
+
   const getTranslatedTitle = React.useCallback((title: string) => translatedNavTitle(title, t, isIndonesian), [t, isIndonesian]);
 
   // Keep track of manually toggled parent menus (user clicks)
@@ -114,14 +136,14 @@ export function Sidebar() {
       {/* Sidebar container */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-screen bg-white border-r border-border transition-all duration-300 flex flex-col shadow-xs",
-          isCollapsed ? "w-20" : "w-64",
+          "fixed top-0 left-0 z-50 h-dvh bg-white border-r border-border transition-all duration-300 flex flex-col shadow-xs",
+          effectiveCollapsed ? "w-20" : "w-72 sm:w-64",
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
         {/* Brand Header */}
-        <div className={cn("min-h-16 flex items-center border-b border-border transition-all", isCollapsed ? "justify-center relative px-2" : "justify-between px-4")}>
-          <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden" title="Manna ERP">
+        <div className={cn("min-h-14 sm:min-h-16 flex items-center border-b border-border transition-all", effectiveCollapsed ? "justify-center relative px-2" : "justify-between px-4")}>
+          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 overflow-hidden" title="Manna ERP">
             <Image
               src="/logo.png"
               alt="Manna Logo"
@@ -130,10 +152,10 @@ export function Sidebar() {
               priority
               className={cn(
                 "shrink-0 object-contain transition-all",
-                isCollapsed ? "h-8 w-8" : "h-8 w-auto max-w-[110px]"
+                effectiveCollapsed ? "h-8 w-8" : "h-8 w-auto max-w-[110px]"
               )}
             />
-            {!isCollapsed && (
+            {!effectiveCollapsed && (
               <div className="flex flex-col min-w-0">
                 <span className="font-extrabold text-base tracking-tight text-foreground flex items-center gap-1">
                   manna <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-brand-tint text-brand-indigo font-bold border border-brand-indigo/20">ERP</span>
@@ -146,10 +168,19 @@ export function Sidebar() {
           </Link>
 
           <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden flex items-center justify-center h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            aria-label={isIndonesian ? "Tutup menu" : "Close navigation"}
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          <button
             onClick={toggleCollapse}
             className={cn(
               "hidden lg:flex p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-brand-tint transition-all cursor-pointer",
-              isCollapsed && "absolute -right-3 top-4 z-30 bg-white border border-border shadow-xs hover:shadow-sm"
+              effectiveCollapsed && "absolute -right-3 top-4 z-30 bg-white border border-border shadow-xs hover:shadow-sm"
             )}
             aria-label={isCollapsed ? (isIndonesian ? "Perluas menu" : "Expand sidebar") : (isIndonesian ? "Perkecil menu" : "Collapse sidebar")}
             title={isCollapsed ? (isIndonesian ? "Perluas menu" : "Expand sidebar") : (isIndonesian ? "Perkecil menu" : "Collapse sidebar")}
@@ -159,7 +190,7 @@ export function Sidebar() {
         </div>
 
         {/* Menu filter */}
-        {!isCollapsed && (
+        {!effectiveCollapsed && (
           <div className="px-3 pt-3">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -168,7 +199,7 @@ export function Sidebar() {
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
                 placeholder={t.common.search}
-                className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-slate-50 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary/50 transition-all"
+                className="w-full h-9 sm:h-8 pl-8 pr-7 rounded-lg border border-border bg-slate-50 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary/50 transition-all"
               />
               {filterQuery && (
                 <button
@@ -185,7 +216,7 @@ export function Sidebar() {
         )}
 
         {/* Navigation items */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        <div className="flex-1 overflow-y-auto px-3 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-6">
           {normalizedQuery && filteredNavigationConfig.length === 0 && (
             <div className="px-3 py-6 text-center text-xs text-muted-foreground">
               {t.common.search === "Cari..." ? "Menu tidak ditemukan" : "No menu found"}
@@ -193,7 +224,7 @@ export function Sidebar() {
           )}
           {filteredNavigationConfig.map((navGroup, gIdx) => (
             <div key={gIdx} className="space-y-1">
-              {!isCollapsed && (
+              {!effectiveCollapsed && (
                 <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-2">
                   {getTranslatedTitle(navGroup.group)}
                 </div>
@@ -214,11 +245,11 @@ export function Sidebar() {
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all group",
+                        "flex items-center gap-3 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition-all group",
                         isItemActive
                           ? "bg-brand-tint text-brand-primary font-semibold shadow-xs"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                        isCollapsed && "justify-center px-2"
+                        effectiveCollapsed && "justify-center px-2"
                       )}
                       title={getTranslatedTitle(item.title)}
                     >
@@ -228,7 +259,7 @@ export function Sidebar() {
                           isItemActive ? "text-brand-primary" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
-                      {!isCollapsed && (
+                      {!effectiveCollapsed && (
                         <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
                       )}
                     </Link>
@@ -240,13 +271,13 @@ export function Sidebar() {
                     <button
                       type="button"
                       onClick={() => toggleGroup(item.title)}
-                      aria-expanded={!isCollapsed && !!isOpen}
+                      aria-expanded={!effectiveCollapsed && !!isOpen}
                       className={cn(
-                        "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all group cursor-pointer text-left",
+                        "w-full flex items-center gap-3 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition-all group cursor-pointer text-left",
                         isItemActive
                           ? "text-brand-indigo font-semibold"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                        isCollapsed && "justify-center px-2"
+                        effectiveCollapsed && "justify-center px-2"
                       )}
                       title={getTranslatedTitle(item.title)}
                     >
@@ -256,7 +287,7 @@ export function Sidebar() {
                           isItemActive ? "text-brand-indigo" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
-                      {!isCollapsed && (
+                      {!effectiveCollapsed && (
                         <>
                           <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
                           {isOpen ? (
@@ -269,7 +300,7 @@ export function Sidebar() {
                     </button>
 
                     {/* Submenu items */}
-                    {!isCollapsed && isOpen && hasChildren && (
+                    {!effectiveCollapsed && isOpen && hasChildren && (
                       <div className="ml-4 pl-4 border-l border-border/80 space-y-1 pt-1 pb-1">
                         {item.items?.map((sub) => {
                           const isSubActive =
@@ -280,7 +311,7 @@ export function Sidebar() {
                               href={sub.href}
                               onClick={() => setMobileOpen(false)}
                               className={cn(
-                                "flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                                "flex items-center justify-between px-2.5 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all",
                                 isSubActive
                                   ? "bg-brand-tint text-brand-primary font-semibold"
                                   : "text-muted-foreground hover:text-foreground hover:bg-muted/50"

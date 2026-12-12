@@ -49,7 +49,7 @@ export function TabsList({
   return (
     <div
       className={cn(
-        "inline-flex h-10 items-center justify-center rounded-xl bg-muted p-1 text-muted-foreground border border-border/60",
+        "erp-tabs-list inline-flex min-h-10 items-center justify-start sm:justify-center rounded-xl bg-muted p-1 text-muted-foreground border border-border/60",
         className
       )}
     >
@@ -77,7 +77,7 @@ export function TabsTrigger({
       type="button"
       onClick={() => context.onValueChange(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ring-offset-background transition-all cursor-pointer",
+        "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ring-offset-background transition-all cursor-pointer",
         isActive
           ? "bg-white text-brand-dark shadow-xs font-semibold"
           : "text-muted-foreground hover:text-foreground hover:bg-white/50",

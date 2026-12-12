@@ -58,11 +58,11 @@ export default function PosReportsPage() {
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">Ringkasan harian, metode pembayaran, kasir, dan produk terlaris. Retur mengurangi hari retur dibuat; void tidak dihitung sebagai penjualan.</p>
         </div>
-        <div className="flex flex-wrap items-end gap-2 text-xs font-semibold">
-          <label className="space-y-1">Dari<Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-8 w-36 text-xs" /></label>
-          <label className="space-y-1">Sampai<Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="h-8 w-36 text-xs" /></label>
-          <label className="space-y-1">Outlet<Input value={outlet} onChange={(e) => setOutlet(e.target.value)} placeholder="semua" className="h-8 w-36 text-xs" /></label>
-          <Button variant="outline" size="sm" onClick={exportCsv} disabled={!report} className="h-8 gap-1 text-xs"><Download className="h-3.5 w-3.5" /> CSV</Button>
+        <div className="flex flex-wrap items-end gap-2 text-xs font-semibold w-full sm:w-auto">
+          <label className="space-y-1 flex-1 min-w-[130px] sm:flex-initial">Dari<Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 sm:h-8 w-full sm:w-36 text-xs" /></label>
+          <label className="space-y-1 flex-1 min-w-[130px] sm:flex-initial">Sampai<Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="h-9 sm:h-8 w-full sm:w-36 text-xs" /></label>
+          <label className="space-y-1 flex-1 min-w-[120px] sm:flex-initial">Outlet<Input value={outlet} onChange={(e) => setOutlet(e.target.value)} placeholder="semua" className="h-9 sm:h-8 w-full sm:w-36 text-xs" /></label>
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={!report} className="h-9 sm:h-8 gap-1 text-xs"><Download className="h-3.5 w-3.5" /> CSV</Button>
         </div>
       </div>
 
@@ -71,14 +71,14 @@ export default function PosReportsPage() {
 
       {report && t && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="erp-kpi-grid">
             {[
               ["Penjualan bersih", <MoneyDisplay key="n" amount={t.netSales} />, `kotor `],
               ["Transaksi", `${t.transactions}`, `${t.itemsSold} item terjual`],
               ["Pajak dipungut", <MoneyDisplay key="x" amount={t.tax} />, `diskon `],
               ["Retur / void", <MoneyDisplay key="r" amount={t.refunds} />, `${t.voided} transaksi void`],
             ].map(([label, value, hint], i) => (
-              <Card key={i} className="border-border shadow-2xs"><CardContent className="p-4 space-y-1"><div className="text-xs text-muted-foreground font-semibold">{label}</div><div className="text-xl font-black">{value}</div><div className="text-[11px] text-muted-foreground">{i === 0 ? <>kotor <MoneyDisplay amount={t.grossSales} /></> : i === 2 ? <>diskon <MoneyDisplay amount={t.discounts} /></> : hint}</div></CardContent></Card>
+              <div key={i} className="erp-kpi-card"><div className="erp-kpi-label">{label}</div><div className="erp-kpi-value">{value}</div><div className="erp-kpi-meta">{i === 0 ? <>kotor <MoneyDisplay amount={t.grossSales} /></> : i === 2 ? <>diskon <MoneyDisplay amount={t.discounts} /></> : hint}</div></div>
             ))}
           </div>
 

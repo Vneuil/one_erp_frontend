@@ -54,10 +54,10 @@ export default function SalesOrderListReportPage() {
       {rows.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-4"><Stat label="Jumlah SO">{rows.length}</Stat><Stat label="Total nilai (IDR dasar)">{money(total)}</Stat></div>
-          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-            <table className="w-full"><thead><tr><th className={th}>No. SO</th><th className={th}>Tanggal</th><th className={th}>Customer</th><th className={th}>PO Customer</th><th className={th}>Termin</th><th className={thr}>Total</th><th className={th}>Status</th></tr></thead>
+          <Card><CardContent className="p-0 erp-table-scroll">
+            <table className="erp-table erp-table-cards"><thead><tr><th className={th}>No. SO</th><th className={th}>Tanggal</th><th className={th}>Customer</th><th className={th}>PO Customer</th><th className={th}>Termin</th><th className={thr}>Total</th><th className={th}>Status</th></tr></thead>
               <tbody>{rows.map((o) => (
-                <tr key={o.id} className="border-t border-border"><td className={`${td} font-mono`}>{o.orderNumber}</td><td className={td}>{o.orderDate}</td><td className={td}>{o.customerName}</td><td className={td}>{o.customerPoNumber || "-"}</td><td className={td}>{o.paymentTerm || "-"}</td><td className={tdr}>{o.currency || "IDR"} {money(o.totalAmount)}</td><td className={td}>{o.status}</td></tr>
+                <tr key={o.id} className="border-t border-border"><td data-label="No. SO" className={`${td} font-mono`}>{o.orderNumber}</td><td data-label="Tanggal" className={td}>{o.orderDate}</td><td data-label="Customer" className={td}>{o.customerName}</td><td data-label="PO Customer" className={td}>{o.customerPoNumber || "-"}</td><td data-label="Termin" className={td}>{o.paymentTerm || "-"}</td><td data-label="Total" className={tdr}>{o.currency || "IDR"} {money(o.totalAmount)}</td><td data-label="Status" className={td}>{o.status}</td></tr>
               ))}</tbody></table>
           </CardContent></Card>
         </>

@@ -275,14 +275,14 @@ export default function ProductionRunPage() {
                       return (
                         <div
                           key={s.id}
-                          className={`grid grid-cols-12 gap-2 items-center text-xs p-1.5 rounded-lg border transition-colors ${
+                          className={`grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs p-2 sm:p-1.5 rounded-lg border transition-colors ${
                             isSkipped
                               ? "bg-amber-50/40 border-amber-200/50 opacity-80"
                               : "bg-card border-border/60 hover:border-brand-primary/30"
                           }`}
                         >
-                          <span className="col-span-1 text-muted-foreground font-mono text-[11px]">{s.sequence}</span>
-                          <div className="col-span-5 space-y-1">
+                          <span className="hidden sm:inline sm:col-span-1 text-muted-foreground font-mono text-[11px]">{s.sequence}</span>
+                          <div className="sm:col-span-5 space-y-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className={`font-semibold ${isSkipped ? "line-through text-muted-foreground" : ""}`}>{s.name}</span>
                               {isSkipped && (
@@ -355,12 +355,12 @@ export default function ProductionRunPage() {
                           </div>
 
                           {isSkipped ? (
-                            <div className="col-span-6 text-right">
+                            <div className="sm:col-span-6 sm:text-right">
                               <span className="text-[11px] text-amber-700 italic font-medium">Bypass rute (BRL-01)</span>
                             </div>
                           ) : (
-                            <>
-                              <span className="col-span-2 text-right tabular-nums font-mono">{s.quantityDone}/{o.quantityToProduce}</span>
+                            <div className="flex items-center gap-2 sm:contents">
+                              <span className="sm:col-span-2 text-right tabular-nums font-mono shrink-0">{s.quantityDone}/{o.quantityToProduce}</span>
                               <Input
                                 type="number"
                                 min={1}
@@ -369,19 +369,19 @@ export default function ProductionRunPage() {
                                 placeholder={String(s.waitingQuantity)}
                                 disabled={paused || s.waitingQuantity === 0}
                                 onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
-                                className="col-span-2 h-8 text-xs font-mono"
+                                className="flex-1 sm:col-span-2 h-8 text-xs font-mono"
                                 aria-label={`Output ${s.name}`}
                               />
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="col-span-2 h-8 px-1 text-[11px]"
+                                className="sm:col-span-2 h-8 px-2.5 sm:px-1 text-[11px] shrink-0"
                                 disabled={paused || s.waitingQuantity === 0 || busyId !== null}
                                 onClick={() => run(key, () => manufacturingApi.logStep(o.id, s.id, { quantity: qtyOf(key, s.waitingQuantity) }), `Output ${s.name} dicatat.`, o)}
                               >
                                 <Play className="h-3 w-3 mr-0.5" /> Catat
                               </Button>
-                            </>
+                            </div>
                           )}
                         </div>
                       );

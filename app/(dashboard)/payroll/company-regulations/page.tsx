@@ -146,7 +146,7 @@ export default function CompanyRegulationsPage() {
               </div>
               <form onSubmit={handleUpload} className="space-y-3">
                 <Input placeholder="Judul Dokumen PP *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <Input placeholder="Versi (mis. 2026.1)" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} />
                   <Input type="date" value={form.effectiveDate} onChange={(e) => setForm({ ...form, effectiveDate: e.target.value })} />
                   <Input placeholder="Kategori" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
@@ -174,7 +174,7 @@ export default function CompanyRegulationsPage() {
                 <Calculator className="h-4 w-4 text-brand-primary" />
                 Simulator Perhitungan Pesangon (Acuan PP)
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label className="space-y-1 font-semibold">
                   Upah Pokok + Tetap (Rp)
                   <Input type="number" min={0} value={simSalary} onChange={(e) => setSimSalary(Number(e.target.value))} />

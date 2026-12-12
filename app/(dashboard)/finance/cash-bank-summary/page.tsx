@@ -132,8 +132,8 @@ function CashBankSummaryInner() {
       </PageHeader>
 
       <Card>
-        <CardContent className="flex flex-wrap items-end justify-between gap-4 p-4">
-          <div className="flex gap-1.5">
+        <CardContent className="erp-card-body flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="erp-tabs-list pb-1">
             {(
               [
                 ["account", "Per Rekening"],
@@ -146,14 +146,14 @@ function CashBankSummaryInner() {
                 type="button"
                 variant={groupBy === k ? "default" : "outline"}
                 size="sm"
-                className="h-9 text-xs"
+                className="h-9 text-xs shrink-0"
                 onClick={() => setGroupBy(k)}
               >
                 {lbl}
               </Button>
             ))}
           </div>
-          <div className="flex gap-3">
+          <div className="grid grid-cols-2 sm:flex gap-3 w-full sm:w-auto">
             <label className="space-y-1 text-xs font-semibold">
               Dari
               <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 text-xs" />
@@ -174,48 +174,40 @@ function CashBankSummaryInner() {
 
       {overview && (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-xs text-muted-foreground">Saldo Awal Total (IDR)</div>
-                <div className="mt-1 text-base font-bold">
-                  <MoneyDisplay amount={overview.totalOpeningIdr} />
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="flex items-center justify-between p-4">
-                <div>
-                  <div className="text-xs text-muted-foreground">Total Pemasukan (IDR)</div>
-                  <div className="mt-1 text-base font-bold text-emerald-700">
-                    <MoneyDisplay amount={overview.totalInIdr} />
-                  </div>
-                </div>
-                <ArrowDownLeft className="h-6 w-6 text-emerald-600" />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="flex items-center justify-between p-4">
-                <div>
-                  <div className="text-xs text-muted-foreground">Total Pengeluaran (IDR)</div>
-                  <div className="mt-1 text-base font-bold text-rose-700">
-                    <MoneyDisplay amount={overview.totalOutIdr} />
-                  </div>
-                </div>
-                <ArrowUpRight className="h-6 w-6 text-rose-600" />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="flex items-center justify-between p-4">
-                <div>
-                  <div className="text-xs text-muted-foreground">Saldo Akhir Total (IDR)</div>
-                  <div className="mt-1 text-base font-bold">
-                    <MoneyDisplay amount={overview.totalClosingIdr} highlight />
-                  </div>
-                </div>
-                <Wallet className="h-6 w-6 text-brand-primary" />
-              </CardContent>
-            </Card>
+          <div className="erp-kpi-grid">
+            <div className="erp-kpi-card">
+              <div className="erp-kpi-label">Saldo Awal Total (IDR)</div>
+              <div className="erp-kpi-value">
+                <MoneyDisplay amount={overview.totalOpeningIdr} />
+              </div>
+            </div>
+            <div className="erp-kpi-card">
+              <div className="flex items-center justify-between gap-2">
+                <div className="erp-kpi-label">Total Pemasukan (IDR)</div>
+                <ArrowDownLeft className="h-5 w-5 text-emerald-600 shrink-0" />
+              </div>
+              <div className="erp-kpi-value text-emerald-700">
+                <MoneyDisplay amount={overview.totalInIdr} />
+              </div>
+            </div>
+            <div className="erp-kpi-card">
+              <div className="flex items-center justify-between gap-2">
+                <div className="erp-kpi-label">Total Pengeluaran (IDR)</div>
+                <ArrowUpRight className="h-5 w-5 text-rose-600 shrink-0" />
+              </div>
+              <div className="erp-kpi-value text-rose-700">
+                <MoneyDisplay amount={overview.totalOutIdr} />
+              </div>
+            </div>
+            <div className="erp-kpi-card">
+              <div className="flex items-center justify-between gap-2">
+                <div className="erp-kpi-label">Saldo Akhir Total (IDR)</div>
+                <Wallet className="h-5 w-5 text-brand-primary shrink-0" />
+              </div>
+              <div className="erp-kpi-value">
+                <MoneyDisplay amount={overview.totalClosingIdr} highlight />
+              </div>
+            </div>
           </div>
 
           {overview.byCurrency.length > 0 && (
@@ -233,11 +225,11 @@ function CashBankSummaryInner() {
 
           {groupBy === "account" && (
             <Card>
-              <CardContent className="p-0 overflow-x-auto">
-                <table className="w-full text-xs">
+              <CardContent className="p-0 erp-table-scroll">
+                <table className="erp-table text-xs">
                   <thead className="border-b bg-slate-50 text-left text-muted-foreground">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Rekening / Kas</th>
+                      <th className="px-4 py-3 font-semibold erp-col-sticky">Rekening / Kas</th>
                       <th className="px-4 py-3 font-semibold">Bank / Tipe</th>
                       <th className="px-4 py-3 font-semibold">Valas</th>
                       <th className="px-4 py-3 font-semibold text-right">Saldo Awal</th>
@@ -264,7 +256,7 @@ function CashBankSummaryInner() {
                     ) : (
                       overview.byAccount.map((a) => (
                         <tr key={a.accountId} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 erp-col-sticky">
                             <div className="font-semibold">{a.name}</div>
                             <div className="text-[11px] text-muted-foreground">
                               {a.voucherPrefix} • GL {a.glAccountCode} ({a.mutationCount} mutasi)
@@ -455,8 +447,8 @@ function CashBankSummaryInner() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div className="erp-table-scroll">
+              <table className="erp-table text-xs">
                 <thead className="border-b bg-slate-50 text-left text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2">Tanggal</th>

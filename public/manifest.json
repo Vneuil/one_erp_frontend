@@ -1,0 +1,24 @@
+{
+  "name": "manna ERP — Enterprise Operating System",
+  "short_name": "manna ERP",
+  "description": "Pantau operasional perusahaan, persetujuan dokumen, keuangan, dan laporan secara real-time dari HP dan desktop.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#50b747",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

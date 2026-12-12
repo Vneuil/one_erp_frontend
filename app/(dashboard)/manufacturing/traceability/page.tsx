@@ -373,8 +373,8 @@ export default function TraceabilityPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="rounded-lg border border-border overflow-hidden">
-                      <table className="w-full text-xs">
+                    <div className="erp-table-wrap">
+                      <table className="erp-table text-xs">
                         <thead className="bg-muted/50 border-b border-border text-left">
                           <tr>
                             <th className="p-3 font-semibold text-foreground">No. Inspeksi</th>

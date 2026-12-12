@@ -84,7 +84,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 flex flex-col justify-between p-4 sm:p-6 lg:p-8 text-foreground selection:bg-brand-tint selection:text-brand-indigo font-sans">
+    <div className="min-h-dvh bg-slate-50/60 flex flex-col justify-between p-4 sm:p-6 lg:p-8 text-foreground selection:bg-brand-tint selection:text-brand-indigo font-sans">
       {/* Top Header Bar */}
       <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
         <span />

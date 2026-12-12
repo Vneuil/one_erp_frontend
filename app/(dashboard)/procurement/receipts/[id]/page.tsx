@@ -773,8 +773,8 @@ export default function GoodsReceiptDetailPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="border border-slate-200 rounded-lg overflow-hidden">
-                    <table className="w-full text-xs">
+                  <div className="erp-table-wrap">
+                    <table className="erp-table text-xs">
                       <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
                         <tr>
                           <th className="px-3 py-2 text-left w-20 font-semibold">No. Sak</th>

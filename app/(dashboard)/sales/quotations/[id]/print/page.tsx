@@ -202,7 +202,7 @@ export default function QuotationPrintPage() {
 
             {/* Customer Box (Messrs) & Metadata */}
             <div className="flex items-start justify-between mt-6">
-              <div className="w-[300px] sm:w-[340px]">
+              <div className="w-full max-w-[300px] sm:w-[340px]">
                 <span className="text-[11px] font-medium text-black block mb-1">
                   Messrs :
                 </span>

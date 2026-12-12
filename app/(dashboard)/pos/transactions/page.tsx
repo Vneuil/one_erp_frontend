@@ -223,23 +223,25 @@ export default function PosTransactionsPage() {
               <div className="text-muted-foreground">{fmtDate(detail.createdAt)} · Kasir {detail.cashier} · {detail.outlet} · {detail.paymentMethod.toUpperCase()}</div>
               {dialogError && <div role="alert" className="px-2 py-1.5 rounded bg-rose-50 border border-rose-200 text-rose-700">{dialogError}</div>}
 
-              <table className="w-full">
-                <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="py-1">Produk</th><th>Qty</th><th>Harga</th><th>Diretur</th>{canRefund && canReverse && <th>Retur</th>}</tr></thead>
-                <tbody>
-                  {(detail.lines || []).map((l) => (
-                    <tr key={l.id} className="border-t border-border">
-                      <td className="py-1.5">{l.name || l.sku}</td><td>{l.quantity}</td><td><MoneyDisplay amount={l.unitPrice} /></td><td>{l.refundedQty}</td>
-                      {canRefund && canReverse && (
-                        <td>
-                          <Input type="number" min={0} max={l.quantity - l.refundedQty} step="1" value={qty[l.id] ?? ""} disabled={l.quantity - l.refundedQty <= 0}
-                            onChange={(e) => setQty((p) => ({ ...p, [l.id]: Number(e.target.value) }))} className="h-7 w-16 text-xs" aria-label={`Jumlah retur ${l.name}`} />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                  {(detail.lines?.length ?? 0) === 0 && <tr><td colSpan={5} className="py-2 text-muted-foreground">Penjualan cepat tanpa rincian produk ({detail.totalItems} item).</td></tr>}
-                </tbody>
-              </table>
+              <div className="erp-table-scroll">
+                <table className="erp-table w-full">
+                  <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="py-1">Produk</th><th>Qty</th><th>Harga</th><th>Diretur</th>{canRefund && canReverse && <th>Retur</th>}</tr></thead>
+                  <tbody>
+                    {(detail.lines || []).map((l) => (
+                      <tr key={l.id} className="border-t border-border">
+                        <td className="py-1.5">{l.name || l.sku}</td><td>{l.quantity}</td><td><MoneyDisplay amount={l.unitPrice} /></td><td>{l.refundedQty}</td>
+                        {canRefund && canReverse && (
+                          <td>
+                            <Input type="number" min={0} max={l.quantity - l.refundedQty} step="1" value={qty[l.id] ?? ""} disabled={l.quantity - l.refundedQty <= 0}
+                              onChange={(e) => setQty((p) => ({ ...p, [l.id]: Number(e.target.value) }))} className="h-7 w-16 text-xs" aria-label={`Jumlah retur ${l.name}`} />
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {(detail.lines?.length ?? 0) === 0 && <tr><td colSpan={5} className="py-2 text-muted-foreground">Penjualan cepat tanpa rincian produk ({detail.totalItems} item).</td></tr>}
+                  </tbody>
+                </table>
+              </div>
 
               <div className="border-t border-border pt-2 space-y-0.5">
                 {(detail.discountAmount ?? 0) > 0 && <div className="flex justify-between"><span>Diskon</span><span><MoneyDisplay amount={detail.discountAmount ?? 0} /></span></div>}

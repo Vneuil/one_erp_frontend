@@ -169,18 +169,20 @@ export default function Feedback360Page() {
               ) : (
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground">{summary.count} penilaian</p>
-                  <table className="text-xs">
-                    <thead><tr><th className="text-left pr-6 py-1">Kompetensi</th><th className="pr-6">Rata-rata</th>{Object.keys(summary.byRelationship).map((r) => <th key={r} className="pr-6 capitalize">{r}</th>)}</tr></thead>
-                    <tbody>
-                      {COMPETENCIES.map(([k, l]) => (
-                        <tr key={k} className="border-t border-border">
-                          <td className="py-1 pr-6">{l}</td>
-                          <td className="pr-6 text-center font-bold">{summary.overall[k]}</td>
-                          {Object.values(summary.byRelationship).map((v, i) => <td key={i} className="pr-6 text-center">{v[k]}</td>)}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="erp-table-scroll">
+                    <table className="erp-table text-xs">
+                      <thead><tr><th className="text-left pr-6 py-1">Kompetensi</th><th className="pr-6">Rata-rata</th>{Object.keys(summary.byRelationship).map((r) => <th key={r} className="pr-6 capitalize">{r}</th>)}</tr></thead>
+                      <tbody>
+                        {COMPETENCIES.map(([k, l]) => (
+                          <tr key={k} className="border-t border-border">
+                            <td className="py-1 pr-6">{l}</td>
+                            <td className="pr-6 text-center font-bold">{summary.overall[k]}</td>
+                            {Object.values(summary.byRelationship).map((v, i) => <td key={i} className="pr-6 text-center">{v[k]}</td>)}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                   {summary.comments.length > 0 && (
                     <ul className="list-disc pl-5 text-xs space-y-0.5">
                       {summary.comments.map((c, i) => <li key={i}>{c}</li>)}

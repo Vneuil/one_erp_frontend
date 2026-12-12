@@ -427,6 +427,7 @@ export default function PreOpSanitationPage() {
           </div>
         </div>
 
+        <div className="erp-table-scroll">
         <table className="w-full border-collapse border border-black text-[10px]">
           <thead>
             <tr className="bg-gray-200 text-center">
@@ -483,6 +484,7 @@ export default function PreOpSanitationPage() {
             )}
           </tbody>
         </table>
+        </div>
 
         <div className="grid grid-cols-2 mt-8 pt-4 text-center text-xs">
           <div>
@@ -520,7 +522,7 @@ export default function PreOpSanitationPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Tanggal</label>
                 <Input

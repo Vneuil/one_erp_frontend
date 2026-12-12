@@ -150,13 +150,13 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-border px-4 lg:px-6 flex items-center justify-between shadow-xs">
+    <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white/95 backdrop-blur-md border-b border-border px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 shadow-xs">
       {/* Left side: Mobile burger & Breadcrumbs */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
         <Button
           variant="ghost"
           size="icon"
-          className="lg:hidden text-foreground"
+          className="lg:hidden shrink-0 h-9 w-9 text-foreground"
           onClick={toggleMobileOpen}
           aria-label="Toggle navigation"
         >
@@ -167,7 +167,7 @@ export function Header() {
       </div>
 
       {/* Right side: Quick Search, Language Switcher, Company Switcher, Notification, User Profile */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {/* Global search bar button (desktop / tablet) */}
         <button
           onClick={() => setCommandMenuOpen(true)}
@@ -202,16 +202,17 @@ export function Header() {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 gap-0 sm:gap-2 px-2 sm:px-3 border-border hover:bg-brand-tint hover:border-brand-indigo/30"
+              className="h-9 gap-1.5 px-2 sm:px-3 border-border hover:bg-brand-tint hover:border-brand-indigo/30"
+              aria-label="Switch Tenant"
             >
-              <Building2 className="h-3.5 w-3.5 text-brand-primary" />
+              <Building2 className="h-3.5 w-3.5 text-brand-primary shrink-0" />
               <span className="font-semibold text-xs max-w-[110px] truncate hidden md:inline-block">
                 {tenantsList.find((tn) => tn.id === activeTenantId)?.name || currentCompany.name}
               </span>
-              <span className="font-semibold text-xs md:hidden hidden sm:inline">
+              <span className="font-semibold text-[11px] sm:text-xs max-w-[54px] sm:max-w-none truncate md:hidden">
                 {tenantsList.find((tn) => tn.id === activeTenantId)?.code || currentCompany.code}
               </span>
-              <ChevronDown className="h-3 w-3 text-muted-foreground hidden sm:block" />
+              <ChevronDown className="h-3 w-3 text-muted-foreground hidden sm:block shrink-0" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">

@@ -11,6 +11,7 @@ import {
   Store,
   Inbox,
   Loader2,
+  ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -139,11 +140,11 @@ export default function OmnichannelInboxPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] p-4 md:p-6 gap-4">
+    <div className="flex flex-col erp-screen-h gap-3 sm:gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Omnichannel Inbox</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Omnichannel Inbox</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Unified conversations from WhatsApp, Instagram, Messenger, and marketplace chat.
           </p>
         </div>
@@ -154,7 +155,7 @@ export default function OmnichannelInboxPage() {
       </div>
 
       {/* Channel tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="erp-tabs-list pb-1">
         {CHANNEL_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = tab.key === activeChannel;
@@ -197,8 +198,8 @@ export default function OmnichannelInboxPage() {
         </Card>
       ) : (
         <div className="flex flex-1 min-h-0 gap-4">
-          {/* Conversation list */}
-          <Card className="w-full max-w-sm flex flex-col min-h-0">
+          {/* Conversation list (Master) */}
+          <Card className={`w-full md:max-w-sm flex-col min-h-0 ${selectedId ? "hidden md:flex" : "flex"}`}>
             <CardContent className="flex-1 min-h-0 overflow-y-auto p-0">
               {loadingList ? (
                 <div className="flex items-center justify-center py-16">
@@ -259,8 +260,8 @@ export default function OmnichannelInboxPage() {
             </CardContent>
           </Card>
 
-          {/* Thread */}
-          <Card className="flex-1 flex flex-col min-h-0">
+          {/* Thread (Detail) */}
+          <Card className={`flex-1 flex-col min-h-0 ${selectedId ? "flex" : "hidden md:flex"}`}>
             {!selectedId ? (
               <CardContent className="h-full flex flex-col items-center justify-center gap-2 text-center">
                 <MessageSquare className="h-10 w-10 text-muted-foreground" />
@@ -270,15 +271,27 @@ export default function OmnichannelInboxPage() {
               </CardContent>
             ) : (
               <>
-                <div className="border-b px-4 py-3">
-                  <p className="font-medium">
-                    {thread?.conversation.externalContactName ||
-                      thread?.conversation.externalContactId ||
-                      "..."}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {thread?.conversation.channelLabel}
-                  </p>
+                <div className="border-b px-4 py-3 flex items-center gap-2.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="md:hidden h-8 w-8 shrink-0"
+                    onClick={() => setSelectedId(null)}
+                    aria-label="Kembali ke daftar percakapan"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">
+                      {thread?.conversation.externalContactName ||
+                        thread?.conversation.externalContactId ||
+                        "..."}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {thread?.conversation.channelLabel}
+                    </p>
+                  </div>
                 </div>
                 <CardContent className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
                   {loadingThread ? (

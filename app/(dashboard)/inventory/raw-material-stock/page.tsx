@@ -1961,8 +1961,8 @@ function RawMaterialStockContent() {
                   <h4 className="font-bold text-xs uppercase tracking-wider text-slate-700 mb-2">
                     Kartu Mutasi Lot (KSB Mini)
                   </h4>
-                  <div className="border rounded-lg overflow-hidden">
-                    <table className="w-full text-xs">
+                  <div className="border rounded-lg overflow-x-auto">
+                    <table className="erp-table w-full text-xs">
                       <thead className="bg-slate-50 border-b">
                         <tr>
                           <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Tanggal</th>

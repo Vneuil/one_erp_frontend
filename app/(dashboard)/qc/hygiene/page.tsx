@@ -414,6 +414,7 @@ export default function PersonalHygienePage() {
           </div>
         </div>
 
+        <div className="erp-table-scroll">
         <table className="w-full border-collapse border border-black text-[10px]">
           <thead>
             <tr className="bg-gray-200 text-center">
@@ -465,6 +466,7 @@ export default function PersonalHygienePage() {
             )}
           </tbody>
         </table>
+        </div>
 
         <div className="grid grid-cols-2 mt-8 pt-4 text-center text-xs">
           <div>

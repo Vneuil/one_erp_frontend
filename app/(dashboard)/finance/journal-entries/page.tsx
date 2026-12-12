@@ -471,8 +471,8 @@ function JournalEntriesInner() {
               <div className="space-y-2">
                 {lines.map((l, idx) => (
                   <div key={idx} className="rounded-md border border-border p-2 space-y-2">
-                    <div className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div className="sm:col-span-5">
                         <select
                           value={l.accountId}
                           onChange={(e) => updateLine(idx, { accountId: e.target.value })}
@@ -486,7 +486,7 @@ function JournalEntriesInner() {
                           ))}
                         </select>
                       </div>
-                      <div className="col-span-3">
+                      <div className="sm:col-span-3">
                         <Input
                           value={l.description}
                           onChange={(e) => updateLine(idx, { description: e.target.value })}
@@ -494,36 +494,38 @@ function JournalEntriesInner() {
                           className="h-9 text-xs"
                         />
                       </div>
-                      <div className="col-span-2">
-                        <Input
-                          type="number"
-                          min={0}
-                          value={l.debit || ""}
-                          onChange={(e) => updateLine(idx, { debit: parseFloat(e.target.value) || 0, credit: 0 })}
-                          placeholder="Debit"
-                          className="h-9 text-xs text-right"
-                        />
-                      </div>
-                      <div className="col-span-2 flex items-center gap-1">
-                        <Input
-                          type="number"
-                          min={0}
-                          value={l.credit || ""}
-                          onChange={(e) => updateLine(idx, { credit: parseFloat(e.target.value) || 0, debit: 0 })}
-                          placeholder="Kredit"
-                          className="h-9 text-xs text-right"
-                        />
-                        {lines.length > 2 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 text-rose-600"
-                            onClick={() => setLines((prev) => prev.filter((_, j) => j !== idx))}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
+                      <div className="grid grid-cols-2 gap-2 sm:contents">
+                        <div className="sm:col-span-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            value={l.debit || ""}
+                            onChange={(e) => updateLine(idx, { debit: parseFloat(e.target.value) || 0, credit: 0 })}
+                            placeholder="Debit"
+                            className="h-9 text-xs text-right"
+                          />
+                        </div>
+                        <div className="sm:col-span-2 flex items-center gap-1">
+                          <Input
+                            type="number"
+                            min={0}
+                            value={l.credit || ""}
+                            onChange={(e) => updateLine(idx, { credit: parseFloat(e.target.value) || 0, debit: 0 })}
+                            placeholder="Kredit"
+                            className="h-9 text-xs text-right"
+                          />
+                          {lines.length > 2 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 text-rose-600 shrink-0"
+                              onClick={() => setLines((prev) => prev.filter((_, j) => j !== idx))}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>

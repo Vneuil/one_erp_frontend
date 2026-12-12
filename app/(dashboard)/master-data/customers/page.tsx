@@ -494,7 +494,7 @@ export default function CustomersPage() {
                 <Field label="Nama CP *">
                   <Input value={form.contactPerson} onChange={(e) => set({ contactPerson: e.target.value })} />
                 </Field>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Field label="No. Telp">
                     <Input value={form.contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} inputMode="tel" />
                   </Field>
@@ -624,7 +624,7 @@ export default function CustomersPage() {
                     </Button>
                   </div>
                   <Input placeholder="Alamat lengkap" value={a.address} onChange={(e) => setAddress(i, { address: e.target.value })} />
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <Input placeholder="Kota" value={a.city ?? ""} onChange={(e) => setAddress(i, { city: e.target.value })} />
                     <Input placeholder="Provinsi (opsional)" value={a.province ?? ""} onChange={(e) => setAddress(i, { province: e.target.value })} />
                     <Input placeholder="Kode Pos" value={a.postalCode ?? ""} inputMode="numeric" maxLength={10} onChange={(e) => setAddress(i, { postalCode: e.target.value })} />

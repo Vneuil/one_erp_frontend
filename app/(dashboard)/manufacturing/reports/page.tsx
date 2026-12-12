@@ -61,7 +61,7 @@ export default function ProductionReportsPage() {
 
       {tab === "daily" && daily.data && (
         <>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <Stat label="Unit direncanakan">{num(daily.data.plannedUnits)}</Stat><Stat label="Output proses">{num(daily.data.stepUnits)}</Stat><Stat label="Unit selesai">{num(daily.data.unitsCompleted)}</Stat>
           </div>
           {daily.data.days.length === 0 && <div className="py-8 text-center text-xs text-muted-foreground">Tidak ada aktivitas produksi pada periode ini.</div>}

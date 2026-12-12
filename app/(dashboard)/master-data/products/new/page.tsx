@@ -514,7 +514,7 @@ export default function NewProductPage() {
                 <label className="text-xs font-semibold text-foreground">
                   Ukuran Dimensi (Panjang × Lebar × Tinggi dalam cm)
                 </label>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <span className="text-[11px] text-muted-foreground">Panjang (P) cm</span>
                     <Input

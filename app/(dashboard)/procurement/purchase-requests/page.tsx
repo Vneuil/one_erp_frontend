@@ -2057,7 +2057,7 @@ export default function PurchaseRequestsPage() {
                 </table>
 
                 {/* Signatures / Persetujuan */}
-                <div className="signatures grid grid-cols-3 gap-4 pt-4">
+                <div className="signatures grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 pt-4">
                   <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
                     <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Diajukan Oleh</span>
                     <div className="space-y-0.5">

@@ -612,17 +612,17 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="erp-page">
       {/* Page Header */}
       <PageHeader
         title={copy.text0}
         description={copy.text1}
       >
-        <Button disabled={!showSales || orders.length === 0} variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExportReport}>
+        <Button disabled={!showSales || orders.length === 0} variant="outline" size="sm" className="h-9 gap-1.5 text-xs flex-1 sm:flex-initial" onClick={handleExportReport}>
           <Download className="h-3.5 w-3.5" />
           {copy.text2}
         </Button>
-        {showSales && <Button asChild variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
+        {showSales && <Button asChild variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold flex-1 sm:flex-initial">
           <Link href="/sales/sales-orders">
             <ShoppingCart className="h-3.5 w-3.5" />
             {copy.text3}
@@ -631,19 +631,19 @@ export default function DashboardPage() {
       </PageHeader>
 
       {/* 4 Key Metric KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="erp-kpi-grid">
         {/* Card 1: Revenue */}
         {showReports && <Card className="hover:border-brand-primary/40 transition-colors">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <CardContent className="erp-card-body">
+            <div className="flex items-start justify-between gap-2">
+              <span className="erp-kpi-label uppercase tracking-wider">
                 {copy.text4}
               </span>
-              <div className="h-9 w-9 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shadow-xs">
-                <TrendingUp className="h-5 w-5" />
+              <div className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-lg bg-brand-tint text-brand-primary flex items-center justify-center shadow-xs">
+                <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-2 sm:mt-3">
               {reportsError ? (
                 <div>
                   <h3 className="text-sm font-bold text-rose-600">{copy.errorReports}</h3>
@@ -653,10 +653,10 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <>
-                  <h3 className="text-2xl font-bold text-foreground">
+                  <h3 className="erp-kpi-value">
                     <MoneyDisplay amount={performance?.totalRevenue ?? 0} />
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="erp-kpi-meta mt-1">
                     {performance?.totalOrders ?? 0} {copy.text5}
                   </p>
                 </>
@@ -667,16 +667,16 @@ export default function DashboardPage() {
 
         {/* Card 2: Open Sales Orders */}
         {showSales && <Card className="hover:border-brand-primary/40 transition-colors">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <CardContent className="erp-card-body">
+            <div className="flex items-start justify-between gap-2">
+              <span className="erp-kpi-label uppercase tracking-wider">
                 {copy.text6}
               </span>
-              <div className="h-9 w-9 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center shadow-xs">
-                <ShoppingCart className="h-5 w-5" />
+              <div className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center shadow-xs">
+                <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-2 sm:mt-3">
               {ordersError ? (
                 <div>
                   <h3 className="text-sm font-bold text-rose-600">{copy.errorOrders}</h3>
@@ -686,8 +686,8 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <>
-                  <h3 className="text-2xl font-bold text-foreground">{openOrders.length} {copy.text7}</h3>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <h3 className="erp-kpi-value">{openOrders.length} {copy.text7}</h3>
+                  <p className="erp-kpi-meta mt-1">
                     {copy.text8} <MoneyDisplay amount={openOrdersValue} className="font-semibold" />
                   </p>
                 </>
@@ -698,16 +698,16 @@ export default function DashboardPage() {
 
         {/* Card 3: Critical Inventory */}
         {showStock && <Card className="hover:border-brand-primary/40 transition-colors">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <CardContent className="erp-card-body">
+            <div className="flex items-start justify-between gap-2">
+              <span className="erp-kpi-label uppercase tracking-wider">
                 {copy.text9}
               </span>
-              <div className="h-9 w-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-xs">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-xs">
+                <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-2 sm:mt-3">
               {stockError ? (
                 <div>
                   <h3 className="text-sm font-bold text-rose-600">{copy.errorStock}</h3>
@@ -717,7 +717,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <>
-                  <h3 className="text-2xl font-bold text-foreground">{lowStockItems.length} {copy.text10}</h3>
+                  <h3 className="erp-kpi-value">{lowStockItems.length} {copy.text10}</h3>
                   <p className="text-xs text-amber-700 font-medium mt-1">
                     {lowStockItems.length > 0 ? copy.text11 : copy.text12}
                   </p>
@@ -729,16 +729,16 @@ export default function DashboardPage() {
 
         {/* Card 4: Pending Invoices */}
         {showFinance && <Card className="hover:border-brand-primary/40 transition-colors">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <CardContent className="erp-card-body">
+            <div className="flex items-start justify-between gap-2">
+              <span className="erp-kpi-label uppercase tracking-wider">
                 {copy.text13}
               </span>
-              <div className="h-9 w-9 rounded-lg bg-emerald-50 text-brand-indigo flex items-center justify-center shadow-xs">
-                <Receipt className="h-5 w-5" />
+              <div className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-lg bg-emerald-50 text-brand-indigo flex items-center justify-center shadow-xs">
+                <Receipt className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-2 sm:mt-3">
               {financeError ? (
                 <div>
                   <h3 className="text-sm font-bold text-rose-600">{copy.errorFinance}</h3>
@@ -748,10 +748,10 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <>
-                  <h3 className="text-2xl font-bold text-foreground">
+                  <h3 className="erp-kpi-value">
                     <MoneyDisplay amount={unpaidTotal} />
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="erp-kpi-meta mt-1">
                     {unpaidReceivables.length} {copy.text14}
                   </p>
                 </>
@@ -762,7 +762,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Analytics Chart & Quick Shortcuts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Revenue by Status Chart */}
         {showReports && <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -772,22 +772,22 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[280px] w-full pt-4">
+            <div className="h-[220px] sm:h-[280px] w-full pt-2 sm:pt-4">
               {chartData.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
                   {copy.text17}
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: -8, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ECE7F3" />
-                    <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#6C6680" }} />
+                    <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#6C6680" }} interval="preserveStartEnd" />
                     <YAxis
                       tickLine={false}
                       axisLine={false}
-                      tick={{ fontSize: 12, fill: "#6C6680" }}
+                      tick={{ fontSize: 11, fill: "#6C6680" }}
                       tickFormatter={(val: number) => (val >= 1_000_000 ? `${(val / 1_000_000).toFixed(0)}${isIndonesian ? "jt" : "M"}` : String(val))}
-                      width={48}
+                      width={44}
                     />
                     <Tooltip
                       contentStyle={{
@@ -961,7 +961,7 @@ export default function DashboardPage() {
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="erp-table-scroll">
             {activeTab === "approvals" ? (
               myPendingApprovals.length === 0 ? (
                 <div className="py-12 px-4 text-center space-y-2">
@@ -970,15 +970,15 @@ export default function DashboardPage() {
                   <p className="text-[11px] text-muted-foreground">{copy.noPendingApprovalsDesc}</p>
                 </div>
               ) : (
-                <table className="w-full text-left text-xs">
+                <table className="erp-table erp-table-cards text-left text-xs">
                   <thead className="bg-slate-50/80 border-y border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     <tr>
                       <th className="py-3 px-3 sm:px-4">{copy.docNumberCol}</th>
                       <th className="py-3 px-3 sm:px-4">{copy.docTypeCol}</th>
-                      <th className="py-3 px-3 sm:px-4 hidden md:table-cell">{copy.partyCol}</th>
-                      <th className="py-3 px-3 sm:px-4 hidden sm:table-cell">{copy.dateCol}</th>
+                      <th className="py-3 px-3 sm:px-4">{copy.partyCol}</th>
+                      <th className="py-3 px-3 sm:px-4">{copy.dateCol}</th>
                       <th className="py-3 px-3 sm:px-4 text-right">{copy.amountCol}</th>
-                      <th className="py-3 px-3 sm:px-4 text-center hidden lg:table-cell">{copy.statusCol}</th>
+                      <th className="py-3 px-3 sm:px-4 text-center">{copy.statusCol}</th>
                       <th className="py-3 px-3 sm:px-4 text-right">{copy.actionCol}</th>
                     </tr>
                   </thead>
@@ -1003,57 +1003,57 @@ export default function DashboardPage() {
 
                       return (
                         <tr key={req.id} className="hover:bg-brand-tint/20 transition-colors">
-                          <td className="py-3 px-3 sm:px-4 font-mono font-bold text-foreground">
+                          <td data-label={copy.docNumberCol} className="py-3 px-3 sm:px-4 font-mono font-bold text-foreground">
                             <Link href={viewHref} className="hover:text-brand-primary hover:underline">
                               {req.documentNumber}
                             </Link>
                           </td>
-                          <td className="py-3 px-3 sm:px-4">
+                          <td data-label={copy.docTypeCol} className="py-3 px-3 sm:px-4">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}`}>
                               {typeBadge} · {typeLabel}
                             </span>
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-muted-foreground hidden md:table-cell">
+                          <td data-label={copy.partyCol} className="py-3 px-3 sm:px-4 text-muted-foreground">
                             {req.requesterName || "-"}
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-muted-foreground whitespace-nowrap hidden sm:table-cell">
+                          <td data-label={copy.dateCol} className="py-3 px-3 sm:px-4 text-muted-foreground whitespace-nowrap">
                             {formatDocDate(req.createdAt)}
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-right font-bold text-foreground whitespace-nowrap">
+                          <td data-label={copy.amountCol} className="py-3 px-3 sm:px-4 text-right font-bold text-foreground whitespace-nowrap">
                             {isMonetary ? (
                               <MoneyDisplay amount={req.amount} />
                             ) : (
                               <span className="text-[11px] font-medium text-muted-foreground">{req.summary || "-"}</span>
                             )}
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-center whitespace-nowrap hidden lg:table-cell">
+                          <td data-label={copy.statusCol} className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                               <Clock className="h-3 w-3" />
                               {copy.statusPendingLevel} {req.currentLevel}
                               {currentStep?.approverRole ? ` (${currentStep.approverRole})` : ""}
                             </span>
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td data-actions="true" className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
+                            <div className="grid grid-cols-2 sm:flex items-center justify-end gap-2 sm:gap-1.5 w-full sm:w-auto">
                               <Button
                                 size="sm"
                                 variant="outline"
                                 disabled={actingApprovalId === req.id}
                                 onClick={() => handleReject(req)}
-                                className="h-7 px-2 text-xs font-semibold border-rose-300 text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                className="h-9 sm:h-7 px-2.5 text-xs font-semibold border-rose-300 text-rose-700 hover:bg-rose-50 cursor-pointer"
                               >
-                                <X className="h-3 w-3 sm:mr-1" />
-                                <span className="hidden sm:inline">{copy.rejectBtn}</span>
+                                <X className="h-3.5 w-3.5 sm:mr-1" />
+                                <span>{copy.rejectBtn}</span>
                               </Button>
                               <Button
                                 size="sm"
                                 variant="gradient"
                                 disabled={actingApprovalId === req.id}
                                 onClick={() => handleApprove(req)}
-                                className="h-7 px-2 text-xs font-semibold cursor-pointer"
+                                className="h-9 sm:h-7 px-2.5 text-xs font-semibold cursor-pointer"
                               >
-                                <Check className="h-3 w-3 sm:mr-1" />
-                                <span className="hidden sm:inline">{copy.approveBtn}</span>
+                                <Check className="h-3.5 w-3.5 sm:mr-1" />
+                                <span>{copy.approveBtn}</span>
                               </Button>
                             </div>
                           </td>
@@ -1071,15 +1071,15 @@ export default function DashboardPage() {
                   <p className="text-[11px] text-muted-foreground">{copy.noDraftsDesc}</p>
                 </div>
               ) : (
-                <table className="w-full text-left text-xs">
+                <table className="erp-table erp-table-cards text-left text-xs">
                   <thead className="bg-slate-50/80 border-y border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     <tr>
                       <th className="py-3 px-3 sm:px-4">{copy.docNumberCol}</th>
                       <th className="py-3 px-3 sm:px-4">{copy.docTypeCol}</th>
-                      <th className="py-3 px-3 sm:px-4 hidden md:table-cell">{copy.partyCol}</th>
-                      <th className="py-3 px-3 sm:px-4 hidden sm:table-cell">{copy.dateCol}</th>
+                      <th className="py-3 px-3 sm:px-4">{copy.partyCol}</th>
+                      <th className="py-3 px-3 sm:px-4">{copy.dateCol}</th>
                       <th className="py-3 px-3 sm:px-4 text-right">{copy.amountCol}</th>
-                      <th className="py-3 px-3 sm:px-4 text-center hidden lg:table-cell">{copy.statusCol}</th>
+                      <th className="py-3 px-3 sm:px-4 text-center">{copy.statusCol}</th>
                       <th className="py-3 px-3 sm:px-4 text-right">{copy.actionCol}</th>
                     </tr>
                   </thead>
@@ -1094,45 +1094,45 @@ export default function DashboardPage() {
 
                       return (
                         <tr key={`${doc.documentType}-${doc.id}`} className="hover:bg-brand-tint/20 transition-colors">
-                          <td className="py-3 px-3 sm:px-4 font-mono font-bold text-foreground">
+                          <td data-label={copy.docNumberCol} className="py-3 px-3 sm:px-4 font-mono font-bold text-foreground">
                             <Link href={doc.viewHref} className="hover:text-brand-primary hover:underline">
                               {doc.documentNumber}
                             </Link>
                           </td>
-                          <td className="py-3 px-3 sm:px-4">
+                          <td data-label={copy.docTypeCol} className="py-3 px-3 sm:px-4">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${typeConfig.badgeClass}`}>
                               {typeConfig.badge} · {isIndonesian ? typeConfig.id : typeConfig.en}
                             </span>
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-muted-foreground hidden md:table-cell">
+                          <td data-label={copy.partyCol} className="py-3 px-3 sm:px-4 text-muted-foreground">
                             {doc.partyName}
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-muted-foreground whitespace-nowrap hidden sm:table-cell">
+                          <td data-label={copy.dateCol} className="py-3 px-3 sm:px-4 text-muted-foreground whitespace-nowrap">
                             {formatDocDate(doc.date)}
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-right font-bold text-foreground whitespace-nowrap">
+                          <td data-label={copy.amountCol} className="py-3 px-3 sm:px-4 text-right font-bold text-foreground whitespace-nowrap">
                             {doc.amount !== undefined ? (
                               <MoneyDisplay amount={doc.amount} />
                             ) : (
                               <span className="text-muted-foreground font-normal">{doc.itemCount ?? 0} item</span>
                             )}
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-center whitespace-nowrap hidden lg:table-cell">
+                          <td data-label={copy.statusCol} className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">
                               {copy.statusDraft}
                             </span>
                           </td>
-                          <td className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td data-actions="true" className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
+                            <div className="grid grid-cols-2 sm:flex items-center justify-end gap-2 sm:gap-1.5 w-full sm:w-auto">
                               <Button
                                 asChild
                                 size="sm"
                                 variant="outline"
-                                className="h-7 px-2 text-xs font-semibold cursor-pointer"
+                                className="h-9 sm:h-7 px-2.5 text-xs font-semibold cursor-pointer"
                               >
                                 <Link href={doc.viewHref}>
-                                  <ExternalLink className="h-3 w-3 sm:mr-1" />
-                                  <span className="hidden sm:inline">{copy.viewBtn}</span>
+                                  <ExternalLink className="h-3.5 w-3.5 sm:mr-1" />
+                                  <span>{copy.viewBtn}</span>
                                 </Link>
                               </Button>
                               <Button
@@ -1140,10 +1140,10 @@ export default function DashboardPage() {
                                 variant="gradient"
                                 disabled={actingDraftId === doc.id}
                                 onClick={() => handleSubmitDraft(doc)}
-                                className="h-7 px-2 text-xs font-semibold cursor-pointer"
+                                className="h-9 sm:h-7 px-2.5 text-xs font-semibold cursor-pointer"
                               >
-                                <Send className="h-3 w-3 sm:mr-1" />
-                                <span className="hidden sm:inline">{copy.submitDraftBtn}</span>
+                                <Send className="h-3.5 w-3.5 sm:mr-1" />
+                                <span>{copy.submitDraftBtn}</span>
                               </Button>
                             </div>
                           </td>

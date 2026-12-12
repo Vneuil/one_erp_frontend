@@ -855,7 +855,7 @@ export default function QCMetalDetectorPage() {
             </DialogTitle>
           </DialogHeader>
 
-          <div className="grid grid-cols-3 gap-3 text-xs py-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs py-2">
             <div>
               <label className="font-semibold block mb-1">Tanggal</label>
               <Input
@@ -884,7 +884,7 @@ export default function QCMetalDetectorPage() {
               />
             </div>
 
-            <div className="col-span-3">
+            <div className="sm:col-span-3">
               {productType === "gula_cair" ? (
                 <div className="p-2 rounded-md bg-blue-50 border border-blue-200 text-xs text-blue-900">
                   Test Piece Gula Cair (QC-017 Rev 01): <strong>Fe ≥ 1.5 mm</strong>, <strong>Non-Fe ≥ 1.5 mm</strong>, <strong>SS ≥ 2.5 mm</strong> (Lokasi: Gula Cair).
@@ -914,12 +914,12 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* Test Piece 1: Fe */}
-            <div className="col-span-3 border-t pt-2 mt-1">
+            <div className="sm:col-span-3 border-t pt-2 mt-1">
               <span className="font-bold text-amber-700 uppercase text-[10px]">
                 1. Test Piece: Fe (Ferrous)
               </span>
             </div>
-            <div className="col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
+            <div className="sm:col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
               <label className="flex items-center gap-2 cursor-pointer font-medium">
                 <input
                   type="checkbox"
@@ -950,12 +950,12 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* Test Piece 2: Non-Fe */}
-            <div className="col-span-3 border-t pt-2 mt-1">
+            <div className="sm:col-span-3 border-t pt-2 mt-1">
               <span className="font-bold text-cyan-700 uppercase text-[10px]">
                 2. Test Piece: Non-Fe (Non-Ferrous)
               </span>
             </div>
-            <div className="col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
+            <div className="sm:col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
               <label className="flex items-center gap-2 cursor-pointer font-medium">
                 <input
                   type="checkbox"
@@ -986,12 +986,12 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* Test Piece 3: SS */}
-            <div className="col-span-3 border-t pt-2 mt-1">
+            <div className="sm:col-span-3 border-t pt-2 mt-1">
               <span className="font-bold text-emerald-700 uppercase text-[10px]">
                 3. Test Piece: SS (Stainless Steel)
               </span>
             </div>
-            <div className="col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
+            <div className="sm:col-span-3 flex flex-wrap items-center gap-4 bg-muted/30 p-2 rounded-lg">
               <label className="flex items-center gap-2 cursor-pointer font-medium">
                 <input
                   type="checkbox"
@@ -1021,7 +1021,7 @@ export default function QCMetalDetectorPage() {
               </div>
             </div>
 
-            <div className="col-span-3 border-t pt-2 mt-1">
+            <div className="sm:col-span-3 border-t pt-2 mt-1">
               <span className="font-bold text-muted-foreground uppercase text-[10px]">PIC & Tindakan Perbaikan</span>
             </div>
             <div>
@@ -1085,9 +1085,9 @@ export default function QCMetalDetectorPage() {
             </DialogTitle>
           </DialogHeader>
 
-          <div className="grid grid-cols-4 gap-3 text-xs py-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs py-2">
             {/* Header form */}
-            <div className="col-span-4">
+            <div className="sm:col-span-2 lg:col-span-4">
               <span className="font-bold text-muted-foreground uppercase text-[10px]">Identitas Alat</span>
             </div>
             <div>
@@ -1138,7 +1138,7 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* Produk */}
-            <div className="col-span-4 border-t pt-2 mt-1">
+            <div className="sm:col-span-2 lg:col-span-4 border-t pt-2 mt-1">
               <span className="font-bold text-muted-foreground uppercase text-[10px]">Produk</span>
             </div>
             <div>
@@ -1176,7 +1176,7 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* Pemakaian */}
-            <div className="col-span-4 border-t pt-2 mt-1">
+            <div className="sm:col-span-2 lg:col-span-4 border-t pt-2 mt-1">
               <span className="font-bold text-amber-700 uppercase text-[10px]">Pemakaian</span>
             </div>
             <div>
@@ -1197,7 +1197,7 @@ export default function QCMetalDetectorPage() {
                 className="text-xs h-8"
               />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className="font-semibold block mb-1">Temuan</label>
               <Input
                 value={cleaningForm.finding || ""}
@@ -1206,7 +1206,7 @@ export default function QCMetalDetectorPage() {
                 className="text-xs h-8"
               />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className="font-semibold block mb-1">Hasil Analisa</label>
               <Input
                 value={cleaningForm.analysisResult || ""}
@@ -1214,7 +1214,7 @@ export default function QCMetalDetectorPage() {
                 className="text-xs h-8"
               />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className="font-semibold block mb-1">Tindakan Perbaikan</label>
               <Input
                 value={cleaningForm.correctiveAction || ""}
@@ -1224,7 +1224,7 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* Pembersihan */}
-            <div className="col-span-4 border-t pt-2 mt-1">
+            <div className="sm:col-span-2 lg:col-span-4 border-t pt-2 mt-1">
               <span className="font-bold text-cyan-700 uppercase text-[10px]">Pembersihan</span>
             </div>
             <div>
@@ -1270,7 +1270,7 @@ export default function QCMetalDetectorPage() {
             </div>
 
             {/* PIC & QA */}
-            <div className="col-span-4 border-t pt-2 mt-1">
+            <div className="sm:col-span-2 lg:col-span-4 border-t pt-2 mt-1">
               <span className="font-bold text-muted-foreground uppercase text-[10px]">PIC & Diketahui Oleh QA</span>
             </div>
             <div>

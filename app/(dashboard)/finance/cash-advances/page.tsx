@@ -596,7 +596,7 @@ export default function CashAdvancesPage() {
 
       {/* Main Tabs */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabType)}>
-        <TabsList className="grid grid-cols-3 max-w-xl">
+        <TabsList className="w-full sm:w-auto sm:max-w-xl justify-start">
           <TabsTrigger value="all" className="gap-2">
             <Wallet className="h-4 w-4" />
             Alur Operasional KBS
@@ -1254,7 +1254,7 @@ export default function CashAdvancesPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-medium text-foreground">Tanggal Kas Bon *</label>
                   <Input type="date" value={kbsDate} onChange={(e) => setKbsDate(e.target.value)} className="mt-1" />
@@ -1536,7 +1536,7 @@ export default function CashAdvancesPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-3 p-3 rounded-lg bg-muted/40 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-muted/40 text-sm">
                 <div>
                   <span className="text-xs text-muted-foreground block">Kas Bon Diterima:</span>
                   <MoneyDisplay amount={showFillPJ.kbsAmount} className="text-foreground font-bold" />
@@ -1607,8 +1607,8 @@ export default function CashAdvancesPage() {
                 <div className="space-y-2.5">
                   {settleLines.map((line, idx) => (
                     <div key={idx} className="p-3 rounded-md border border-border bg-card space-y-2">
-                      <div className="grid grid-cols-12 gap-2 items-center">
-                        <div className="col-span-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <div className="sm:col-span-4">
                           <Input
                             placeholder="Deskripsi pengeluaran..."
                             value={line.description}
@@ -1620,7 +1620,7 @@ export default function CashAdvancesPage() {
                             className="text-xs h-8"
                           />
                         </div>
-                        <div className="col-span-3">
+                        <div className="sm:col-span-3">
                           <select
                             value={line.accountCode}
                             onChange={(e) => {
@@ -1638,32 +1638,33 @@ export default function CashAdvancesPage() {
                             ))}
                           </select>
                         </div>
-                        <div className="col-span-2">
-                          <Input
-                            type="number"
-                            placeholder="Nominal"
-                            value={line.amount || ""}
-                            onChange={(e) => {
-                              const copy = [...settleLines];
-                              copy[idx].amount = Number(e.target.value);
-                              setSettleLines(copy);
-                            }}
-                            className="text-xs h-8 text-right font-semibold"
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <Input
-                            placeholder="No. Nota Fisik"
-                            value={line.receiptNo}
-                            onChange={(e) => {
-                              const copy = [...settleLines];
-                              copy[idx].receiptNo = e.target.value;
-                              setSettleLines(copy);
-                            }}
-                            className="text-xs h-8"
-                          />
-                        </div>
-                        <div className="col-span-1 text-center">
+                        <div className="flex items-center gap-2 sm:contents">
+                          <div className="flex-1 sm:col-span-2">
+                            <Input
+                              type="number"
+                              placeholder="Nominal"
+                              value={line.amount || ""}
+                              onChange={(e) => {
+                                const copy = [...settleLines];
+                                copy[idx].amount = Number(e.target.value);
+                                setSettleLines(copy);
+                              }}
+                              className="text-xs h-8 text-right font-semibold"
+                            />
+                          </div>
+                          <div className="flex-1 sm:col-span-2">
+                            <Input
+                              placeholder="No. Nota Fisik"
+                              value={line.receiptNo}
+                              onChange={(e) => {
+                                const copy = [...settleLines];
+                                copy[idx].receiptNo = e.target.value;
+                                setSettleLines(copy);
+                              }}
+                              className="text-xs h-8"
+                            />
+                          </div>
+                          <div className="sm:col-span-1 text-center shrink-0">
                           {settleLines.length > 1 && (
                             <Button
                               type="button"
@@ -1675,6 +1676,7 @@ export default function CashAdvancesPage() {
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
+                        </div>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs">

@@ -82,12 +82,14 @@ export function LanguageSwitcher({
         <button
           type="button"
           className={cn(
-            "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-white text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer outline-none",
+            "flex items-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-lg border border-border bg-white text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer outline-none",
             className
           )}
+          aria-label={language === "id" ? "Bahasa Indonesia" : "English"}
         >
-          <Globe className="h-3.5 w-3.5 text-brand-primary" />
-          <span>{language === "id" ? "🇮🇩 Indonesia" : "🇬🇧 English"}</span>
+          <Globe className="h-3.5 w-3.5 text-brand-primary shrink-0" />
+          <span className="hidden sm:inline">{language === "id" ? "🇮🇩 Indonesia" : "🇬🇧 English"}</span>
+          <span className="sm:hidden font-bold">{language.toUpperCase()}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36 text-xs">

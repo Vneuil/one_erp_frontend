@@ -1077,7 +1077,7 @@ export default function QCLabelInspectionPage() {
             </DialogHeader>
 
             <div className="space-y-3 text-xs py-2">
-              <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded border">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded border">
                 <div>
                   <span className="text-muted-foreground block text-[10px]">Bulan / Tanggal:</span>
                   <strong>{viewReport.checkDate}</strong>

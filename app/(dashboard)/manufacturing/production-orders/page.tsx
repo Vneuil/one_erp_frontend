@@ -187,16 +187,18 @@ export default function ProductionOrdersPage() {
           <DialogHeader><DialogTitle>Batch selesai {batchOrder?.orderNumber}</DialogTitle></DialogHeader>
           {batchOrder && (
             <div className="space-y-3 text-xs">
-              <table className="w-full"><thead><tr><th className="text-left text-[11px] font-bold text-muted-foreground py-1">Tanggal</th><th className="text-right text-[11px] font-bold text-muted-foreground py-1">Unit</th><th /></tr></thead>
-                <tbody>
-                  {batches.length === 0 && <tr><td colSpan={3} className="py-2 text-muted-foreground">Belum ada batch.</td></tr>}
-                  {batches.map((b) => (
-                    <tr key={b.id} className={`border-t border-border ${b.voided ? "text-muted-foreground line-through" : ""}`}>
-                      <td className="py-1.5">{b.completionDate}</td><td className="text-right tabular-nums">{b.quantityCompleted}</td>
-                      <td className="text-right no-underline">{b.voided ? <span title={b.voidReason}>batal</span> : <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] text-rose-700" disabled={busyId !== null} onClick={() => voidBatch(batchOrder, b)}>Batalkan</Button>}</td>
-                    </tr>
-                  ))}
-                </tbody></table>
+              <div className="erp-table-scroll">
+                <table className="erp-table w-full"><thead><tr><th className="text-left text-[11px] font-bold text-muted-foreground py-1">Tanggal</th><th className="text-right text-[11px] font-bold text-muted-foreground py-1">Unit</th><th /></tr></thead>
+                  <tbody>
+                    {batches.length === 0 && <tr><td colSpan={3} className="py-2 text-muted-foreground">Belum ada batch.</td></tr>}
+                    {batches.map((b) => (
+                      <tr key={b.id} className={`border-t border-border ${b.voided ? "text-muted-foreground line-through" : ""}`}>
+                        <td className="py-1.5">{b.completionDate}</td><td className="text-right tabular-nums">{b.quantityCompleted}</td>
+                        <td className="text-right no-underline">{b.voided ? <span title={b.voidReason}>batal</span> : <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] text-rose-700" disabled={busyId !== null} onClick={() => voidBatch(batchOrder, b)}>Batalkan</Button>}</td>
+                      </tr>
+                    ))}
+                  </tbody></table>
+              </div>
               <p className="text-[11px] text-muted-foreground">Membatalkan batch mengeluarkan barang jadinya dari stok, mengembalikan bahan yang dipakai otomatis, membalik jurnal barang jadi, dan membuka kembali order yang sudah selesai. Ditolak bila barang jadinya sudah keluar dari gudang.</p>
             </div>
           )}

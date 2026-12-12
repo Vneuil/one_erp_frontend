@@ -111,9 +111,9 @@ export default function OwnerFundsPage() {
       {error && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{error}</div>}
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}
 
-      <div className="flex gap-1.5">
+      <div className="erp-tabs-list">
         {([["capital", "Modal & Prive"], ["income", "Pendapatan Lain"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-1.5 rounded text-xs font-semibold cursor-pointer ${tab === k ? "bg-brand-primary text-white" : "bg-slate-100 text-muted-foreground hover:text-foreground"}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${tab === k ? "bg-brand-primary text-white" : "bg-slate-100 text-muted-foreground hover:text-foreground"}`}>{l}</button>
         ))}
       </div>
 
@@ -121,15 +121,15 @@ export default function OwnerFundsPage() {
         <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div>
       ) : tab === "capital" ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Total setoran modal</div><div className="text-xl font-black text-emerald-700"><MoneyDisplay amount={totals.injection} /></div></CardContent></Card>
-            <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Total prive</div><div className="text-xl font-black text-rose-700"><MoneyDisplay amount={totals.drawing} /></div></CardContent></Card>
-            <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">Modal bersih dari pemilik</div><div className="text-xl font-black"><MoneyDisplay amount={totals.injection - totals.drawing} /></div></CardContent></Card>
+          <div className="erp-kpi-grid sm:grid-cols-3 lg:grid-cols-3">
+            <div className="erp-kpi-card"><div className="erp-kpi-label">Total setoran modal</div><div className="erp-kpi-value text-emerald-700"><MoneyDisplay amount={totals.injection} /></div></div>
+            <div className="erp-kpi-card"><div className="erp-kpi-label">Total prive</div><div className="erp-kpi-value text-rose-700"><MoneyDisplay amount={totals.drawing} /></div></div>
+            <div className="erp-kpi-card col-span-2 sm:col-span-1"><div className="erp-kpi-label">Modal bersih dari pemilik</div><div className="erp-kpi-value"><MoneyDisplay amount={totals.injection - totals.drawing} /></div></div>
           </div>
 
-          <Card className="border-border shadow-2xs">
-            <CardContent className="p-4 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+          <Card>
+            <CardContent className="erp-card-body space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 <label className="space-y-1 text-xs font-semibold">
                   Jenis
                   <select value={kind} onChange={(e) => setKind(e.target.value as "injection" | "drawing")} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
@@ -158,21 +158,21 @@ export default function OwnerFundsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-border shadow-2xs">
-            <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full">
+          <Card>
+            <CardContent className="p-0 erp-table-scroll">
+              <table className="erp-table erp-table-cards">
                 <thead><tr>{["Tanggal", "Jenis", "Pemilik", "Jumlah", "Akun", "Keterangan", "Jurnal"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
                 <tbody>
-                  {capital.length === 0 && <tr><td className={td} colSpan={7}>Belum ada transaksi modal.</td></tr>}
+                  {capital.length === 0 && <tr data-empty-row="true"><td className={td} colSpan={7}>Belum ada transaksi modal.</td></tr>}
                   {capital.map((c) => (
                     <tr key={c.id} className="border-t border-border">
-                      <td className={td}>{c.date}</td>
-                      <td className={td}>{c.type === "injection" ? "Setoran modal" : "Prive"}</td>
-                      <td className={td}>{c.ownerName}</td>
-                      <td className={`${td} font-bold ${c.type === "injection" ? "text-emerald-700" : "text-rose-700"}`}><MoneyDisplay amount={c.amount} /></td>
-                      <td className={td}>{c.paymentAccountCode}</td>
-                      <td className={td}>{c.description || "-"}</td>
-                      <td className={td}>{c.posted ? "Terposting" : <span className="text-rose-700 font-bold">Belum terposting</span>}</td>
+                      <td data-label="Tanggal" className={td}>{c.date}</td>
+                      <td data-label="Jenis" className={td}>{c.type === "injection" ? "Setoran modal" : "Prive"}</td>
+                      <td data-label="Pemilik" className={td}>{c.ownerName}</td>
+                      <td data-label="Jumlah" className={`${td} font-bold ${c.type === "injection" ? "text-emerald-700" : "text-rose-700"}`}><MoneyDisplay amount={c.amount} /></td>
+                      <td data-label="Akun" className={td}>{c.paymentAccountCode}</td>
+                      <td data-label="Keterangan" className={td}>{c.description || "-"}</td>
+                      <td data-label="Jurnal" className={td}>{c.posted ? "Terposting" : <span className="text-rose-700 font-bold">Belum terposting</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -182,9 +182,9 @@ export default function OwnerFundsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <Card className="border-border shadow-2xs">
-            <CardContent className="p-4 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+          <Card>
+            <CardContent className="erp-card-body space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 <label className="space-y-1 text-xs font-semibold sm:col-span-2">
                   Kategori
                   <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
@@ -210,20 +210,20 @@ export default function OwnerFundsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-border shadow-2xs">
-            <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full">
+          <Card>
+            <CardContent className="p-0 erp-table-scroll">
+              <table className="erp-table erp-table-cards">
                 <thead><tr>{["Tanggal", "Kategori", "Jumlah", "Akun", "Keterangan", "Jurnal"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
                 <tbody>
-                  {income.length === 0 && <tr><td className={td} colSpan={6}>Belum ada pendapatan lain.</td></tr>}
+                  {income.length === 0 && <tr data-empty-row="true"><td className={td} colSpan={6}>Belum ada pendapatan lain.</td></tr>}
                   {income.map((o) => (
                     <tr key={o.id} className="border-t border-border">
-                      <td className={td}>{o.date}</td>
-                      <td className={td}>{o.category}</td>
-                      <td className={`${td} font-bold text-emerald-700`}><MoneyDisplay amount={o.amount} /></td>
-                      <td className={td}>{o.paymentAccountCode}</td>
-                      <td className={td}>{o.description || "-"}</td>
-                      <td className={td}>{o.posted ? "Terposting" : <span className="text-rose-700 font-bold">Belum terposting</span>}</td>
+                      <td data-label="Tanggal" className={td}>{o.date}</td>
+                      <td data-label="Kategori" className={td}>{o.category}</td>
+                      <td data-label="Jumlah" className={`${td} font-bold text-emerald-700`}><MoneyDisplay amount={o.amount} /></td>
+                      <td data-label="Akun" className={td}>{o.paymentAccountCode}</td>
+                      <td data-label="Keterangan" className={td}>{o.description || "-"}</td>
+                      <td data-label="Jurnal" className={td}>{o.posted ? "Terposting" : <span className="text-rose-700 font-bold">Belum terposting</span>}</td>
                     </tr>
                   ))}
                 </tbody>

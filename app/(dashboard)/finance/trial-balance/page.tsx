@@ -139,11 +139,11 @@ export default function TrialBalancePage() {
       )}
 
       <Card>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full">
+        <CardContent className="p-0 erp-table-scroll">
+          <table className="erp-table">
             <thead className="border-b bg-slate-50">
               <tr>
-                <th className={th} rowSpan={2}>Kode</th>
+                <th className={`${th} erp-col-sticky`} rowSpan={2}>Kode</th>
                 <th className={th} rowSpan={2}>Nama Akun</th>
                 <th className={`${th} text-center border-l`} colSpan={2}>Saldo Awal</th>
                 <th className={`${th} text-center border-l`} colSpan={2}>Mutasi Periode</th>
@@ -175,7 +175,7 @@ export default function TrialBalancePage() {
               ) : (
                 report.lines.map((l) => (
                   <tr key={l.accountId} className="hover:bg-slate-50/70">
-                    <td className={`${td} font-mono font-bold text-brand-primary`}>
+                    <td className={`${td} erp-col-sticky font-mono font-bold text-brand-primary`}>
                       <Link
                         href={`/finance/general-ledger?accountId=${l.accountId}&from=${from}&to=${to}`}
                         className="hover:underline"

@@ -591,26 +591,28 @@ export default function TradeInvoicesPage() {
                   <div className="col-span-2"><span className="text-muted-foreground block">DP ditagih</span>{view.dpPercent}% = {fmt(view.dpAmount ?? 0, view.currency)}</div>
                 )}
               </div>
-              <table className="w-full text-xs border border-border rounded-lg overflow-hidden">
-                <thead className="bg-slate-50 text-muted-foreground">
-                  <tr><th className="p-2 text-left">Deskripsi</th><th className="p-2 text-right">Qty</th><th className="p-2 text-right">Harga</th><th className="p-2 text-right">Subtotal</th></tr>
-                </thead>
-                <tbody>
-                  {view.lines.map((l, i) => (
-                    <tr key={l.id ?? i} className="border-t border-border">
-                      <td className="p-2">{l.description || (l.productId ? productMap.get(l.productId)?.name : undefined) || l.productId?.slice(0, 8)} {l.unit && <span className="text-muted-foreground">({l.unit})</span>}</td>
-                      <td className="p-2 text-right">{l.quantity}</td>
-                      <td className="p-2 text-right">{fmt(l.unitPrice, view.currency)}</td>
-                      <td className="p-2 text-right">{fmt(l.subtotal ?? l.quantity * l.unitPrice, view.currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="text-xs">
-                  <tr className="border-t border-border"><td colSpan={3} className="p-2 text-right">Subtotal</td><td className="p-2 text-right">{fmt(view.subtotal, view.currency)}</td></tr>
-                  <tr><td colSpan={3} className="p-2 text-right">{view.vatExempt ? "PPN (nonaktif — ekspor)" : `PPN ${view.vatRate}%`}</td><td className="p-2 text-right">{fmt(view.vatAmount, view.currency)}</td></tr>
-                  <tr className="font-bold"><td colSpan={3} className="p-2 text-right">Total</td><td className="p-2 text-right">{fmt(view.total, view.currency)}</td></tr>
-                </tfoot>
-              </table>
+              <div className="erp-table-wrap">
+                <table className="erp-table text-xs">
+                  <thead className="bg-slate-50 text-muted-foreground">
+                    <tr><th className="p-2 text-left">Deskripsi</th><th className="p-2 text-right">Qty</th><th className="p-2 text-right">Harga</th><th className="p-2 text-right">Subtotal</th></tr>
+                  </thead>
+                  <tbody>
+                    {view.lines.map((l, i) => (
+                      <tr key={l.id ?? i} className="border-t border-border">
+                        <td className="p-2">{l.description || (l.productId ? productMap.get(l.productId)?.name : undefined) || l.productId?.slice(0, 8)} {l.unit && <span className="text-muted-foreground">({l.unit})</span>}</td>
+                        <td className="p-2 text-right">{l.quantity}</td>
+                        <td className="p-2 text-right">{fmt(l.unitPrice, view.currency)}</td>
+                        <td className="p-2 text-right">{fmt(l.subtotal ?? l.quantity * l.unitPrice, view.currency)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="text-xs">
+                    <tr className="border-t border-border"><td colSpan={3} className="p-2 text-right">Subtotal</td><td className="p-2 text-right">{fmt(view.subtotal, view.currency)}</td></tr>
+                    <tr><td colSpan={3} className="p-2 text-right">{view.vatExempt ? "PPN (nonaktif — ekspor)" : `PPN ${view.vatRate}%`}</td><td className="p-2 text-right">{fmt(view.vatAmount, view.currency)}</td></tr>
+                    <tr className="font-bold"><td colSpan={3} className="p-2 text-right">Total</td><td className="p-2 text-right">{fmt(view.total, view.currency)}</td></tr>
+                  </tfoot>
+                </table>
+              </div>
               {view.notes && <p className="text-xs text-muted-foreground">Catatan: {view.notes}</p>}
               <DialogFooter className="gap-2">
                 {view.status === "draft" && (

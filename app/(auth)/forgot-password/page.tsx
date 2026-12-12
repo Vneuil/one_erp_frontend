@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#f6faf4] to-[#edf7e8] flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-dvh bg-gradient-to-br from-white via-[#f6faf4] to-[#edf7e8] flex flex-col justify-between p-4 sm:p-6">
       <div className="max-w-md w-full mx-auto flex justify-end pt-2">
         <LanguageSwitcher variant="pill" />
       </div>

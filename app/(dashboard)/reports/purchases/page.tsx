@@ -48,24 +48,24 @@ export default function PurchaseReportsPage() {
           </div>
 
           {tab === "supplier" && (
-            <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-              <table className="w-full"><thead><tr><th className={th}>#</th><th className={th}>Supplier</th><th className={thr}>Invoice</th><th className={thr}>Subtotal</th><th className={thr}>Diskon</th><th className={thr}>Biaya tambahan</th><th className={thr}>PPN</th><th className={thr}>Total</th><th className={thr}>Dibayar</th><th className={thr}>Sisa</th></tr></thead>
+            <Card><CardContent className="p-0 erp-table-scroll">
+              <table className="erp-table"><thead><tr><th className={th}>#</th><th className={`${th} erp-col-sticky`}>Supplier</th><th className={thr}>Invoice</th><th className={thr}>Subtotal</th><th className={thr}>Diskon</th><th className={thr}>Biaya tambahan</th><th className={thr}>PPN</th><th className={thr}>Total</th><th className={thr}>Dibayar</th><th className={thr}>Sisa</th></tr></thead>
                 <tbody>
                   {data.bySupplier.length === 0 && <tr><td className={td} colSpan={10}>Tidak ada invoice pembelian pada periode ini.</td></tr>}
                   {data.bySupplier.map((s) => (
-                    <tr key={s.supplier} className="border-t border-border"><td className={td}>{s.rank}</td><td className={td}>{s.supplier}</td><td className={tdr}>{s.invoices}</td><td className={tdr}><MoneyDisplay amount={s.subtotal} /></td><td className={tdr}><MoneyDisplay amount={s.discount} /></td><td className={tdr}><MoneyDisplay amount={s.additionalCost} /></td><td className={tdr}><MoneyDisplay amount={s.vat} /></td><td className={`${tdr} font-bold`}><MoneyDisplay amount={s.total} /></td><td className={tdr}><MoneyDisplay amount={s.paid} /></td><td className={tdr}><MoneyDisplay amount={s.outstanding} /></td></tr>
+                    <tr key={s.supplier} className="border-t border-border"><td className={td}>{s.rank}</td><td className={`${td} erp-col-sticky`}>{s.supplier}</td><td className={tdr}>{s.invoices}</td><td className={tdr}><MoneyDisplay amount={s.subtotal} /></td><td className={tdr}><MoneyDisplay amount={s.discount} /></td><td className={tdr}><MoneyDisplay amount={s.additionalCost} /></td><td className={tdr}><MoneyDisplay amount={s.vat} /></td><td className={`${tdr} font-bold`}><MoneyDisplay amount={s.total} /></td><td className={tdr}><MoneyDisplay amount={s.paid} /></td><td className={tdr}><MoneyDisplay amount={s.outstanding} /></td></tr>
                   ))}
                 </tbody></table>
             </CardContent></Card>
           )}
 
           {tab === "invoices" && (
-            <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-              <table className="w-full"><thead><tr><th className={th}>Tanggal</th><th className={th}>No. Invoice</th><th className={th}>Supplier</th><th className={thr}>Subtotal</th><th className={thr}>PPN</th><th className={thr}>Total</th><th className={thr}>Dibayar</th><th className={thr}>Sisa</th><th className={th}>Status</th></tr></thead>
+            <Card><CardContent className="p-0 erp-table-scroll">
+              <table className="erp-table erp-table-cards"><thead><tr><th className={th}>Tanggal</th><th className={th}>No. Invoice</th><th className={th}>Supplier</th><th className={thr}>Subtotal</th><th className={thr}>PPN</th><th className={thr}>Total</th><th className={thr}>Dibayar</th><th className={thr}>Sisa</th><th className={th}>Status</th></tr></thead>
                 <tbody>
-                  {data.invoices.length === 0 && <tr><td className={td} colSpan={9}>Tidak ada invoice pembelian pada periode ini.</td></tr>}
+                  {data.invoices.length === 0 && <tr data-empty-row="true"><td className={td} colSpan={9}>Tidak ada invoice pembelian pada periode ini.</td></tr>}
                   {data.invoices.map((i) => (
-                    <tr key={i.invoiceId} className="border-t border-border"><td className={td}>{i.date}</td><td className={`${td} font-mono`}>{i.invoiceNumber}</td><td className={td}>{i.supplier}</td><td className={tdr}><MoneyDisplay amount={i.subtotal || i.total} /></td><td className={tdr}>{i.vat ? <MoneyDisplay amount={i.vat} /> : "-"}</td><td className={tdr}><MoneyDisplay amount={i.total} /></td><td className={tdr}><MoneyDisplay amount={i.paid} /></td><td className={tdr}><MoneyDisplay amount={i.outstanding} /></td><td className={td}>{i.status}</td></tr>
+                    <tr key={i.invoiceId} className="border-t border-border"><td data-label="Tanggal" className={td}>{i.date}</td><td data-label="No. Invoice" className={`${td} font-mono`}>{i.invoiceNumber}</td><td data-label="Supplier" className={td}>{i.supplier}</td><td data-label="Subtotal" className={tdr}><MoneyDisplay amount={i.subtotal || i.total} /></td><td data-label="PPN" className={tdr}>{i.vat ? <MoneyDisplay amount={i.vat} /> : "-"}</td><td data-label="Total" className={tdr}><MoneyDisplay amount={i.total} /></td><td data-label="Dibayar" className={tdr}><MoneyDisplay amount={i.paid} /></td><td data-label="Sisa" className={tdr}><MoneyDisplay amount={i.outstanding} /></td><td data-label="Status" className={td}>{i.status}</td></tr>
                   ))}
                 </tbody></table>
             </CardContent></Card>
@@ -74,12 +74,12 @@ export default function PurchaseReportsPage() {
           {tab === "product" && (
             <>
               <Note>{data.note}</Note>
-              <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-                <table className="w-full"><thead><tr><th className={th}>SKU</th><th className={th}>Produk</th><th className={th}>Kategori</th><th className={thr}>Qty</th><th className={thr}>Nilai</th><th className={thr}>Harga rata-rata</th></tr></thead>
+              <Card><CardContent className="p-0 erp-table-scroll">
+                <table className="erp-table erp-table-cards"><thead><tr><th className={th}>SKU</th><th className={th}>Produk</th><th className={th}>Kategori</th><th className={thr}>Qty</th><th className={thr}>Nilai</th><th className={thr}>Harga rata-rata</th></tr></thead>
                   <tbody>
-                    {data.byProduct.length === 0 && <tr><td className={td} colSpan={6}>Tidak ada purchase order pada periode ini.</td></tr>}
+                    {data.byProduct.length === 0 && <tr data-empty-row="true"><td className={td} colSpan={6}>Tidak ada purchase order pada periode ini.</td></tr>}
                     {data.byProduct.map((p) => (
-                      <tr key={p.productId} className="border-t border-border"><td className={`${td} font-mono`}>{p.sku}</td><td className={td}>{p.name}</td><td className={td}>{p.category || "-"}</td><td className={tdr}>{num(p.quantity)}</td><td className={tdr}><MoneyDisplay amount={p.amount} /></td><td className={tdr}><MoneyDisplay amount={p.avgPrice} /></td></tr>
+                      <tr key={p.productId} className="border-t border-border"><td data-label="SKU" className={`${td} font-mono`}>{p.sku}</td><td data-label="Produk" className={td}>{p.name}</td><td data-label="Kategori" className={td}>{p.category || "-"}</td><td data-label="Qty" className={tdr}>{num(p.quantity)}</td><td data-label="Nilai" className={tdr}><MoneyDisplay amount={p.amount} /></td><td data-label="Harga rata-rata" className={tdr}><MoneyDisplay amount={p.avgPrice} /></td></tr>
                     ))}
                   </tbody></table>
               </CardContent></Card>

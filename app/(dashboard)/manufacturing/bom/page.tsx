@@ -265,16 +265,20 @@ export default function BOMPage() {
             <div className="space-y-4 text-xs">
               <div>
                 <div className="font-bold mb-1">Bahan per unit</div>
-                <table className="w-full"><tbody>
-                  {detail.lines.map((l) => <tr key={l.id} className="border-t border-border"><td className="py-1.5"><span className="font-mono">{l.componentSku}</span> {l.componentName}</td><td className="py-1.5 text-right">{l.quantityRequired} {l.unit}</td></tr>)}
-                </tbody></table>
+                <div className="erp-table-scroll">
+                  <table className="erp-table w-full"><tbody>
+                    {detail.lines.map((l) => <tr key={l.id} className="border-t border-border"><td className="py-1.5"><span className="font-mono">{l.componentSku}</span> {l.componentName}</td><td className="py-1.5 text-right">{l.quantityRequired} {l.unit}</td></tr>)}
+                  </tbody></table>
+                </div>
               </div>
               <div>
                 <div className="font-bold mb-1">Rute proses</div>
                 {detail.processes?.length ? (
-                  <table className="w-full"><tbody>
-                    {detail.processes.map((p) => <tr key={p.id} className="border-t border-border"><td className="py-1.5 w-8">{p.sequence}</td><td className="py-1.5">{p.name}</td><td className="py-1.5 text-right text-muted-foreground">{p.standardMinutes ? `${p.standardMinutes} menit/unit` : "-"}{p.laborRatePerHour || p.overheadRatePerHour ? <div className="text-[10px]">TK {(p.laborRatePerHour ?? 0).toLocaleString("id-ID")} + OH {(p.overheadRatePerHour ?? 0).toLocaleString("id-ID")} /jam</div> : null}</td></tr>)}
-                  </tbody></table>
+                  <div className="erp-table-scroll">
+                    <table className="erp-table w-full"><tbody>
+                      {detail.processes.map((p) => <tr key={p.id} className="border-t border-border"><td className="py-1.5 w-8">{p.sequence}</td><td className="py-1.5">{p.name}</td><td className="py-1.5 text-right text-muted-foreground">{p.standardMinutes ? `${p.standardMinutes} menit/unit` : "-"}{p.laborRatePerHour || p.overheadRatePerHour ? <div className="text-[10px]">TK {(p.laborRatePerHour ?? 0).toLocaleString("id-ID")} + OH {(p.overheadRatePerHour ?? 0).toLocaleString("id-ID")} /jam</div> : null}</td></tr>)}
+                    </tbody></table>
+                  </div>
                 ) : <p className="text-muted-foreground">BOM ini tidak punya rute proses, jadi produksinya dicatat langsung sebagai selesai.</p>}
               </div>
               {(detail.createdBy || detail.updatedBy) && (
@@ -378,7 +382,7 @@ export default function BOMPage() {
                     ? editingBom?.lines.find((l) => l.componentProductId === c.productId)
                     : undefined;
                 return (
-                  <div key={i} className="grid grid-cols-12 gap-2 items-center">
+                  <div key={i} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-lg border sm:border-0 border-border/60 bg-slate-50/50 sm:bg-transparent">
                     <select
                       value={c.productId}
                       onChange={(e) => {
@@ -387,7 +391,7 @@ export default function BOMPage() {
                         setComponent(i, { productId: nextId, unit: picked?.unit });
                         pick(nextId);
                       }}
-                      className={`${select} col-span-8`}
+                      className={`${select} sm:col-span-8`}
                       aria-label={`Komponen ${i + 1}`}
                     >
                       <option value="">Pilih komponen...</option>
@@ -398,8 +402,10 @@ export default function BOMPage() {
                       )}
                       {options.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name} ({p.unit})</option>)}
                     </select>
-                    <Input type="number" min={0} step="any" value={c.quantity || ""} onChange={(e) => setComponent(i, { quantity: Number(e.target.value) })} className="col-span-3 h-9 text-xs" aria-label={`Jumlah komponen ${i + 1}`} />
-                    <Button type="button" variant="outline" size="sm" className="h-9 col-span-1" disabled={components.length === 1} onClick={() => setComponents((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Hapus komponen ${i + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <div className="flex gap-2 sm:contents">
+                      <Input type="number" min={0} step="any" value={c.quantity || ""} onChange={(e) => setComponent(i, { quantity: Number(e.target.value) })} className="flex-1 sm:col-span-3 h-9 text-xs" aria-label={`Jumlah komponen ${i + 1}`} />
+                      <Button type="button" variant="outline" size="sm" className="h-9 sm:col-span-1 shrink-0" disabled={components.length === 1} onClick={() => setComponents((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Hapus komponen ${i + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    </div>
                   </div>
                 );
               })}
@@ -413,13 +419,13 @@ export default function BOMPage() {
               <div className="font-bold">Rute proses (opsional)</div>
               <p className="text-[11px] text-muted-foreground">Urutan langkah yang dilalui setiap unit. Unit hanya bisa selesai di satu langkah setelah selesai di langkah sebelumnya. Isi tarif tenaga kerja dan overhead per jam standar agar biayanya dibebankan ke Barang dalam Proses (menit/unit × tarif ÷ 60) dan masuk ke harga pokok barang jadi; kosongkan bila tidak dibebankan. Kosongkan rute bila produksi dicatat langsung selesai.</p>
               {processes.map((p, i) => (
-                <div key={i} className="grid grid-cols-12 gap-2 items-center">
-                  <span className="col-span-1 text-center font-semibold">{i + 1}</span>
-                  <Input value={p.name} onChange={(e) => setProcess(i, { name: e.target.value })} placeholder="Nama proses, mis. Potong" className="col-span-3 h-9 text-xs" aria-label={`Nama proses ${i + 1}`} />
-                  <Input type="number" min={0} step="any" value={p.minutes} onChange={(e) => setProcess(i, { minutes: e.target.value })} placeholder="Menit/unit" className="col-span-2 h-9 text-xs" aria-label={`Menit proses ${i + 1}`} />
-                  <Input type="number" min={0} step="any" value={p.labor} onChange={(e) => setProcess(i, { labor: e.target.value })} placeholder="Tenaga kerja Rp/jam" className="col-span-2 h-9 text-xs" aria-label={`Tarif tenaga kerja proses ${i + 1}`} />
-                  <Input type="number" min={0} step="any" value={p.overhead} onChange={(e) => setProcess(i, { overhead: e.target.value })} placeholder="Overhead Rp/jam" className="col-span-2 h-9 text-xs" aria-label={`Tarif overhead proses ${i + 1}`} />
-                  <div className="col-span-2 flex gap-1">
+                <div key={i} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 sm:p-0 rounded-lg border sm:border-0 border-border/60 bg-slate-50/50 sm:bg-transparent">
+                  <span className="sm:col-span-1 text-left sm:text-center font-semibold">Langkah {i + 1}</span>
+                  <Input value={p.name} onChange={(e) => setProcess(i, { name: e.target.value })} placeholder="Nama proses, mis. Potong" className="sm:col-span-3 h-9 text-xs" aria-label={`Nama proses ${i + 1}`} />
+                  <Input type="number" min={0} step="any" value={p.minutes} onChange={(e) => setProcess(i, { minutes: e.target.value })} placeholder="Menit/unit" className="sm:col-span-2 h-9 text-xs" aria-label={`Menit proses ${i + 1}`} />
+                  <Input type="number" min={0} step="any" value={p.labor} onChange={(e) => setProcess(i, { labor: e.target.value })} placeholder="Tenaga kerja Rp/jam" className="sm:col-span-2 h-9 text-xs" aria-label={`Tarif tenaga kerja proses ${i + 1}`} />
+                  <Input type="number" min={0} step="any" value={p.overhead} onChange={(e) => setProcess(i, { overhead: e.target.value })} placeholder="Overhead Rp/jam" className="sm:col-span-2 h-9 text-xs" aria-label={`Tarif overhead proses ${i + 1}`} />
+                  <div className="sm:col-span-2 flex justify-end sm:justify-start gap-1">
                     <Button type="button" variant="outline" size="sm" className="h-9 px-2" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Naikkan proses ${i + 1}`}><ArrowUp className="h-3.5 w-3.5" /></Button>
                     <Button type="button" variant="outline" size="sm" className="h-9 px-2" disabled={i === processes.length - 1} onClick={() => move(i, 1)} aria-label={`Turunkan proses ${i + 1}`}><ArrowDown className="h-3.5 w-3.5" /></Button>
                     <Button type="button" variant="outline" size="sm" className="h-9 px-2" onClick={() => setProcesses((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Hapus proses ${i + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>

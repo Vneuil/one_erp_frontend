@@ -120,8 +120,8 @@ function GeneralLedgerInner() {
         </Button>
       </PageHeader>
 
-      <Card className="border-border shadow-2xs print:hidden">
-        <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+      <Card className="print:hidden">
+        <CardContent className="erp-card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">
             Akun COA
             <select
@@ -194,23 +194,23 @@ function GeneralLedgerInner() {
           const curr = (a.currency || "IDR").toUpperCase();
           const showFC = curr !== "IDR";
           return (
-            <Card key={a.accountId} className="border-border shadow-2xs">
-              <CardContent className="p-0 overflow-x-auto">
-                <div className="px-3 py-2 border-b border-border bg-slate-50 flex items-baseline justify-between">
-                  <div className="text-sm font-bold">
-                    <span className="font-mono text-brand-primary">{a.code}</span> {a.name}
-                    {showFC && (
-                      <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
-                        {curr}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground">{a.type}</div>
+            <Card key={a.accountId}>
+              <div className="px-3 py-2 border-b border-border bg-slate-50 flex flex-wrap items-baseline justify-between gap-2 rounded-t-xl">
+                <div className="text-sm font-bold">
+                  <span className="font-mono text-brand-primary">{a.code}</span> {a.name}
+                  {showFC && (
+                    <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
+                      {curr}
+                    </span>
+                  )}
                 </div>
-                <table className="w-full">
+                <div className="text-[11px] text-muted-foreground">{a.type}</div>
+              </div>
+              <CardContent className="p-0 erp-table-scroll">
+                <table className="erp-table">
                   <thead>
                     <tr>
-                      <th className={th}>Tanggal</th>
+                      <th className={`${th} erp-col-sticky`}>Tanggal</th>
                       <th className={th}>No. Jurnal</th>
                       <th className={th}>Pihak</th>
                       <th className={th}>Keterangan</th>

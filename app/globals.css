@@ -48,6 +48,52 @@
     --sidebar-accent: #f2f9ed;
     --sidebar-accent-foreground: #22681c;
     --sidebar-border: #e1eedd;
+
+    /* Responsive Layout & Component Density Tokens */
+    --erp-page-px: 0.75rem;
+    --erp-page-py: 1rem;
+    --erp-card-pad: 0.875rem;
+    --erp-table-px: 0.625rem;
+    --erp-table-py: 0.5rem;
+    --erp-bottom-nav-h: 4.25rem;
+    --erp-touch-min: 44px;
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --erp-page-px: 1.5rem;
+      --erp-page-py: 1.5rem;
+      --erp-card-pad: 1.25rem;
+      --erp-table-px: 0.875rem;
+      --erp-table-py: 0.625rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --erp-page-px: 2rem;
+      --erp-page-py: 2rem;
+      --erp-card-pad: 1.5rem;
+      --erp-table-px: 1rem;
+      --erp-table-py: 0.75rem;
+      --erp-bottom-nav-h: 0px;
+      --erp-touch-min: 36px;
+    }
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form controls */
+  @media (max-width: 639px) and (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
   }
 }
 
@@ -126,7 +172,9 @@ body {
 /* Printing: drop the app chrome so reports and forms print on their own. */
 @media print {
   aside,
-  header.sticky {
+  header.sticky,
+  .erp-mobile-nav,
+  .erp-sticky-bar {
     display: none !important;
   }
   [data-app-content] {
@@ -138,5 +186,419 @@ body {
   }
   body {
     background: #fff !important;
+  }
+  .erp-table-wrap,
+  .erp-table-scroll {
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .erp-table-cards {
+    display: table !important;
+  }
+  .erp-table-cards thead {
+    display: table-header-group !important;
+  }
+  .erp-table-cards tbody {
+    display: table-row-group !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .erp-table-cards tbody tr {
+    display: table-row !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  .erp-table-cards tbody td {
+    display: table-cell !important;
+    text-align: left !important;
+    padding: 0.35rem 0.5rem !important;
+  }
+  .erp-table-cards tbody td::before {
+    display: none !important;
+  }
+}
+
+/* ============================================================================
+   Global Reusable ERP Design System (@layer components)
+   Single Source of Truth for Cards, KPI Grids, Tables, Filters, Forms & Modals
+   ============================================================================ */
+@layer components {
+  /* Page & Layout Primitives */
+  .erp-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .erp-page {
+      gap: 1.5rem;
+    }
+  }
+
+  .erp-section-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .erp-section-header {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  .erp-screen-h {
+    height: calc(100dvh - 8.75rem);
+  }
+  @media (min-width: 1024px) {
+    .erp-screen-h {
+      height: calc(100dvh - 6.5rem);
+    }
+  }
+
+  /* Standardized Card System */
+  .erp-card {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+    min-width: 0;
+  }
+  .erp-card:hover {
+    box-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.06);
+  }
+  .erp-card-interactive {
+    cursor: pointer;
+    transition: box-shadow 150ms ease, border-color 150ms ease, transform 120ms ease;
+  }
+  .erp-card-interactive:hover {
+    border-color: color-mix(in srgb, var(--brand-primary) 45%, transparent);
+  }
+  .erp-card-interactive:active {
+    transform: scale(0.99);
+  }
+
+  .erp-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: var(--erp-card-pad);
+  }
+  .erp-card-content {
+    padding: 0 var(--erp-card-pad) var(--erp-card-pad);
+  }
+  .erp-card-footer {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--erp-card-pad) var(--erp-card-pad);
+  }
+  .erp-card-body {
+    padding: var(--erp-card-pad);
+  }
+
+  /* Standardized KPI Grid & Cards */
+  .erp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .erp-kpi-grid {
+      gap: 1rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .erp-kpi-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .erp-kpi-card {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+    padding: var(--erp-card-pad);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .erp-kpi-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    line-height: 1.3;
+  }
+  .erp-kpi-value {
+    font-size: clamp(1.0625rem, 3.6vw, 1.5rem);
+    font-weight: 800;
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .erp-kpi-meta {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    line-height: 1.35;
+  }
+
+  /* Standardized Table System */
+  .erp-table-wrap {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  }
+  .erp-table-scroll {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .erp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+  @media (min-width: 640px) {
+    .erp-table {
+      font-size: 0.875rem;
+    }
+  }
+  .erp-table thead {
+    background-color: color-mix(in srgb, var(--muted) 75%, white);
+    border-bottom: 1px solid var(--border);
+  }
+  .erp-table th {
+    padding: var(--erp-table-py) var(--erp-table-px);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .erp-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background-color 120ms ease;
+  }
+  .erp-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .erp-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--brand-tint) 45%, transparent);
+  }
+  .erp-table td {
+    padding: var(--erp-table-py) var(--erp-table-px);
+    vertical-align: middle;
+  }
+  .erp-table tfoot {
+    border-top: 1px solid var(--border);
+    background-color: color-mix(in srgb, var(--muted) 65%, white);
+    font-weight: 600;
+  }
+
+  .erp-td-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .erp-td-actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Sticky first column for wide accounting / financial tables */
+  .erp-col-sticky {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--card);
+    box-shadow: 2px 0 6px -2px rgb(0 0 0 / 0.06);
+  }
+  .erp-table thead th.erp-col-sticky {
+    background-color: color-mix(in srgb, var(--muted) 88%, white);
+    z-index: 3;
+  }
+  .erp-table tbody tr:hover .erp-col-sticky {
+    background-color: color-mix(in srgb, var(--brand-tint) 45%, white);
+  }
+
+  /* Mobile Stacked Card-Table Mode (< 768px) */
+  @media (max-width: 767px) {
+    .erp-table-cards {
+      display: block;
+      width: 100%;
+    }
+    .erp-table-cards thead {
+      display: none;
+    }
+    .erp-table-cards tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      padding: 0.5rem;
+      background-color: color-mix(in srgb, var(--muted) 45%, white);
+    }
+    .erp-table-cards tbody tr {
+      display: block;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.625rem 0.75rem;
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+    }
+    .erp-table-cards tbody tr[data-empty-row="true"] {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      padding: 1.5rem 0.75rem;
+      text-align: center;
+    }
+    .erp-table-cards tbody tr[data-empty-row="true"] td {
+      display: block;
+      text-align: center;
+      border: 0;
+      padding: 0;
+    }
+    .erp-table-cards tbody tr[data-empty-row="true"] td::before {
+      display: none;
+    }
+    .erp-table-cards tbody td {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.4rem 0;
+      border-bottom: 1px dashed color-mix(in srgb, var(--border) 75%, transparent);
+      text-align: right;
+      font-size: 0.8125rem;
+      white-space: normal;
+    }
+    .erp-table-cards tbody td:last-child {
+      border-bottom: 0;
+      padding-bottom: 0.125rem;
+    }
+    .erp-table-cards tbody td::before {
+      content: attr(data-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      text-align: left;
+      flex-shrink: 0;
+      max-width: 44%;
+    }
+    .erp-table-cards tbody td[data-actions="true"] {
+      align-items: center;
+      padding-top: 0.625rem;
+      margin-top: 0.25rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 0;
+    }
+    .erp-table-cards tbody td[data-actions="true"]::before {
+      display: none;
+    }
+    .erp-table-cards tbody td[data-actions="true"] > * {
+      width: 100%;
+      justify-content: flex-end;
+    }
+    .erp-table-cards tbody td[data-hide-empty="true"]:empty {
+      display: none;
+    }
+  }
+
+  /* Filter & Toolbar Bar */
+  .erp-filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  @media (min-width: 640px) {
+    .erp-filter-bar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+  }
+
+  /* Responsive Form Grids */
+  .erp-form-grid-2,
+  .erp-form-grid-3,
+  .erp-form-grid-4 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .erp-form-grid-2,
+    .erp-form-grid-3,
+    .erp-form-grid-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .erp-form-grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .erp-form-grid-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Horizontal Scrollable Tabs Strip */
+  .erp-tabs-list {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+  .erp-tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Mobile Sticky Action Bar (sits safely above bottom nav) */
+  .erp-sticky-bar {
+    position: sticky;
+    bottom: calc(var(--erp-bottom-nav-h) + env(safe-area-inset-bottom) + 0.5rem);
+    z-index: 25;
+  }
+  @media (min-width: 1024px) {
+    .erp-sticky-bar {
+      position: static;
+    }
+  }
+
+  /* Mobile Bottom Navigation Safe Area */
+  .erp-mobile-nav {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Touch Target Utility */
+  @media (pointer: coarse) {
+    .erp-touch-btn {
+      min-height: 2.5rem;
+      min-width: 2.5rem;
+    }
   }
 }

@@ -1333,7 +1333,7 @@ export default function IncomingGoodsQualityPage() {
 
               <div className="border border-slate-200 rounded p-2.5 space-y-2">
                 <div className="font-bold text-slate-800 border-b pb-1">Pengecekan Kualitas</div>
-                <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
                   <div>Kemasan: <strong>{viewItem.checkPackaging ? "✓ Baik" : "✗ Tidak"}</strong></div>
                   <div>Bentuk: <strong>{viewItem.checkShape ? "✓ Baik" : "✗ Tidak"}</strong></div>
                   <div>Rasa: <strong>{viewItem.checkTaste ? "✓ Baik" : "✗ Tidak"}</strong></div>
@@ -1346,7 +1346,7 @@ export default function IncomingGoodsQualityPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 bg-indigo-50 border border-indigo-200 p-2.5 rounded">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-indigo-50 border border-indigo-200 p-2.5 rounded">
                 <div>
                   <span className="text-[10px] text-indigo-800 block">Tingkat Lolos:</span>
                   <strong className="text-indigo-950 font-mono">{viewItem.passRatePercent ?? 100}%</strong>

@@ -70,7 +70,7 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#f6faf4] to-[#edf7e8] flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-dvh bg-gradient-to-br from-white via-[#f6faf4] to-[#edf7e8] flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center mb-1">

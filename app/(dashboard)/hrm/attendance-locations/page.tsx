@@ -103,15 +103,16 @@ export default function AttendanceLocationsPage() {
           {loading ? <p className="p-4 text-xs text-muted-foreground">Memuat…</p> : items.length === 0 ? (
             <p className="p-4 text-xs text-muted-foreground">Belum ada lokasi. Clock-in tidak dibatasi lokasi.</p>
           ) : (
-            <table className="w-full text-xs">
+            <div className="erp-table-scroll">
+            <table className="erp-table erp-table-cards text-xs">
               <thead><tr className="text-left text-muted-foreground border-b"><th className="p-3">Nama</th><th className="p-3">Koordinat</th><th className="p-3">Radius</th><th className="p-3"></th></tr></thead>
               <tbody>
                 {items.map((l) => (
                   <tr key={l.id} className="border-b last:border-0">
-                    <td className="p-3 font-semibold">{l.name}</td>
-                    <td className="p-3 font-mono">{l.latitude.toFixed(5)}, {l.longitude.toFixed(5)}</td>
-                    <td className="p-3">{l.radiusMeters} m</td>
-                    <td className="p-3 text-right">
+                    <td data-label="Nama" className="p-3 font-semibold">{l.name}</td>
+                    <td data-label="Koordinat" className="p-3 font-mono">{l.latitude.toFixed(5)}, {l.longitude.toFixed(5)}</td>
+                    <td data-label="Radius" className="p-3">{l.radiusMeters} m</td>
+                    <td data-actions="true" className="p-3 text-right">
                       <button
                         aria-label={`Hapus ${l.name}`}
                         disabled={busy}
@@ -131,6 +132,7 @@ export default function AttendanceLocationsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent>
       </Card>

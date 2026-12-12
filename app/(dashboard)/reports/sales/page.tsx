@@ -85,8 +85,8 @@ export default function SalesReportsPage() {
             <Stat label={`Rata-rata omzet per hari (${summary.data.days} hari)`}><MoneyDisplay amount={summary.data.avgPerDay} /></Stat>
             <Stat label={`Rata-rata per hari aktif (${summary.data.activeDays} hari)`}><MoneyDisplay amount={summary.data.avgPerActiveDay} /></Stat>
           </div>
-          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-            <table className="w-full"><thead><tr><th className={th}>Bulan</th><th className={thr}>Order</th><th className={thr}>Omzet</th><th className={thr}>Hari aktif</th><th className={thr}>Rata-rata per hari aktif</th></tr></thead>
+          <Card><CardContent className="p-0 erp-table-scroll">
+            <table className="erp-table"><thead><tr><th className={th}>Bulan</th><th className={thr}>Order</th><th className={thr}>Omzet</th><th className={thr}>Hari aktif</th><th className={thr}>Rata-rata per hari aktif</th></tr></thead>
               <tbody>
                 {summary.data.monthly.length === 0 && <tr><td className={td} colSpan={5}>Tidak ada penjualan pada periode ini.</td></tr>}
                 {summary.data.monthly.map((m) => (
@@ -94,8 +94,8 @@ export default function SalesReportsPage() {
                 ))}
               </tbody></table>
           </CardContent></Card>
-          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto max-h-96">
-            <table className="w-full"><thead><tr><th className={th}>Tanggal</th><th className={thr}>Order</th><th className={thr}>Omzet</th></tr></thead>
+          <Card><CardContent className="p-0 erp-table-scroll max-h-96">
+            <table className="erp-table"><thead><tr><th className={th}>Tanggal</th><th className={thr}>Order</th><th className={thr}>Omzet</th></tr></thead>
               <tbody>{summary.data.daily.map((d) => <tr key={d.date} className="border-t border-border"><td className={td}>{d.date}</td><td className={tdr}>{d.orders}</td><td className={tdr}><MoneyDisplay amount={d.revenue} /></td></tr>)}</tbody></table>
           </CardContent></Card>
         </>
@@ -104,12 +104,12 @@ export default function SalesReportsPage() {
       {tab === "product" && products.data && (
         <>
           <Note>{products.data.note}</Note>
-          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-            <table className="w-full"><thead><tr><th className={th}>#</th><th className={th}>SKU</th><th className={th}>Produk</th><th className={th}>Kategori</th><th className={thr}>Qty</th><th className={thr}>Omzet</th><th className={thr}>Harga rata-rata</th><th className={thr}>HPP</th><th className={thr}>Laba kotor</th><th className={thr}>Margin</th></tr></thead>
+          <Card><CardContent className="p-0 erp-table-scroll">
+            <table className="erp-table"><thead><tr><th className={th}>#</th><th className={th}>SKU</th><th className={`${th} erp-col-sticky`}>Produk</th><th className={th}>Kategori</th><th className={thr}>Qty</th><th className={thr}>Omzet</th><th className={thr}>Harga rata-rata</th><th className={thr}>HPP</th><th className={thr}>Laba kotor</th><th className={thr}>Margin</th></tr></thead>
               <tbody>
                 {products.data.rows.length === 0 && <tr><td className={td} colSpan={10}>Tidak ada penjualan barang pada periode ini.</td></tr>}
                 {products.data.rows.map((r) => (
-                  <tr key={r.productId} className="border-t border-border"><td className={td}>{r.rank}</td><td className={`${td} font-mono`}>{r.sku}</td><td className={td}>{r.name}</td><td className={td}>{r.category || "-"}</td><td className={tdr}>{num(r.quantity)}</td><td className={tdr}><MoneyDisplay amount={r.revenue} /></td><td className={tdr}><MoneyDisplay amount={r.avgPrice} /></td><td className={tdr}><MoneyDisplay amount={r.cost} /></td><td className={tdr}><MoneyDisplay amount={r.grossProfit} /></td><td className={tdr}>{r.marginPct}%</td></tr>
+                  <tr key={r.productId} className="border-t border-border"><td className={td}>{r.rank}</td><td className={`${td} font-mono`}>{r.sku}</td><td className={`${td} erp-col-sticky`}>{r.name}</td><td className={td}>{r.category || "-"}</td><td className={tdr}>{num(r.quantity)}</td><td className={tdr}><MoneyDisplay amount={r.revenue} /></td><td className={tdr}><MoneyDisplay amount={r.avgPrice} /></td><td className={tdr}><MoneyDisplay amount={r.cost} /></td><td className={tdr}><MoneyDisplay amount={r.grossProfit} /></td><td className={tdr}>{r.marginPct}%</td></tr>
                 ))}
                 <tr className="border-t-2 border-border font-bold bg-slate-50"><td className={td} colSpan={4}>Total</td><td className={tdr}>{num(products.data.quantity)}</td><td className={tdr}><MoneyDisplay amount={products.data.revenue} /></td><td className={tdr} /><td className={tdr}><MoneyDisplay amount={products.data.cost} /></td><td className={tdr}><MoneyDisplay amount={products.data.grossProfit} /></td><td className={tdr}>{products.data.marginPct}%</td></tr>
               </tbody></table>
@@ -123,15 +123,15 @@ export default function SalesReportsPage() {
             <span className="font-semibold">Tampilkan:</span>
             <select value={dailyMetric} onChange={(e) => setDailyMetric(e.target.value as "quantity" | "revenue")} className={`${selectCls} w-40`}><option value="quantity">Jumlah (qty)</option><option value="revenue">Omzet</option></select>
           </div>
-          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
-            <table className="w-full"><thead><tr><th className={th}>Produk</th>{matrix.dates.map((d) => <th key={d} className={thr}>{d.slice(5)}</th>)}<th className={thr}>Total</th></tr></thead>
+          <Card><CardContent className="p-0 erp-table-scroll">
+            <table className="erp-table"><thead><tr><th className={`${th} erp-col-sticky`}>Produk</th>{matrix.dates.map((d) => <th key={d} className={thr}>{d.slice(5)}</th>)}<th className={thr}>Total</th></tr></thead>
               <tbody>
                 {matrix.products.length === 0 && <tr><td className={td} colSpan={2}>Tidak ada penjualan barang pada periode ini.</td></tr>}
                 {matrix.products.map((p) => (
-                  <tr key={p.sku + p.name} className="border-t border-border"><td className={`${td} whitespace-nowrap`}>{p.name}</td>{matrix.dates.map((d) => <td key={d} className={tdr}>{p.cells.get(d) ? num(p.cells.get(d)!) : ""}</td>)}<td className={`${tdr} font-bold`}>{num(p.total)}</td></tr>
+                  <tr key={p.sku + p.name} className="border-t border-border"><td className={`${td} erp-col-sticky whitespace-nowrap`}>{p.name}</td>{matrix.dates.map((d) => <td key={d} className={tdr}>{p.cells.get(d) ? num(p.cells.get(d)!) : ""}</td>)}<td className={`${tdr} font-bold`}>{num(p.total)}</td></tr>
                 ))}
                 {matrix.products.length > 0 && (
-                  <tr className="border-t-2 border-border font-bold bg-slate-50"><td className={td}>Total</td>{matrix.dates.map((d) => <td key={d} className={tdr}>{num(matrix.products.reduce((s, p) => s + (p.cells.get(d) ?? 0), 0))}</td>)}<td className={tdr}>{num(matrix.products.reduce((s, p) => s + p.total, 0))}</td></tr>
+                  <tr className="border-t-2 border-border font-bold bg-slate-50"><td className={`${td} erp-col-sticky`}>Total</td>{matrix.dates.map((d) => <td key={d} className={tdr}>{num(matrix.products.reduce((s, p) => s + (p.cells.get(d) ?? 0), 0))}</td>)}<td className={tdr}>{num(matrix.products.reduce((s, p) => s + p.total, 0))}</td></tr>
                 )}
               </tbody></table>
           </CardContent></Card>

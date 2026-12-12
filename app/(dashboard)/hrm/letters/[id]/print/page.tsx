@@ -30,7 +30,7 @@ export default function LetterPrintPage() {
       </div>
       <ReportState loading={loading} error={error} />
       {l && (
-        <div className="bg-white mx-auto max-w-[210mm] p-10 print:p-0 print:max-w-none text-[13px] leading-relaxed text-black">
+        <div className="bg-white mx-auto max-w-[210mm] p-4 sm:p-10 print:p-0 print:max-w-none text-[13px] leading-relaxed text-black overflow-x-auto print:overflow-visible">
           <div className="text-center border-b-2 border-black pb-3 mb-6">
             <div className="text-lg font-black uppercase tracking-wide">{l.companyName || "Perusahaan"}</div>
           </div>

@@ -775,7 +775,7 @@ export default function ReceiptsPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <div>
                             <label className="text-[11px] font-semibold text-slate-600">Berat Bruto (kg)</label>
                             <Input
@@ -811,7 +811,7 @@ export default function ReceiptsPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 pt-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                           <div>
                             <label className="text-[11px] font-semibold text-slate-600">Adjustment manual (kg, +/-)</label>
                             <Input
@@ -823,7 +823,7 @@ export default function ReceiptsPage() {
                               className="h-8 text-xs font-mono"
                             />
                           </div>
-                          <div className="col-span-2">
+                          <div className="sm:col-span-2">
                             <label className="text-[11px] font-semibold text-slate-600">Alasan adjustment {line.adjustment !== 0 && "*"}</label>
                             <Input
                               value={line.adjustmentReason}

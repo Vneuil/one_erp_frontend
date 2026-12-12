@@ -226,7 +226,7 @@ export function ConfirmModal() {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-w-md p-6 rounded-2xl border border-border shadow-2xl gap-5 animate-in fade-in-0 zoom-in-95 duration-150"
+        className="sm:max-w-md p-5 sm:p-6 sm:rounded-2xl border border-border shadow-2xl gap-5"
         onEscapeKeyDown={(e) => {
           if (isLoading) e.preventDefault();
         }}
@@ -408,7 +408,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 rounded-2xl border border-border shadow-2xl gap-5">
+      <DialogContent className="sm:max-w-md p-5 sm:p-6 sm:rounded-2xl border border-border shadow-2xl gap-5">
         <div className="flex items-start gap-4">
           <div
             className={cn(

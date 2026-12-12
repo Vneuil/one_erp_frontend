@@ -324,7 +324,7 @@ export default function QCParametersPage() {
 
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">Preset Pengujian</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
                   { code: "CEK_AIR", label: "Kadar Air (≤2%)" },
                   { code: "METAL_DETECTOR", label: "Metal Detector" },
@@ -369,8 +369,8 @@ export default function QCParametersPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-foreground mb-1">Nama Parameter</label>
                 <Input
                   value={name}

@@ -160,18 +160,29 @@ export default function KanbanBoardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="erp-page">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="erp-section-header">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
-            <FolderKanban className="h-6 w-6 text-brand-primary" />
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
+            <FolderKanban className="h-6 w-6 text-brand-primary shrink-0" />
             <span>Kanban Board Pekerjaan Proyek</span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
             Kelola pembagian tugas, checklist aktivitas, assignment PIC, dan milestone deadline proyek.
           </p>
         </div>
+
+        <Button
+          variant="gradient"
+          size="sm"
+          onClick={() => setIsNewTaskOpen(true)}
+          className="h-9 gap-1.5 text-xs font-bold w-full sm:w-auto shrink-0"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>Tambah Task Baru</span>
+        </Button>
+      </div>
 
       {loadError && (
         <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -185,26 +196,15 @@ export default function KanbanBoardPage() {
       )}
       {isLoading && <div className="py-6 text-center text-xs text-muted-foreground">Memuat data...</div>}
 
-        <Button
-          variant="gradient"
-          size="sm"
-          onClick={() => setIsNewTaskOpen(true)}
-          className="h-9 gap-1.5 text-xs font-bold"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Tambah Task Baru</span>
-        </Button>
-      </div>
-
       {/* Kanban Columns */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 overflow-x-auto min-h-[550px]">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 min-h-[420px] sm:min-h-[550px]">
         {columns.map((col) => {
           const colTasks = tasks.filter((t) => t.status === col.id);
 
           return (
             <div
               key={col.id}
-              className={`rounded-xl border ${col.color} p-3.5 flex flex-col justify-between space-y-3 min-w-[260px]`}
+              className={`rounded-xl border ${col.color} p-3.5 flex flex-col justify-between space-y-3 min-w-0`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-foreground">{col.label}</span>

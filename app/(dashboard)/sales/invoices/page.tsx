@@ -572,13 +572,13 @@ export default function InvoicesPage() {
           <DialogHeader>
             <DialogTitle>Riwayat Pembayaran — {historyTarget?.invoiceNumber}</DialogTitle>
           </DialogHeader>
-          <div className="max-h-80 overflow-y-auto text-xs">
+          <div className="max-h-80 overflow-auto text-xs erp-table-scroll">
             {loadingPayments ? (
               <p className="py-6 text-center text-muted-foreground">Memuat riwayat pembayaran...</p>
             ) : payments.length === 0 ? (
               <p className="py-6 text-center text-muted-foreground">Belum ada pembayaran tercatat untuk invoice ini.</p>
             ) : (
-              <table className="w-full">
+              <table className="erp-table w-full">
                 <thead className="border-b bg-slate-50 text-left text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2">No. Bukti</th>

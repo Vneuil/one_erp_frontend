@@ -117,7 +117,7 @@ export default function CurrenciesPage() {
                 <Coins className="h-3.5 w-3.5 text-brand-primary" />
                 <span>Mata Uang Aktif</span>
               </div>
-              <form onSubmit={handleAddCurrency} className="grid grid-cols-3 gap-2">
+              <form onSubmit={handleAddCurrency} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <Input value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="Kode (USD)" className="h-8 text-xs" />
                 <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama" className="h-8 text-xs" />
                 <div className="flex items-center gap-1.5">

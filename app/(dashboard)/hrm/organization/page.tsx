@@ -63,7 +63,9 @@ export default function OrganizationPage() {
           {!org ? <p className="text-xs text-muted-foreground">Memuat…</p> : roots.length === 0 ? <p className="text-xs text-muted-foreground">Tidak ada data.</p> : (
             <>
               {flat && <p className="mb-2 text-[11px] text-amber-700">Belum ada garis pelaporan. Tetapkan atasan langsung agar bagan terbentuk.</p>}
-              <ul>{roots.map((r) => <Node key={r.id} node={r} q={q} depth={0} />)}</ul>
+              <div className="overflow-x-auto pb-2">
+                <ul className="min-w-max">{roots.map((r) => <Node key={r.id} node={r} q={q} depth={0} />)}</ul>
+              </div>
             </>
           )}
         </CardContent>

@@ -157,27 +157,27 @@ export default function AiAssistantPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6.5rem)] rounded-2xl border border-border bg-white overflow-hidden shadow-xs">
+    <div className="flex flex-col erp-screen-h rounded-2xl border border-border bg-white overflow-hidden shadow-xs">
       {/* Top Header */}
-      <div className="p-4 border-b border-border flex items-center justify-between bg-gradient-to-r from-brand-tint/60 via-emerald-50/40 to-white">
-        <div className="flex items-center gap-2.5 text-left">
-          <div className="h-9 w-9 rounded-xl bg-brand-primary text-white flex items-center justify-center font-bold shadow-md shadow-emerald-500/20">
+      <div className="p-3 sm:p-4 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-brand-tint/60 via-emerald-50/40 to-white">
+        <div className="flex items-center gap-2.5 text-left min-w-0">
+          <div className="h-9 w-9 rounded-xl bg-brand-primary text-white flex items-center justify-center font-bold shadow-md shadow-emerald-500/20 shrink-0">
             <Sparkles className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="text-xs font-black text-foreground flex items-center gap-1.5">
+          <div className="min-w-0">
+            <h1 className="text-xs font-black text-foreground flex items-center gap-1.5 flex-wrap">
               <span>Asisten Data ERP</span>
               <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-brand-indigo">
                 Data nyata
               </span>
             </h1>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground line-clamp-2 sm:line-clamp-none">
               {llmReady ? `Didukung ${llmName} (${aiSettings?.model}); data diambil langsung lewat tool laporan ERP.` : "Ringkasan stok, penjualan, dan piutang dari data ERP. Admin dapat mengaktifkan model AI di Pengaturan > Setting AI."}
             </p>
           </div>
         </div>
 
-        <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+        <span className="hidden sm:flex text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg items-center gap-1.5 shrink-0">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Terhubung ke data ERP</span>
         </span>

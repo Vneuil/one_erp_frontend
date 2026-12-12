@@ -205,14 +205,14 @@ export default function FinancialReportsPage() {
               <CardContent className="space-y-4">
                 <p className="text-xs text-muted-foreground">{rpt.description}</p>
                 <div className="text-xs font-semibold text-foreground">{rpt.summary}</div>
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-                  <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => window.print()}>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border">
+                  <Button variant="outline" size="sm" className="h-9 sm:h-8 gap-1.5 text-xs flex-1 sm:flex-initial" onClick={() => window.print()}>
                     <Download className="h-3.5 w-3.5" /> PDF
                   </Button>
                   <Button
                     variant="gradient"
                     size="sm"
-                    className="h-8 gap-1.5 text-xs font-semibold"
+                    className="h-9 sm:h-8 gap-1.5 text-xs font-semibold flex-1 sm:flex-initial"
                     onClick={() => handleExportExcel(rpt.key)}
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5" /> Generate Excel

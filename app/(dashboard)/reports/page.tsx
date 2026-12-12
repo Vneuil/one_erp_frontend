@@ -110,35 +110,29 @@ export default function EnterpriseReportsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-border shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-              <DollarSign className="h-3.5 w-3.5" /> Sales Revenue (This Month)
-            </span>
-            <div className="text-2xl font-black text-foreground">
-              {formatCurrency(summary?.salesRevenueThisMonth ?? 0)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-              <Boxes className="h-3.5 w-3.5" /> Total Inventory Value
-            </span>
-            <div className="text-2xl font-black text-foreground">
-              {formatCurrency(summary?.totalInventoryValue ?? 0)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border shadow-2xs">
-          <CardContent className="p-4 space-y-1">
-            <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1.5">
-              <Users2 className="h-3.5 w-3.5" /> Total Headcount
-            </span>
-            <div className="text-2xl font-black text-foreground">{summary?.totalHeadcount ?? 0}</div>
-          </CardContent>
-        </Card>
+      <div className="erp-kpi-grid sm:grid-cols-3 lg:grid-cols-3">
+        <div className="erp-kpi-card">
+          <span className="erp-kpi-label flex items-center gap-1.5">
+            <DollarSign className="h-3.5 w-3.5" /> Sales Revenue (This Month)
+          </span>
+          <div className="erp-kpi-value">
+            {formatCurrency(summary?.salesRevenueThisMonth ?? 0)}
+          </div>
+        </div>
+        <div className="erp-kpi-card">
+          <span className="erp-kpi-label flex items-center gap-1.5">
+            <Boxes className="h-3.5 w-3.5" /> Total Inventory Value
+          </span>
+          <div className="erp-kpi-value">
+            {formatCurrency(summary?.totalInventoryValue ?? 0)}
+          </div>
+        </div>
+        <div className="erp-kpi-card col-span-2 sm:col-span-1">
+          <span className="erp-kpi-label flex items-center gap-1.5">
+            <Users2 className="h-3.5 w-3.5" /> Total Headcount
+          </span>
+          <div className="erp-kpi-value">{summary?.totalHeadcount ?? 0}</div>
+        </div>
       </div>
       {summary?.financeNote && (
         <p className="text-[11px] text-muted-foreground italic">{summary.financeNote}</p>
@@ -186,22 +180,24 @@ export default function EnterpriseReportsPage() {
 
             <div className="space-y-2">
               <div className="text-[11px] text-muted-foreground font-semibold">Top 5 Customers</div>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-[10px] text-muted-foreground uppercase">
-                    <th className="pb-1.5 font-semibold">Customer</th>
-                    <th className="pb-1.5 font-semibold text-right">Total Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sales.topCustomers.map((c) => (
-                    <tr key={c.customerName} className="border-t border-border">
-                      <td className="py-1.5 text-foreground">{c.customerName}</td>
-                      <td className="py-1.5 text-right text-muted-foreground">{formatCurrency(c.totalValue)}</td>
+              <div className="erp-table-scroll">
+                <table className="erp-table text-xs">
+                  <thead>
+                    <tr className="text-left text-[10px] text-muted-foreground uppercase">
+                      <th className="pb-1.5 font-semibold">Customer</th>
+                      <th className="pb-1.5 font-semibold text-right">Total Value</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {sales.topCustomers.map((c) => (
+                      <tr key={c.customerName} className="border-t border-border">
+                        <td className="py-1.5 text-foreground">{c.customerName}</td>
+                        <td className="py-1.5 text-right text-muted-foreground erp-td-num">{formatCurrency(c.totalValue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}

@@ -1776,7 +1776,7 @@ export default function BrontolAndReturnPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="text-xs font-medium text-gray-700">Kurir/Ekspedisi</label>
                   <Input
@@ -2024,7 +2024,7 @@ export default function BrontolAndReturnPage() {
               </div>
 
               {/* Signatures */}
-              <div className="grid grid-cols-3 gap-2 pt-4 border-t text-center text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-4 border-t text-center text-xs">
                 <div>
                   <p className="text-muted-foreground">Operator Lantai</p>
                   <div className="h-12 flex items-center justify-center font-serif text-sm">

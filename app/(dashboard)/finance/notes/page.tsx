@@ -631,8 +631,8 @@ function NotesInner() {
                 </Button>
               </div>
               {lines.map((l, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                  <div className="col-span-5">
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-lg border sm:border-0 border-border/60 bg-slate-50/40 sm:bg-transparent">
+                  <div className="sm:col-span-5">
                     <select
                       value={l.accountCode}
                       onChange={(e) => updateLine(idx, { accountCode: e.target.value })}
@@ -646,7 +646,7 @@ function NotesInner() {
                       ))}
                     </select>
                   </div>
-                  <div className="col-span-4">
+                  <div className="sm:col-span-4">
                     <Input
                       value={l.description}
                       onChange={(e) => updateLine(idx, { description: e.target.value })}
@@ -654,28 +654,30 @@ function NotesInner() {
                       className="h-9 text-xs"
                     />
                   </div>
-                  <div className="col-span-2">
-                    <Input
-                      type="number"
-                      min={0}
-                      step={currency === "IDR" ? "1" : "0.01"}
-                      value={l.amount || ""}
-                      onChange={(e) => updateLine(idx, { amount: parseFloat(e.target.value) || 0 })}
-                      className="h-9 text-xs text-right"
-                    />
-                  </div>
-                  <div className="col-span-1 text-right">
-                    {lines.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-rose-600"
-                        onClick={() => setLines((prev) => prev.filter((_, j) => j !== idx))}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
+                  <div className="flex items-center gap-2 sm:contents">
+                    <div className="flex-1 sm:col-span-2">
+                      <Input
+                        type="number"
+                        min={0}
+                        step={currency === "IDR" ? "1" : "0.01"}
+                        value={l.amount || ""}
+                        onChange={(e) => updateLine(idx, { amount: parseFloat(e.target.value) || 0 })}
+                        className="h-9 text-xs text-right"
+                      />
+                    </div>
+                    <div className="sm:col-span-1 text-right shrink-0">
+                      {lines.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-rose-600"
+                          onClick={() => setLines((prev) => prev.filter((_, j) => j !== idx))}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}

@@ -52,6 +52,8 @@ interface DataTableProps<T> {
   actionSlot?: React.ReactNode;
   onRowClick?: (item: T) => void;
   pageSize?: number;
+  mobileLayout?: "cards" | "scroll";
+  stickyFirstColumn?: boolean;
 }
 
 export function DataTable<T extends object>({
@@ -65,6 +67,8 @@ export function DataTable<T extends object>({
   actionSlot,
   onRowClick,
   pageSize = 8,
+  mobileLayout = "cards",
+  stickyFirstColumn = false,
 }: DataTableProps<T>) {
   const { t, isIndonesian } = useTranslation();
   const [search, setSearch] = React.useState("");
@@ -124,44 +128,50 @@ export function DataTable<T extends object>({
     }
   };
 
+  const hasSearch = Boolean(searchKey || (searchKeys && searchKeys.length > 0));
+
   return (
     <div className="space-y-4">
       {/* Search & Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 w-full sm:max-w-sm">
-          {searchKey && (
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={searchPlaceholder ?? t.common.search}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="pl-9 h-9 text-xs w-full"
-              />
-            </div>
-          )}
-          {filterSlot}
-        </div>
+      {(hasSearch || filterSlot || actionSlot) && (
+        <div className="erp-filter-bar">
+          <div className="flex flex-wrap items-center gap-2 flex-1 w-full sm:w-auto sm:max-w-md">
+            {hasSearch && (
+              <div className="relative flex-1 min-w-[180px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder={searchPlaceholder ?? t.common.search}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="pl-9 h-10 sm:h-9 text-sm sm:text-xs w-full"
+                />
+              </div>
+            )}
+            {filterSlot}
+          </div>
 
-        {actionSlot && <div className="flex items-center gap-2 flex-wrap">{actionSlot}</div>}
-      </div>
+          {actionSlot && <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">{actionSlot}</div>}
+        </div>
+      )}
 
       {/* Table Container */}
-      <div className="rounded-xl border border-border bg-white shadow-xs overflow-x-auto">
-        <Table>
+      <div className="erp-table-wrap">
+        <Table className={cn(mobileLayout === "cards" && "erp-table-cards")}>
           <TableHeader>
             <TableRow>
-              {columns.map((col) => {
-                const visibility = getColumnVisibilityClass(col as Column<unknown>);
+              {columns.map((col, colIdx) => {
+                const visibility = mobileLayout === "cards" ? "" : getColumnVisibilityClass(col as Column<unknown>);
+                const sticky = stickyFirstColumn && colIdx === 0 && mobileLayout === "scroll" ? "erp-col-sticky" : "";
                 return (
                   <TableHead
                     key={col.key}
                     className={cn(
                       col.align === "right" ? "text-right" : col.align === "center" ? "text-center" : "text-left",
                       visibility,
+                      sticky,
                       col.className
                     )}
                   >
@@ -184,7 +194,7 @@ export function DataTable<T extends object>({
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow>
+              <TableRow data-empty-row="true">
                 <TableCell
                   colSpan={columns.length}
                   className="h-32 text-center text-muted-foreground text-sm"
@@ -196,7 +206,7 @@ export function DataTable<T extends object>({
                 </TableCell>
               </TableRow>
             ) : paginatedData.length === 0 ? (
-              <TableRow>
+              <TableRow data-empty-row="true">
                 <TableCell
                   colSpan={columns.length}
                   className="h-32 text-center text-muted-foreground text-sm"
@@ -211,11 +221,18 @@ export function DataTable<T extends object>({
                   onClick={() => onRowClick?.(item)}
                   className={onRowClick ? "cursor-pointer" : undefined}
                 >
-                  {columns.map((col) => {
-                    const visibility = getColumnVisibilityClass(col as Column<unknown>);
+                  {columns.map((col, colIdx) => {
+                    const visibility = mobileLayout === "cards" ? "" : getColumnVisibilityClass(col as Column<unknown>);
+                    const sticky = stickyFirstColumn && colIdx === 0 && mobileLayout === "scroll" ? "erp-col-sticky" : "";
+                    const isActionCol =
+                      col.key === "actions" ||
+                      col.key === "action" ||
+                      /^(aksi|action|actions)$/i.test(col.header.trim());
                     return (
                       <TableCell
                         key={col.key}
+                        data-label={col.header}
+                        data-actions={isActionCol ? "true" : undefined}
                         className={cn(
                           col.align === "right"
                             ? "text-right"
@@ -223,6 +240,7 @@ export function DataTable<T extends object>({
                             ? "text-center"
                             : "text-left",
                           visibility,
+                          sticky,
                           col.className
                         )}
                       >
@@ -248,7 +266,7 @@ export function DataTable<T extends object>({
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-9 w-9 sm:h-8 sm:w-8"
             disabled={visiblePage === 1}
             onClick={() => setCurrentPage(1)}
             aria-label="First page"
@@ -258,7 +276,7 @@ export function DataTable<T extends object>({
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-9 w-9 sm:h-8 sm:w-8"
             disabled={visiblePage === 1}
             onClick={() => setCurrentPage(Math.max(1, visiblePage - 1))}
             aria-label="Previous page"
@@ -271,7 +289,7 @@ export function DataTable<T extends object>({
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-9 w-9 sm:h-8 sm:w-8"
             disabled={visiblePage === totalPages}
             onClick={() => setCurrentPage(Math.min(totalPages, visiblePage + 1))}
             aria-label="Next page"
@@ -281,7 +299,7 @@ export function DataTable<T extends object>({
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-9 w-9 sm:h-8 sm:w-8"
             disabled={visiblePage === totalPages}
             onClick={() => setCurrentPage(totalPages)}
             aria-label="Last page"

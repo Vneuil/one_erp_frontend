@@ -13,6 +13,7 @@ import {
   UserCheck,
   Hash,
   Sparkles,
+  ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ export default function OneChatPage() {
   const { currentUser } = useAppStore();
   const [channels, setChannels] = React.useState<ChannelItem[]>([]);
   const [selectedChannelId, setSelectedChannelId] = React.useState("");
+  const [mobileShowThread, setMobileShowThread] = React.useState(false);
   const [messages, setMessages] = React.useState<Record<string, ChatMessage[]>>({});
   const [inputText, setInputText] = React.useState("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -168,9 +170,9 @@ export default function OneChatPage() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row h-[calc(100vh-6.5rem)] rounded-2xl border border-border bg-white overflow-hidden shadow-xs">
+    <div className="flex flex-col md:flex-row erp-screen-h rounded-2xl border border-border bg-white overflow-hidden shadow-xs">
       {/* LEFT SIDEBAR: Channels & Direct Messages */}
-      <div className="w-full md:w-72 border-r border-border flex flex-col justify-between bg-slate-50/60">
+      <div className={`w-full md:w-72 border-r border-border flex-col justify-between bg-slate-50/60 min-h-0 ${mobileShowThread ? "hidden md:flex" : "flex flex-1 md:flex-none"}`}>
         <div className="p-3.5 border-b border-border space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-black text-foreground flex items-center gap-1.5">
@@ -203,7 +205,7 @@ export default function OneChatPage() {
               .map((chan) => (
                 <button
                   key={chan.id}
-                  onClick={() => setSelectedChannelId(chan.id)}
+                  onClick={() => { setSelectedChannelId(chan.id); setMobileShowThread(true); }}
                   className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-colors cursor-pointer ${
                     selectedChannelId === chan.id
                       ? "bg-brand-tint text-brand-primary font-bold shadow-2xs"
@@ -233,7 +235,7 @@ export default function OneChatPage() {
               .map((dm) => (
                 <button
                   key={dm.id}
-                  onClick={() => setSelectedChannelId(dm.id)}
+                  onClick={() => { setSelectedChannelId(dm.id); setMobileShowThread(true); }}
                   className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-colors cursor-pointer ${
                     selectedChannelId === dm.id
                       ? "bg-brand-tint text-brand-primary font-bold shadow-2xs"
@@ -262,10 +264,20 @@ export default function OneChatPage() {
       </div>
 
       {/* RIGHT MAIN CHAT AREA */}
-      <div className="flex-1 flex flex-col justify-between bg-white">
+      <div className={`flex-1 flex-col justify-between bg-white min-h-0 ${mobileShowThread ? "flex" : "hidden md:flex"}`}>
         {/* Chat Top Bar */}
         <div className="p-3.5 border-b border-border flex items-center justify-between bg-slate-50/40">
-          <div className="flex items-center gap-2 text-left">
+          <div className="flex items-center gap-2 text-left min-w-0">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-8 w-8 shrink-0"
+              onClick={() => setMobileShowThread(false)}
+              aria-label="Kembali ke daftar kanal"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
             {activeChannel?.type === "channel" ? (
               <Hash className="h-5 w-5 text-brand-primary" />
             ) : (

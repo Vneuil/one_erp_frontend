@@ -464,8 +464,8 @@ export default function ApprovalCenterPage() {
                       isSelected && "border-brand-primary/50 bg-brand-tint/30"
                     )}
                   >
-                    <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
-                      <div className="space-y-1">
+                    <CardContent className="erp-card-body flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono text-xs font-bold text-brand-primary">{req.documentNumber}</span>
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${getDocumentTypeBadgeClass(dtMeta?.badgeTone)}`}>
@@ -481,12 +481,12 @@ export default function ApprovalCenterPage() {
                             </Link>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground break-words">
                           Diajukan oleh {req.requesterName || "-"} · Level {req.currentLevel} dari {req.steps.length} ({currentStep?.approverRole}
                           {currentStep?.stepName ? ` — ${currentStep.stepName}` : ""})
                         </p>
                       </div>
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
                         {isMonetary ? (
                           <MoneyDisplay amount={req.amount} className="text-sm font-black text-brand-dark" />
                         ) : (
@@ -494,13 +494,13 @@ export default function ApprovalCenterPage() {
                             {req.summary || "-"}
                           </span>
                         )}
-                        <div className="flex items-center gap-2">
+                        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                           <Button
                             size="sm"
                             variant="outline"
                             disabled={isBusy}
                             onClick={() => handleReject(req)}
-                            className="h-8 gap-1 text-xs font-bold border-rose-300 text-rose-700 hover:bg-rose-50"
+                            className="h-9 sm:h-8 gap-1 text-xs font-bold border-rose-300 text-rose-700 hover:bg-rose-50"
                           >
                             <X className="h-3.5 w-3.5" /> Tolak
                           </Button>
@@ -509,7 +509,7 @@ export default function ApprovalCenterPage() {
                             variant="gradient"
                             disabled={isBusy}
                             onClick={() => handleApprove(req)}
-                            className="h-8 gap-1 text-xs font-bold"
+                            className="h-9 sm:h-8 gap-1 text-xs font-bold"
                           >
                             <Check className="h-3.5 w-3.5" /> Setujui
                           </Button>
@@ -576,8 +576,11 @@ export default function ApprovalCenterPage() {
             </div>
           </div>
 
-          {/* Bulk Action Bar Below Pagination */}
-          <div className="rounded-xl border border-border bg-white p-3.5 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+          {/* Bulk Action Bar Below Pagination (sticky on mobile when items selected) */}
+          <div className={cn(
+            "erp-card p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3",
+            selectedCount > 0 && "erp-sticky-bar shadow-lg border-brand-primary/40"
+          )}>
             <span className="text-xs text-muted-foreground text-center sm:text-left">
               {selectedCount > 0
                 ? `${selectedCount} dokumen dipilih`

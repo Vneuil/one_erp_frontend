@@ -43,8 +43,8 @@ export function useReport<T>(key: string, fetcher: () => Promise<T>, enabled = t
 
 export function RangeFilter({ from, to, onChange, children }: { from: string; to: string; onChange: (from: string, to: string) => void; children?: React.ReactNode }) {
   return (
-    <Card className="border-border shadow-2xs print:hidden">
-      <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+    <Card className="print:hidden">
+      <CardContent className="erp-card-body erp-form-grid-4 items-end">
         <label className="space-y-1 text-xs font-semibold">Dari<Input type="date" value={from} max={to} onChange={(e) => e.target.value && onChange(e.target.value, to)} /></label>
         <label className="space-y-1 text-xs font-semibold">Sampai<Input type="date" value={to} min={from} onChange={(e) => e.target.value && onChange(from, e.target.value)} /></label>
         {children}
@@ -55,9 +55,9 @@ export function RangeFilter({ from, to, onChange, children }: { from: string; to
 
 export function Tabs<K extends string>({ value, onChange, tabs }: { value: K; onChange: (k: K) => void; tabs: readonly (readonly [K, string])[] }) {
   return (
-    <div className="flex flex-wrap gap-1.5 print:hidden">
+    <div className="erp-tabs-list pb-1 print:hidden">
       {tabs.map(([k, l]) => (
-        <button key={k} onClick={() => onChange(k)} className={`px-3 py-1.5 rounded text-xs font-semibold cursor-pointer ${value === k ? "bg-brand-primary text-white" : "bg-slate-100 text-muted-foreground hover:text-foreground"}`}>{l}</button>
+        <button key={k} onClick={() => onChange(k)} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${value === k ? "bg-brand-primary text-white shadow-xs" : "bg-slate-100 text-muted-foreground hover:text-foreground"}`}>{l}</button>
       ))}
     </div>
   );
@@ -75,7 +75,10 @@ export function ReportState({ loading, error, empty }: { loading: boolean; error
 
 export function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Card className="border-border shadow-2xs"><CardContent className="p-4"><div className="text-xs text-muted-foreground font-semibold">{label}</div><div className="text-lg font-black">{children}</div></CardContent></Card>
+    <div className="erp-kpi-card">
+      <div className="erp-kpi-label">{label}</div>
+      <div className="erp-kpi-value">{children}</div>
+    </div>
   );
 }
 
