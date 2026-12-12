@@ -26,7 +26,6 @@ import {
   computeBagMarking,
   formatWeightForInput,
   getTargetPrefix,
-  parseWeightInput,
 } from "@/lib/utils/bag-weighing";
 import { printBagStickers } from "@/lib/utils/print-bag-stickers";
 
@@ -54,9 +53,10 @@ export default function WeighingModePage() {
 
   const inputRef = React.useRef<HTMLInputElement>(null);
   const saveBtnRef = React.useRef<HTMLButtonElement>(null);
-  // Text shown in the input. Pre-filled with the configured package target prefix
-  // (e.g. "25,") so staff only types the decimals ("08" -> 25,08).
-  const [weightText, setWeightText] = React.useState<string>("");
+  // Whole part is pre-filled with the target (e.g. "25") so the user only
+  // types the decimals ("08" -> 25,08). Both inputs use numeric keypads.
+  const [wholeText, setWholeText] = React.useState<string>("");
+  const [decimalText, setDecimalText] = React.useState<string>("");
 
   // Load GR and find matching line
   React.useEffect(() => {
@@ -124,58 +124,74 @@ export default function WeighingModePage() {
       : Number.isFinite(targetParam) && targetParam > 0
       ? targetParam
       : 10;
+  const targetWhole = String(Math.trunc(targetWeight));
   const targetPrefix = getTargetPrefix(targetWeight);
   const exactWeightText = formatWeightForInput(targetWeight, targetWeight);
   const targetLabel = Number.isInteger(targetWeight)
     ? String(targetWeight)
     : String(targetWeight).replace(".", ",");
 
-  const focusInputEnd = React.useCallback(() => {
+  const focusDecimalSelect = React.useCallback(() => {
     return requestAnimationFrame(() => {
       const el = inputRef.current;
       if (!el) return;
       el.focus();
-      const end = el.value.length;
-      el.setSelectionRange(end, end);
+      el.select();
     });
   }, []);
 
-  // On row change: sync input text (preserving trailing zeros or default prefix), then focus caret at end
+  // On row change: sync split inputs (preserving trailing zeros) and focus decimal box
   React.useEffect(() => {
     if (isLoading || entries.length === 0) return;
     const w = entries[currentIndex]?.weightActual;
-    setWeightText(formatWeightForInput(w, targetWeight));
-    const rafId = focusInputEnd();
+    if (w !== null && w !== undefined) {
+      const [wPart, dPart = "00"] = formatWeightForInput(w, targetWeight).split(",");
+      setWholeText(wPart);
+      setDecimalText(dPart);
+    } else {
+      setWholeText(targetWhole);
+      setDecimalText("");
+    }
+    const rafId = focusDecimalSelect();
     return () => cancelAnimationFrame(rafId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIndex, isLoading, entries.length, targetWeight, focusInputEnd]);
+  }, [currentIndex, isLoading, entries.length, targetWeight, targetWhole, focusDecimalSelect]);
 
   const currentEntry = entries[currentIndex];
   const marking = computeBagMarking(currentEntry?.weightActual, targetWeight);
   const currentDiff = marking.diff;
 
-  const updateCurrentWeight = (val: number | null, displayText: string) => {
-    setWeightText(displayText);
+  const applyWeight = (whole: string, decimals: string) => {
+    const cleanWhole = whole.replace(/\D/g, "");
+    const cleanDec = decimals.replace(/\D/g, "").slice(0, 3);
+    setWholeText(cleanWhole);
+    setDecimalText(cleanDec);
     setHasUnsavedChanges(true);
+
+    // No decimals typed yet counts as not filled
+    const parsed = parseFloat(`${cleanWhole}.${cleanDec}`);
+    const val =
+      cleanWhole === "" || cleanDec === "" || !Number.isFinite(parsed)
+        ? null
+        : Math.round(parsed * 1000) / 1000;
+
     setEntries((prev) =>
       prev.map((e, idx) => (idx === currentIndex ? { ...e, weightActual: val } : e))
     );
   };
 
-  // Handle weight change on current entry
-  const handleWeightChange = (raw: string) => {
-    const { cleaned, weight } = parseWeightInput(raw, targetPrefix);
-    updateCurrentWeight(weight, cleaned);
-  };
+  const handleWholeChange = (raw: string) => applyWeight(raw, decimalText);
+  const handleDecimalChange = (raw: string) => applyWeight(wholeText, raw);
 
   const handleSetExact = () => {
-    updateCurrentWeight(targetWeight, exactWeightText);
-    focusInputEnd();
+    const [wPart, dPart = "00"] = exactWeightText.split(",");
+    applyWeight(wPart, dPart);
+    focusDecimalSelect();
   };
 
   const handleResetCurrent = () => {
-    updateCurrentWeight(null, targetPrefix);
-    focusInputEnd();
+    applyWeight(targetWhole, "");
+    focusDecimalSelect();
   };
 
   const handlePrintCurrentSticker = () => {
@@ -223,6 +239,16 @@ export default function WeighingModePage() {
       e.preventDefault();
       handlePrev();
     }
+  };
+
+  const handleWholeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "," || e.key === ".") {
+      e.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      return;
+    }
+    handleKeyDown(e);
   };
 
   const handleBackToDetail = () => {
@@ -359,25 +385,33 @@ export default function WeighingModePage() {
           </div>
         </div>
 
-        {/* Big Input */}
+        {/* Big Split Input */}
         <div className="space-y-2.5">
-          <div className="relative">
+          <div className="flex items-center justify-center gap-1 w-full border-2 border-slate-300 rounded-xl px-4 py-6 pr-14 relative text-4xl sm:text-5xl font-mono font-bold text-slate-900 focus-within:border-brand-primary focus-within:ring-4 focus-within:ring-brand-primary/10 transition-all">
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={wholeText}
+              onChange={(e) => handleWholeChange(e.target.value)}
+              onKeyDown={handleWholeKeyDown}
+              aria-label="Bagian bulat (kg)"
+              autoComplete="off"
+              className="w-[3ch] bg-transparent text-right focus:outline-none"
+            />
+            <span>,</span>
             <input
               ref={inputRef}
               type="text"
-              value={weightText}
-              onChange={(e) => handleWeightChange(e.target.value)}
-              onFocus={(e) => {
-                if (e.currentTarget.value === targetPrefix) {
-                  const end = e.currentTarget.value.length;
-                  e.currentTarget.setSelectionRange(end, end);
-                }
-              }}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={decimalText}
+              onChange={(e) => handleDecimalChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={`${targetPrefix}00`}
-              inputMode="decimal"
+              placeholder="00"
+              aria-label="Desimal (kg)"
               autoComplete="off"
-              className="w-full text-center text-4xl sm:text-5xl font-mono font-bold border-2 border-slate-300 rounded-xl px-4 py-6 text-slate-900 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-slate-300"
+              className="w-[4ch] bg-transparent text-left focus:outline-none placeholder:text-slate-300"
             />
             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
               kg
@@ -417,8 +451,8 @@ export default function WeighingModePage() {
           </div>
 
           <p className="text-[11px] text-center text-muted-foreground">
-            Default terisi <strong>{targetPrefix}</strong> &mdash; ketik angka desimal saja (mis.{" "}
-            <strong>08</strong> &rarr; {targetPrefix}08), atau biarkan kosong / ketik{" "}
+            Default terisi <strong>{targetWhole},</strong> &mdash; ketik angka desimal saja (mis.{" "}
+            <strong>08</strong> &rarr; {targetWhole},08), atau biarkan kosong / ketik{" "}
             <strong>00</strong> bila pas, lalu tekan <strong>Enter</strong>
           </p>
         </div>
