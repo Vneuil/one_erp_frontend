@@ -123,6 +123,7 @@ interface SalesOrder {
   coaStatus?: CoaStatus;
   productionStatus?: ProductionStatus;
   vatExempt?: boolean;
+  vatRate?: number;
   revision?: number;
   rejectionReason?: string;
   rejectedBy?: string;
@@ -340,8 +341,13 @@ export default function SalesOrdersPage() {
       setTaxRates(list);
       const def = list.find((t) => t.isDefault) || list[0];
       if (def) {
-        setSelectedTaxRateId((prev) => prev || def.id);
-        setSelectedVatRate((prev) => (prev !== 11 ? prev : def.rate));
+        setSelectedTaxRateId((prev) => {
+          if (!prev) {
+            setSelectedVatRate(def.rate);
+            return def.id;
+          }
+          return prev;
+        });
       }
     }).catch(() => {});
   }, []);
@@ -918,6 +924,7 @@ export default function SalesOrdersPage() {
             coaStatus: o.coaStatus,
             productionStatus: o.productionStatus,
             vatExempt: o.vatExempt,
+            vatRate: o.vatRate,
             revision: o.revision,
             rejectionReason: o.rejectionReason,
             rejectedBy: o.rejectedBy,
@@ -1287,6 +1294,8 @@ export default function SalesOrdersPage() {
           invoiceDocType: o.invoiceDocType || (dpPaid ? invoiceDocType : undefined),
           invoiceDocAttachment: o.invoiceDocAttachment || (dpPaid ? invoiceDocAttachment : undefined),
           invoiceDocNumber: o.invoiceDocNumber || (dpPaid ? invoiceDocNumber : undefined),
+          vatExempt: o.vatExempt ?? !applyPpn,
+          vatRate: o.vatRate ?? (applyPpn ? selectedVatRate : 0),
           editable: true,
           items: itemsForDisplay,
         },
@@ -1325,6 +1334,9 @@ export default function SalesOrdersPage() {
     setNewDeliveryDate("");
     setOrderLines([]);
     setDiscountPercent("0");
+    const defTr = taxRates.find((t) => t.isDefault) || taxRates[0];
+    setSelectedTaxRateId(defTr?.id || "");
+    setSelectedVatRate(defTr?.rate ?? 11);
     setApplyPpn(true);
     setPackagingAvailability("pending");
     setCoaStatus("pending");
@@ -2232,7 +2244,7 @@ export default function SalesOrdersPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <span className={selectedOrder.vatExempt ? "px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold" : "px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold"}>
-                      {selectedOrder.vatExempt ? "PPN nonaktif (ekspor)" : "PPN 11%"}
+                      {selectedOrder.vatExempt ? "PPN nonaktif (ekspor)" : `PPN ${selectedOrder.vatRate ?? 11}%`}
                     </span>
                     {!selectedOrder.dpPaid && !["rejected", "cancelled"].includes(selectedOrder.status) && (
                       <Button type="button" size="sm" variant="outline" className="h-7 text-[11px]" disabled={isUpdatingReadiness} onClick={() => handleMarkDpReceived(selectedOrder)}>

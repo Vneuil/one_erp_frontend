@@ -760,6 +760,7 @@ export interface CreateTradeInvoiceInput {
   paymentTermId?: string;
   paymentTerm?: string;
   taxRateId?: string;
+  vatRate?: number;
   incoterm?: string;
   notes?: string;
   vatExempt?: boolean;

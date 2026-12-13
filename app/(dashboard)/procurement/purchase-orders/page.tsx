@@ -148,7 +148,14 @@ export default function PurchaseOrdersPage() {
       .catch(() => undefined);
     pricingApi
       .listTaxRates()
-      .then((res) => setTaxRates(res.data || []))
+      .then((res) => {
+        const list = res.data || [];
+        setTaxRates(list);
+        const def = list.find((t) => t.isDefault) || list[0];
+        if (def) {
+          setTaxRateId((prev) => prev || def.id);
+        }
+      })
       .catch(() => undefined);
     procurementApi
       .listPurchaseRequests({ perPage: 100 })
@@ -184,7 +191,12 @@ export default function PurchaseOrdersPage() {
       .catch((err) => console.warn("Failed to load purchase requests", err));
     currencyApi
       .list()
-      .then((res) => setCurrencies(res.data || []))
+      .then((res) => {
+        const list = res.data || [];
+        setCurrencies(list);
+        const defCode = list.find((c) => c.isBase)?.code || list[0]?.code || "IDR";
+        setCurrency((prev) => prev || defCode);
+      })
       .catch((err) => console.warn("Failed to load currencies", err));
   }, [fetchPOs, fetchApprovals]);
 
@@ -270,6 +282,7 @@ export default function PurchaseOrdersPage() {
     }
     setFormError(null);
     const linkedPr = approvedPRs.find((p) => p.id === prId);
+    const selectedTr = taxRates.find((t) => t.id === taxRateId);
     try {
       const res = await procurementApi.createPurchaseOrder({
         supplierId,
@@ -277,6 +290,8 @@ export default function PurchaseOrdersPage() {
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
         taxRateId: taxRateId || undefined,
+        vatRate: selectedTr?.rate,
+        vatAmount: selectedTr ? Math.round(totalAmount * (selectedTr.rate / 100) * 100) / 100 : undefined,
         purchaseRequestId: prId || null,
         salesOrderId: linkedPr?.salesOrderId || directSoId || undefined,
         salesOrderNo: linkedPr?.salesOrderNo || directSoNo || undefined,
@@ -296,7 +311,8 @@ export default function PurchaseOrdersPage() {
       setDirectSoId(null);
       setDirectSoNo(null);
       setExpectedDate("");
-      setCurrency("");
+      setCurrency(currencies.find((c) => c.isBase)?.code || currencies[0]?.code || "IDR");
+      setTaxRateId((taxRates.find((t) => t.isDefault) || taxRates[0])?.id || "");
       setPoLines([]);
       if (res.data?.status === "approved") {
         setNotice("Pesanan Pembelian berhasil dibuat dan langsung disetujui (tidak membutuhkan approval).");
@@ -823,17 +839,20 @@ export default function PurchaseOrdersPage() {
                 <label className="text-xs font-semibold text-foreground">Expected Delivery</label>
                 <Input type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} required />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-foreground">Mata Uang</label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
                 >
-                  <option value="">IDR (Rupiah)</option>
-                  {currencies.map((c) => (
-                    <option key={c.id} value={c.code}>{c.code} - {c.name}</option>
-                  ))}
+                  {currencies.length === 0 ? (
+                    <option value="IDR">IDR - Rupiah</option>
+                  ) : (
+                    currencies.map((c) => (
+                      <option key={c.id} value={c.code}>{c.code} - {c.name}</option>
+                    ))
+                  )}
                 </select>
               </div>
             </div>
@@ -865,7 +884,7 @@ export default function PurchaseOrdersPage() {
                   onChange={(e) => setTaxRateId(e.target.value)}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30"
                 >
-                  <option value="">-- Standar (11%) --</option>
+                  <option value="">-- Pilih Tarif Pajak --</option>
                   {taxRates.map((tr) => (
                     <option key={tr.id} value={tr.id}>
                       {tr.name} ({tr.rate}%)
@@ -1226,10 +1245,10 @@ export default function PurchaseOrdersPage() {
                             </td>
                             <td className="py-2 px-3 text-center font-semibold">{l.quantity}x</td>
                             <td className="py-2 px-3 text-right text-muted-foreground">
-                              <MoneyDisplay amount={l.unitPrice} />
+                              <MoneyDisplay amount={l.unitPrice} currency={selectedPo.currency} />
                             </td>
                             <td className="py-2 px-3 text-right font-bold text-foreground">
-                              <MoneyDisplay amount={l.subtotal || l.quantity * l.unitPrice} />
+                              <MoneyDisplay amount={l.subtotal || l.quantity * l.unitPrice} currency={selectedPo.currency} />
                             </td>
                           </tr>
                         );

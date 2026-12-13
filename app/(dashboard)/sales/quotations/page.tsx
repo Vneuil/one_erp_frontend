@@ -153,8 +153,13 @@ export default function QuotationsPage() {
       setTaxRates(trList);
       const defTr = trList.find((t) => t.isDefault) || trList[0];
       if (defTr) {
-        setTaxRateId((prev) => prev || defTr.id);
-        setVatRate((prev) => (prev !== 11 ? prev : defTr.rate));
+        setTaxRateId((prev) => {
+          if (!prev) {
+            setVatRate(defTr.rate);
+            return defTr.id;
+          }
+          return prev;
+        });
       }
     } catch (error) {
       setReferenceError(error instanceof Error ? error.message : "Gagal memuat master pelanggan, barang, dan mata uang");
@@ -408,6 +413,10 @@ export default function QuotationsPage() {
       setManualCustomerName("");
       setRefPoNumber("");
       setCurrency("IDR");
+      const defTr = taxRates.find((t) => t.isDefault) || taxRates[0];
+      setTaxRateId(defTr?.id || "");
+      setVatRate(defTr?.rate ?? 11);
+      setApplyVat(true);
       setLines([{ productId: "", description: "", unit: "pcs", quantity: 1, unitPrice: 0 }]);
       setExpiryDate("");
     } catch (err) {

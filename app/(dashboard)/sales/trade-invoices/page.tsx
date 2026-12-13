@@ -75,7 +75,14 @@ export default function TradeInvoicesPage() {
 
   const load = React.useCallback(() => {
     pricingApi.listPaymentTerms().then((r) => setPaymentTerms(r.data || [])).catch(() => undefined);
-    pricingApi.listTaxRates().then((r) => setTaxRates(r.data || [])).catch(() => undefined);
+    pricingApi.listTaxRates().then((r) => {
+      const list = r.data || [];
+      setTaxRates(list);
+      const def = list.find((t) => t.isDefault) || list[0];
+      if (def) {
+        setTaxRateId((prev) => prev || def.id);
+      }
+    }).catch(() => undefined);
     Promise.all([tradeInvoicesApi.list({ kind: tab, perPage: 100 }), tradeInvoicesApi.list({ kind: "PI", perPage: 100 })])
       .then(([cur, pis]) => {
         setItems(cur.data || []);
@@ -231,6 +238,7 @@ export default function TradeInvoicesPage() {
       }
     }
     setSaving(true);
+    const selectedTr = taxRates.find((t) => t.id === taxRateId);
     try {
       await tradeInvoicesApi.create({
         kind: tab,
@@ -257,6 +265,7 @@ export default function TradeInvoicesPage() {
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
         taxRateId: taxRateId || undefined,
+        vatRate: vatExempt === true ? 0 : selectedTr?.rate,
         incoterm: incoterm || undefined,
         notes: notes || undefined,
         vatExempt: vatExempt ?? undefined,
@@ -534,7 +543,12 @@ export default function TradeInvoicesPage() {
                   onChange={(e) => setTaxRateId(e.target.value)}
                   disabled={vatExempt === true}
                 >
-                  <option value="">-- Standar --</option>
+                  <option value="">
+                    {(() => {
+                      const def = taxRates.find((t) => t.isDefault);
+                      return def ? `-- Default (${def.name} ${def.rate}%) --` : "-- Pilih Tarif Pajak --";
+                    })()}
+                  </option>
                   {taxRates.map((tr) => (
                     <option key={tr.id} value={tr.id}>
                       {tr.name} ({tr.rate}%)

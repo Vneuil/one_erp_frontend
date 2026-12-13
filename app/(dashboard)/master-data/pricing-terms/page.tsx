@@ -29,6 +29,7 @@ export default function PricingTermsPage() {
   const [ctName, setCtName] = React.useState("");
   const [trName, setTrName] = React.useState("");
   const [trRate, setTrRate] = React.useState(11);
+  const [trIsDefault, setTrIsDefault] = React.useState(false);
 
   const [editingPaymentTerm, setEditingPaymentTerm] = React.useState<PaymentTermItem | null>(null);
   const [editPtName, setEditPtName] = React.useState("");
@@ -191,9 +192,10 @@ export default function PricingTermsPage() {
     e.preventDefault();
     if (!trName.trim()) return;
     try {
-      await pricingApi.createTaxRate(trName.trim(), trRate, taxRates.length === 0);
+      await pricingApi.createTaxRate(trName.trim(), trRate, taxRates.length === 0 || trIsDefault);
       setTrName("");
       setTrRate(11);
+      setTrIsDefault(false);
       loadData();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Gagal menambah pajak.");
@@ -235,10 +237,13 @@ export default function PricingTermsPage() {
         prev.map((t) =>
           t.id === editingTaxRate.id
             ? { ...t, name: editTrName.trim(), rate: editTrRate, isDefault: editTrIsDefault }
+            : editTrIsDefault
+            ? { ...t, isDefault: false }
             : t
         )
       );
       setEditingTaxRate(null);
+      loadData();
     } catch (err) {
       setEditTrError(err instanceof Error ? err.message : "Gagal memperbarui pajak.");
     } finally {
@@ -339,13 +344,22 @@ export default function PricingTermsPage() {
                 <span>Tarif Pajak</span>
               </div>
               <form onSubmit={handleAddTaxRate} className="space-y-2">
-                <Input value={trName} onChange={(e) => setTrName(e.target.value)} placeholder="Nama (mis. PPN 11%)" className="h-8 text-xs" />
+                <Input value={trName} onChange={(e) => setTrName(e.target.value)} placeholder="Nama (mis. PPN 12%)" className="h-8 text-xs" />
                 <div className="flex items-center gap-2">
                   <Input type="number" step="0.1" value={trRate} onChange={(e) => setTrRate(Number(e.target.value))} placeholder="Persen" className="h-8 text-xs" />
                   <Button type="submit" size="sm" variant="gradient" className="h-8 gap-1 text-xs font-bold shrink-0">
                     <Plus className="h-3.5 w-3.5" /> Tambah
                   </Button>
                 </div>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={trIsDefault}
+                    onChange={(e) => setTrIsDefault(e.target.checked)}
+                    className="h-3.5 w-3.5"
+                  />
+                  <span>Jadikan default</span>
+                </label>
               </form>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
                 {taxRates.length === 0 && <p className="text-xs text-muted-foreground py-4 text-center">Belum ada tarif pajak.</p>}

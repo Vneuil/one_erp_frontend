@@ -16,9 +16,13 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { procurementApi, InvoiceReceiptItem } from "@/lib/api/procurement";
+import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
+import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 
 export default function InvoiceReceiptsPage() {
   const [receipts, setReceipts] = React.useState<InvoiceReceiptItem[]>([]);
+  const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
+  const [suppliersLoading, setSuppliersLoading] = React.useState(true);
   const [isNewOpen, setIsNewOpen] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
@@ -45,21 +49,34 @@ export default function InvoiceReceiptsPage() {
 
   React.useEffect(() => {
     loadReceipts();
+    setSuppliersLoading(true);
+    suppliersApi
+      .list({ perPage: 500 })
+      .then((res) => {
+        const active = (res.data || [])
+          .filter((s) => s.status?.toLowerCase() !== "inactive")
+          .sort((a, b) => a.name.localeCompare(b.name));
+        setSuppliers(active);
+      })
+      .catch((err) => console.warn("Failed to load suppliers", err))
+      .finally(() => setSuppliersLoading(false));
   }, [loadReceipts]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supplierName || lines.length === 0 || isSubmitting) return;
-    
+    if (isSubmitting) return;
+    if (!supplierId || !supplierName) {
+      setFormError("Pilih supplier dari daftar vendor terlebih dahulu.");
+      return;
+    }
+    if (lines.length === 0) return;
+
     setIsSubmitting(true);
     setFormError(null);
     try {
-      // In a real app, supplierId would come from a supplier picker. For now we mock it if empty.
-      const sId = supplierId || "00000000-0000-0000-0000-000000000000";
-      
       const res = await procurementApi.createInvoiceReceipt({
         date: new Date().toISOString().split("T")[0],
-        supplierId: sId,
+        supplierId,
         supplierName,
         notes,
         lines,
@@ -161,7 +178,7 @@ export default function InvoiceReceiptsPage() {
       />
 
       <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl sm:overflow-visible">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Receipt className="h-4 w-4 text-brand-primary" />
@@ -175,10 +192,20 @@ export default function InvoiceReceiptsPage() {
               </div>
             )}
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Supplier Name *</label>
-                <Input value={supplierName} onChange={(e) => setSupplierName(e.target.value)} required placeholder="PT Supplier..." className="text-xs" />
+                <SearchableSupplierSelect
+                  suppliers={suppliers}
+                  loading={suppliersLoading}
+                  value={supplierId}
+                  onChange={(sup) => {
+                    setSupplierId(sup?.id || "");
+                    setSupplierName(sup?.name || "");
+                    if (sup && formError) setFormError(null);
+                  }}
+                  placeholder="Pilih / cari PT supplier..."
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Notes</label>

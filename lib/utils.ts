@@ -6,12 +6,20 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(amount: number, currency: string = "IDR"): string {
-  const c = currency || "IDR";
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: c,
-    maximumFractionDigits: c === "IDR" ? 0 : 2,
-  }).format(amount);
+  const c = (currency || "IDR").trim().toUpperCase() || "IDR";
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  try {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: c,
+      maximumFractionDigits: c === "IDR" ? 0 : 2,
+    }).format(safeAmount);
+  } catch {
+    const formattedNumber = new Intl.NumberFormat("id-ID", {
+      maximumFractionDigits: c === "IDR" ? 0 : 2,
+    }).format(safeAmount);
+    return `${c} ${formattedNumber}`;
+  }
 }
 
 export function formatDate(date: string | Date): string {
