@@ -418,12 +418,19 @@ export interface DeliveryItem {
   trackingNumber?: string;
   shippingCost?: number;
   shippingPaid?: boolean;
+  containerChecklistId?: string | null;
+  ccoDocumentNo?: string;
+  containerNumber?: string;
+  sealNumber?: string;
+  driverName?: string;
+  vehicleLicensePlate?: string;
   lines?: DeliveryLineItem[];
   createdAt?: string;
 }
 
 export interface CreateDeliveryInput {
   salesOrderId: string;
+  containerChecklistId: string;
   customerName: string;
   carrier?: string;
   deliveryDate?: string;

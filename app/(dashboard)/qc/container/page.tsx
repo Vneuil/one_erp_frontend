@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Truck,
   Plus,
@@ -18,6 +19,7 @@ import {
   Droplets,
   Layers,
   Printer,
+  FileText,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -464,6 +466,20 @@ export default function QCContainerPage() {
                             <Printer className="h-3.5 w-3.5" />
                             PDF
                           </Button>
+                          {r.overallDecision === "lolos" && (
+                            <Button
+                              asChild
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                              title="Buat Surat Jalan dari CCO ini"
+                            >
+                              <Link href={`/sales/deliveries?ccoId=${r.id}`}>
+                                <FileText className="h-3.5 w-3.5" />
+                                Surat Jalan
+                              </Link>
+                            </Button>
+                          )}
                           <DocumentRowActions
                             status={r.documentStatus}
                             posting={postingId === r.id}
