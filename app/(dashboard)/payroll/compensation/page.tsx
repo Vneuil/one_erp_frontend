@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { payrollApi, type EmployeeAllowance, type EmployeeCompensation } from "@/lib/api/payroll";
@@ -195,11 +195,12 @@ export default function EmployeeCompensationPage() {
           </CardContent>
         </Card>
 
-        <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Profil Kompensasi: {editing?.name} ({editing?.nip})</DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(editing)}
+          onOpenChange={(open) => !open && setEditing(null)}
+          size="3xl"
+          title={<>Profil Kompensasi: {editing?.name} ({editing?.nip})</>}
+        >
             {editing && (
               <form onSubmit={handleSave} className="space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -342,7 +343,7 @@ export default function EmployeeCompensationPage() {
                   )}
                 </div>
 
-                <DialogFooter>
+                <GlobalModalFooter>
                   <Button type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>
                     Batal
                   </Button>
@@ -350,11 +351,10 @@ export default function EmployeeCompensationPage() {
                     <Save className="h-3.5 w-3.5" />
                     {saving ? "Menyimpan..." : "Simpan Kompensasi"}
                   </Button>
-                </DialogFooter>
+                </GlobalModalFooter>
               </form>
             )}
-          </DialogContent>
-        </Dialog>
+          </GlobalModal>
       </div>
     </PayrollAccessGuard>
   );

@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Truck, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -167,11 +161,7 @@ export default function ShippingPage() {
         searchPlaceholder="Search tracking number..."
       />
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Book Carrier Dispatch</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="lg" title="Book Carrier Dispatch">
           <form onSubmit={handleBookDispatch} className="space-y-3">
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             {!pickWaveId && <p className="text-sm">Selesaikan picking terlebih dahulu.</p>}
@@ -183,14 +173,13 @@ export default function ShippingPage() {
               <label className="text-xs font-semibold text-foreground">Destination</label>
               <Input value={destination} onChange={(e) => setDestination(e.target.value)} required />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button disabled={busy || !pickWaveId} type="submit" variant="gradient" className="text-xs font-semibold">
                 Book Dispatch
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

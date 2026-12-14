@@ -4,7 +4,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { productsApi, ProductItem } from "@/lib/api/products";
 
 export function CopyProductsDialog({ onCopied }: { onCopied: (products: ProductItem[]) => void }) {
@@ -29,9 +29,13 @@ export function CopyProductsDialog({ onCopied }: { onCopied: (products: ProductI
   };
   return <>
     <Button variant="outline" size="sm" onClick={() => { setOpen(true); setMessage(""); }}>Copy dari Tenant Lain</Button>
-    <Dialog open={open} onOpenChange={value => { if (!saving) setOpen(value); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Copy Produk dari Tenant Lain</DialogTitle></DialogHeader>
+    <GlobalModal
+      open={open}
+      onOpenChange={value => { if (!saving) setOpen(value); }}
+      size="3xl"
+      bodyClassName="space-y-4"
+      title="Copy Produk dari Tenant Lain"
+    >
         <p className="text-sm text-muted-foreground">Pilih tenant sumber dalam company yang sama. Produk disalin ke tenant aktif dengan stok 0. SKU yang sudah ada dilewati; stok gudang dan riwayat tidak disalin.</p>
         <fieldset disabled={saving} className="space-y-3">
           <label className="text-sm">Tenant sumber
@@ -58,7 +62,6 @@ export function CopyProductsDialog({ onCopied }: { onCopied: (products: ProductI
           <Button variant="gradient" disabled={!selected.length || products.isError || products.isFetching || tenants.isError} onClick={copy}>{saving ? "Menyalin..." : `Copy ${selected.length} Produk`}</Button>
         </fieldset>
         {message && <p role="status" className="text-sm">{message}</p>}
-      </DialogContent>
-    </Dialog>
+      </GlobalModal>
   </>;
 }

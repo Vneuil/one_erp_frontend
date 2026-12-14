@@ -17,7 +17,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { errText, useReport } from "@/components/reports/report-ui";
@@ -29,10 +28,13 @@ import {
 } from "@/lib/api/manufacturing";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
 export default function OvenProductionPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [reload, setReload] = React.useState(0);
   const [filterDate, setFilterDate] = React.useState("");
   const [filterOven, setFilterOven] = React.useState("");
@@ -223,19 +225,25 @@ export default function OvenProductionPage() {
       await manufacturingApi.postOvenLog(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal memposting LHO"));
+      await alert(errText(err, "Gagal memposting LHO"));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus laporan harian oven (LHO) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Laporan Oven",
+      message: "Hapus laporan harian oven (LHO) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.deleteOvenLog(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal menghapus LHO"));
+      await alert(errText(err, "Gagal menghapus LHO"));
     }
   };
 
@@ -559,16 +567,15 @@ export default function OvenProductionPage() {
       )}
 
       {/* New Oven Log Dialog */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Flame className="w-5 h-5 text-amber-600" />
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="3xl"
+        title={<span className="flex items-center gap-2 text-base"><Flame className="w-5 h-5 text-amber-600" />
               {editTarget
                 ? `Edit Laporan Oven (LHO) — ${editTarget.logNo}`
-                : "Catat Siklus Pengeringan Oven (LHO)"}
-            </DialogTitle>
-          </DialogHeader>
+                : "Catat Siklus Pengeringan Oven (LHO)"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             {formError && (
@@ -780,7 +787,7 @@ export default function OvenProductionPage() {
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-2">
+            <GlobalModalFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
@@ -791,10 +798,9 @@ export default function OvenProductionPage() {
                     ? "Simpan Perubahan LHO"
                     : "Simpan Laporan Oven (LHO)"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

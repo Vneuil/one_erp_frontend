@@ -5,7 +5,7 @@ import { UserCircle, CheckCircle2, FileText, Trophy, Eye } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { hrisApi, type OnboardingStatus, type TeladanBanner } from "@/lib/api/hris";
 import type { EmployeeItem } from "@/lib/api/hrm";
 import { payrollApi, type CompanyRegulation } from "@/lib/api/payroll";
@@ -134,7 +134,7 @@ export default function MyProfilePortalPage() {
         </Card>
       )}
 
-      <Dialog
+      <GlobalModal
         open={Boolean(preview)}
         onOpenChange={(open) => {
           if (!open && preview) {
@@ -142,11 +142,9 @@ export default function MyProfilePortalPage() {
             setPreview(null);
           }
         }}
+        size="3xl"
+        title={preview?.title}
       >
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{preview?.title}</DialogTitle>
-          </DialogHeader>
           {preview && (
             <div className="rounded-xl border border-border overflow-hidden bg-slate-100">
               {preview.contentType.includes("pdf") ? (
@@ -157,8 +155,7 @@ export default function MyProfilePortalPage() {
               )}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { useRole } from "@/lib/hooks/use-role";
@@ -390,11 +390,12 @@ export default function TradeInvoicesPage() {
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>}
       <DataTable columns={columns} data={displayedItems} isLoading={loading} searchKey="customerName" searchPlaceholder="Cari pelanggan..." />
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Buat {tab === "PI" ? "Proforma Invoice" : "Commercial Invoice"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        size="2xl"
+        title={<>Buat {tab === "PI" ? "Proforma Invoice" : "Commercial Invoice"}</>}
+      >
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="space-y-1">
               <label className="font-semibold">Sumber</label>
@@ -574,21 +575,19 @@ export default function TradeInvoicesPage() {
               <label className="font-semibold">Catatan</label>
               <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>Batal</Button>
               <Button type="submit" variant="gradient" size="sm" disabled={saving || uploading || (source !== "po" && !sourceId)}>Simpan Draft</Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <GlobalModal open={!!view} onOpenChange={(o) => !o && setView(null)} size="2xl">
           {view && (
             <>
-              <DialogHeader>
-                <DialogTitle>{view.kind} {view.number}</DialogTitle>
-              </DialogHeader>
+              <GlobalModalHeader>
+                <GlobalModalTitle>{view.kind} {view.number}</GlobalModalTitle>
+              </GlobalModalHeader>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div><span className="text-muted-foreground block">Pelanggan</span><strong>{view.customerName}</strong></div>
                 <div><span className="text-muted-foreground block">Tanggal</span>{view.issueDate}</div>
@@ -628,7 +627,7 @@ export default function TradeInvoicesPage() {
                 </table>
               </div>
               {view.notes && <p className="text-xs text-muted-foreground">Catatan: {view.notes}</p>}
-              <DialogFooter className="gap-2">
+              <GlobalModalFooter className="gap-2">
                 {view.status === "draft" && (
                   <Button size="sm" variant="gradient" className="gap-1" onClick={() => act(view, "issue")}><Send className="h-3 w-3" /> Terbitkan</Button>
                 )}
@@ -645,11 +644,10 @@ export default function TradeInvoicesPage() {
                 {view.status !== "cancelled" && (
                   <Button size="sm" variant="outline" className="gap-1 border-rose-200 text-rose-700" onClick={() => act(view, "cancel")}><Ban className="h-3 w-3" /> Batalkan</Button>
                 )}
-              </DialogFooter>
+              </GlobalModalFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

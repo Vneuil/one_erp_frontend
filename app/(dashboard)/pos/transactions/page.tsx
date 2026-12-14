@@ -5,7 +5,7 @@ import { Receipt, Search, Download, Printer, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
@@ -215,9 +215,13 @@ export default function PosTransactionsPage() {
         {isLoading ? <div className="py-10 text-center text-xs text-muted-foreground">Memuat transaksi...</div> : <DataTable data={filtered} columns={columns} onRowClick={open} />}
       </div>
 
-      <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="text-base font-bold">{detail?.orderNo} · {detail ? STATUS_LABEL[detail.status] ?? detail.status : ""}</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={detail !== null}
+        onOpenChange={(o) => !o && setDetail(null)}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="text-base font-bold">{detail?.orderNo} · {detail ? STATUS_LABEL[detail.status] ?? detail.status : ""}</span>}
+      >
           {detail && (
             <div className="space-y-3 text-xs">
               <div className="text-muted-foreground">{fmtDate(detail.createdAt)} · Kasir {detail.cashier} · {detail.outlet} · {detail.paymentMethod.toUpperCase()}</div>
@@ -289,12 +293,11 @@ export default function PosTransactionsPage() {
               )}
             </div>
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button size="sm" variant="outline" onClick={() => detail && handlePrint(detail)} className="h-8 gap-1 text-xs"><Printer className="h-3.5 w-3.5" /> Cetak Ulang</Button>
             <Button size="sm" onClick={() => setDetail(null)} className="h-8 text-xs">Tutup</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

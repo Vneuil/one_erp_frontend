@@ -6,13 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem } from "@/lib/api/hrm";
 import { hrisApi, type TrainingSchedule } from "@/lib/api/hris";
 
@@ -233,11 +227,12 @@ export default function TrainingSchedulesPage() {
       </div>
 
       {/* Modal Form Training */}
-      <Dialog open={openForm} onOpenChange={setOpenForm}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>{editing ? "Edit Jadwal Training" : "Buat Jadwal Training Tahunan"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={openForm}
+        onOpenChange={setOpenForm}
+        size="xl"
+        title={editing ? "Edit Jadwal Training" : "Buat Jadwal Training Tahunan"}
+      >
           <form onSubmit={handleSave} className="space-y-3 text-xs">
             <label className="block space-y-1 font-semibold">
               Judul Pelatihan *
@@ -287,24 +282,25 @@ export default function TrainingSchedulesPage() {
                 className="w-full rounded-md border border-input p-2 text-xs"
               />
             </label>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setOpenForm(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Simpan Jadwal
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Assign Participants */}
-      <Dialog open={Boolean(assigningFor)} onOpenChange={(open) => !open && setAssigningFor(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Pilih Peserta: {assigningFor?.title}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(assigningFor)}
+        onOpenChange={(open) => !open && setAssigningFor(null)}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<>Pilih Peserta: {assigningFor?.title}</>}
+      >
           <div className="space-y-2 text-xs max-h-80 overflow-y-auto">
             {employees.map((emp) => {
               const checked = selectedEmpIds.includes(emp.id);
@@ -329,16 +325,15 @@ export default function TrainingSchedulesPage() {
               );
             })}
           </div>
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" size="sm" onClick={() => setAssigningFor(null)}>
               Batal
             </Button>
             <Button variant="gradient" size="sm" onClick={handleAssign}>
               Simpan ({selectedEmpIds.length} Peserta)
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

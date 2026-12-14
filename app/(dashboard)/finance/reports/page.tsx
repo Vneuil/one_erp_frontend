@@ -16,10 +16,12 @@ import {
   exportTrialBalanceToExcel,
 } from "@/lib/utils/export-finance-excel";
 import { todayStamp } from "@/lib/utils/excel-helpers";
+import { useAlert } from "@/components/shared/global-modal";
 
 type ReportKey = "pnl" | "balanceSheet" | "cashFlow" | "trialBalance" | "memorialJournals";
 
 export default function FinancialReportsPage() {
+  const alert = useAlert();
   const [pnl, setPnl] = React.useState<ProfitLossReport | null>(null);
   const [balanceSheet, setBalanceSheet] = React.useState<BalanceSheetReport | null>(null);
   const [cashFlow, setCashFlow] = React.useState<CashFlowReport | null>(null);
@@ -57,7 +59,7 @@ export default function FinancialReportsPage() {
         filename: `Jurnal-Memorial-${todayStamp()}.xlsx`,
       });
     } else {
-      window.alert("No posted journal entries yet to export.");
+      await alert("No posted journal entries yet to export.");
     }
   };
 

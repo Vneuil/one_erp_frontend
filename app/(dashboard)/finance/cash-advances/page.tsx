@@ -29,14 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -1086,14 +1079,14 @@ export default function CashAdvancesPage() {
       </Tabs>
 
       {/* MODAL 1: CREATE CASH REQUEST */}
-      <Dialog open={showCreateCR} onOpenChange={setShowCreateCR}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Form Pengajuan Cash Request</DialogTitle>
-            <DialogDescription>
-              Tahap 1: Ajukan permohonan dana kas operasional awal untuk ditinjau oleh Finance.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={showCreateCR}
+        onOpenChange={setShowCreateCR}
+        size="md"
+        bodyClassName="space-y-4"
+        title="Form Pengajuan Cash Request"
+        description="Tahap 1: Ajukan permohonan dana kas operasional awal untuk ditinjau oleh Finance."
+      >
           <div className="space-y-4 py-2">
             <div>
               <label className="text-xs font-medium text-foreground">Nama Karyawan / Pemohon *</label>
@@ -1145,26 +1138,25 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           </div>
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setShowCreateCR(false)} disabled={busy}>
               Batal
             </Button>
             <Button onClick={handleCreateCR} disabled={busy} className="bg-brand-primary text-white">
               {busy ? "Menyimpan..." : "Kirim Cash Request"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 2: APPROVE / REJECT CASH REQUEST */}
-      <Dialog open={!!showApproveCR} onOpenChange={() => setShowApproveCR(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Review Cash Request</DialogTitle>
-            <DialogDescription>
-              Tahap 2: Setujui permohonan dana untuk membuka form kas bon atau tolak jika tidak sesuai.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showApproveCR}
+        onOpenChange={() => setShowApproveCR(null)}
+        size="md"
+        bodyClassName="space-y-4"
+        title="Review Cash Request"
+        description="Tahap 2: Setujui permohonan dana untuk membuka form kas bon atau tolak jika tidak sesuai."
+      >
           {showApproveCR && (
             <div className="space-y-4 py-2">
               <div className="p-3 rounded-lg bg-muted/40 space-y-1.5 text-sm">
@@ -1202,7 +1194,7 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           )}
-          <DialogFooter className="flex justify-between sm:justify-between w-full">
+          <GlobalModalFooter className="flex justify-between sm:justify-between w-full">
             <Button
               variant="destructive"
               onClick={() => showApproveCR && handleRejectCR(showApproveCR.id)}
@@ -1222,19 +1214,18 @@ export default function CashAdvancesPage() {
                 Setujui (Approve)
               </Button>
             </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 3: FILL / REVISE FORM KAS BON */}
-      <Dialog open={!!showFillForm} onOpenChange={() => setShowFillForm(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Formulir Kas Bon Sementara (KBS)</DialogTitle>
-            <DialogDescription>
-              Tahap 3 & 4: Masukkan rincian pos kebutuhan biaya yang diajukan berdasarkan Cash Request yang disetujui.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showFillForm}
+        onOpenChange={() => setShowFillForm(null)}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title="Formulir Kas Bon Sementara (KBS)"
+        description="Tahap 3 & 4: Masukkan rincian pos kebutuhan biaya yang diajukan berdasarkan Cash Request yang disetujui."
+      >
           {showFillForm && (
             <div className="space-y-4 py-2">
               {showFillForm.kbsRejectReason && (
@@ -1350,26 +1341,25 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setShowFillForm(null)} disabled={busy}>
               Batal
             </Button>
             <Button onClick={() => showFillForm && handleFillForm(showFillForm.id)} disabled={busy} className="bg-brand-primary text-white">
               {busy ? "Menyimpan..." : "Submit Formulir Kas Bon"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 4: APPROVE / REJECT FORM KAS BON */}
-      <Dialog open={!!showApproveForm} onOpenChange={() => setShowApproveForm(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Verifikasi Kesesuaian Formulir Kas Bon</DialogTitle>
-            <DialogDescription>
-              Tahap 4: Cocokkan rincian Formulir Kas Bon terhadap Cash Request yang telah disetujui.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showApproveForm}
+        onOpenChange={() => setShowApproveForm(null)}
+        size="lg"
+        bodyClassName="space-y-4"
+        title="Verifikasi Kesesuaian Formulir Kas Bon"
+        description="Tahap 4: Cocokkan rincian Formulir Kas Bon terhadap Cash Request yang telah disetujui."
+      >
           {showApproveForm && (
             <div className="space-y-4 py-2">
               <div className="p-3 rounded-lg bg-muted/40 space-y-2 text-sm">
@@ -1417,7 +1407,7 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           )}
-          <DialogFooter className="flex justify-between sm:justify-between w-full">
+          <GlobalModalFooter className="flex justify-between sm:justify-between w-full">
             <Button
               variant="destructive"
               onClick={() => showApproveForm && handleRejectForm(showApproveForm.id)}
@@ -1437,19 +1427,18 @@ export default function CashAdvancesPage() {
                 Setujui Form KBS
               </Button>
             </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 5: DISBURSE (PENCAIRAN DANA) */}
-      <Dialog open={!!showDisburse} onOpenChange={() => setShowDisburse(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Pencairan Dana Kas Bon Sementara</DialogTitle>
-            <DialogDescription>
-              Tahap 5: Serahkan dana tunai/transfer ke pemohon. Sistem akan otomatis menjurnal Dr. Uang Muka Karyawan (1400) dan Cr. Kas/Bank.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showDisburse}
+        onOpenChange={() => setShowDisburse(null)}
+        size="md"
+        bodyClassName="space-y-4"
+        title="Pencairan Dana Kas Bon Sementara"
+        description="Tahap 5: Serahkan dana tunai/transfer ke pemohon. Sistem akan otomatis menjurnal Dr. Uang Muka Karyawan (1400) dan Cr. Kas/Bank."
+      >
           {showDisburse && (
             <div className="space-y-4 py-2">
               <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 text-sm space-y-1">
@@ -1504,7 +1493,7 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setShowDisburse(null)} disabled={busy}>
               Batal
             </Button>
@@ -1515,19 +1504,18 @@ export default function CashAdvancesPage() {
             >
               {busy ? "Memproses..." : "Konfirmasi Pencairan Dana"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 6: FORM PERTANGGUNGJAWABAN (PJ) & BUKTI TRANSAKSI */}
-      <Dialog open={!!showFillPJ} onOpenChange={() => setShowFillPJ(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Form Pertanggungjawaban Kas Bon (PJ)</DialogTitle>
-            <DialogDescription>
-              Tahap 6: Masukkan bukti transaksi fisik (Nomor Nota, Tanggal, Nominal, Pos Beban) yang telah direalisasikan.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showFillPJ}
+        onOpenChange={() => setShowFillPJ(null)}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title="Form Pertanggungjawaban Kas Bon (PJ)"
+        description="Tahap 6: Masukkan bukti transaksi fisik (Nomor Nota, Tanggal, Nominal, Pos Beban) yang telah direalisasikan."
+      >
           {showFillPJ && (
             <div className="space-y-4 py-2">
               {showFillPJ.pjRejectReason && (
@@ -1713,7 +1701,7 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setShowFillPJ(null)} disabled={busy}>
               Batal
             </Button>
@@ -1724,19 +1712,18 @@ export default function CashAdvancesPage() {
             >
               {busy ? "Menyimpan..." : "Kirim Bukti Pertanggungjawaban"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 7: APPROVE / REJECT PERTANGGUNGJAWABAN (PJ) */}
-      <Dialog open={!!showApprovePJ} onOpenChange={() => setShowApprovePJ(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Verifikasi Pertanggungjawaban & Bukti Nota</DialogTitle>
-            <DialogDescription>
-              Tahap 7 & 8: Periksa keabsahan bukti pengeluaran. Jika disetujui, nomor Bukti Kas Keluar (BKK) dan jurnal penutup akan otomatis digenerate.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showApprovePJ}
+        onOpenChange={() => setShowApprovePJ(null)}
+        size="xl"
+        bodyClassName="space-y-4"
+        title="Verifikasi Pertanggungjawaban & Bukti Nota"
+        description="Tahap 7 & 8: Periksa keabsahan bukti pengeluaran. Jika disetujui, nomor Bukti Kas Keluar (BKK) dan jurnal penutup akan otomatis digenerate."
+      >
           {showApprovePJ && (
             <div className="space-y-4 py-2">
               <div className="p-3 rounded-lg bg-muted/40 space-y-2 text-sm">
@@ -1807,7 +1794,7 @@ export default function CashAdvancesPage() {
               </div>
             </div>
           )}
-          <DialogFooter className="flex justify-between sm:justify-between w-full">
+          <GlobalModalFooter className="flex justify-between sm:justify-between w-full">
             <Button
               variant="destructive"
               onClick={() => showApprovePJ && handleRejectPJ(showApprovePJ.id)}
@@ -1827,19 +1814,18 @@ export default function CashAdvancesPage() {
                 Approve & Terbitkan BKK
               </Button>
             </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* MODAL 8: DETAIL DOKUMEN & CETAK BKK */}
-      <Dialog open={!!showDetail} onOpenChange={() => setShowDetail(null)}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Detail Dokumen Kas Bon Sementara</DialogTitle>
-            <DialogDescription>
-              Informasi lengkap riwayat transaksi permohonan hingga bukti pengeluaran kas final.
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={!!showDetail}
+        onOpenChange={() => setShowDetail(null)}
+        size="xl"
+        bodyClassName="space-y-4"
+        title="Detail Dokumen Kas Bon Sementara"
+        description="Informasi lengkap riwayat transaksi permohonan hingga bukti pengeluaran kas final."
+      >
           {showDetail && (
             <div className="space-y-4 py-2 text-sm" id="printable-kbs-voucher">
               <div className="p-4 rounded-lg border border-border bg-muted/20 space-y-2">
@@ -1942,7 +1928,7 @@ export default function CashAdvancesPage() {
               )}
             </div>
           )}
-          <DialogFooter className="flex justify-between sm:justify-between w-full">
+          <GlobalModalFooter className="flex justify-between sm:justify-between w-full">
             <Button
               variant="outline"
               size="sm"
@@ -1955,9 +1941,8 @@ export default function CashAdvancesPage() {
             <Button variant="outline" onClick={() => setShowDetail(null)}>
               Tutup
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

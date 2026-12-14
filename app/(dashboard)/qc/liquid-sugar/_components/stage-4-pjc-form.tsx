@@ -5,12 +5,12 @@ import { PackageCheck, Plus, Download, CheckCircle2, XCircle, Pencil, Trash2 } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { qcApi, LiquidSugarFinishedGoodsItem, CreateLiquidSugarFinishedGoodsInput } from "@/lib/api/qc";
 import { exportPJCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface Stage4PjcFormProps {
   month: string;
@@ -19,6 +19,8 @@ interface Stage4PjcFormProps {
 }
 
 export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormProps) {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [list, setList] = React.useState<LiquidSugarFinishedGoodsItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -76,7 +78,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form PJC", err));
+      await alert(formatActionError("Gagal menyimpan form PJC", err));
     }
   };
 
@@ -87,20 +89,26 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form PJC", err));
+      await alert(formatActionError("Gagal memposting form PJC", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan PJC ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan PJC",
+      message: "Hapus catatan PJC ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteLiquidSugarFinishedGoodsLog(id);
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form PJC", err));
+      await alert(formatActionError("Gagal menghapus form PJC", err));
     }
   };
 
@@ -208,13 +216,13 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
         </CardContent>
       </Card>
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingItem ? `Edit Form QC-015-PJC (${editingItem.documentNo})` : "Form QC-015-PJC Rev. 02: Pemeriksaan Kualitas Produk Jadi Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base">{editingItem ? `Edit Form QC-015-PJC (${editingItem.documentNo})` : "Form QC-015-PJC Rev. 02: Pemeriksaan Kualitas Produk Jadi Gula Cair"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number *</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
@@ -283,14 +291,13 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
               isOverrideMode={isDocumentFinal(editingItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>Batal</Button>
             <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingItem ? "Simpan Perubahan" : "Simpan Draft PJC"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

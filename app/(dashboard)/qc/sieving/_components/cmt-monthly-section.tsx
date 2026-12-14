@@ -15,14 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
+import { useAlert, useConfirm, usePrompt, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import type { ApprovalRequest } from "@/lib/api/approval";
 import type {
   MagnetTrapMonthlyDetail,
@@ -103,6 +97,9 @@ export function CMTMonthlySection({
   initialOpenMonthlyId,
   onClearInitialOpenMonthlyId,
 }: CMTMonthlySectionProps) {
+  const alert = useAlert();
+  const confirm = useConfirm();
+  const prompt = usePrompt();
   const [creating, setCreating] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [notesInput, setNotesInput] = React.useState("");
@@ -132,9 +129,9 @@ export function CMTMonthlySection({
         setIsDetailOpen(true);
       }
     } catch (err) {
-      alert(formatActionError("Gagal memuat detail verifikasi bulanan", err));
+      await alert(formatActionError("Gagal memuat detail verifikasi bulanan", err));
     }
-  }, []);
+  }, [alert]);
 
   React.useEffect(() => {
     if (initialOpenMonthlyId) {
@@ -158,7 +155,7 @@ export function CMTMonthlySection({
         setIsDetailOpen(true);
       }
     } catch (err) {
-      alert(formatActionError("Gagal membuat rekap verifikasi bulanan", err));
+      await alert(formatActionError("Gagal membuat rekap verifikasi bulanan", err));
     } finally {
       setCreating(false);
     }
@@ -185,20 +182,26 @@ export function CMTMonthlySection({
       setIsDetailOpen(false);
       onRefresh();
     } catch (err) {
-      alert(formatActionError("Gagal mengajukan verifikasi bulanan", err));
+      await alert(formatActionError("Gagal mengajukan verifikasi bulanan", err));
     } finally {
       setBusyId(null);
     }
   };
 
   const handleDeleteMonthly = async (id: string) => {
-    if (!window.confirm("Hapus draft rekap verifikasi bulanan ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Draft Verifikasi Bulanan",
+      message: "Hapus draft rekap verifikasi bulanan ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     setBusyId(id);
     try {
       await qcApi.deleteMagnetTrapMonthly(id);
       onRefresh();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus rekap verifikasi bulanan", err));
+      await alert(formatActionError("Gagal menghapus rekap verifikasi bulanan", err));
     } finally {
       setBusyId(null);
     }
@@ -212,7 +215,7 @@ export function CMTMonthlySection({
       setIsDetailOpen(false);
       onRefresh();
     } catch (err) {
-      alert(formatActionError("Gagal memverifikasi rekap bulanan", err));
+      await alert(formatActionError("Gagal memverifikasi rekap bulanan", err));
     } finally {
       setBusyId(null);
     }
@@ -220,7 +223,14 @@ export function CMTMonthlySection({
 
   const handleRejectMonthly = async () => {
     if (!detailData) return;
-    const reason = window.prompt("Masukkan alasan penolakan verifikasi bulanan:", verifyComments);
+    const reason = await prompt({
+      title: "Tolak Verifikasi Bulanan",
+      message: "Masukkan alasan penolakan verifikasi bulanan:",
+      defaultValue: verifyComments,
+      placeholder: "Tuliskan alasan penolakan...",
+      variant: "destructive",
+      confirmText: "Tolak",
+    });
     if (reason === null) return;
     setBusyId(detailData.verification.id);
     try {
@@ -228,7 +238,7 @@ export function CMTMonthlySection({
       setIsDetailOpen(false);
       onRefresh();
     } catch (err) {
-      alert(formatActionError("Gagal menolak verifikasi bulanan", err));
+      await alert(formatActionError("Gagal menolak verifikasi bulanan", err));
     } finally {
       setBusyId(null);
     }
@@ -433,14 +443,14 @@ export function CMTMonthlySection({
       </CardContent>
 
       {/* Hybrid Option A -> Warning -> Option B Confirmation Dialog */}
-      <Dialog open={Boolean(warningModal)} onOpenChange={(open) => !open && setWarningModal(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-amber-800">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              <span>Peringatan: Ada Catatan Belum Termonitor</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(warningModal)}
+        onOpenChange={(open) => !open && setWarningModal(null)}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-amber-800"><AlertTriangle className="h-5 w-5 text-amber-600" />
+              <span>Peringatan: Ada Catatan Belum Termonitor</span></span>}
+      >
           {warningModal && (
             <div className="space-y-3 text-xs">
               <p className="text-foreground">{warningModal.message}</p>
@@ -465,7 +475,7 @@ export function CMTMonthlySection({
               </div>
             </div>
           )}
-          <DialogFooter className="gap-2">
+          <GlobalModalFooter className="gap-2">
             <Button variant="outline" size="sm" onClick={() => setWarningModal(null)}>
               Batal
             </Button>
@@ -481,21 +491,20 @@ export function CMTMonthlySection({
                   : "Tetap Lanjutkan"}
               </Button>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* Monthly Detail & Verification Dialog */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CalendarCheck2 className="h-5 w-5 text-indigo-600" />
+      <GlobalModal
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><CalendarCheck2 className="h-5 w-5 text-indigo-600" />
               <span>
                 Detail Rekap Bulanan ({detailData?.verification.documentNo})
-              </span>
-            </DialogTitle>
-          </DialogHeader>
+              </span></span>}
+      >
           {detailData && (
             <div className="space-y-4 text-xs">
               {detailData.verification.submittedWithWarning && (
@@ -601,7 +610,7 @@ export function CMTMonthlySection({
               )}
             </div>
           )}
-          <DialogFooter className="gap-2">
+          <GlobalModalFooter className="gap-2">
             <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(false)}>
               Tutup
             </Button>
@@ -643,9 +652,8 @@ export function CMTMonthlySection({
                   </Button>
                 </>
               )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </Card>
   );
 }

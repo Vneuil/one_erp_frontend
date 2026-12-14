@@ -43,13 +43,12 @@ import {
   MarketplacePlatform,
 } from "@/components/shared/channel-badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  GlobalModal,
+  GlobalModalHeader,
+  GlobalModalTitle,
+  GlobalModalDescription,
+  GlobalModalFooter,
+} from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { downloadCsv } from "@/lib/utils/csv";
 
@@ -1836,19 +1835,22 @@ export default function SalesOrdersPage() {
       />
 
       {/* Order Source Detail Dialog */}
-      <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
-        {selectedOrder && (
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
+      <GlobalModal
+        open={!!selectedOrder}
+        onOpenChange={(open) => !open && setSelectedOrder(null)}
+        size="3xl"
+        header={
+          selectedOrder ? (
+            <GlobalModalHeader>
               <div className="flex items-center justify-between pr-6">
                 <div>
-                  <DialogTitle className="text-lg font-bold flex items-center gap-2">
+                  <GlobalModalTitle className="text-lg font-bold flex items-center gap-2">
                     <span>{selectedOrder.orderNumber}</span>
                     <StatusBadge status={selectedOrder.status} />
-                  </DialogTitle>
-                  <DialogDescription className="text-xs pt-0.5">
+                  </GlobalModalTitle>
+                  <GlobalModalDescription className="text-xs pt-0.5">
                     Created on {selectedOrder.orderDate}
-                  </DialogDescription>
+                  </GlobalModalDescription>
                 </div>
                 <ChannelBadge
                   source={selectedOrder.source}
@@ -1856,7 +1858,14 @@ export default function SalesOrdersPage() {
                   storeName={selectedOrder.storeName || selectedOrder.posBranch}
                 />
               </div>
-            </DialogHeader>
+            </GlobalModalHeader>
+          ) : (
+            <GlobalModalTitle className="sr-only">Detail Sales Order</GlobalModalTitle>
+          )
+        }
+      >
+        {selectedOrder && (
+          <>
 
             <div className="space-y-4 pt-2">
               {/* Channel Specific Origin Meta Box */}
@@ -2393,7 +2402,7 @@ export default function SalesOrdersPage() {
 
               {readyToShipError && <div role="alert" className="text-xs text-rose-700">{readyToShipError}</div>}
               
-              <DialogFooter className="flex flex-wrap items-center justify-between gap-2 sm:justify-between">
+              <GlobalModalFooter className="flex flex-wrap items-center justify-between gap-2 sm:justify-between">
                 <Button type="button" variant="outline" size="sm" onClick={() => setSelectedOrder(null)}>
                   Tutup
                 </Button>
@@ -2555,18 +2564,20 @@ export default function SalesOrdersPage() {
                     </Button>
                   )}
                 </div>
-              </DialogFooter>
+              </GlobalModalFooter>
             </div>
-          </DialogContent>
+          </>
         )}
-      </Dialog>
+      </GlobalModal>
 
       {/* Create Sales Order Dialog */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Create Sales Order</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        size="lg"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
+        title="Create Sales Order"
+      >
           <form onSubmit={handleCreateOrder} className="min-w-0 space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="sales-order-customer" className="text-xs font-medium text-foreground">Customer</label>
@@ -3287,24 +3298,26 @@ export default function SalesOrdersPage() {
                 </span>
               </div>
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <GlobalModalFooter className="gap-2 sm:gap-0">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={customersLoading || customersError || !customers.some((customer) => customer.id === newCustomerId)}>
                 Create Order
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Edit Sales Order Dialog */}
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Edit Sales Order {editingOrder?.orderNumber}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isEditOpen}
+        onOpenChange={(open) => !isEditSubmitting && setIsEditOpen(open)}
+        dismissible={!isEditSubmitting}
+        size="lg"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
+        title={`Edit Sales Order ${editingOrder?.orderNumber}`}
+      >
           <form onSubmit={handleUpdateOrder} className="min-w-0 space-y-3">
             {editError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -3490,27 +3503,30 @@ export default function SalesOrdersPage() {
               </div>
             )}
 
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(false)}>
+            <GlobalModalFooter className="gap-2 sm:gap-0">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(false)} disabled={isEditSubmitting}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditSubmitting}>
                 {isEditSubmitting ? "Menyimpan..." : "Save Changes"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Upload Dokumen PO Masuk / PI Keluar Pasca-Approval Dialog */}
-      <Dialog open={isPostApprovalUploadOpen} onOpenChange={setIsPostApprovalUploadOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileCheck className="h-5 w-5 text-brand-primary" />
-              Upload Dokumen: PO Masuk / PI Keluar
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isPostApprovalUploadOpen}
+        onOpenChange={(open) => !isSubmittingPostDoc && setIsPostApprovalUploadOpen(open)}
+        dismissible={!isSubmittingPostDoc}
+        size="md"
+        title={
+          <span className="flex items-center gap-2">
+            <FileCheck className="h-5 w-5 text-brand-primary" />
+            Upload Dokumen: PO Masuk / PI Keluar
+          </span>
+        }
+      >
           {postApprovalOrder && (
             <form onSubmit={handleSavePostApprovalDoc} className="space-y-4">
               <div className="p-3 rounded-lg border border-border bg-slate-50/70 text-xs space-y-1">
@@ -3642,7 +3658,7 @@ export default function SalesOrdersPage() {
                 </div>
               </div>
 
-              <DialogFooter className="gap-2 sm:gap-0">
+              <GlobalModalFooter className="gap-2 sm:gap-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -3660,11 +3676,10 @@ export default function SalesOrdersPage() {
                 >
                   {isSubmittingPostDoc ? "Menyimpan..." : "Simpan & Buka Akses PR"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
     </div>
   );
 }

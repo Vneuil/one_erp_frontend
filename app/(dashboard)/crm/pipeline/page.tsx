@@ -18,13 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { crmApi, DealItem as ApiDeal } from "@/lib/api/crm";
 import { salesApi } from "@/lib/api/sales";
 import { crmPlusApi, PipelineStageItem } from "@/lib/api/crmplus";
@@ -540,14 +534,14 @@ export default function DealPipelinePage() {
 
       {/* Modal Detail & Pindah Stage */}
       {selectedDeal && (
-        <Dialog open={Boolean(selectedDeal)} onOpenChange={() => setSelectedDeal(null)}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="text-base font-bold flex items-center gap-2">
-                <Kanban className="h-4 w-4 text-brand-primary" />
-                <span>Detail Opportunity Deal: {selectedDeal.id}</span>
-              </DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(selectedDeal)}
+          onOpenChange={() => setSelectedDeal(null)}
+          size="lg"
+          bodyClassName="space-y-4"
+          title={<span className="text-base font-bold flex items-center gap-2"><Kanban className="h-4 w-4 text-brand-primary" />
+                <span>Detail Opportunity Deal: {selectedDeal.id}</span></span>}
+        >
 
             <div className="space-y-4 text-xs">
               <div className="p-3 bg-slate-50 rounded-xl border border-border space-y-2">
@@ -619,7 +613,7 @@ export default function DealPipelinePage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -629,20 +623,18 @@ export default function DealPipelinePage() {
               >
                 Tutup
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
 
       {/* Modal Buat Opportunity Baru */}
-      <Dialog open={isNewDealOpen} onOpenChange={setIsNewDealOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Tambah Sales Opportunity Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewDealOpen}
+        onOpenChange={setIsNewDealOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Tambah Sales Opportunity Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateDeal} className="space-y-3.5 text-xs">
             {formError && (
@@ -707,7 +699,7 @@ export default function DealPipelinePage() {
               />
             </div>
 
-            <DialogFooter className="pt-3">
+            <GlobalModalFooter className="pt-3">
               <Button
                 type="button"
                 variant="outline"
@@ -720,10 +712,9 @@ export default function DealPipelinePage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Simpan Opportunity
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

@@ -21,13 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface ProjectItem {
   id: string;
@@ -395,14 +389,13 @@ export default function ProjectsPage() {
       </div>
 
       {/* Modal Buat Proyek Baru */}
-      <Dialog open={isNewProjectOpen} onOpenChange={setIsNewProjectOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Inisiasi Proyek & RAB/RAP Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewProjectOpen}
+        onOpenChange={setIsNewProjectOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Inisiasi Proyek & RAB/RAP Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateProject} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -454,7 +447,7 @@ export default function ProjectsPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -467,10 +460,9 @@ export default function ProjectsPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Simpan Proyek
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

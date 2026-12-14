@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, MapPin, Pencil, Trash2, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -302,11 +296,7 @@ export default function WarehousesPage() {
         )}
       </div>
 
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Warehouse</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isAddOpen} onOpenChange={setIsAddOpen} size="lg" title="Add Warehouse">
           <form onSubmit={handleAddWarehouse} className="space-y-4 text-xs">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
@@ -325,23 +315,18 @@ export default function WarehousesPage() {
               <label className="text-xs font-medium text-foreground">Address</label>
               <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Alamat gudang" />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting}>
                 {isSubmitting ? "Menyimpan..." : "Add Warehouse"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Warehouse</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isEditOpen} onOpenChange={setIsEditOpen} size="lg" title="Edit Warehouse">
           <form onSubmit={handleUpdateWarehouse} className="space-y-4 text-xs">
             {editFormError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
@@ -372,17 +357,16 @@ export default function WarehousesPage() {
                 Aktif (hilangkan centang untuk menyembunyikan gudang dari operasional & dropdown)
               </label>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditSubmitting}>
                 {isEditSubmitting ? "Menyimpan..." : "Save Changes"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

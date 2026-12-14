@@ -1,4 +1,5 @@
 import { ExportLBMOptions, LineExportData } from "./export-lbm-excel";
+import { alertModal } from "@/components/shared/global-modal";
 
 export function printLBMExcelDocument({
   receipt,
@@ -8,7 +9,7 @@ export function printLBMExcelDocument({
 }: ExportLBMOptions): void {
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
-    alert("Gagal membuka jendela cetak. Izinkan popup browser untuk mencetak laporan.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup browser untuk mencetak laporan.");
     return;
   }
 

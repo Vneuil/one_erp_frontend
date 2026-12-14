@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, CornerDownLeft } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { translatedNavTitle } from "@/lib/i18n/navigation";
 import { useTranslation } from "@/lib/i18n/translations";
@@ -67,9 +67,16 @@ export function CommandMenu() {
   };
 
   return (
-    <Dialog open={commandMenuOpen} onOpenChange={setCommandMenuOpen}>
-      <DialogContent className="p-0 gap-0 max-w-xl overflow-hidden border-border shadow-2xl top-[10%] bottom-auto rounded-xl sm:top-[50%] sm:rounded-xl w-[calc(100%-1.5rem)] mx-auto sm:mx-0">
-        <div className="flex items-center px-4 py-3 border-b border-border bg-white">
+    <GlobalModal
+      open={commandMenuOpen}
+      onOpenChange={setCommandMenuOpen}
+      size="xl"
+      hideHeader
+      title={isIndonesian ? "Pencarian Menu" : "Command Menu"}
+      hideCloseButton
+      contentClassName="p-0 gap-0 overflow-hidden top-[10%] bottom-auto sm:top-[50%] w-[calc(100%-1.5rem)] mx-auto sm:mx-0"
+    >
+      <div className="flex items-center px-4 py-3 border-b border-border bg-white">
           <Search className="h-4 w-4 mr-3 text-muted-foreground shrink-0" />
           <input
             value={query}
@@ -124,7 +131,6 @@ export function CommandMenu() {
             <kbd className="bg-white px-1.5 py-0.5 rounded border border-border">K</kbd> {isIndonesian ? "untuk membuka" : "to open"}
           </span>
         </div>
-      </DialogContent>
-    </Dialog>
+    </GlobalModal>
   );
 }

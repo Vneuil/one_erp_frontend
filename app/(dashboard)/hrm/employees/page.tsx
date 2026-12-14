@@ -23,13 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { useConfirm } from "@/components/shared/confirm-modal";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem, type ProvisionedAccount } from "@/lib/api/hrm";
 import { hrisApi, type EmployeeCertificate, type JobdescAcknowledgmentAudit } from "@/lib/api/hris";
 import { rbacApi, type RoleItem } from "@/lib/api/rbac";
@@ -615,11 +609,13 @@ export default function EmployeesPage() {
       </Card>
 
       {/* Modal Tambah Karyawan Baru */}
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-bold">Tambah Karyawan Baru & Auto-Create Akun Login</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title={<span className="font-bold">Tambah Karyawan Baru & Auto-Create Akun Login</span>}
+      >
 
           <div className="flex gap-2 border-b border-border pb-2">
             {(
@@ -859,27 +855,26 @@ export default function EmployeesPage() {
               </div>
             )}
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={creating}>
                 {creating ? "Menyimpan & Membuat Akun..." : "Simpan Karyawan & Buat Akun"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Kredensial Akun Baru */}
-      <Dialog open={Boolean(credModal)} onOpenChange={(open) => !open && setCredModal(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-bold">
-              <KeyRound className="h-5 w-5 text-brand-primary" />
-              Kredensial Login Karyawan
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(credModal)}
+        onOpenChange={(open) => !open && setCredModal(null)}
+        size="md"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 font-bold"><KeyRound className="h-5 w-5 text-brand-primary" />
+              Kredensial Login Karyawan</span>}
+      >
           {credModal && (
             <div className="space-y-3 text-xs">
               <p className="text-muted-foreground">
@@ -909,21 +904,19 @@ export default function EmployeesPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="gradient" size="sm" onClick={() => setCredModal(null)}>
               Tutup
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* Modal Detail, Edit, Sertifikat & Audit Trail */}
-      <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <GlobalModal open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)} size="4xl">
           {selected && (
             <>
-              <DialogHeader>
-                <DialogTitle className="flex flex-wrap items-center justify-between gap-2">
+              <GlobalModalHeader>
+                <GlobalModalTitle className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     {selected.name} ({selected.nip})
                   </span>
@@ -936,8 +929,8 @@ export default function EmployeesPage() {
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                </DialogTitle>
-              </DialogHeader>
+                </GlobalModalTitle>
+              </GlobalModalHeader>
 
               <div className="flex flex-wrap gap-2 border-b border-border pb-2">
                 {(
@@ -1166,11 +1159,11 @@ export default function EmployeesPage() {
                     </div>
                   )}
 
-                  <DialogFooter>
+                  <GlobalModalFooter>
                     <Button type="submit" variant="gradient" size="sm" disabled={saving}>
                       {saving ? "Menyimpan..." : "Simpan Perubahan"}
                     </Button>
-                  </DialogFooter>
+                  </GlobalModalFooter>
                 </form>
               )}
 
@@ -1306,11 +1299,10 @@ export default function EmployeesPage() {
               )}
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Pratinjau Sertifikat */}
-      <Dialog
+      <GlobalModal
         open={Boolean(previewCert)}
         onOpenChange={(open) => {
           if (!open && previewCert) {
@@ -1318,11 +1310,9 @@ export default function EmployeesPage() {
             setPreviewCert(null);
           }
         }}
+        size="3xl"
+        title={previewCert?.title}
       >
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{previewCert?.title}</DialogTitle>
-          </DialogHeader>
           {previewCert && (
             <div className="rounded-xl border border-border overflow-hidden bg-slate-100">
               {previewCert.contentType.includes("pdf") ? (
@@ -1333,8 +1323,7 @@ export default function EmployeesPage() {
               )}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

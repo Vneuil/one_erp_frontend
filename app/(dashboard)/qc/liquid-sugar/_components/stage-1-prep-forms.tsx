@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import {
@@ -39,6 +38,7 @@ import {
   exportVMDGulaCairExcel,
 } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface Stage1PrepFormsProps {
   month: string;
@@ -50,6 +50,8 @@ interface Stage1PrepFormsProps {
 type PrepTab = "mss1" | "pvk" | "vmd" | "cpp";
 
 export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: Stage1PrepFormsProps) {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [subTab, setSubTab] = React.useState<PrepTab>("mss1");
   const [loading, setLoading] = React.useState(false);
 
@@ -207,7 +209,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MSS", err));
+      await alert(formatActionError("Gagal menyimpan form MSS", err));
     }
   };
 
@@ -218,20 +220,26 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MSS", err));
+      await alert(formatActionError("Gagal memposting form MSS", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMss = async (id: string) => {
-    if (!confirm("Hapus catatan MSS ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MSS",
+      message: "Hapus catatan MSS ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteSterilizationTempLog(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MSS", err));
+      await alert(formatActionError("Gagal menghapus form MSS", err));
     }
   };
 
@@ -249,7 +257,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form PVK", err));
+      await alert(formatActionError("Gagal menyimpan form PVK", err));
     }
   };
 
@@ -260,20 +268,26 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form PVK", err));
+      await alert(formatActionError("Gagal memposting form PVK", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeletePvk = async (id: string) => {
-    if (!confirm("Hapus catatan PVK ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan PVK",
+      message: "Hapus catatan PVK ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteLiquidPackagingVisualCheck(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form PVK", err));
+      await alert(formatActionError("Gagal menghapus form PVK", err));
     }
   };
 
@@ -317,7 +331,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form VMD Gula Cair", err));
+      await alert(formatActionError("Gagal menyimpan form VMD Gula Cair", err));
     }
   };
 
@@ -328,20 +342,26 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form VMD", err));
+      await alert(formatActionError("Gagal memposting form VMD", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteVmd = async (id: string) => {
-    if (!confirm("Hapus catatan VMD Gula Cair ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan VMD",
+      message: "Hapus catatan VMD Gula Cair ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMetalVerificationLog(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form VMD", err));
+      await alert(formatActionError("Gagal menghapus form VMD", err));
     }
   };
 
@@ -359,7 +379,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form CPP", err));
+      await alert(formatActionError("Gagal menyimpan form CPP", err));
     }
   };
 
@@ -370,20 +390,26 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form CPP", err));
+      await alert(formatActionError("Gagal memposting form CPP", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteCpp = async (id: string) => {
-    if (!confirm("Hapus catatan CPP ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan CPP",
+      message: "Hapus catatan CPP ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMetalCleaningLog(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form CPP", err));
+      await alert(formatActionError("Gagal menghapus form CPP", err));
     }
   };
 
@@ -781,14 +807,14 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       )}
 
       {/* DIALOG MSS Tahap 1 */}
-      <Dialog open={isMssOpen} onOpenChange={setIsMssOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Thermometer className="h-5 w-5 text-amber-600" />
-              {editingMssItem ? `Edit Form QC-057-MSS Tahap 1 (${editingMssItem.documentNo})` : "Form QC-057-MSS: Monitoring Suhu Sterilisasi (Tahap 1)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMssOpen}
+        onOpenChange={setIsMssOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Thermometer className="h-5 w-5 text-amber-600" />
+              {editingMssItem ? `Edit Form QC-057-MSS Tahap 1 (${editingMssItem.documentNo})` : "Form QC-057-MSS: Monitoring Suhu Sterilisasi (Tahap 1)"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
               <label className="font-semibold">Tanggal *</label>
@@ -855,24 +881,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               isOverrideMode={isDocumentFinal(editingMssItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsMssOpen(false)}>Batal</Button>
             <Button onClick={handleSaveMss} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingMssItem ? "Simpan Perubahan" : "Simpan Draft MSS"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG PVK */}
-      <Dialog open={isPvkOpen} onOpenChange={setIsPvkOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Eye className="h-5 w-5 text-amber-600" />
-              {editingPvkItem ? `Edit Form QC-041-PVK (${editingPvkItem.documentNo})` : "Form QC-041-PVK: Pengecekan Visual Kemasan Primer Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isPvkOpen}
+        onOpenChange={setIsPvkOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Eye className="h-5 w-5 text-amber-600" />
+              {editingPvkItem ? `Edit Form QC-041-PVK (${editingPvkItem.documentNo})` : "Form QC-041-PVK: Pengecekan Visual Kemasan Primer Gula Cair"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
               <label className="font-semibold">Tanggal *</label>
@@ -942,24 +967,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               isOverrideMode={isDocumentFinal(editingPvkItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsPvkOpen(false)}>Batal</Button>
             <Button onClick={handleSavePvk} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingPvkItem ? "Simpan Perubahan" : "Simpan Draft PVK"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG VMD Gula Cair */}
-      <Dialog open={isVmdOpen} onOpenChange={setIsVmdOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Zap className="h-5 w-5 text-amber-600" />
-              {editingVmdItem ? `Edit Form QC-017-VMD Gula Cair (${editingVmdItem.documentNo})` : "Form QC-017-VMD Rev. 01: Verifikasi Metal Detector Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isVmdOpen}
+        onOpenChange={setIsVmdOpen}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Zap className="h-5 w-5 text-amber-600" />
+              {editingVmdItem ? `Edit Form QC-017-VMD Gula Cair (${editingVmdItem.documentNo})` : "Form QC-017-VMD Rev. 01: Verifikasi Metal Detector Gula Cair"}</span>}
+      >
           <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900">
             Standar Test Piece Gula Cair: <strong>Fe ≥ 1.5 mm</strong>, <strong>Non-Fe ≥ 1.5 mm</strong>, <strong>SS ≥ 2.5 mm</strong>.
           </div>
@@ -1040,24 +1064,23 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               isOverrideMode={isDocumentFinal(editingVmdItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsVmdOpen(false)}>Batal</Button>
             <Button onClick={handleSaveVmd} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingVmdItem ? "Simpan Perubahan" : "Simpan Draft VMD"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG CPP R. Gula Cair */}
-      <Dialog open={isCppOpen} onOpenChange={setIsCppOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-5 w-5 text-amber-600" />
-              {editingCppItem ? `Edit Form PRO-007-CPP (${editingCppItem.documentNo})` : "Form PRO-007-CPP (Sheet MD GC): Pemakaian & Pembersihan MD Ruang Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCppOpen}
+        onOpenChange={setIsCppOpen}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Sparkles className="h-5 w-5 text-amber-600" />
+              {editingCppItem ? `Edit Form PRO-007-CPP (${editingCppItem.documentNo})` : "Form PRO-007-CPP (Sheet MD GC): Pemakaian & Pembersihan MD Ruang Gula Cair"}</span>}
+      >
           <div className="grid grid-cols-3 gap-3 text-xs">
             <div>
               <label className="font-semibold">Tanggal *</label>
@@ -1130,14 +1153,13 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               isOverrideMode={isDocumentFinal(editingCppItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsCppOpen(false)}>Batal</Button>
             <Button onClick={handleSaveCpp} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingCppItem ? "Simpan Perubahan" : "Simpan Draft CPP"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

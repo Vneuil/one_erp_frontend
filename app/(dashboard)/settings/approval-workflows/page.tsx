@@ -5,13 +5,7 @@ import { Plus, Trash2, Pencil, Workflow as WorkflowIcon, GitBranch, CheckCircle2
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { approvalApi, DocumentTypeDescriptor, Workflow, WorkflowLevel } from "@/lib/api/approval";
@@ -488,11 +482,12 @@ export default function ApprovalWorkflowsPage() {
         </div>
       )}
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingWorkflow ? "Edit Approval Workflow" : "Buat Approval Workflow Baru"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        size="lg"
+        title={editingWorkflow ? "Edit Approval Workflow" : "Buat Approval Workflow Baru"}
+      >
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Jenis Dokumen</label>
@@ -691,7 +686,7 @@ export default function ApprovalWorkflowsPage() {
                 !(noMaxLimit || maxAmount.trim() !== "" || !Number.isFinite(parsedMinAmount) || parsedMinAmount < 0)) && (
                 <p className="text-xs text-rose-600 font-semibold">{formError}</p>
               )}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 Batal
               </Button>
@@ -706,10 +701,9 @@ export default function ApprovalWorkflowsPage() {
               >
                 {isSubmitting ? "Menyimpan..." : editingWorkflow ? "Simpan Perubahan" : "Buat Workflow"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

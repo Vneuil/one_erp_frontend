@@ -23,13 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface LeadItem {
   id: string;
@@ -443,11 +437,12 @@ export default function LeadsPage() {
       </div>
 
       {/* Detail prospek: aktivitas, tugas, dokumen, tag */}
-      <Dialog open={detailLead !== null} onOpenChange={(open) => !open && setDetailLead(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">{detailLead?.name} · {detailLead?.company}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={detailLead !== null}
+        onOpenChange={(open) => !open && setDetailLead(null)}
+        size="lg"
+        title={<span className="text-base font-bold">{detailLead?.name} · {detailLead?.company}</span>}
+      >
           {detailLead && (
             <div className="space-y-3">
               <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
@@ -459,18 +454,16 @@ export default function LeadsPage() {
               <CrmActivityPanel parentType="lead" parentId={detailLead.recordId} />
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Dialog: Tambah Prospek Baru */}
-      <Dialog open={isNewLeadOpen} onOpenChange={setIsNewLeadOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Tambah Calon Pelanggan (Lead) Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewLeadOpen}
+        onOpenChange={setIsNewLeadOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Tambah Calon Pelanggan (Lead) Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateLead} className="space-y-3.5 text-xs">
             {formError && (
@@ -563,7 +556,7 @@ export default function LeadsPage() {
               />
             </div>
 
-            <DialogFooter className="pt-3">
+            <GlobalModalFooter className="pt-3">
               <Button
                 type="button"
                 variant="outline"
@@ -576,10 +569,9 @@ export default function LeadsPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Simpan Prospek
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

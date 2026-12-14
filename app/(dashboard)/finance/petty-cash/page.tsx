@@ -16,13 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -353,14 +347,13 @@ export default function PettyCashPage() {
         </div>
       )}
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Buka Kas Kecil Cabang Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Buka Kas Kecil Cabang Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateBranch} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -389,17 +382,16 @@ export default function PettyCashPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Buka Kas Cabang
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -436,13 +428,13 @@ export default function PettyCashPage() {
         <DataTable data={branches} columns={columns} />
       </div>
 
-      <Dialog open={!!txTarget} onOpenChange={(open) => !open && setTxTarget(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">
-              Transaksi Kas Kecil {txTarget ? `· ${txTarget.branchName}` : ""}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!txTarget}
+        onOpenChange={(open) => !open && setTxTarget(null)}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="text-base font-bold">Transaksi Kas Kecil {txTarget ? `· ${txTarget.branchName}` : ""}</span>}
+      >
           {isLoadingTx ? (
             <div className="py-6 text-center text-xs text-muted-foreground">Memuat transaksi...</div>
           ) : transactions.length === 0 ? (
@@ -504,13 +496,12 @@ export default function PettyCashPage() {
               ))}
             </div>
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setTxTarget(null)}>
               Tutup
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

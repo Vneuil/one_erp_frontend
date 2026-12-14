@@ -34,13 +34,6 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
   qcApi,
@@ -58,8 +51,11 @@ import {
 } from "@/lib/api/qc";
 import { exportMBBExcel, exportMPBExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function BrontolAndReturnPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [activeTab, setActiveTab] = React.useState<string>("brontol");
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [stageFilter, setStageFilter] = React.useState<string>("");
@@ -293,7 +289,7 @@ export default function BrontolAndReturnPage() {
       setEditBrontol(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal mencatat laporan brontol", err));
+      await alert(formatActionError("Gagal mencatat laporan brontol", err));
     }
   };
 
@@ -303,19 +299,25 @@ export default function BrontolAndReturnPage() {
       await qcApi.postBrontolReport(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting laporan brontol", err));
+      await alert(formatActionError("Gagal memposting laporan brontol", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteBrontol = async (id: string) => {
-    if (!confirm("Hapus laporan brontol ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Laporan Brontol",
+      message: "Hapus laporan brontol ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteBrontolReport(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus laporan brontol", err));
+      await alert(formatActionError("Gagal menghapus laporan brontol", err));
     }
   };
 
@@ -394,7 +396,7 @@ export default function BrontolAndReturnPage() {
       setEditMbb(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MBB", err));
+      await alert(formatActionError("Gagal menyimpan form MBB", err));
     }
   };
 
@@ -404,19 +406,25 @@ export default function BrontolAndReturnPage() {
       await qcApi.postMeshBoltLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MBB", err));
+      await alert(formatActionError("Gagal memposting form MBB", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMbb = async (id: string) => {
-    if (!confirm("Hapus catatan MBB ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MBB",
+      message: "Hapus catatan MBB ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMeshBoltLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MBB", err));
+      await alert(formatActionError("Gagal menghapus form MBB", err));
     }
   };
 
@@ -481,7 +489,7 @@ export default function BrontolAndReturnPage() {
       setEditMpb(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MPB", err));
+      await alert(formatActionError("Gagal menyimpan form MPB", err));
     }
   };
 
@@ -491,19 +499,25 @@ export default function BrontolAndReturnPage() {
       await qcApi.postBrontolBladeLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MPB", err));
+      await alert(formatActionError("Gagal memposting form MPB", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMpb = async (id: string) => {
-    if (!confirm("Hapus catatan MPB ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MPB",
+      message: "Hapus catatan MPB ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteBrontolBladeLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MPB", err));
+      await alert(formatActionError("Gagal menghapus form MPB", err));
     }
   };
 
@@ -513,19 +527,25 @@ export default function BrontolAndReturnPage() {
       await qcApi.postRejectReturn(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting laporan retur", err));
+      await alert(formatActionError("Gagal memposting laporan retur", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteReturn = async (id: string) => {
-    if (!confirm("Hapus laporan retur reject ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Laporan Retur",
+      message: "Hapus laporan retur reject ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteRejectReturn(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus laporan retur", err));
+      await alert(formatActionError("Gagal menghapus laporan retur", err));
     }
   };
 
@@ -557,7 +577,7 @@ export default function BrontolAndReturnPage() {
       setIsReturnModalOpen(false);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memproses laporan retur", err));
+      await alert(formatActionError("Gagal memproses laporan retur", err));
     }
   };
 
@@ -581,7 +601,7 @@ export default function BrontolAndReturnPage() {
       setIsUpdateReturnOpen(false);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memperbarui retur", err));
+      await alert(formatActionError("Gagal memperbarui retur", err));
     }
   };
 
@@ -1494,14 +1514,14 @@ export default function BrontolAndReturnPage() {
       </Tabs>
 
       {/* ─── MODAL 1: CATAT BRONTOL MANUAL ─────────────────────────────────── */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              {editBrontol ? `Edit Laporan Brontol (${editBrontol.reportNo})` : "Catat Laporan Brontol Manual (REP-013-KSB)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-600" />
+              {editBrontol ? `Edit Laporan Brontol (${editBrontol.reportNo})` : "Catat Laporan Brontol Manual (REP-013-KSB)"}</span>}
+      >
 
           <div className="grid grid-cols-2 gap-4 py-2">
             <div>
@@ -1685,26 +1705,25 @@ export default function BrontolAndReturnPage() {
             />
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleCreateBrontol} className="bg-emerald-600 hover:bg-emerald-700 text-white">
               {editBrontol ? "Simpan Perubahan" : "Simpan Draft Brontol"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* ─── MODAL 2: PROSES RETUR KE SUPPLIER ─────────────────────────────── */}
-      <Dialog open={isReturnModalOpen} onOpenChange={setIsReturnModalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-rose-700">
-              <Truck className="h-5 w-5" />
-              Proses Retur Barang Reject ke Supplier
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isReturnModalOpen}
+        onOpenChange={setIsReturnModalOpen}
+        size="md"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-rose-700"><Truck className="h-5 w-5" />
+              Proses Retur Barang Reject ke Supplier</span>}
+      >
 
           {selectedReport && (
             <div className="space-y-3 py-2">
@@ -1808,26 +1827,25 @@ export default function BrontolAndReturnPage() {
             </div>
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsReturnModalOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleProcessReturn} className="bg-rose-600 hover:bg-rose-700 text-white">
               Terbitkan Laporan Retur
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* ─── MODAL 3: UPDATE STATUS PENGIRIMAN RETUR ────────────────────────── */}
-      <Dialog open={isUpdateReturnOpen} onOpenChange={setIsUpdateReturnOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-blue-600" />
-              Update Pengiriman Retur Barang
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isUpdateReturnOpen}
+        onOpenChange={setIsUpdateReturnOpen}
+        size="md"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><Truck className="h-5 w-5 text-blue-600" />
+              Update Pengiriman Retur Barang</span>}
+      >
 
           {selectedReturn && (
             <div className="space-y-3 py-2">
@@ -1904,20 +1922,18 @@ export default function BrontolAndReturnPage() {
             </div>
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsUpdateReturnOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleUpdateReturn} className="bg-blue-600 hover:bg-blue-700 text-white">
               Perbarui Pengiriman
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* ─── MODAL 4: DETAIL & PRINT VIEW ──────────────────────────────────── */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <GlobalModal open={isDetailOpen} onOpenChange={setIsDetailOpen} size="2xl" bodyClassName="space-y-4">
           {selectedReport && (
             <div className="space-y-4 p-2">
               {/* Header printable */}
@@ -2060,24 +2076,23 @@ export default function BrontolAndReturnPage() {
             </div>
           )}
 
-          <DialogFooter className="border-t pt-3">
+          <GlobalModalFooter className="border-t pt-3">
             <Button variant="outline" onClick={() => window.print()} className="flex items-center gap-1">
               <Printer className="h-4 w-4" /> Cetak
             </Button>
             <Button onClick={() => setIsDetailOpen(false)}>Tutup</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* ─── MODAL 4: CATAT FORM MBB (MUR & BAUT MESIN BRONTOL) ───────────── */}
-      <Dialog open={isMbbOpen} onOpenChange={setIsMbbOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Nut className="h-5 w-5 text-amber-600" />
-              {editMbb ? `Edit Form QC-011-MBB. 01 (${editMbb.documentNo})` : "Form QC-011-MBB. 01: Monitoring Mur & Baut Mesin Brontol"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMbbOpen}
+        onOpenChange={setIsMbbOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><Nut className="h-5 w-5 text-amber-600" />
+              {editMbb ? `Edit Form QC-011-MBB. 01 (${editMbb.documentNo})` : "Form QC-011-MBB. 01: Monitoring Mur & Baut Mesin Brontol"}</span>}
+      >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
               <label className="font-semibold">Tanggal Pemeriksaan *</label>
@@ -2176,26 +2191,25 @@ export default function BrontolAndReturnPage() {
               />
             </div>
           )}
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMbbOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMbb} className="bg-amber-600 hover:bg-amber-700">
               {editMbb ? "Simpan Perubahan" : "Simpan Draft MBB"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* ─── MODAL 5: CATAT FORM MPB (BILAH PISAU MESIN BRONTOL) ───────────── */}
-      <Dialog open={isMpbOpen} onOpenChange={setIsMpbOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Scissors className="h-5 w-5 text-rose-600" />
-              {editMpb ? `Edit Form QC-011-MPB. 01 (${editMpb.documentNo})` : "Form QC-011-MPB. 01: Monitoring Bilah Pisau Mesin Brontol"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMpbOpen}
+        onOpenChange={setIsMpbOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><Scissors className="h-5 w-5 text-rose-600" />
+              {editMpb ? `Edit Form QC-011-MPB. 01 (${editMpb.documentNo})` : "Form QC-011-MPB. 01: Monitoring Bilah Pisau Mesin Brontol"}</span>}
+      >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
               <label className="font-semibold">Tanggal Pemeriksaan *</label>
@@ -2317,16 +2331,15 @@ export default function BrontolAndReturnPage() {
               />
             </div>
           )}
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMpbOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMpb} className="bg-rose-600 hover:bg-rose-700">
               {editMpb ? "Simpan Perubahan" : "Simpan Draft MPB"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

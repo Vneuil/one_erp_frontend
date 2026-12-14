@@ -6,7 +6,7 @@ import { BookOpen, Plus, Trash2, CheckCircle2, RotateCcw, ChevronDown, ChevronRi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -429,13 +429,13 @@ function JournalEntriesInner() {
         </CardContent>
       </Card>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <BookOpen className="h-4 w-4 text-brand-primary" /> Buat Jurnal Memorial / Umum (JM)
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={open}
+        onOpenChange={setOpen}
+        size="4xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base font-bold"><BookOpen className="h-4 w-4 text-brand-primary" /> Buat Jurnal Memorial / Umum (JM)</span>}
+      >
           <div className="space-y-3.5 text-xs">
             <PeriodLockBanner date={date} />
             {formError && (
@@ -543,7 +543,7 @@ function JournalEntriesInner() {
             </div>
           </div>
 
-          <DialogFooter className="gap-2 pt-2">
+          <GlobalModalFooter className="gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
               Batal
             </Button>
@@ -553,9 +553,8 @@ function JournalEntriesInner() {
             <Button type="button" variant="gradient" size="sm" disabled={busy || !isBalanced} onClick={() => handleCreate(true)}>
               {busy ? "Memposting..." : "Simpan & Posting"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

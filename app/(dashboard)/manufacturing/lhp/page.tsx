@@ -20,7 +20,6 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   manufacturingApi,
   ProductionOutputReportItem,
@@ -31,8 +30,11 @@ import { exportLHPExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function ManufacturingLHPPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [reports, setReports] = React.useState<ProductionOutputReportItem[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [statusFilter, setStatusFilter] = React.useState<string>("");
@@ -228,7 +230,7 @@ export default function ManufacturingLHPPage() {
     e.preventDefault();
 
     if (items.length === 0) {
-      alert("Gagal menyimpan. Minimal harus ada 1 item produk.");
+      await alert("Gagal menyimpan. Minimal harus ada 1 item produk.");
       return;
     }
 
@@ -238,21 +240,21 @@ export default function ManufacturingLHPPage() {
       const suffix = items.length > 1 ? ` pada Item #${idx + 1}` : "";
       const pcs = Number(it.unitPcs);
       if (!Number.isFinite(pcs) || pcs <= 0) {
-        alert(`Gagal menyimpan. Unit (Pcs)${suffix} masih 0. Masukkan jumlah minimal 1 Pcs.`);
+        await alert(`Gagal menyimpan. Unit (Pcs)${suffix} masih 0. Masukkan jumlah minimal 1 Pcs.`);
         return;
       }
       if (!Number.isInteger(pcs)) {
-        alert(`Gagal menyimpan. Jumlah Unit (Pcs)${suffix} harus berupa bilangan bulat.`);
+        await alert(`Gagal menyimpan. Jumlah Unit (Pcs)${suffix} harus berupa bilangan bulat.`);
         return;
       }
       const weight = Number(it.weightPerPackKg);
       if (!Number.isFinite(weight) || weight <= 0) {
-        alert(`Gagal menyimpan. Berat per kemasan (Kg)${suffix} harus lebih dari 0.`);
+        await alert(`Gagal menyimpan. Berat per kemasan (Kg)${suffix} harus lebih dari 0.`);
         return;
       }
       const rem = Number(it.remainingStockKg || 0);
       if (!Number.isFinite(rem) || rem < 0) {
-        alert(`Gagal menyimpan. Sisa bahan (Kg)${suffix} tidak boleh bernilai negatif.`);
+        await alert(`Gagal menyimpan. Sisa bahan (Kg)${suffix} tidak boleh bernilai negatif.`);
         return;
       }
       sanitizedItems.push({
@@ -288,20 +290,29 @@ export default function ManufacturingLHPPage() {
       await loadData();
     } catch (err) {
       console.error("Gagal membuat LHP:", err);
-      alert(formatActionError("Gagal menyimpan Laporan Hasil Produksi", err));
+      await alert(formatActionError("Gagal menyimpan Laporan Hasil Produksi", err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleGenerateLST = async (reportId: string) => {
-    if (!confirm("Buat Laporan Serah Terima (LST) ke Gudang berdasarkan LHP ini?")) return;
+    const ok = await confirm({
+      title: "Buat Laporan Serah Terima",
+      message: "Buat Laporan Serah Terima (LST) ke Gudang berdasarkan LHP ini?",
+      confirmText: "Buat LST",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.generateLSTFromLHP(reportId);
-      alert("LST berhasil dibuat! Silakan cek menu Laporan Serah Terima (LST) untuk serah terima ke Gudang.");
+      await alert({
+        title: "LST Berhasil Dibuat",
+        message: "LST berhasil dibuat! Silakan cek menu Laporan Serah Terima (LST) untuk serah terima ke Gudang.",
+        variant: "success",
+      });
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal membuat LST", err));
+      await alert(formatActionError("Gagal membuat LST", err));
     }
   };
 
@@ -311,19 +322,25 @@ export default function ManufacturingLHPPage() {
       await manufacturingApi.postLHP(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting LHP", err));
+      await alert(formatActionError("Gagal memposting LHP", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus Laporan Hasil Produksi (LHP) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus LHP",
+      message: "Hapus Laporan Hasil Produksi (LHP) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.deleteLHP(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus LHP", err));
+      await alert(formatActionError("Gagal menghapus LHP", err));
     }
   };
 
@@ -554,16 +571,15 @@ export default function ManufacturingLHPPage() {
       </Card>
 
       {/* Dialog Input LHP */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PackageCheck className="h-5 w-5 text-emerald-600" />
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="4xl"
+        title={<span className="flex items-center gap-2"><PackageCheck className="h-5 w-5 text-emerald-600" />
               {editTarget
                 ? `Edit Laporan Hasil Produksi — ${editTarget.reportNo}`
-                : "Laporan Hasil Produksi (PRO-002-LHP)"}
-            </DialogTitle>
-          </DialogHeader>
+                : "Laporan Hasil Produksi (PRO-002-LHP)"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {editTarget && (
@@ -791,7 +807,7 @@ export default function ManufacturingLHPPage() {
               />
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                 Batal
               </Button>
@@ -802,10 +818,9 @@ export default function ManufacturingLHPPage() {
                     ? "Simpan Perubahan LHP"
                     : "Simpan LHP (PRO-002-LHP)"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

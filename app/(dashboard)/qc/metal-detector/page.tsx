@@ -25,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   qcApi,
   MetalCleaningItem,
@@ -41,6 +40,7 @@ import {
   cppMonthLabel,
 } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 type CPPSheetKey = "MD" | "MD GC" | "X-Ray";
 const CPP_SHEETS: { key: CPPSheetKey; label: string; equipment: string; location: string }[] = [
@@ -183,6 +183,8 @@ function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[],
 }
 
 export default function QCMetalDetectorPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [activeTab, setActiveTab] = React.useState<"cpp" | "vmd">("vmd");
   const [productType, setProductType] = React.useState<"gula_semut" | "gula_cair">("gula_semut");
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
@@ -306,7 +308,7 @@ export default function QCMetalDetectorPage() {
 
   const handleSaveCleaning = async () => {
     if (!cleaningForm.checkDate || !cleaningForm.startTime || !cleaningForm.endTime || !cleaningForm.operatorName?.trim()) {
-      alert("Tanggal, jam pemakaian (mulai/selesai), dan PIC wajib diisi.");
+      await alert("Tanggal, jam pemakaian (mulai/selesai), dan PIC wajib diisi.");
       return;
     }
     try {
@@ -320,7 +322,7 @@ export default function QCMetalDetectorPage() {
       setEditingCleaningItem(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan catatan CPP", err));
+      await alert(formatActionError("Gagal menyimpan catatan CPP", err));
     }
   };
 
@@ -330,19 +332,25 @@ export default function QCMetalDetectorPage() {
       await qcApi.postMetalCleaningLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting catatan CPP", err));
+      await alert(formatActionError("Gagal memposting catatan CPP", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteCleaning = async (log: MetalCleaningItem) => {
-    if (!confirm(`Hapus catatan CPP ${log.documentNo}?`)) return;
+    const ok = await confirm({
+      title: "Hapus Catatan CPP",
+      message: `Hapus catatan CPP ${log.documentNo}?`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMetalCleaningLog(log.id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus catatan CPP", err));
+      await alert(formatActionError("Gagal menghapus catatan CPP", err));
     }
   };
 
@@ -436,7 +444,7 @@ export default function QCMetalDetectorPage() {
       setEditVerif(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan verifikasi metal detector", err));
+      await alert(formatActionError("Gagal menyimpan verifikasi metal detector", err));
     }
   };
 
@@ -446,19 +454,25 @@ export default function QCMetalDetectorPage() {
       await qcApi.postMetalVerificationLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting verifikasi metal detector", err));
+      await alert(formatActionError("Gagal memposting verifikasi metal detector", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteVerif = async (log: MetalVerificationItem) => {
-    if (!confirm(`Hapus verifikasi CCP ${log.documentNo}?`)) return;
+    const ok = await confirm({
+      title: "Hapus Verifikasi CCP",
+      message: `Hapus verifikasi CCP ${log.documentNo}?`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMetalVerificationLog(log.id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus verifikasi CCP", err));
+      await alert(formatActionError("Gagal menghapus verifikasi CCP", err));
     }
   };
 
@@ -846,14 +860,14 @@ export default function QCMetalDetectorPage() {
       )}
 
       {/* Modal Dialog: VMD Verifikasi CCP */}
-      <Dialog open={isVerifOpen} onOpenChange={setIsVerifOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Zap className="h-5 w-5 text-amber-500" />
-              {editVerif ? `Edit Verifikasi Metal Detector (${editVerif.documentNo})` : "Catat Verifikasi Metal Detector CCP (Form QC-017-VMD)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isVerifOpen}
+        onOpenChange={setIsVerifOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Zap className="h-5 w-5 text-amber-500" />
+              {editVerif ? `Edit Verifikasi Metal Detector (${editVerif.documentNo})` : "Catat Verifikasi Metal Detector CCP (Form QC-017-VMD)"}</span>}
+      >
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs py-2">
             <div>
@@ -1064,26 +1078,25 @@ export default function QCMetalDetectorPage() {
             />
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" size="sm" onClick={() => setIsVerifOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveVerif} className="bg-primary">
               {editVerif ? "Simpan Perubahan" : "Simpan Draft VMD"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* Modal Dialog: CPP Pembersihan */}
-      <Dialog open={isCleaningOpen} onOpenChange={setIsCleaningOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-5 w-5 text-cyan-500" />
-              {editingCleaningId ? "Edit" : "Catat"} Pemakaian & Pembersihan Alat (Form PRO-007-CPP Rev. 01)
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCleaningOpen}
+        onOpenChange={setIsCleaningOpen}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Sparkles className="h-5 w-5 text-cyan-500" />
+              {editingCleaningId ? "Edit" : "Catat"} Pemakaian & Pembersihan Alat (Form PRO-007-CPP Rev. 01)</span>}
+      >
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs py-2">
             {/* Header form */}
@@ -1321,16 +1334,15 @@ export default function QCMetalDetectorPage() {
             />
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" size="sm" onClick={() => setIsCleaningOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveCleaning} className="bg-primary">
               {editingCleaningId ? "Simpan Perubahan" : "Simpan Data CPP"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

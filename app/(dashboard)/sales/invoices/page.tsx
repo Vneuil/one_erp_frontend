@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Download, Wallet, History, Ban, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -368,11 +362,7 @@ export default function InvoicesPage() {
         searchPlaceholder="Search invoice number or customer..."
       />
 
-      <Dialog open={isIssueOpen} onOpenChange={setIsIssueOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Issue Invoice</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isIssueOpen} onOpenChange={setIsIssueOpen} size="lg" title="Issue Invoice">
           <form onSubmit={handleIssueInvoice} className="space-y-4">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -449,23 +439,23 @@ export default function InvoicesPage() {
               <label className="text-xs font-medium text-foreground">Due Date</label>
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsIssueOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting}>
                 {isSubmitting ? "Menyimpan..." : "Issue Invoice"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!payTarget} onOpenChange={(open) => !open && setPayTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Catat Pembayaran Penjualan</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!payTarget}
+        onOpenChange={(open) => !open && setPayTarget(null)}
+        size="md"
+        title="Catat Pembayaran Penjualan"
+      >
           {payTarget && (
             <form onSubmit={handleRecordPayment} className="space-y-3 text-xs">
               <PeriodLockBanner date={payDate} />
@@ -554,24 +544,24 @@ export default function InvoicesPage() {
               </div>
 
               {payError && <p className="text-xs text-rose-600 font-semibold">{payError}</p>}
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPayTarget(null)}>
                   Batal
                 </Button>
                 <Button type="submit" variant="gradient" disabled={isPaying} className="text-xs font-semibold">
                   {isPaying ? "Memproses..." : "Catat Pembayaran"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!historyTarget} onOpenChange={(open) => !open && setHistoryTarget(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Riwayat Pembayaran — {historyTarget?.invoiceNumber}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!historyTarget}
+        onOpenChange={(open) => !open && setHistoryTarget(null)}
+        size="2xl"
+        title={<>Riwayat Pembayaran — {historyTarget?.invoiceNumber}</>}
+      >
           <div className="max-h-80 overflow-auto text-xs erp-table-scroll">
             {loadingPayments ? (
               <p className="py-6 text-center text-muted-foreground">Memuat riwayat pembayaran...</p>
@@ -618,8 +608,7 @@ export default function InvoicesPage() {
               </table>
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

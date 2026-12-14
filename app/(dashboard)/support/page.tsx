@@ -7,13 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { supportApi, TicketItem, TicketReplyItem, TicketSummary } from "@/lib/api/support";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function SupportPage() {
   const [tickets, setTickets] = React.useState<TicketItem[]>([]);
@@ -275,14 +269,13 @@ export default function SupportPage() {
         {(tickets.length > 0 || loading) && <DataTable data={tickets} columns={columns} isLoading={loading} />}
       </div>
 
-      <Dialog open={isNewTicketOpen} onOpenChange={setIsNewTicketOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Create New Ticket</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewTicketOpen}
+        onOpenChange={setIsNewTicketOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Create New Ticket</span></span>}
+      >
 
           <form onSubmit={handleCreateTicket} className="space-y-3.5 text-xs text-left">
             <div className="space-y-1">
@@ -342,7 +335,7 @@ export default function SupportPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -355,20 +348,19 @@ export default function SupportPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Save Ticket
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {detailTicket && (
-        <Dialog open={Boolean(detailTicket)} onOpenChange={() => setDetailTicket(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-brand-primary" />
-                <span>{detailTicket.ticketNumber} - {detailTicket.subject}</span>
-              </DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(detailTicket)}
+          onOpenChange={() => setDetailTicket(null)}
+          size="lg"
+          bodyClassName="space-y-4"
+          title={<span className="text-sm font-bold flex items-center gap-2"><MessageSquare className="h-4 w-4 text-brand-primary" />
+                <span>{detailTicket.ticketNumber} - {detailTicket.subject}</span></span>}
+        >
 
             <div className="space-y-3 text-xs text-left">
               <div className="flex items-center justify-between gap-2">
@@ -427,13 +419,12 @@ export default function SupportPage() {
               </form>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setDetailTicket(null)} className="h-9 text-xs">
                 Close
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
     </div>
   );

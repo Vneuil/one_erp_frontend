@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -258,9 +258,12 @@ export default function BOMPage() {
         <DataTable columns={columns} data={boms.data ?? []} searchKey="productName" searchPlaceholder="Search product..." onRowClick={(b) => setDetail(b)} />
       )}
 
-      <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader><DialogTitle>{detail?.productName} · {detail?.version}</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={detail !== null}
+        onOpenChange={(o) => !o && setDetail(null)}
+        size="xl"
+        title={<>{detail?.productName} · {detail?.version}</>}
+      >
           {detail && (
             <div className="space-y-4 text-xs">
               <div>
@@ -288,7 +291,7 @@ export default function BOMPage() {
                 </div>
               )}
               {canEdit && (
-                <DialogFooter>
+                <GlobalModalFooter>
                   <Button
                     type="button"
                     variant="outline"
@@ -302,22 +305,21 @@ export default function BOMPage() {
                   >
                     <Pencil className="h-3.5 w-3.5" /> Edit BOM
                   </Button>
-                </DialogFooter>
+                </GlobalModalFooter>
               )}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog
+      <GlobalModal
         open={isFormOpen}
         onOpenChange={(open) => {
           setIsFormOpen(open);
           if (!open) setEditingBom(null);
         }}
+        size="2xl"
+        title={editingBom ? `Edit BOM · ${editingBom.productName || editingBom.name}` : "Create New BOM"}
       >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{editingBom ? `Edit BOM · ${editingBom.productName || editingBom.name}` : "Create New BOM"}</DialogTitle></DialogHeader>
           <form onSubmit={handleSaveBom} className="space-y-4 text-xs">
             {formError && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">{formError}</div>}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -435,14 +437,13 @@ export default function BOMPage() {
               <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setProcesses((prev) => [...prev, { name: "", minutes: "", labor: "", overhead: "" }])}><Plus className="h-3.5 w-3.5" /> Tambah proses</Button>
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold" disabled={!valid || isSubmitting}>
                 {isSubmitting ? "Menyimpan..." : editingBom ? "Simpan Perubahan" : "Create BOM"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

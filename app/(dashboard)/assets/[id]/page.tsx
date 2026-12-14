@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { EditAssetModal } from "@/components/assets/edit-asset-modal";
 import { EditReassessmentModal } from "@/components/assets/edit-reassessment-modal";
-import { useConfirm, usePrompt } from "@/components/shared/confirm-modal";
+import { GlobalModal, useConfirm, usePrompt } from "@/components/shared/global-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -743,13 +743,17 @@ export default function AssetDetailPage() {
       )}
 
       {/* Modal Ajukan Asset Reassessment */}
-      {isReassessOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-xl rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-bold text-foreground mb-1">Ajukan Asset Reassessment</h3>
-            <p className="text-xs text-muted-foreground mb-4">
-              Perubahan nilai residu, umur ekonomis, atau frekuensi dihitung secara prospektif mulai tanggal efektif tanpa mengubah histori penyusutan sebelumnya.
-            </p>
+      <GlobalModal
+        open={isReassessOpen}
+        onOpenChange={(next) => {
+          if (!reassessSubmitting) setIsReassessOpen(next);
+        }}
+        size="xl"
+        title="Ajukan Asset Reassessment"
+        description="Perubahan nilai residu, umur ekonomis, atau frekuensi dihitung secara prospektif mulai tanggal efektif tanpa mengubah histori penyusutan sebelumnya."
+        dismissible={!reassessSubmitting}
+      >
+        <div>
 
             {reassessError && (
               <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -897,15 +901,20 @@ export default function AssetDetailPage() {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </GlobalModal>
 
       {/* Modal Tambah Buku Fiskal */}
-      {isFiscalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-foreground mb-3">Konfigurasi Buku Fiskal</h3>
+      <GlobalModal
+        open={isFiscalOpen}
+        onOpenChange={(next) => {
+          if (!fiscalSubmitting) setIsFiscalOpen(next);
+        }}
+        size="md"
+        title="Konfigurasi Buku Fiskal"
+        dismissible={!fiscalSubmitting}
+      >
+        <div>
             <form onSubmit={handleSaveFiscalBook} className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Kelompok Harta Fiskal</label>
@@ -957,9 +966,8 @@ export default function AssetDetailPage() {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </GlobalModal>
       <EditAssetModal
         assetId={asset.id}
         open={isEditAssetOpen}

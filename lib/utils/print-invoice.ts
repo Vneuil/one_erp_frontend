@@ -1,6 +1,7 @@
 import { salesApi, InvoiceItem } from "@/lib/api/sales";
 import { productsApi } from "@/lib/api/products";
 import { terbilangCurrency } from "@/lib/utils/terbilang";
+import { alertModal } from "@/components/shared/global-modal";
 
 const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -9,7 +10,7 @@ export async function printInvoice(inv: InvoiceItem): Promise<void> {
   // Window must be opened inside the click handler, before any await, or popup blockers stop it.
   const w = window.open("", "_blank");
   if (!w) {
-    alert("Gagal membuka jendela cetak. Izinkan popup browser.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup browser.");
     return;
   }
   w.document.write("<p style='font-family:sans-serif'>Menyiapkan invoice…</p>");

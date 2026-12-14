@@ -5,7 +5,7 @@ import { Plus, Trash2, Pencil, Tag, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import {
@@ -336,35 +336,36 @@ export default function CategoriesUnitsPage() {
       )}
 
       {/* Modal Edit Category */}
-      <Dialog open={Boolean(editingCategory)} onOpenChange={(open) => !open && setEditingCategory(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit Kategori</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(editingCategory)}
+        onOpenChange={(open) => !open && setEditingCategory(null)}
+        size="sm"
+        title="Edit Kategori"
+      >
           <form onSubmit={handleUpdateCategory} className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
               <Input value={editCategoryName} onChange={(e) => setEditCategoryName(e.target.value)} required />
             </div>
             {editCategoryError && <p className="text-rose-600 font-semibold">{editCategoryError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditingCategory(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditCategorySubmitting}>
                 {isEditCategorySubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Edit Unit */}
-      <Dialog open={Boolean(editingUnit)} onOpenChange={(open) => !open && setEditingUnit(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit Satuan</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(editingUnit)}
+        onOpenChange={(open) => !open && setEditingUnit(null)}
+        size="sm"
+        title="Edit Satuan"
+      >
           <form onSubmit={handleUpdateUnit} className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
@@ -375,17 +376,16 @@ export default function CategoriesUnitsPage() {
               <Input value={editUnitSymbol} onChange={(e) => setEditUnitSymbol(e.target.value)} />
             </div>
             {editUnitError && <p className="text-rose-600 font-semibold">{editUnitError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditingUnit(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditUnitSubmitting}>
                 {isEditUnitSubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

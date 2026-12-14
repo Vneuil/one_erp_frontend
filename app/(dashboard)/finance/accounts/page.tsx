@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Wallet, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -253,14 +247,13 @@ export default function AccountsPage() {
         searchPlaceholder="Search account code or name..."
       />
 
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Add Chart of Accounts Entry</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isAddOpen}
+        onOpenChange={setIsAddOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Add Chart of Accounts Entry</span></span>}
+      >
 
           <form onSubmit={handleAddAccount} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -333,17 +326,16 @@ export default function AccountsPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Save Account
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

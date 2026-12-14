@@ -6,12 +6,11 @@ import { Plus, Download, Check, X, Eye, Edit, Send, Printer } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  GlobalModal,
+  GlobalModalHeader,
+  GlobalModalTitle,
+  GlobalModalFooter,
+} from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -746,11 +745,13 @@ export default function PurchaseOrdersPage() {
       )}
 
       {/* Create PO Dialog */}
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Buat Pesanan Pembelian (Draft)</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="lg"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
+        title="Buat Pesanan Pembelian (Draft)"
+      >
           <form onSubmit={handleCreatePO} className="min-w-0 space-y-3">
             {directSoNo && (
               <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
@@ -1009,21 +1010,23 @@ export default function PurchaseOrdersPage() {
             </div>
 
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
                 Simpan Sebagai Draft
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Edit PO Dialog (Draft only) */}
-      <Dialog open={!!editingPo} onOpenChange={(open) => !open && setEditingPo(null)}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Edit Pesanan Pembelian ({editingPo?.orderNo})</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!editingPo}
+        onOpenChange={(open) => !open && !isEditSubmitting && setEditingPo(null)}
+        dismissible={!isEditSubmitting}
+        size="lg"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
+        title={`Edit Pesanan Pembelian (${editingPo?.orderNo})`}
+      >
           <form onSubmit={handleSaveEdit} className="min-w-0 space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Vendor</label>
@@ -1153,29 +1156,32 @@ export default function PurchaseOrdersPage() {
             </div>
 
             {editError && <p className="text-xs text-rose-600 font-semibold">{editError}</p>}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditingPo(null)}>
+            <GlobalModalFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingPo(null)} disabled={isEditSubmitting}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" disabled={isEditSubmitting} className="text-xs font-semibold">
                 {isEditSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Detail Dialog with Full Information & Approval Timeline */}
-      <Dialog open={!!selectedPo} onOpenChange={(open) => !open && setSelectedPo(null)}>
-        {selectedPo && (
-          <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 space-y-4">
-            <DialogHeader>
+      <GlobalModal
+        open={!!selectedPo}
+        onOpenChange={(open) => !open && setSelectedPo(null)}
+        size="2xl"
+        bodyClassName="space-y-4"
+        header={
+          selectedPo ? (
+            <GlobalModalHeader>
               <div className="flex items-center justify-between pr-6">
                 <div>
-                  <DialogTitle className="text-lg font-bold flex items-center gap-2">
+                  <GlobalModalTitle className="text-lg font-bold flex items-center gap-2">
                     <span>{selectedPo.orderNo}</span>
                     <StatusBadge status={selectedPo.status} />
-                  </DialogTitle>
+                  </GlobalModalTitle>
                   <p className="text-xs text-muted-foreground pt-0.5">
                     Tanggal Order: {selectedPo.orderDate} • Dibuat oleh: {selectedPo.createdByEmail || "—"}
                   </p>
@@ -1185,7 +1191,14 @@ export default function PurchaseOrdersPage() {
                   <MoneyDisplay amount={selectedPo.totalAmount} currency={selectedPo.currency} highlight className="text-base font-bold" />
                 </div>
               </div>
-            </DialogHeader>
+            </GlobalModalHeader>
+          ) : (
+            <GlobalModalTitle className="sr-only">Detail Pesanan Pembelian</GlobalModalTitle>
+          )
+        }
+      >
+        {selectedPo && (
+          <>
 
             {/* General Info Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-border">
@@ -1361,9 +1374,9 @@ export default function PurchaseOrdersPage() {
                 )}
               </div>
             </div>
-          </DialogContent>
+          </>
         )}
-      </Dialog>
+      </GlobalModal>
 
       {/* PO Print Preview Dialog (Exact A4 PDF Layout) */}
       <PoPrintDialog

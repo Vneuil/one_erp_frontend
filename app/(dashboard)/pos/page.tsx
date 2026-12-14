@@ -28,19 +28,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { posApi } from "@/lib/api/pos";
 import { loyaltyApi, MemberCard } from "@/lib/api/loyalty";
 import { productsApi, ProductItem, isProductActive, productCategoriesApi } from "@/lib/api/products";
 import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { computeSale, defaultPosSettings, PosSettings } from "@/lib/utils/pos-totals";
 import { useAppStore } from "@/stores/app-store";
+import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface PosProduct {
   id: string;
@@ -60,6 +54,7 @@ interface CartItem extends PosProduct {
 const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export default function PosCashierPage() {
+  const alert = useAlert();
   const currentUser = useAppStore((s) => s.currentUser);
   const [settings, setSettings] = React.useState<PosSettings>(defaultPosSettings);
   const [lastReceipt, setLastReceipt] = React.useState<{ cashier: string; outlet: string; change: number; tendered: number } | null>(null);
@@ -164,7 +159,7 @@ export default function PosCashierPage() {
     const existing = cart.find((item) => item.id === product.id);
     const currentQty = existing?.qty || 0;
     if (currentQty + 1 > product.stock) {
-      alert(`Stok ${product.name} tidak mencukupi (sisa ${product.stock}).`);
+      void alert(`Stok ${product.name} tidak mencukupi (sisa ${product.stock}).`);
       return;
     }
     if (existing) {
@@ -211,11 +206,11 @@ export default function PosCashierPage() {
   const handleCheckout = async () => {
     if (cart.length === 0) return;
     if (!warehouse) {
-      alert("Belum ada gudang aktif. Tambahkan gudang di Master Data > Warehouses terlebih dahulu.");
+      await alert("Belum ada gudang aktif. Tambahkan gudang di Master Data > Warehouses terlebih dahulu.");
       return;
     }
     if (paymentMethod === "cash" && cashGiven < total) {
-      alert(`Uang diterima (${cashGiven.toLocaleString("id-ID")}) kurang dari total (${total.toLocaleString("id-ID")}).`);
+      await alert(`Uang diterima (${cashGiven.toLocaleString("id-ID")}) kurang dari total (${total.toLocaleString("id-ID")}).`);
       return;
     }
     try {
@@ -243,7 +238,7 @@ export default function PosCashierPage() {
       setIsReceiptOpen(true);
       loadCatalog();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal memproses transaksi. Coba lagi.");
+      await alert(err instanceof Error ? err.message : "Gagal memproses transaksi. Coba lagi.");
     }
   };
 
@@ -624,14 +619,19 @@ export default function PosCashierPage() {
       </div>
 
       {/* Thermal Receipt Print Modal */}
-      <Dialog open={isReceiptOpen} onOpenChange={setIsReceiptOpen}>
-        <DialogContent className="max-w-xs text-center font-mono">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-bold font-sans flex items-center justify-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              <span>Transaksi Berhasil</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isReceiptOpen}
+        onOpenChange={setIsReceiptOpen}
+        size="xs"
+        contentClassName="text-center font-mono"
+        bodyClassName="space-y-4"
+        title={
+          <span className="text-sm font-bold font-sans flex items-center justify-center gap-1.5">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <span>Transaksi Berhasil</span>
+          </span>
+        }
+      >
 
           {/* Thermal Receipt Paper Simulation */}
           <div className="bg-slate-50 p-4 rounded-xl border border-dashed border-border text-left text-[11px] space-y-2.5">
@@ -693,7 +693,7 @@ export default function PosCashierPage() {
             </div>
           )}
 
-          <DialogFooter className="pt-2 gap-2">
+          <GlobalModalFooter className="pt-2 gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -744,9 +744,8 @@ export default function PosCashierPage() {
             >
               Selesai (Order Baru)
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+      </GlobalModal>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Download, Wallet, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -207,11 +207,12 @@ export default function PayablesPage() {
         />
       )}
 
-      <Dialog open={!!payTarget} onOpenChange={(o) => !o && setPayTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Pelunasan Hutang (AP)</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!payTarget}
+        onOpenChange={(o) => !o && setPayTarget(null)}
+        size="md"
+        title="Pelunasan Hutang (AP)"
+      >
           {payTarget && (
             <form onSubmit={submitPayment} className="space-y-3 text-xs">
               <PeriodLockBanner date={payDate} />
@@ -252,16 +253,15 @@ export default function PayablesPage() {
                 </div>
               </div>
               {payError && <p className="font-semibold text-rose-600">{payError}</p>}
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPayTarget(null)}>Batal</Button>
                 <Button type="submit" variant="gradient" size="sm" disabled={isPaying}>
                   {isPaying ? "Memproses..." : "Simpan Pelunasan"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

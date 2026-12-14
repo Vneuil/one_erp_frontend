@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Wallet2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -155,13 +149,12 @@ export default function DownPaymentsPage() {
         />
       )}
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-1.5">
-              <Wallet2 className="h-4 w-4 text-brand-primary" /> Catat Uang Muka Pembelian
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="lg"
+        title={<span className="flex items-center gap-1.5"><Wallet2 className="h-4 w-4 text-brand-primary" /> Catat Uang Muka Pembelian</span>}
+      >
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Pesanan Pembelian</label>
@@ -208,14 +201,13 @@ export default function DownPaymentsPage() {
               <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Referensi bukti transfer, dll." />
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" disabled={isSubmitting} className="text-xs font-semibold">
                 {isSubmitting ? "Menyimpan..." : "Catat Uang Muka"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

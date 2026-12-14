@@ -31,7 +31,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { errText, useReport } from "@/components/reports/report-ui";
@@ -58,6 +57,7 @@ import {
   isDocumentFinal,
   useDocumentAccess,
 } from "@/components/shared/document-status-actions";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -65,6 +65,8 @@ const selectCls =
 type MainTab = "raw_material" | "lbb" | "packaging" | "liquid_sugar";
 
 export default function RequisitionsPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const searchParams = useSearchParams();
   const sbbIdParam = searchParams.get("sbbId");
   const { isAdminOrOwner } = useDocumentAccess();
@@ -392,7 +394,7 @@ export default function RequisitionsPage() {
       : lbbReports.find((l) => l.requisitionId === bpb.id);
 
     if (existingLbb && isDocumentFinal(existingLbb.status) && !isAdminOrOwner) {
-      alert("LBB terkait sudah diposting (Final) dan hanya bisa diubah oleh Admin/Owner.");
+      void alert("LBB terkait sudah diposting (Final) dan hanya bisa diubah oleh Admin/Owner.");
       return;
     }
 
@@ -605,7 +607,7 @@ export default function RequisitionsPage() {
       setAccTarget(null);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal memproses ACC Gudang"));
+      await alert(errText(err, "Gagal memproses ACC Gudang"));
     } finally {
       setIsSubmittingAcc(false);
     }
@@ -623,7 +625,7 @@ export default function RequisitionsPage() {
       setProdTarget(null);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal memproses masuk ke lini produksi"));
+      await alert(errText(err, "Gagal memproses masuk ke lini produksi"));
     } finally {
       setIsSubmittingProd(false);
     }
@@ -638,7 +640,7 @@ export default function RequisitionsPage() {
       setRejectTarget(null);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal menolak permohonan"));
+      await alert(errText(err, "Gagal menolak permohonan"));
     } finally {
       setIsSubmittingReject(false);
     }
@@ -646,12 +648,18 @@ export default function RequisitionsPage() {
 
   // Delete LBB report
   const handleDeleteLBB = async (id: string) => {
-    if (!confirm("Apakah Anda yakin ingin menghapus Laporan Permintaan Bahan Baku (LBB) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Laporan LBB",
+      message: "Apakah Anda yakin ingin menghapus Laporan Permintaan Bahan Baku (LBB) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.deleteLBBReport(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal menghapus LBB"));
+      await alert(errText(err, "Gagal menghapus LBB"));
     }
   };
 
@@ -662,7 +670,7 @@ export default function RequisitionsPage() {
       await manufacturingApi.postLBBReport(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal memposting LBB"));
+      await alert(errText(err, "Gagal memposting LBB"));
     } finally {
       setPostingLbbId(null);
     }
@@ -1225,14 +1233,20 @@ export default function RequisitionsPage() {
       {/* ─────────────────────────────────────────────────────────────────────────────
           DIALOG: BUAT BPB (BON PERMINTAAN BAHAN BAKU)
       ───────────────────────────────────────────────────────────────────────────── */}
-      <Dialog open={isOpenBPB} onOpenChange={setIsOpenBPB}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <Boxes className="h-5 w-5 text-primary" />
-              Buat {formDataBPB.requisitionType === "packaging" ? "PBPK" : formDataBPB.requisitionType === "liquid_sugar" ? "LPC" : "Bon Permintaan Bahan Baku (BPB)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpenBPB}
+        onOpenChange={(open) => {
+          if (!isSubmittingBPB) setIsOpenBPB(open);
+        }}
+        dismissible={!isSubmittingBPB}
+        size="4xl"
+        title={
+          <span className="flex items-center gap-2 text-base font-bold">
+            <Boxes className="h-5 w-5 text-primary" />
+            Buat {formDataBPB.requisitionType === "packaging" ? "PBPK" : formDataBPB.requisitionType === "liquid_sugar" ? "LPC" : "Bon Permintaan Bahan Baku (BPB)"}
+          </span>
+        }
+      >
 
           <form onSubmit={handleSubmitBPB} className="space-y-4">
             {formErrorBPB && (
@@ -1487,7 +1501,7 @@ export default function RequisitionsPage() {
               )}
             </div>
 
-            <DialogFooter className="pt-2 border-t border-border">
+            <GlobalModalFooter className="pt-2 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
@@ -1500,22 +1514,27 @@ export default function RequisitionsPage() {
                 <CheckCircle2 className="w-4 h-4" />
                 {isSubmittingBPB ? "Menyimpan & Me-reserve..." : "Simpan Form BPB"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* ─────────────────────────────────────────────────────────────────────────────
           DIALOG: EDITOR LBB (LAPORAN PERMINTAAN BAHAN BAKU — 1..300 GRID WEIGHING)
       ───────────────────────────────────────────────────────────────────────────── */}
-      <Dialog open={isOpenLBB} onOpenChange={setIsOpenLBB}>
-        <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <Scale className="h-5 w-5 text-purple-700" />
-              Formulir Penimbangan LBB (GDG-013-LBB) — Kapasitas 1 s/d 300 Kemasan
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpenLBB}
+        onOpenChange={(open) => {
+          if (!isSubmittingLBB) setIsOpenLBB(open);
+        }}
+        dismissible={!isSubmittingLBB}
+        size="5xl"
+        title={
+          <span className="flex items-center gap-2 text-base font-bold">
+            <Scale className="h-5 w-5 text-purple-700" />
+            Formulir Penimbangan LBB (GDG-013-LBB) — Kapasitas 1 s/d 300 Kemasan
+          </span>
+        }
+      >
 
           <form onSubmit={handleSubmitLBB} className="space-y-4">
             {formErrorLBB && (
@@ -1845,7 +1864,7 @@ export default function RequisitionsPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2 border-t border-border">
+            <GlobalModalFooter className="pt-2 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
@@ -1858,22 +1877,47 @@ export default function RequisitionsPage() {
                 <CheckCircle2 className="w-4 h-4" />
                 {isSubmittingLBB ? "Menyimpan Data Timbangan..." : "Simpan LBB & Sinkron ke BPB"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* ─────────────────────────────────────────────────────────────────────────────
           DIALOG: ACC GUDANG (MANAGER GUDANG)
       ───────────────────────────────────────────────────────────────────────────── */}
-      <Dialog open={Boolean(accTarget)} onOpenChange={(open) => !open && setAccTarget(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-emerald-800">
-              <ShieldCheck className="w-5 h-5 text-emerald-700" />
-              ACC Gudang — Pengeluaran Bahan Baku
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(accTarget)}
+        onOpenChange={(open) => !open && !isSubmittingAcc && setAccTarget(null)}
+        dismissible={!isSubmittingAcc}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={
+          <span className="flex items-center gap-2 text-base font-bold text-emerald-800">
+            <ShieldCheck className="w-5 h-5 text-emerald-700" />
+            ACC Gudang — Pengeluaran Bahan Baku
+          </span>
+        }
+        footer={
+          <GlobalModalFooter className="pt-2 w-full">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAccTarget(null)}
+              disabled={isSubmittingAcc}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmAcc}
+              disabled={isSubmittingAcc}
+              className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              {isSubmittingAcc ? "Memotong Stok..." : "Setujui & Potong Stok"}
+            </Button>
+          </GlobalModalFooter>
+        }
+      >
 
           {accTarget && (
             <div className="space-y-3 text-xs">
@@ -1931,39 +1975,45 @@ export default function RequisitionsPage() {
             </div>
           )}
 
-          <DialogFooter className="pt-2">
+      </GlobalModal>
+
+      {/* ─────────────────────────────────────────────────────────────────────────────
+          DIALOG: MASUK KE PRODUKSI (PENYERAHAN & EVALUASI OVEN BRL-01)
+      ───────────────────────────────────────────────────────────────────────────── */}
+      <GlobalModal
+        open={Boolean(prodTarget)}
+        onOpenChange={(open) => !open && !isSubmittingProd && setProdTarget(null)}
+        dismissible={!isSubmittingProd}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={
+          <span className="flex items-center gap-2 text-base font-bold text-indigo-900">
+            <ArrowRight className="w-5 h-5 text-indigo-700" />
+            Masuk ke Lini Produksi & Ketertelusuran
+          </span>
+        }
+        footer={
+          <GlobalModalFooter className="pt-2 w-full">
             <Button
               type="button"
               variant="outline"
-              onClick={() => setAccTarget(null)}
-              disabled={isSubmittingAcc}
+              onClick={() => setProdTarget(null)}
+              disabled={isSubmittingProd}
             >
               Batal
             </Button>
             <Button
               type="button"
-              onClick={handleConfirmAcc}
-              disabled={isSubmittingAcc}
-              className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white"
+              onClick={handleConfirmProd}
+              disabled={isSubmittingProd}
+              className="gap-1.5 bg-indigo-700 hover:bg-indigo-800 text-white"
             >
               <CheckCircle2 className="w-4 h-4" />
-              {isSubmittingAcc ? "Memotong Stok..." : "Setujui & Potong Stok"}
+              {isSubmittingProd ? "Memproses..." : "Konfirmasi Masuk Produksi"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          DIALOG: MASUK KE PRODUKSI (PENYERAHAN & EVALUASI OVEN BRL-01)
-      ───────────────────────────────────────────────────────────────────────────── */}
-      <Dialog open={Boolean(prodTarget)} onOpenChange={(open) => !open && setProdTarget(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-indigo-900">
-              <ArrowRight className="w-5 h-5 text-indigo-700" />
-              Masuk ke Lini Produksi & Ketertelusuran
-            </DialogTitle>
-          </DialogHeader>
+          </GlobalModalFooter>
+        }
+      >
 
           {prodTarget && (
             <div className="space-y-3 text-xs">
@@ -2018,39 +2068,45 @@ export default function RequisitionsPage() {
             </div>
           )}
 
-          <DialogFooter className="pt-2">
+      </GlobalModal>
+
+      {/* ─────────────────────────────────────────────────────────────────────────────
+          DIALOG: TOLAK PERMINTAAN (REJECT)
+      ───────────────────────────────────────────────────────────────────────────── */}
+      <GlobalModal
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => !open && !isSubmittingReject && setRejectTarget(null)}
+        dismissible={!isSubmittingReject}
+        size="md"
+        bodyClassName="space-y-4"
+        title={
+          <span className="flex items-center gap-2 text-base font-bold text-rose-800">
+            <XCircle className="w-5 h-5 text-rose-700" />
+            Tolak Permintaan Bahan Baku
+          </span>
+        }
+        footer={
+          <GlobalModalFooter className="pt-2 w-full">
             <Button
               type="button"
               variant="outline"
-              onClick={() => setProdTarget(null)}
-              disabled={isSubmittingProd}
+              onClick={() => setRejectTarget(null)}
+              disabled={isSubmittingReject}
             >
               Batal
             </Button>
             <Button
               type="button"
-              onClick={handleConfirmProd}
-              disabled={isSubmittingProd}
-              className="gap-1.5 bg-indigo-700 hover:bg-indigo-800 text-white"
+              onClick={handleConfirmReject}
+              disabled={isSubmittingReject}
+              className="gap-1.5 bg-rose-700 hover:bg-rose-800 text-white"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              {isSubmittingProd ? "Memproses..." : "Konfirmasi Masuk Produksi"}
+              <XCircle className="w-4 h-4" />
+              {isSubmittingReject ? "Menolak..." : "Tolak Permintaan"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          DIALOG: TOLAK PERMINTAAN (REJECT)
-      ───────────────────────────────────────────────────────────────────────────── */}
-      <Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-rose-800">
-              <XCircle className="w-5 h-5 text-rose-700" />
-              Tolak Permintaan Bahan Baku
-            </DialogTitle>
-          </DialogHeader>
+          </GlobalModalFooter>
+        }
+      >
 
           {rejectTarget && (
             <div className="space-y-3 text-xs">
@@ -2074,39 +2130,23 @@ export default function RequisitionsPage() {
             </div>
           )}
 
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setRejectTarget(null)}
-              disabled={isSubmittingReject}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              onClick={handleConfirmReject}
-              disabled={isSubmittingReject}
-              className="gap-1.5 bg-rose-700 hover:bg-rose-800 text-white"
-            >
-              <XCircle className="w-4 h-4" />
-              {isSubmittingReject ? "Menolak..." : "Tolak Permintaan"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* ─────────────────────────────────────────────────────────────────────────────
           DIALOG: EDIT HEADER BPB / PBPK / LPC
       ───────────────────────────────────────────────────────────────────────────── */}
-      <Dialog open={Boolean(editBpbTarget)} onOpenChange={(o) => !o && setEditBpbTarget(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <Pencil className="w-4 h-4 text-indigo-600" />
-              Edit Header Dokumen — {editBpbTarget?.requestNo}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(editBpbTarget)}
+        onOpenChange={(o) => !o && !isSubmittingEditBpb && setEditBpbTarget(null)}
+        dismissible={!isSubmittingEditBpb}
+        size="xl"
+        title={
+          <span className="flex items-center gap-2 text-base font-bold">
+            <Pencil className="w-4 h-4 text-indigo-600" />
+            Edit Header Dokumen — {editBpbTarget?.requestNo}
+          </span>
+        }
+      >
 
           {editBpbTarget && (
             <form onSubmit={handleSubmitEditBPB} className="space-y-4">
@@ -2228,7 +2268,7 @@ export default function RequisitionsPage() {
                 </div>
               </div>
 
-              <DialogFooter className="pt-2">
+              <GlobalModalFooter className="pt-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -2244,11 +2284,10 @@ export default function RequisitionsPage() {
                 >
                   {isSubmittingEditBpb ? "Menyimpan..." : "Simpan Perubahan"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
     </div>
   );
 }

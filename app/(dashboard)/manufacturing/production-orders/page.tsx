@@ -5,7 +5,7 @@ import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -182,9 +182,12 @@ export default function ProductionOrdersPage() {
 
       {list.loading ? <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div> : <DataTable columns={columns} data={list.data ?? []} searchKey="orderNumber" searchPlaceholder="Search MO or product..." />}
 
-      <Dialog open={batchOrder !== null} onOpenChange={(o) => !o && setBatchOrder(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Batch selesai {batchOrder?.orderNumber}</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={batchOrder !== null}
+        onOpenChange={(o) => !o && setBatchOrder(null)}
+        size="lg"
+        title={<>Batch selesai {batchOrder?.orderNumber}</>}
+      >
           {batchOrder && (
             <div className="space-y-3 text-xs">
               <div className="erp-table-scroll">
@@ -202,12 +205,9 @@ export default function ProductionOrdersPage() {
               <p className="text-[11px] text-muted-foreground">Membatalkan batch mengeluarkan barang jadinya dari stok, mengembalikan bahan yang dipakai otomatis, membalik jurnal barang jadi, dan membuka kembali order yang sudah selesai. Ditolak bila barang jadinya sudah keluar dari gudang.</p>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Order Produksi Baru</DialogTitle></DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="md" title="Order Produksi Baru">
           <form onSubmit={create} className="space-y-3 text-xs">
             {formError && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">{formError}</div>}
             {masters.error && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">{masters.error}</div>}
@@ -235,12 +235,11 @@ export default function ProductionOrdersPage() {
               </select>
             </label>
             {mode === "issued" && <p className="text-[11px] text-muted-foreground">Material harus diambil lewat dokumen Pengambilan Bahan yang dihubungkan ke order ini. Unit hanya bisa diselesaikan sebanyak yang materialnya sudah diambil, dan nilainya dipindahkan dari Barang dalam Proses ke Persediaan.</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold" disabled={saving || !bomId || !warehouseId || qty <= 0}>{saving ? "Menyimpan..." : "Buat Order"}</Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

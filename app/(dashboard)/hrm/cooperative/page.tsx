@@ -12,13 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import {
   cooperativeApi,
   CooperativeLoan as ApiCooperativeLoan,
@@ -291,14 +285,13 @@ export default function EmployeeCooperativePage() {
       </div>
 
       {/* Modal Pinjaman Baru */}
-      <Dialog open={isNewLoanOpen} onOpenChange={setIsNewLoanOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Pengajuan Pinjaman Koperasi Karyawan</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewLoanOpen}
+        onOpenChange={setIsNewLoanOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Pengajuan Pinjaman Koperasi Karyawan</span></span>}
+      >
 
           <form onSubmit={handleCreateLoan} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -361,7 +354,7 @@ export default function EmployeeCooperativePage() {
               </p>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -374,10 +367,9 @@ export default function EmployeeCooperativePage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Simpan Pinjaman
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

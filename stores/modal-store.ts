@@ -3,6 +3,18 @@ import * as React from "react";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 export type ModalVariant = "default" | "destructive" | "warning" | "info" | "success";
+export type GlobalModalSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
+
+export interface CustomModalOptions {
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  icon?: React.ReactNode;
+  size?: GlobalModalSize;
+  content: React.ReactNode;
+  footer?: React.ReactNode;
+  dismissible?: boolean;
+  contentClassName?: string;
+}
 
 export interface ConfirmModalOptions {
   title?: React.ReactNode;
@@ -45,7 +57,7 @@ export interface PromptModalOptions {
 
 interface ModalState {
   isOpen: boolean;
-  type: "confirm" | "alert" | "prompt";
+  type: "confirm" | "alert" | "prompt" | "custom";
   title: React.ReactNode;
   message: React.ReactNode;
   description?: React.ReactNode;
@@ -58,6 +70,11 @@ interface ModalState {
   promptPlaceholder: string;
   promptInputType: "text" | "textarea";
   promptRequired: boolean;
+  customSize: GlobalModalSize;
+  customContent?: React.ReactNode;
+  customFooter?: React.ReactNode;
+  customDismissible: boolean;
+  customContentClassName?: string;
   setPromptValue: (val: string) => void;
   onConfirmAction?: () => Promise<void> | void;
   _resolve?: (confirmed: boolean) => void;
@@ -66,6 +83,7 @@ interface ModalState {
   confirm: (options: string | ConfirmModalOptions) => Promise<boolean>;
   alert: (options: string | AlertModalOptions) => Promise<void>;
   prompt: (options: string | PromptModalOptions) => Promise<string | null>;
+  openModal: (options: CustomModalOptions) => void;
   close: (result?: boolean) => void;
   setLoading: (loading: boolean) => void;
 }
@@ -211,6 +229,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
   promptPlaceholder: "",
   promptInputType: "textarea",
   promptRequired: false,
+  customSize: "md",
+  customContent: undefined,
+  customFooter: undefined,
+  customDismissible: true,
+  customContentClassName: undefined,
   setPromptValue: (val) => set({ promptValue: val }),
   onConfirmAction: undefined,
   _resolve: undefined,
@@ -242,6 +265,10 @@ export const useModalStore = create<ModalState>((set, get) => ({
         isLoading: false,
         promptValue: "",
         onConfirmAction: parsed.onConfirm,
+        customContent: undefined,
+        customFooter: undefined,
+        customDismissible: true,
+        customContentClassName: undefined,
         _resolve: resolve,
         _resolvePrompt: undefined,
       });
@@ -274,6 +301,10 @@ export const useModalStore = create<ModalState>((set, get) => ({
         isLoading: false,
         promptValue: "",
         onConfirmAction: undefined,
+        customContent: undefined,
+        customFooter: undefined,
+        customDismissible: true,
+        customContentClassName: undefined,
         _resolve: () => resolve(),
         _resolvePrompt: undefined,
       });
@@ -309,9 +340,46 @@ export const useModalStore = create<ModalState>((set, get) => ({
         promptInputType: parsed.inputType,
         promptRequired: parsed.required,
         onConfirmAction: undefined,
+        customContent: undefined,
+        customFooter: undefined,
+        customDismissible: true,
+        customContentClassName: undefined,
         _resolve: undefined,
         _resolvePrompt: resolve,
       });
+    });
+  },
+
+  openModal: (options) => {
+    const existingPrompt = get()._resolvePrompt;
+    if (existingPrompt) {
+      existingPrompt(null);
+    }
+    const existing = get()._resolve;
+    if (existing) {
+      existing(false);
+    }
+
+    set({
+      isOpen: true,
+      type: "custom",
+      title: options.title ?? "",
+      message: "",
+      description: options.description,
+      confirmText: "",
+      cancelText: "",
+      variant: "default",
+      icon: options.icon,
+      isLoading: false,
+      promptValue: "",
+      customSize: options.size ?? "md",
+      customContent: options.content,
+      customFooter: options.footer,
+      customDismissible: options.dismissible ?? true,
+      customContentClassName: options.contentClassName,
+      onConfirmAction: undefined,
+      _resolve: undefined,
+      _resolvePrompt: undefined,
     });
   },
 
@@ -334,7 +402,12 @@ export const useModalStore = create<ModalState>((set, get) => ({
 
     setTimeout(() => {
       if (!get().isOpen) {
-        set({ promptValue: "" });
+        set({
+          promptValue: "",
+          customContent: undefined,
+          customFooter: undefined,
+          customContentClassName: undefined,
+        });
       }
     }, 200);
   },

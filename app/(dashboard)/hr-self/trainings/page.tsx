@@ -5,13 +5,7 @@ import { GraduationCap, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { hrisApi, type TrainingSchedule } from "@/lib/api/hris";
 
 export default function MyTrainingsPortalPage() {
@@ -128,11 +122,12 @@ export default function MyTrainingsPortalPage() {
         )}
       </div>
 
-      <Dialog open={Boolean(activeTraining)} onOpenChange={(open) => !open && setActiveTraining(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Kuesioner Evaluasi: {activeTraining?.title}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(activeTraining)}
+        onOpenChange={(open) => !open && setActiveTraining(null)}
+        size="lg"
+        title={<>Kuesioner Evaluasi: {activeTraining?.title}</>}
+      >
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
               {(
@@ -167,17 +162,16 @@ export default function MyTrainingsPortalPage() {
               Saran untuk Training Berikutnya
               <textarea rows={2} value={suggestions} onChange={(e) => setSuggestions(e.target.value)} className="w-full rounded-md border border-input p-2 text-xs" />
             </label>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setActiveTraining(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Kirim Evaluasi
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

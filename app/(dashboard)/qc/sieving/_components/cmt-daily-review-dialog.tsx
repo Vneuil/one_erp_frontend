@@ -15,14 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
+import { useAlert, usePrompt, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import type { ApprovalRequest } from "@/lib/api/approval";
 import type { MagnetTrapItem } from "@/lib/api/qc";
 import { qcApi } from "@/lib/api/qc";
@@ -62,6 +56,8 @@ export function CMTDailyReviewDialog({
   mayApproveModule,
   onUpdated,
 }: CMTDailyReviewDialogProps) {
+  const alert = useAlert();
+  const prompt = usePrompt();
   const [approvalReq, setApprovalReq] = React.useState<ApprovalRequest | null>(null);
   const [qcPassed, setQcPassed] = React.useState(true);
   const [issues, setIssues] = React.useState("");
@@ -107,17 +103,21 @@ export function CMTDailyReviewDialog({
       onOpenChange(false);
       onUpdated();
     } catch (err) {
-      alert(formatActionError("Gagal menyetujui monitoring CMT", err));
+      await alert(formatActionError("Gagal menyetujui monitoring CMT", err));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleReject = async () => {
-    const reason = window.prompt(
-      "Masukkan alasan penolakan / catatan perbaikan untuk Operator:",
-      comments
-    );
+    const reason = await prompt({
+      title: "Tolak Dokumen CMT",
+      message: "Masukkan alasan penolakan / catatan perbaikan untuk Operator:",
+      defaultValue: comments,
+      placeholder: "Tuliskan alasan penolakan...",
+      variant: "destructive",
+      confirmText: "Tolak",
+    });
     if (reason === null) return;
     setSubmitting(true);
     try {
@@ -125,21 +125,21 @@ export function CMTDailyReviewDialog({
       onOpenChange(false);
       onUpdated();
     } catch (err) {
-      alert(formatActionError("Gagal menolak dokumen CMT", err));
+      await alert(formatActionError("Gagal menolak dokumen CMT", err));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ClipboardCheck className="h-5 w-5 text-brand-primary" />
-            <span>Detail & Monitoring CMT ({item.documentNo})</span>
-          </DialogTitle>
-        </DialogHeader>
+    <GlobalModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="2xl"
+      bodyClassName="space-y-4"
+      title={<span className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-brand-primary" />
+            <span>Detail & Monitoring CMT ({item.documentNo})</span></span>}
+    >
 
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 border border-border">
@@ -272,7 +272,7 @@ export function CMTDailyReviewDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2">
+        <GlobalModalFooter className="gap-2">
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             Tutup
           </Button>
@@ -298,8 +298,7 @@ export function CMTDailyReviewDialog({
               </Button>
             </>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </GlobalModalFooter>
+      </GlobalModal>
   );
 }

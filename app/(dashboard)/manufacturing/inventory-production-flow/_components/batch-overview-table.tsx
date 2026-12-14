@@ -13,14 +13,7 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Search, Plus, ArrowRight, CheckCircle2, Clock, AlertCircle, Building2, Package, Users } from "lucide-react";
 import { ProductionBatchRecord, PRODUCTION_STEPS } from "../_lib/production-flow-types";
 import { SupplierItem } from "@/lib/api/suppliers";
@@ -426,14 +419,13 @@ export function BatchOverviewTable({
       </Card>
 
       {/* MODAL BUAT BATCH BARU */}
-      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">Inisiasi Batch Produksi Baru</DialogTitle>
-            <DialogDescription className="text-xs">
-              Buat batch baru yang terhubung ke dokumen penerimaan bahan LBM (GD-007-LBM).
-            </DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={isCreateModalOpen}
+        onOpenChange={setIsCreateModalOpen}
+        size="lg"
+        title={<span className="text-base font-bold">Inisiasi Batch Produksi Baru</span>}
+        description={<span className="text-xs">Buat batch baru yang terhubung ke dokumen penerimaan bahan LBM (GD-007-LBM).</span>}
+      >
 
           <form onSubmit={handleCreateSubmit} className="space-y-4 py-2 text-xs">
             {/* Tab Pilihan Mode Inisiasi */}
@@ -738,7 +730,7 @@ export function BatchOverviewTable({
               </div>
             </div>
 
-            <DialogFooter className="pt-3">
+            <GlobalModalFooter className="pt-3">
               <Button
                 type="button"
                 variant="outline"
@@ -755,10 +747,9 @@ export function BatchOverviewTable({
               >
                 Buat &amp; Buka Wizard
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </>
   );
 }

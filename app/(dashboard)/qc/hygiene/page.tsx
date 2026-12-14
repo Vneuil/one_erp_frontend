@@ -17,17 +17,19 @@ import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { qcApi, PersonalHygieneCheckItem, CreateHygieneCheckInput } from "@/lib/api/qc";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
 export default function PersonalHygienePage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [reload, setReload] = React.useState(0);
   const [filterDate, setFilterDate] = React.useState("");
   const [filterLine, setFilterLine] = React.useState("");
@@ -144,19 +146,25 @@ export default function PersonalHygienePage() {
       await qcApi.postHygieneCheck(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal memposting dokumen"));
+      await alert(errText(err, "Gagal memposting dokumen"));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan pemeriksaan hygiene ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Pemeriksaan Hygiene",
+      message: "Hapus catatan pemeriksaan hygiene ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteHygieneCheck(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal menghapus catatan"));
+      await alert(errText(err, "Gagal menghapus catatan"));
     }
   };
 
@@ -487,14 +495,13 @@ export default function PersonalHygienePage() {
       </div>
 
       {/* Input Modal */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-              {editTarget ? "Edit Pemeriksaan Personal Hygiene (CPH)" : "Pemeriksaan Personal Hygiene Karyawan"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="xl"
+        title={<span className="flex items-center gap-2 text-base"><ShieldCheck className="w-5 h-5 text-emerald-600" />
+              {editTarget ? "Edit Pemeriksaan Personal Hygiene (CPH)" : "Pemeriksaan Personal Hygiene Karyawan"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             {formError && (
@@ -675,17 +682,16 @@ export default function PersonalHygienePage() {
               />
             )}
 
-            <DialogFooter className="gap-2 pt-2">
+            <GlobalModalFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Simpan Perubahan" : "Simpan Draft"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

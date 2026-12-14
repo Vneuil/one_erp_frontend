@@ -21,8 +21,10 @@ import {
 import { currencyApi, CurrencyItem, ExchangeRateItem } from "@/lib/api/currency";
 import { formatNumber } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
+import { useAlert } from "@/components/shared/global-modal";
 
 export default function NewProductPage() {
+  const alert = useAlert();
   const router = useRouter();
   const { canViewPrices, canEditPrices } = useNavigationAccess();
   const canShowPrices =
@@ -198,7 +200,7 @@ export default function NewProductPage() {
       });
       router.push("/master-data/products");
     } catch (err) {
-      alert("Gagal menambahkan produk: " + (err instanceof Error ? err.message : "Kesalahan server"));
+      await alert("Gagal menambahkan produk: " + (err instanceof Error ? err.message : "Kesalahan server"));
       setIsSubmitting(false);
     }
   };

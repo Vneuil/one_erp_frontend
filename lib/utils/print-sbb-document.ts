@@ -1,4 +1,5 @@
 import { RawMaterialStockItem } from "@/lib/api/raw-material-stock";
+import { alertModal } from "@/components/shared/global-modal";
 
 const STATUS_ID: Record<string, { label: string; bg: string; color: string }> = {
   draft: { label: "DRAFT", bg: "#e2e8f0", color: "#334155" },
@@ -46,7 +47,7 @@ function esc(val: unknown): string {
 export function printSBBForm(item: RawMaterialStockItem): void {
   const win = window.open("", "_blank");
   if (!win) {
-    alert("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
     return;
   }
 
@@ -228,7 +229,7 @@ export function printSBBForm(item: RawMaterialStockItem): void {
 export function printPalletTag(item: RawMaterialStockItem): void {
   const win = window.open("", "_blank");
   if (!win) {
-    alert("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
     return;
   }
 

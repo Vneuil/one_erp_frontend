@@ -7,13 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { goalApi, GoalItem, GoalSummary } from "@/lib/api/goal";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function GoalsPage() {
   const [goals, setGoals] = React.useState<GoalItem[]>([]);
@@ -250,14 +244,13 @@ export default function GoalsPage() {
         {(goals.length > 0 || loading) && <DataTable data={goals} columns={columns} isLoading={loading} />}
       </div>
 
-      <Dialog open={isNewGoalOpen} onOpenChange={setIsNewGoalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Create New Goal</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewGoalOpen}
+        onOpenChange={setIsNewGoalOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Create New Goal</span></span>}
+      >
 
           <form onSubmit={handleCreateGoal} className="space-y-3.5 text-xs text-left">
             <div className="space-y-1">
@@ -348,7 +341,7 @@ export default function GoalsPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -361,20 +354,18 @@ export default function GoalsPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Save Goal
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {checkInGoal && (
-        <Dialog open={Boolean(checkInGoal)} onOpenChange={() => setCheckInGoal(null)}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold flex items-center gap-2">
-                <ListChecks className="h-4 w-4 text-brand-primary" />
-                <span>Check In - {checkInGoal.title}</span>
-              </DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(checkInGoal)}
+          onOpenChange={() => setCheckInGoal(null)}
+          size="sm"
+          title={<span className="text-sm font-bold flex items-center gap-2"><ListChecks className="h-4 w-4 text-brand-primary" />
+                <span>Check In - {checkInGoal.title}</span></span>}
+        >
 
             <form onSubmit={handleCheckIn} className="space-y-3 text-xs text-left">
               <div className="space-y-1">
@@ -398,7 +389,7 @@ export default function GoalsPage() {
                 />
               </div>
 
-              <DialogFooter className="pt-2">
+              <GlobalModalFooter className="pt-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -411,10 +402,9 @@ export default function GoalsPage() {
                 <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                   Record Check-In
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </GlobalModal>
       )}
     </div>
   );

@@ -6,7 +6,7 @@ import { Plus, ArrowDownRight, ArrowUpRight, Search, Building2, AlertCircle, Pen
 import { EditAssetModal } from "@/components/assets/edit-asset-modal";
 import { CategorySelect } from "@/components/assets/category-select";
 import { useAssetCategories } from "@/components/assets/use-asset-categories";
-import { useConfirm } from "@/components/shared/confirm-modal";
+import { GlobalModal, useConfirm } from "@/components/shared/global-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -378,12 +378,16 @@ export default function AssetPurchasePage() {
       />
 
       {/* Modal Beli Aktiva Baru */}
-      {isBuyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl my-8">
-            <h3 className="text-lg font-bold text-foreground mb-4">
-              Pencatatan Pembelian Aktiva Baru
-            </h3>
+      <GlobalModal
+        open={isBuyOpen}
+        onOpenChange={(next) => {
+          if (!buySubmitting) setIsBuyOpen(next);
+        }}
+        size="lg"
+        title="Pencatatan Pembelian Aktiva Baru"
+        dismissible={!buySubmitting}
+      >
+        <div>
             <form onSubmit={handleBuy} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-foreground">Kode Aktiva (Opsional)</label>
@@ -518,20 +522,26 @@ export default function AssetPurchasePage() {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </GlobalModal>
 
       {/* Modal Jual / Lepas Aktiva */}
-      {isSellOpen && selectedAsset && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-foreground mb-2">
-              Jual / Lepas Aktiva
-            </h3>
-            <p className="text-xs text-muted-foreground mb-4">
-              {selectedAsset.name} ({selectedAsset.assetCode || "Tanpa Kode"}) — Nilai Buku Saat Ini: Rp {Number(selectedAsset.currentBookValue).toLocaleString("id-ID")}
-            </p>
+      <GlobalModal
+        open={isSellOpen && Boolean(selectedAsset)}
+        onOpenChange={(next) => {
+          if (!sellSubmitting) setIsSellOpen(next);
+        }}
+        size="md"
+        title="Jual / Lepas Aktiva"
+        description={
+          selectedAsset
+            ? `${selectedAsset.name} (${selectedAsset.assetCode || "Tanpa Kode"}) — Nilai Buku Saat Ini: Rp ${Number(selectedAsset.currentBookValue).toLocaleString("id-ID")}`
+            : undefined
+        }
+        dismissible={!sellSubmitting}
+      >
+        {selectedAsset && (
+          <div>
             <form onSubmit={handleSell} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-foreground">Harga Jual / Nilai Pelepasan (Rp) *</label>
@@ -591,9 +601,9 @@ export default function AssetPurchasePage() {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+        )}
+      </GlobalModal>
     </div>
   );
 }

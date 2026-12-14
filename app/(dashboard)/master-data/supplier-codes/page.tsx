@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import {
   suppliersApi,
@@ -415,11 +415,12 @@ export default function SupplierCodesPage() {
       />
 
       {/* Modal Dialog: Tambah / Edit Kode Vendor */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? "Edit Kode Vendor" : "Tambah Kode Vendor Baru"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        size="md"
+        title={editingItem ? "Edit Kode Vendor" : "Tambah Kode Vendor Baru"}
+      >
           <form onSubmit={handleSave} className="space-y-4 text-xs pt-1">
             {formError && (
               <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
@@ -529,17 +530,16 @@ export default function SupplierCodesPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setDialogOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSaving}>
                 {isSaving ? "Menyimpan..." : editingItem ? "Simpan Perubahan" : "Tambah Kode"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

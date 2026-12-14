@@ -25,7 +25,6 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   qcApi,
   ContainerChecklistItem,
@@ -34,6 +33,7 @@ import {
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { exportCCOExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 // Pilihan checklist. Nilai selain nilai baik (aman / bersih / rapat) dihitung sebagai temuan di backend.
 const SECURITY_OPTIONS = [
@@ -105,6 +105,8 @@ const defaultContainerForm = (): CreateContainerChecklistInput => ({
 });
 
 export default function QCContainerPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [reports, setReports] = React.useState<ContainerChecklistItem[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [decisionFilter, setDecisionFilter] = React.useState<string>("");
@@ -217,7 +219,7 @@ export default function QCContainerPage() {
       setEditTarget(null);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan Checklist Container CCO", err));
+      await alert(formatActionError("Gagal menyimpan Checklist Container CCO", err));
     } finally {
       setIsSubmitting(false);
     }
@@ -229,19 +231,25 @@ export default function QCContainerPage() {
       await qcApi.postContainerChecklist(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting Checklist Container CCO", err));
+      await alert(formatActionError("Gagal memposting Checklist Container CCO", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan Checklist Container (CCO) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Checklist Container",
+      message: "Hapus catatan Checklist Container (CCO) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteContainerChecklist(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus Checklist Container CCO", err));
+      await alert(formatActionError("Gagal menghapus Checklist Container CCO", err));
     }
   };
 
@@ -475,14 +483,14 @@ export default function QCContainerPage() {
       </Card>
 
       {/* Dialog Input CCO */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-blue-700" />
-              {editTarget ? `Edit Checklist Container (${editTarget.documentNo})` : "Checklist Container (QC-008-CCO. 02)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="4xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><Truck className="h-5 w-5 text-blue-700" />
+              {editTarget ? `Edit Checklist Container (${editTarget.documentNo})` : "Checklist Container (QC-008-CCO. 02)"}</span>}
+      >
 
           {/* Navigation Tabs */}
           <div className="flex border-b text-xs font-medium space-x-1 overflow-x-auto pb-1">
@@ -1048,17 +1056,16 @@ export default function QCContainerPage() {
               />
             )}
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-blue-700 hover:bg-blue-800 text-white">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Simpan Perubahan" : "Simpan Draft CCO"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

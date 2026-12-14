@@ -14,13 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { lmsApi, Enrollment as ApiEnrollment } from "@/lib/api/lms";
 import { hrmApi, EmployeeItem } from "@/lib/api/hrm";
@@ -313,11 +307,12 @@ export default function LmsPage() {
         ))}
       </div>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Buat Kursus Pelatihan Baru</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="lg"
+        title="Buat Kursus Pelatihan Baru"
+      >
           <form onSubmit={handleCreateCourse} className="space-y-3">
             {formError && (
               <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -355,14 +350,13 @@ export default function LmsPage() {
                 <Input type="number" min={1} value={durationHours} onChange={(e) => setDurationHours(Number(e.target.value))} />
               </div>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
                 Simpan Kursus
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

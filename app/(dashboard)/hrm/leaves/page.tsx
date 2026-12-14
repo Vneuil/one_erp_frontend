@@ -18,13 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useAppStore } from "@/stores/app-store";
 import { leaveApi, LeaveRequestItem as ApiLeaveRequestItem } from "@/lib/api/leave";
 import { hrmApi, EmployeeItem } from "@/lib/api/hrm";
@@ -362,14 +356,13 @@ export default function LeavesPage() {
       </div>
 
       {/* Modal Ajukan Cuti */}
-      <Dialog open={isNewLeaveOpen} onOpenChange={setIsNewLeaveOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Pengajuan Cuti / Izin Karyawan</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewLeaveOpen}
+        onOpenChange={setIsNewLeaveOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Pengajuan Cuti / Izin Karyawan</span></span>}
+      >
 
           <form onSubmit={handleCreateLeave} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -465,7 +458,7 @@ export default function LeavesPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -478,10 +471,9 @@ export default function LeavesPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Kirim Pengajuan
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

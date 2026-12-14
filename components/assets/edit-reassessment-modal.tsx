@@ -4,6 +4,7 @@ import * as React from "react";
 import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import {
   assetsApi,
@@ -65,7 +66,7 @@ export function EditReassessmentModal({
     setError(null);
   }, [open, reassessment]);
 
-  if (!open || !reassessment) return null;
+  if (!reassessment) return null;
 
   const runSimulation = async () => {
     try {
@@ -113,15 +114,22 @@ export function EditReassessmentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="w-full max-w-xl rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-bold text-foreground mb-1">
-          Edit Draft Reassessment — {reassessment.reassessmentNumber}
-        </h3>
-        <p className="text-xs text-muted-foreground mb-4">
+    <GlobalModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !submitting) onClose();
+      }}
+      size="xl"
+      title={`Edit Draft Reassessment — ${reassessment.reassessmentNumber}`}
+      description={
+        <span>
           {reassessment.assetCode} {reassessment.assetName ? `(${reassessment.assetName})` : ""} • Buku{" "}
           <span className="font-semibold uppercase">{reassessment.bookType}</span>
-        </p>
+        </span>
+      }
+      dismissible={!submitting}
+    >
+      <div>
 
         {error && (
           <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -254,6 +262,6 @@ export function EditReassessmentModal({
           </div>
         </form>
       </div>
-    </div>
+    </GlobalModal>
   );
 }

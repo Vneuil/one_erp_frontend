@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import {
@@ -32,6 +31,7 @@ import {
 import { exportMNPExcel, exportMNBExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { exportMSSExcel } from "@/lib/utils/export-liquid-sugar-excel";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface Stage2PreProcessFormsProps {
   month: string;
@@ -43,6 +43,8 @@ interface Stage2PreProcessFormsProps {
 type Stage2Tab = "mss2" | "mnp" | "mnb";
 
 export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChanged }: Stage2PreProcessFormsProps) {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [subTab, setSubTab] = React.useState<Stage2Tab>("mss2");
   const [mssList, setMssList] = React.useState<SterilizationTempItem[]>([]);
   const [mnpList, setMnpList] = React.useState<FilterMeshMonitoringItem[]>([]);
@@ -168,7 +170,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan MSS Tahap 2", err));
+      await alert(formatActionError("Gagal menyimpan MSS Tahap 2", err));
     }
   };
 
@@ -179,20 +181,26 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting MSS Tahap 2", err));
+      await alert(formatActionError("Gagal memposting MSS Tahap 2", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMss = async (id: string) => {
-    if (!confirm("Hapus catatan MSS Tahap 2 ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MSS Tahap 2",
+      message: "Hapus catatan MSS Tahap 2 ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteSterilizationTempLog(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus MSS Tahap 2", err));
+      await alert(formatActionError("Gagal menghapus MSS Tahap 2", err));
     }
   };
 
@@ -235,7 +243,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MNP", err));
+      await alert(formatActionError("Gagal menyimpan form MNP", err));
     }
   };
 
@@ -246,20 +254,26 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MNP", err));
+      await alert(formatActionError("Gagal memposting form MNP", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMnp = async (id: string) => {
-    if (!confirm("Hapus catatan MNP ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MNP",
+      message: "Hapus catatan MNP ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteFilterMeshLog(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MNP", err));
+      await alert(formatActionError("Gagal menghapus form MNP", err));
     }
   };
 
@@ -307,7 +321,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MNB", err));
+      await alert(formatActionError("Gagal menyimpan form MNB", err));
     }
   };
 
@@ -318,20 +332,26 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MNB", err));
+      await alert(formatActionError("Gagal memposting form MNB", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMnb = async (id: string) => {
-    if (!confirm("Hapus catatan MNB ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MNB",
+      message: "Hapus catatan MNB ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMeshBoltLog(id);
       await fetchTabData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MNB", err));
+      await alert(formatActionError("Gagal menghapus form MNB", err));
     }
   };
 
@@ -636,13 +656,13 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       )}
 
       {/* DIALOG MSS Tahap 2 */}
-      <Dialog open={isMssOpen} onOpenChange={setIsMssOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingMssItem ? `Edit Form QC-057-MSS Tahap 2 (${editingMssItem.documentNo})` : "Form QC-057-MSS: Monitoring Suhu Sterilisasi (Tahap 2)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMssOpen}
+        onOpenChange={setIsMssOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base">{editingMssItem ? `Edit Form QC-057-MSS Tahap 2 (${editingMssItem.documentNo})` : "Form QC-057-MSS: Monitoring Suhu Sterilisasi (Tahap 2)"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mssForm.checkDate} onChange={(e) => setMssForm({ ...mssForm, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number</label><Input value={mssForm.batchNo} onChange={(e) => setMssForm({ ...mssForm, batchNo: e.target.value })} className="mt-1" /></div>
@@ -668,23 +688,22 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
               isOverrideMode={isDocumentFinal(editingMssItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsMssOpen(false)}>Batal</Button>
             <Button onClick={handleSaveMss} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingMssItem ? "Simpan Perubahan" : "Simpan Draft MSS Tahap 2"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG MNP */}
-      <Dialog open={isMnpOpen} onOpenChange={setIsMnpOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingMnpItem ? `Edit Form QC-011-MNP (${editingMnpItem.documentNo})` : "Form QC-011-MNP: Monitoring Proses Penyaringan Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMnpOpen}
+        onOpenChange={setIsMnpOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base">{editingMnpItem ? `Edit Form QC-011-MNP (${editingMnpItem.documentNo})` : "Form QC-011-MNP: Monitoring Proses Penyaringan Gula Cair"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mnpForm.checkDate} onChange={(e) => setMnpForm({ ...mnpForm, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number</label><Input value={mnpForm.batchNo} onChange={(e) => setMnpForm({ ...mnpForm, batchNo: e.target.value })} className="mt-1" /></div>
@@ -709,23 +728,22 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
               isOverrideMode={isDocumentFinal(editingMnpItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsMnpOpen(false)}>Batal</Button>
             <Button onClick={handleSaveMnp} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingMnpItem ? "Simpan Perubahan" : "Simpan Draft MNP"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG MNB */}
-      <Dialog open={isMnbOpen} onOpenChange={setIsMnbOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingMnbItem ? `Edit Form QC-011-MNB (${editingMnbItem.documentNo})` : "Form QC-011-MNB: Monitoring Mur Baut & Ring Tangki Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMnbOpen}
+        onOpenChange={setIsMnbOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base">{editingMnbItem ? `Edit Form QC-011-MNB (${editingMnbItem.documentNo})` : "Form QC-011-MNB: Monitoring Mur Baut & Ring Tangki Gula Cair"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mnbForm.checkDate} onChange={(e) => setMnbForm({ ...mnbForm, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number</label><Input value={mnbForm.batchNo} onChange={(e) => setMnbForm({ ...mnbForm, batchNo: e.target.value })} className="mt-1" /></div>
@@ -747,14 +765,13 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
               isOverrideMode={isDocumentFinal(editingMnbItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsMnbOpen(false)}>Batal</Button>
             <Button onClick={handleSaveMnb} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingMnbItem ? "Simpan Perubahan" : "Simpan Draft MNB"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

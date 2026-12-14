@@ -5,7 +5,7 @@ import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { salesApi, InvoiceItem } from "@/lib/api/sales";
@@ -306,9 +306,12 @@ export default function TaxInvoicesPage() {
         </Card>
       )}
 
-      <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle className="text-base font-bold">{detail?.number} {detail?.taxNumber ? `· ${detail.taxNumber}` : ""}</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={detail !== null}
+        onOpenChange={(o) => !o && setDetail(null)}
+        size="2xl"
+        title={<span className="text-base font-bold">{detail?.number} {detail?.taxNumber ? `· ${detail.taxNumber}` : ""}</span>}
+      >
           {detail && (
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-x-6 gap-y-1">
@@ -336,12 +339,14 @@ export default function TaxInvoicesPage() {
               </table>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle className="text-base font-bold">Edit draft Faktur Pajak</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={edit !== null}
+        onOpenChange={(o) => !o && setEdit(null)}
+        size="lg"
+        title={<span className="text-base font-bold">Edit draft Faktur Pajak</span>}
+      >
           {edit && (
             <form
               className="space-y-3 text-xs"
@@ -363,14 +368,13 @@ export default function TaxInvoicesPage() {
               <label className="space-y-1 font-semibold block">Alamat<Input value={edit.form.counterpartyAddress ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyAddress: e.target.value } })} /></label>
               <label className="space-y-1 font-semibold block">Email<Input value={edit.form.counterpartyEmail ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyEmail: e.target.value } })} /></label>
               <label className="space-y-1 font-semibold block">Keterangan tambahan<Input value={edit.form.notes ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, notes: e.target.value } })} /></label>
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="button" variant="outline" size="sm" onClick={() => setEdit(null)}>Batal</Button>
                 <Button type="submit" size="sm" className="font-semibold">Simpan</Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

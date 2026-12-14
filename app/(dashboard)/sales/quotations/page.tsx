@@ -6,13 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -747,13 +741,13 @@ export default function QuotationsPage() {
         searchPlaceholder="Search quotation number or customer..."
       />
 
-      <Dialog open={isAddOpen} onOpenChange={(open) => { setIsAddOpen(open); if (!open) setRevisingQuotation(null); }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {revisingQuotation ? `Revisi Penawaran (${revisingQuotation.quotationNumber})` : "New Quotation"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isAddOpen}
+        onOpenChange={(open) => { setIsAddOpen(open); if (!open) setRevisingQuotation(null); }}
+        size="4xl"
+        bodyClassName="space-y-4"
+        title={revisingQuotation ? `Revisi Penawaran (${revisingQuotation.quotationNumber})` : "New Quotation"}
+      >
           {revisingQuotation && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 flex items-center justify-between">
               <div>
@@ -1089,25 +1083,27 @@ export default function QuotationsPage() {
                 <Input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
               </div>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting || referenceLoading || !!referenceError || !customerName || !products.length}>
                 {isSubmitting ? "Menyimpan..." : "Create Quotation"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null); }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+        </GlobalModal>
+      <GlobalModal
+        open={!!selected}
+        onOpenChange={open => { if (!open) setSelected(null); }}
+        size="4xl"
+        header={<GlobalModalHeader>
             <div className="flex items-center justify-between pr-6">
-              <DialogTitle className="font-mono text-base">{selected?.quotationNumber}</DialogTitle>
+              <GlobalModalTitle className="font-mono text-base">{selected?.quotationNumber}</GlobalModalTitle>
               {selected && <QuotationStatusBadge status={selected.status} />}
             </div>
-          </DialogHeader>
+          </GlobalModalHeader>}
+      >
           {selected && <>
             <div className="flex flex-wrap justify-between gap-3 text-sm pb-2 border-b">
               <div>
@@ -1333,7 +1329,7 @@ export default function QuotationsPage() {
               )}
             </div>
 
-            <DialogFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 mt-4">
+            <GlobalModalFooter className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 mt-4">
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -1360,18 +1356,16 @@ export default function QuotationsPage() {
               <Button type="button" variant="outline" size="sm" onClick={() => setSelected(null)}>
                 Tutup
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </>}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-rose-700 flex items-center gap-2">
-              <XCircle className="h-5 w-5" /> Batalkan Penawaran
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!cancelTarget}
+        onOpenChange={(open) => !open && setCancelTarget(null)}
+        size="md"
+        title={<span className="text-rose-700 flex items-center gap-2"><XCircle className="h-5 w-5" /> Batalkan Penawaran</span>}
+      >
           {cancelTarget && (
             <form onSubmit={handleConfirmCancel} className="space-y-4">
               <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900 space-y-1">
@@ -1404,7 +1398,7 @@ export default function QuotationsPage() {
                 />
               </div>
 
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button
                   type="button"
                   variant="outline"
@@ -1423,16 +1417,11 @@ export default function QuotationsPage() {
                 >
                   {isCancelSubmitting ? "Membatalkan..." : "Konfirmasi Batalkan Penawaran"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Quotation</DialogTitle>
-          </DialogHeader>
+        </GlobalModal>
+      <GlobalModal open={isEditOpen} onOpenChange={setIsEditOpen} size="4xl" title="Edit Quotation">
           <form onSubmit={handleUpdateQuotation} className="space-y-4">
             {editError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -1510,17 +1499,16 @@ export default function QuotationsPage() {
                 <Input type="date" value={editValidUntil} onChange={(e) => setEditValidUntil(e.target.value)} />
               </div>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditSubmitting || referenceLoading || !!referenceError || !products.length}>
                 {isEditSubmitting ? "Menyimpan..." : "Save Changes"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       <QuotationPrintDialog
         open={!!printingQuotation}

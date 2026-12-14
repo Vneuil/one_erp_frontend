@@ -6,7 +6,7 @@ import { Building2, Plus, Pencil, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -236,11 +236,12 @@ export default function MasterBanksPage() {
         </>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">{editing ? "Edit Master Bank" : "Tambah Master Bank"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={open}
+        onOpenChange={setOpen}
+        size="md"
+        title={<span className="text-base font-bold">{editing ? "Edit Master Bank" : "Tambah Master Bank"}</span>}
+      >
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
             {formError && (
               <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-2.5 text-rose-700">
@@ -275,17 +276,16 @@ export default function MasterBanksPage() {
               <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
               Status Aktif
             </label>
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={submitting}>
                 {submitting ? "Menyimpan..." : "Simpan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

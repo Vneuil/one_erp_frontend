@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -177,15 +171,22 @@ export default function InvoiceReceiptsPage() {
         searchPlaceholder="Cari nomor TTN atau supplier..."
       />
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-2xl sm:overflow-visible">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-brand-primary" />
-              <span>Buat Tanda Terima Nota (TTN)</span>
-            </DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={(open) => {
+          if (!isSubmitting) setIsNewOpen(open);
+        }}
+        dismissible={!isSubmitting}
+        size="2xl"
+        contentClassName="sm:overflow-visible"
+        title={
+          <span className="flex items-center gap-2">
+            <Receipt className="h-4 w-4 text-brand-primary" />
+            <span>Buat Tanda Terima Nota (TTN)</span>
+          </span>
+        }
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
             {formError && (
               <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
                 {formError}
@@ -280,15 +281,14 @@ export default function InvoiceReceiptsPage() {
               ))}
             </div>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsNewOpen(false)}>Batal</Button>
+            <GlobalModalFooter>
+              <Button type="button" variant="outline" onClick={() => setIsNewOpen(false)} disabled={isSubmitting}>Batal</Button>
               <Button type="submit" variant="gradient" disabled={isSubmitting}>
                 {isSubmitting ? "Menyimpan..." : "Simpan Tanda Terima"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
     </div>
   );
 }

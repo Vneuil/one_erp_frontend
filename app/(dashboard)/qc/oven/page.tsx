@@ -20,13 +20,15 @@ import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { qcApi, OvenMonitoringItem, CreateOvenMonitoringInput } from "@/lib/api/qc";
 import { exportMNOExcel, resolveMnoPicAndQc } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAppStore } from "@/stores/app-store";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function QCOvenPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const currentUser = useAppStore((s) => s.currentUser);
   const creatorName = (currentUser?.name || currentUser?.email || "").trim();
 
@@ -160,7 +162,7 @@ export default function QCOvenPage() {
       setEditTarget(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan monitoring oven", err));
+      await alert(formatActionError("Gagal menyimpan monitoring oven", err));
     }
   };
 
@@ -170,19 +172,25 @@ export default function QCOvenPage() {
       await qcApi.postOvenMonitoringLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting monitoring oven", err));
+      await alert(formatActionError("Gagal memposting monitoring oven", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan monitoring proses oven (MNO) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Monitoring Oven",
+      message: "Hapus catatan monitoring proses oven (MNO) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteOvenMonitoringLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus monitoring oven", err));
+      await alert(formatActionError("Gagal menghapus monitoring oven", err));
     }
   };
 
@@ -394,13 +402,13 @@ export default function QCOvenPage() {
       </Card>
 
       {/* DIALOG: Catat Siklus Oven MNO Baru */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editTarget ? `Edit Form QC-012-MNO.05 (${editTarget.documentNo})` : "Form QC-012-MNO.05: Monitoring Siklus Oven"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title={editTarget ? `Edit Form QC-012-MNO.05 (${editTarget.documentNo})` : "Form QC-012-MNO.05: Monitoring Siklus Oven"}
+      >
 
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -637,14 +645,13 @@ export default function QCOvenPage() {
             </div>
           )}
 
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSave}>{editTarget ? "Simpan Perubahan" : "Simpan Draft Oven"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

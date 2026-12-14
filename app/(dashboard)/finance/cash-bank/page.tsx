@@ -7,7 +7,7 @@ import { Plus, Trash2, ArrowLeftRight, CheckCircle2, Pencil, Ban, FileSpreadshee
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -505,13 +505,13 @@ function CashBankInner() {
         </CardContent>
       </Card>
 
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">
-              {editingId ? "Edit Draft Kas / Bank" : type === "receipt" ? "Catat Kas / Bank Masuk" : "Catat Kas / Bank Keluar"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base font-bold">{editingId ? "Edit Draft Kas / Bank" : type === "receipt" ? "Catat Kas / Bank Masuk" : "Catat Kas / Bank Keluar"}</span>}
+      >
           <div className="space-y-4 text-xs">
             <PeriodLockBanner date={date} />
             {formError && (
@@ -686,7 +686,7 @@ function CashBankInner() {
             </div>
           </div>
 
-          <DialogFooter className="gap-2 pt-2">
+          <GlobalModalFooter className="gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(false)}>
               Batal
             </Button>
@@ -696,9 +696,8 @@ function CashBankInner() {
             <Button type="button" variant="gradient" size="sm" disabled={busy} onClick={() => handleSave(false)}>
               {busy ? "Memproses..." : "Simpan & Posting ke Jurnal"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { ArrowLeftRight, Plus, CheckCircle2, Ban, FileSpreadsheet } from "lucide
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -295,13 +295,13 @@ export default function CashBankTransferPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <ArrowLeftRight className="h-4 w-4 text-brand-primary" /> Transfer Dana Antar Rekening
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={open}
+        onOpenChange={setOpen}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base font-bold"><ArrowLeftRight className="h-4 w-4 text-brand-primary" /> Transfer Dana Antar Rekening</span>}
+      >
           <div className="space-y-3.5 text-xs">
             <PeriodLockBanner date={date} />
             {formError && (
@@ -435,7 +435,7 @@ export default function CashBankTransferPage() {
             </div>
           </div>
 
-          <DialogFooter className="gap-2 pt-2">
+          <GlobalModalFooter className="gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
               Batal
             </Button>
@@ -445,9 +445,8 @@ export default function CashBankTransferPage() {
             <Button type="button" variant="gradient" size="sm" disabled={busy} onClick={() => handleSave(false)}>
               {busy ? "Memproses..." : "Simpan & Posting"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

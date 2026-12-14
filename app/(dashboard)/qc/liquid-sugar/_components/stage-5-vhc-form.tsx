@@ -5,12 +5,12 @@ import { Droplets, Plus, Download, CheckCircle2, AlertTriangle, Pencil, Trash2 }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { qcApi, LiquidSugarWashVerificationItem, CreateLiquidSugarWashVerificationInput } from "@/lib/api/qc";
 import { exportVHCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface Stage5VhcFormProps {
   month: string;
@@ -19,6 +19,8 @@ interface Stage5VhcFormProps {
 }
 
 export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormProps) {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [list, setList] = React.useState<LiquidSugarWashVerificationItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -68,7 +70,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form VHC", err));
+      await alert(formatActionError("Gagal menyimpan form VHC", err));
     }
   };
 
@@ -79,20 +81,26 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form VHC", err));
+      await alert(formatActionError("Gagal memposting form VHC", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan VHC ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan VHC",
+      message: "Hapus catatan VHC ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteLiquidSugarWashVerification(id);
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form VHC", err));
+      await alert(formatActionError("Gagal menghapus form VHC", err));
     }
   };
 
@@ -194,13 +202,13 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
         </CardContent>
       </Card>
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingItem ? `Edit Form QC-055-VHC (${editingItem.documentNo})` : "Form QC-055-VHC Rev. 00: Verifikasi Hasil Cuci (Ruang Gula Cair)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base">{editingItem ? `Edit Form QC-055-VHC (${editingItem.documentNo})` : "Form QC-055-VHC Rev. 00: Verifikasi Hasil Cuci (Ruang Gula Cair)"}</span>}
+      >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal Pencucian *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
@@ -251,14 +259,13 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
               isOverrideMode={isDocumentFinal(editingItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>Batal</Button>
             <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingItem ? "Simpan Perubahan" : "Simpan Draft VHC"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

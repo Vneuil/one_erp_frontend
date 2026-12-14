@@ -19,13 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { docflowApi } from "@/lib/api/docflow";
 import { useAppStore } from "@/stores/app-store";
 
@@ -376,14 +370,13 @@ export default function MeetingsPage() {
       </div>
 
       {/* Modal Rapat Baru */}
-      <Dialog open={isNewMeetingOpen} onOpenChange={setIsNewMeetingOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Jadwalkan Rapat Perusahaan Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewMeetingOpen}
+        onOpenChange={setIsNewMeetingOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Jadwalkan Rapat Perusahaan Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateMeeting} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -424,7 +417,7 @@ export default function MeetingsPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -437,10 +430,9 @@ export default function MeetingsPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Jadwalkan Rapat
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

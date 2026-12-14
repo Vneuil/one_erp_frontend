@@ -13,13 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useAppStore } from "@/stores/app-store";
 import { projectsApi } from "@/lib/api/projects";
 import { projectTaskApi, ProjectTaskItem as ApiProjectTask } from "@/lib/api/projecttask";
@@ -289,14 +283,14 @@ export default function KanbanBoardPage() {
 
       {/* Task Detail Modal */}
       {selectedTask && (
-        <Dialog open={Boolean(selectedTask)} onOpenChange={() => setSelectedTask(null)}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-base font-bold flex items-center gap-2">
-                <CheckSquare className="h-4 w-4 text-brand-primary" />
-                <span>{selectedTask.title}</span>
-              </DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(selectedTask)}
+          onOpenChange={() => setSelectedTask(null)}
+          size="md"
+          bodyClassName="space-y-4"
+          title={<span className="text-base font-bold flex items-center gap-2"><CheckSquare className="h-4 w-4 text-brand-primary" />
+                <span>{selectedTask.title}</span></span>}
+        >
 
             <div className="space-y-4 text-xs">
               <div className="flex items-center justify-between text-muted-foreground">
@@ -368,7 +362,7 @@ export default function KanbanBoardPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -377,20 +371,18 @@ export default function KanbanBoardPage() {
               >
                 Tutup
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
 
       {/* New Task Modal */}
-      <Dialog open={isNewTaskOpen} onOpenChange={setIsNewTaskOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Tambah Task Pekerjaan Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewTaskOpen}
+        onOpenChange={setIsNewTaskOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Tambah Task Pekerjaan Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateTask} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -451,7 +443,7 @@ export default function KanbanBoardPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -464,10 +456,9 @@ export default function KanbanBoardPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Simpan Task
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

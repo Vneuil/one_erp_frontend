@@ -20,7 +20,6 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   manufacturingApi,
   HandoverReportItem,
@@ -31,8 +30,11 @@ import { exportLSTExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function InventoryLSTPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [reports, setReports] = React.useState<HandoverReportItem[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [statusFilter, setStatusFilter] = React.useState<string>("");
@@ -190,7 +192,7 @@ export default function InventoryLSTPage() {
     e.preventDefault();
 
     if (items.length === 0) {
-      alert("Gagal menyimpan. Minimal harus ada 1 item barang serah terima.");
+      await alert("Gagal menyimpan. Minimal harus ada 1 item barang serah terima.");
       return;
     }
 
@@ -200,16 +202,16 @@ export default function InventoryLSTPage() {
       const suffix = items.length > 1 ? ` pada Item #${idx + 1}` : "";
       const qty = Number(it.quantityPcs);
       if (!Number.isFinite(qty) || qty <= 0) {
-        alert(`Gagal menyimpan. Jumlah (Pcs)${suffix} masih 0. Masukkan jumlah minimal 1 Pcs.`);
+        await alert(`Gagal menyimpan. Jumlah (Pcs)${suffix} masih 0. Masukkan jumlah minimal 1 Pcs.`);
         return;
       }
       if (!Number.isInteger(qty)) {
-        alert(`Gagal menyimpan. Jumlah (Pcs)${suffix} harus berupa bilangan bulat.`);
+        await alert(`Gagal menyimpan. Jumlah (Pcs)${suffix} harus berupa bilangan bulat.`);
         return;
       }
       const kg = Number(it.unitKg);
       if (!Number.isFinite(kg) || kg <= 0) {
-        alert(`Gagal menyimpan. Berat total (Kg)${suffix} harus lebih dari 0.`);
+        await alert(`Gagal menyimpan. Berat total (Kg)${suffix} harus lebih dari 0.`);
         return;
       }
       sanitizedItems.push({
@@ -246,30 +248,44 @@ export default function InventoryLSTPage() {
       setIsOpen(false);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal membuat LST", err));
+      await alert(formatActionError("Gagal membuat LST", err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleVerifyQC = async (id: string) => {
-    if (!confirm("Konfirmasi verifikasi mutu QC untuk dokumen serah terima ini?")) return;
+    const ok = await confirm({
+      title: "Verifikasi Mutu QC",
+      message: "Konfirmasi verifikasi mutu QC untuk dokumen serah terima ini?",
+      confirmText: "Verifikasi QC",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.verifyLSTByQC(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal verifikasi QC", err));
+      await alert(formatActionError("Gagal verifikasi QC", err));
     }
   };
 
   const handleAcceptWarehouse = async (id: string) => {
-    if (!confirm("Konfirmasi penerimaan fisik oleh Gudang? Stok WIP / Barang Jadi akan resmi ditambahkan ke gudang.")) return;
+    const ok = await confirm({
+      title: "Penerimaan Gudang",
+      message: "Konfirmasi penerimaan fisik oleh Gudang? Stok WIP / Barang Jadi akan resmi ditambahkan ke gudang.",
+      confirmText: "Terima Barang",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.acceptLSTByWarehouse(id);
-      alert("Barang resmi diterima di Gudang dan dibukukan ke stok WIP/Barang Jadi!");
+      await alert({
+        title: "Penerimaan Berhasil",
+        message: "Barang resmi diterima di Gudang dan dibukukan ke stok WIP/Barang Jadi!",
+        variant: "success",
+      });
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal penerimaan gudang", err));
+      await alert(formatActionError("Gagal penerimaan gudang", err));
     }
   };
 
@@ -279,19 +295,25 @@ export default function InventoryLSTPage() {
       await manufacturingApi.postLST(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting LST", err));
+      await alert(formatActionError("Gagal memposting LST", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus Laporan Serah Terima (LST) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus LST",
+      message: "Hapus Laporan Serah Terima (LST) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await manufacturingApi.deleteLST(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus LST", err));
+      await alert(formatActionError("Gagal menghapus LST", err));
     }
   };
 
@@ -535,16 +557,15 @@ export default function InventoryLSTPage() {
       </Card>
 
       {/* Dialog Input LST Manual */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileCheck2 className="h-5 w-5 text-blue-600" />
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="4xl"
+        title={<span className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-blue-600" />
               {editTarget
                 ? `Edit Laporan Serah Terima — ${editTarget.reportNo}`
-                : "Laporan Serah Terima (GDG-009-LST)"}
-            </DialogTitle>
-          </DialogHeader>
+                : "Laporan Serah Terima (GDG-009-LST)"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {editTarget && (
@@ -726,7 +747,7 @@ export default function InventoryLSTPage() {
               </div>
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                 Batal
               </Button>
@@ -737,10 +758,9 @@ export default function InventoryLSTPage() {
                     ? "Simpan Perubahan LST"
                     : "Simpan LST (GDG-009-LST)"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

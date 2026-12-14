@@ -5,12 +5,11 @@ import { Plus, Eye, Edit, Trash2, Send, Check, X, Printer, Sparkles, AlertCircle
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  GlobalModal,
+  GlobalModalHeader,
+  GlobalModalTitle,
+  GlobalModalFooter,
+} from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { procurementApi, PurchaseRequestLineInput } from "@/lib/api/procurement";
@@ -1156,11 +1155,13 @@ export default function PurchaseRequestsPage() {
       )}
 
       {/* New PR Dialog */}
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Ajukan Permintaan Pembelian (Draft)</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="2xl"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
+        title="Ajukan Permintaan Pembelian (Draft)"
+      >
           <form onSubmit={handleSubmitPR} className="min-w-0 space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Kategori Pengadaan</label>
@@ -1475,21 +1476,23 @@ export default function PurchaseRequestsPage() {
               </div>
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
                 Simpan Sebagai Draft
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Edit PR Dialog */}
-      <Dialog open={!!editingPr} onOpenChange={(open) => !open && setEditingPr(null)}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Edit Permintaan Pembelian ({editingPr?.prNumber})</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!editingPr}
+        onOpenChange={(open) => !open && !isEditSubmitting && setEditingPr(null)}
+        dismissible={!isEditSubmitting}
+        size="lg"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
+        title={`Edit Permintaan Pembelian (${editingPr?.prNumber})`}
+      >
           <form onSubmit={handleSaveEdit} className="min-w-0 space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Kategori Pengadaan</label>
@@ -1637,30 +1640,33 @@ export default function PurchaseRequestsPage() {
               </div>
             </div>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditingPr(null)}>
+            <GlobalModalFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingPr(null)} disabled={isEditSubmitting}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" disabled={isEditSubmitting} className="text-xs font-semibold">
                 {isEditSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Detail Dialog with Full Information & Approval Timeline */}
-      <Dialog open={!!selectedPr} onOpenChange={(open) => !open && setSelectedPr(null)}>
-        {selectedPr && (
-          <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 space-y-4">
-            <DialogHeader>
+      <GlobalModal
+        open={!!selectedPr}
+        onOpenChange={(open) => !open && setSelectedPr(null)}
+        size="2xl"
+        bodyClassName="space-y-4"
+        header={
+          selectedPr ? (
+            <GlobalModalHeader>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pr-6">
                 <div>
-                  <DialogTitle className="text-lg font-bold flex items-center gap-2">
+                  <GlobalModalTitle className="text-lg font-bold flex items-center gap-2">
                     <span>{selectedPr.prNumber}</span>
                     <PRStatusBadge status={selectedPr.status} />
                     <PRCategoryBadge category={selectedPr.category} />
-                  </DialogTitle>
+                  </GlobalModalTitle>
                   <p className="text-xs text-muted-foreground pt-0.5">
                     Tanggal Pengajuan: {selectedPr.requestDate} • Diajukan oleh: {selectedPr.requestedBy}
                   </p>
@@ -1674,7 +1680,14 @@ export default function PurchaseRequestsPage() {
                   )}
                 </div>
               </div>
-            </DialogHeader>
+            </GlobalModalHeader>
+          ) : (
+            <GlobalModalTitle className="sr-only">Detail Permintaan Pembelian</GlobalModalTitle>
+          )
+        }
+      >
+        {selectedPr && (
+          <>
 
             {/* General Info Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-border">
@@ -1904,27 +1917,55 @@ export default function PurchaseRequestsPage() {
                 )}
               </div>
             </div>
-          </DialogContent>
+          </>
         )}
-      </Dialog>
+      </GlobalModal>
 
       {/* Print Preview Dialog */}
-      <Dialog open={isPrintPreviewOpen} onOpenChange={setIsPrintPreviewOpen}>
-        {selectedPr && (
-          <DialogContent className="w-[calc(100%-2rem)] max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 space-y-4">
-            <DialogHeader className="pb-2 border-b border-border">
+      <GlobalModal
+        open={isPrintPreviewOpen}
+        onOpenChange={setIsPrintPreviewOpen}
+        size="4xl"
+        bodyClassName="space-y-4"
+        header={
+          selectedPr ? (
+            <GlobalModalHeader className="pb-2 border-b border-border">
               <div className="flex items-center justify-between pr-6">
                 <div>
-                  <DialogTitle className="text-base font-bold flex items-center gap-2">
+                  <GlobalModalTitle className="text-base font-bold flex items-center gap-2">
                     <Printer className="h-4 w-4 text-brand-primary" />
                     <span>Preview Cetak Permintaan Pembelian</span>
-                  </DialogTitle>
+                  </GlobalModalTitle>
                   <p className="text-xs text-muted-foreground pt-0.5">
                     Tampilan dokumen cetak A4 resmi untuk nomor {selectedPr.prNumber}.
                   </p>
                 </div>
               </div>
-            </DialogHeader>
+            </GlobalModalHeader>
+          ) : (
+            <GlobalModalTitle className="sr-only">Preview Cetak Permintaan Pembelian</GlobalModalTitle>
+          )
+        }
+        footer={
+          selectedPr ? (
+            <GlobalModalFooter className="pt-2 border-t border-border flex items-center justify-between sm:justify-between w-full">
+              <Button variant="outline" size="sm" onClick={() => setIsPrintPreviewOpen(false)}>
+                Tutup Preview
+              </Button>
+              <Button
+                variant="gradient"
+                size="sm"
+                className="gap-1.5 text-xs font-semibold"
+                onClick={handlePrintDocument}
+              >
+                <Printer className="h-4 w-4" /> Cetak Sekarang
+              </Button>
+            </GlobalModalFooter>
+          ) : undefined
+        }
+      >
+        {selectedPr && (
+          <>
 
             {/* Document Preview Sheet (Simulates A4 Paper) */}
             <div className="bg-slate-100/80 p-3 sm:p-6 rounded-xl border border-slate-200 overflow-x-auto flex justify-center">
@@ -2095,24 +2136,9 @@ export default function PurchaseRequestsPage() {
                 </div>
               </div>
             </div>
-
-            {/* Dialog Action Buttons */}
-            <DialogFooter className="pt-2 border-t border-border flex items-center justify-between sm:justify-between">
-              <Button variant="outline" size="sm" onClick={() => setIsPrintPreviewOpen(false)}>
-                Tutup Preview
-              </Button>
-              <Button
-                variant="gradient"
-                size="sm"
-                className="gap-1.5 text-xs font-semibold"
-                onClick={handlePrintDocument}
-              >
-                <Printer className="h-4 w-4" /> Cetak Sekarang
-              </Button>
-            </DialogFooter>
-          </DialogContent>
+          </>
         )}
-      </Dialog>
+      </GlobalModal>
     </div>
   );
 }

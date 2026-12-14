@@ -23,12 +23,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import {
   qcApi,
   ArmadaCheckItem,
@@ -75,6 +75,8 @@ type TarpState = "clean" | "dirty" | "na";
 const tarpStateOf = (v?: string): TarpState => (v === "clean" || v === "dirty" ? v : "na");
 
 export default function SupplierArmadaPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const searchParams = useSearchParams();
   const initialLbmNo = searchParams.get("lbmNo") || "";
   const initialGrId = searchParams.get("goodsReceiptId") || "";
@@ -264,12 +266,18 @@ export default function SupplierArmadaPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan checklist armada ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Checklist Armada",
+      message: "Hapus catatan checklist armada ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteArmadaCheck(id);
       setReload((p) => p + 1);
     } catch (err: unknown) {
-      alert(errText(err, "Gagal menghapus data"));
+      await alert(errText(err, "Gagal menghapus data"));
     }
   };
 
@@ -279,7 +287,7 @@ export default function SupplierArmadaPage() {
       await qcApi.postArmadaCheck(id);
       setReload((p) => p + 1);
     } catch (err: unknown) {
-      alert(errText(err, "Gagal memposting dokumen CAS"));
+      await alert(errText(err, "Gagal memposting dokumen CAS"));
     } finally {
       setPostingId(null);
     }
@@ -289,7 +297,7 @@ export default function SupplierArmadaPage() {
   const handlePrintSingleCheck = (item: ArmadaCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela cetak. Izinkan popup browser.");
+      void alert("Gagal membuka jendela cetak. Izinkan popup browser.");
       return;
     }
 
@@ -749,14 +757,13 @@ export default function SupplierArmadaPage() {
       />
 
       {/* Dialog: Form CAS (Multi-Section) */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Truck className="h-5 w-5 text-indigo-600" />
-              {editTarget ? "Edit Checklist Armada Supplier" : "Checklist Armada Supplier (Form QC-007-CAS. 02)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="3xl"
+        title={<span className="text-base font-bold text-slate-900 flex items-center gap-2"><Truck className="h-5 w-5 text-indigo-600" />
+              {editTarget ? "Edit Checklist Armada Supplier" : "Checklist Armada Supplier (Form QC-007-CAS. 02)"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-5 pt-2">
             {formError && (
@@ -1153,30 +1160,29 @@ export default function SupplierArmadaPage() {
               />
             )}
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" size="sm" disabled={isSubmitting} className="font-semibold">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui Checklist" : "Simpan Draft CAS"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal: View Detail */}
       {viewItem && (
-        <Dialog open={!!viewItem} onOpenChange={(open) => !open && setViewItem(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                <span>Rincian Form QC-007-CAS. 02</span>
+        <GlobalModal
+          open={!!viewItem}
+          onOpenChange={(open) => !open && setViewItem(null)}
+          size="lg"
+          bodyClassName="space-y-4"
+          title={<span className="text-sm font-bold text-slate-900 flex items-center justify-between"><span>Rincian Form QC-007-CAS. 02</span>
                 <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded border">
                   {viewItem.licensePlate}
-                </span>
-              </DialogTitle>
-            </DialogHeader>
+                </span></span>}
+        >
 
             <div className="space-y-3 py-2 text-xs">
               <div className="bg-slate-50 p-2.5 rounded border border-slate-200 space-y-1">
@@ -1258,7 +1264,7 @@ export default function SupplierArmadaPage() {
               />
             </div>
 
-            <DialogFooter className="flex justify-between sm:justify-between">
+            <GlobalModalFooter className="flex justify-between sm:justify-between">
               <Button
                 variant="outline"
                 size="sm"
@@ -1270,9 +1276,8 @@ export default function SupplierArmadaPage() {
               <Button variant="default" size="sm" onClick={() => setViewItem(null)}>
                 Tutup
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
     </div>
   );

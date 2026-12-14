@@ -21,12 +21,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import {
   qcApi,
   IncomingCheckItem,
@@ -154,6 +154,8 @@ function defaultFormData(
 }
 
 export default function IncomingGoodsQualityPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const searchParams = useSearchParams();
   const initialLbmNo = searchParams.get("lbmNo") || "";
   const initialGrId = searchParams.get("goodsReceiptId") || "";
@@ -327,12 +329,18 @@ export default function IncomingGoodsQualityPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan pemeriksaan kualitas barang datang ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan PBD",
+      message: "Hapus catatan pemeriksaan kualitas barang datang ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteIncomingCheck(id);
       setReload((p) => p + 1);
     } catch (err: unknown) {
-      alert(errText(err, "Gagal menghapus data"));
+      await alert(errText(err, "Gagal menghapus data"));
     }
   };
 
@@ -343,7 +351,7 @@ export default function IncomingGoodsQualityPage() {
       await qcApi.postIncomingCheck(id);
       setReload((p) => p + 1);
     } catch (err: unknown) {
-      alert(errText(err, "Gagal memposting dokumen PBD"));
+      await alert(errText(err, "Gagal memposting dokumen PBD"));
     } finally {
       setPostingId(null);
     }
@@ -353,7 +361,7 @@ export default function IncomingGoodsQualityPage() {
   const handlePrintDocument = (item?: IncomingCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela cetak. Izinkan popup browser.");
+      void alert("Gagal membuka jendela cetak. Izinkan popup browser.");
       return;
     }
 
@@ -874,16 +882,15 @@ export default function IncomingGoodsQualityPage() {
       <DataTable columns={columns} data={filteredChecks} isLoading={loading} />
 
       {/* Dialog: Create / Edit Form QC-002-PBD */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-indigo-600" />
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="4xl"
+        title={<span className="text-base font-bold text-slate-900 flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-indigo-600" />
               {editTarget
                 ? "Edit Pemeriksaan Kualitas Barang Datang (QC-002-PBD)"
-                : "Catat Pemeriksaan Kualitas Barang Datang (Form QC-002-PBD Rev. 05)"}
-            </DialogTitle>
-          </DialogHeader>
+                : "Catat Pemeriksaan Kualitas Barang Datang (Form QC-002-PBD Rev. 05)"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             {formError && (
@@ -1280,30 +1287,29 @@ export default function IncomingGoodsQualityPage() {
               />
             )}
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" size="sm" disabled={isSubmitting} className="font-semibold">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui Catatan PBD" : "Simpan Draft PBD"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal: Detail QC-002-PBD */}
       {viewItem && (
-        <Dialog open={!!viewItem} onOpenChange={(open) => !open && setViewItem(null)}>
-          <DialogContent className="max-w-xl">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                <span>Rincian Form QC-002-PBD (Rev. 05)</span>
+        <GlobalModal
+          open={!!viewItem}
+          onOpenChange={(open) => !open && setViewItem(null)}
+          size="xl"
+          bodyClassName="space-y-4"
+          title={<span className="text-sm font-bold text-slate-900 flex items-center justify-between"><span>Rincian Form QC-002-PBD (Rev. 05)</span>
                 <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded border">
                   {viewItem.itemCode || viewItem.batchNo || viewItem.documentNo}
-                </span>
-              </DialogTitle>
-            </DialogHeader>
+                </span></span>}
+        >
 
             <div className="space-y-3 py-2 text-xs">
               <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded border border-slate-200">
@@ -1383,7 +1389,7 @@ export default function IncomingGoodsQualityPage() {
               />
             </div>
 
-            <DialogFooter className="flex justify-between sm:justify-between">
+            <GlobalModalFooter className="flex justify-between sm:justify-between">
               <Button
                 variant="outline"
                 size="sm"
@@ -1395,9 +1401,8 @@ export default function IncomingGoodsQualityPage() {
               <Button variant="default" size="sm" onClick={() => setViewItem(null)}>
                 Tutup
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Lock, Unlock, AlertTriangle, CheckCircle2, History, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePrompt } from "@/components/shared/confirm-modal";
@@ -272,11 +272,13 @@ export default function AccountingPeriodsPage() {
       )}
 
       {/* Checklist & Close Modal */}
-      <Dialog open={!!closeTarget} onOpenChange={(o) => !o && setCloseTarget(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">Checklist Tutup Buku — Periode {closeTarget}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!closeTarget}
+        onOpenChange={(o) => !o && setCloseTarget(null)}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="text-base font-bold">Checklist Tutup Buku — Periode {closeTarget}</span>}
+      >
           {checklistLoading ? (
             <div className="py-8 text-center text-xs text-muted-foreground">Memeriksa dokumen & rekonsiliasi...</div>
           ) : checklist ? (
@@ -326,23 +328,23 @@ export default function AccountingPeriodsPage() {
               )}
             </div>
           ) : null}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setCloseTarget(null)}>
               Batal
             </Button>
             <Button type="button" variant="gradient" size="sm" disabled={busy || checklistLoading} onClick={confirmClose}>
               {busy ? "Memproses..." : `Konfirmasi Tutup Buku ${closeTarget}`}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* Audit Logs Modal */}
-      <Dialog open={!!logsPeriod} onOpenChange={(o) => !o && setLogsPeriod(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">Riwayat Audit Tutup Buku — {logsPeriod}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!logsPeriod}
+        onOpenChange={(o) => !o && setLogsPeriod(null)}
+        size="lg"
+        title={<span className="text-base font-bold">Riwayat Audit Tutup Buku — {logsPeriod}</span>}
+      >
           <div className="max-h-80 overflow-y-auto space-y-2 text-xs">
             {logs.length === 0 ? (
               <p className="py-6 text-center text-muted-foreground">Belum ada riwayat aksi pada periode ini.</p>
@@ -361,8 +363,7 @@ export default function AccountingPeriodsPage() {
               ))
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

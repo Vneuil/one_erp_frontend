@@ -5,7 +5,7 @@ import { Plus, Trash2, Pencil, Wallet, Users, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import {
@@ -386,11 +386,12 @@ export default function PricingTermsPage() {
         </div>
       )}
 
-      <Dialog open={Boolean(editingPaymentTerm)} onOpenChange={(open) => !open && setEditingPaymentTerm(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit Termin Pembayaran</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(editingPaymentTerm)}
+        onOpenChange={(open) => !open && setEditingPaymentTerm(null)}
+        size="sm"
+        title="Edit Termin Pembayaran"
+      >
           <form onSubmit={handleUpdatePaymentTerm} className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
@@ -401,46 +402,46 @@ export default function PricingTermsPage() {
               <Input type="number" value={editPtDays} onChange={(e) => setEditPtDays(Number(e.target.value))} />
             </div>
             {editPtError && <p className="text-rose-600 font-semibold">{editPtError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditingPaymentTerm(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditPtSubmitting}>
                 {isEditPtSubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={Boolean(editingCustomerType)} onOpenChange={(open) => !open && setEditingCustomerType(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit Jenis Pelanggan</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(editingCustomerType)}
+        onOpenChange={(open) => !open && setEditingCustomerType(null)}
+        size="sm"
+        title="Edit Jenis Pelanggan"
+      >
           <form onSubmit={handleUpdateCustomerType} className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
               <Input value={editCtName} onChange={(e) => setEditCtName(e.target.value)} required />
             </div>
             {editCtError && <p className="text-rose-600 font-semibold">{editCtError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditingCustomerType(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditCtSubmitting}>
                 {isEditCtSubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={Boolean(editingTaxRate)} onOpenChange={(open) => !open && setEditingTaxRate(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit Tarif Pajak</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(editingTaxRate)}
+        onOpenChange={(open) => !open && setEditingTaxRate(null)}
+        size="sm"
+        title="Edit Tarif Pajak"
+      >
           <form onSubmit={handleUpdateTaxRate} className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
@@ -463,17 +464,16 @@ export default function PricingTermsPage() {
               </label>
             </div>
             {editTrError && <p className="text-rose-600 font-semibold">{editTrError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditingTaxRate(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditTrSubmitting}>
                 {isEditTrSubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

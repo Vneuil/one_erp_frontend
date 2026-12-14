@@ -28,7 +28,6 @@ import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { MachineSelect, EmployeeSelect, BatchSelect, ProductSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   qcApi,
   SievingMonitoringItem,
@@ -46,6 +45,7 @@ import { useAppStore } from "@/stores/app-store";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { CMTDailyReviewDialog } from "./_components/cmt-daily-review-dialog";
 import { CMTMonthlySection } from "./_components/cmt-monthly-section";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 function getItemGaussPoints(item: MagnetTrapItem): number[] {
   if (Array.isArray(item.gaussPoints) && item.gaussPoints.length > 0) {
@@ -55,6 +55,8 @@ function getItemGaussPoints(item: MagnetTrapItem): number[] {
 }
 
 export default function QCSievingPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const { currentUser } = useAppStore();
   const { canCreate, canEdit, canDelete, canSubmit, canApprove, roleName } = useNavigationAccess();
   const actorDisplayName = currentUser?.name || currentUser?.email || "";
@@ -342,7 +344,7 @@ export default function QCSievingPage() {
       setEditMna(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MNA", err));
+      await alert(formatActionError("Gagal menyimpan form MNA", err));
     }
   };
 
@@ -352,19 +354,25 @@ export default function QCSievingPage() {
       await qcApi.postSievingLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MNA", err));
+      await alert(formatActionError("Gagal memposting form MNA", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMna = async (id: string) => {
-    if (!confirm("Hapus catatan monitoring proses ayak (MNA) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MNA",
+      message: "Hapus catatan monitoring proses ayak (MNA) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteSievingLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MNA", err));
+      await alert(formatActionError("Gagal menghapus form MNA", err));
     }
   };
 
@@ -434,18 +442,23 @@ export default function QCSievingPage() {
       }));
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form CMT", err));
+      await alert(formatActionError("Gagal menyimpan form CMT", err));
     }
   };
 
   const handleSubmitCmt = async (item: MagnetTrapItem) => {
-    if (!window.confirm(`Ajukan pengukuran magnet ${item.documentNo} ke Hierarki Approval?`)) return;
+    const ok = await confirm({
+      title: "Ajukan Pengukuran Magnet Trap",
+      message: `Ajukan pengukuran magnet ${item.documentNo} ke Hierarki Approval?`,
+      confirmText: "Ajukan",
+    });
+    if (!ok) return;
     setSubmittingCmtId(item.id);
     try {
       await qcApi.submitMagnetTrapLog(item.id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal mengajukan pengukuran CMT", err));
+      await alert(formatActionError("Gagal mengajukan pengukuran CMT", err));
     } finally {
       setSubmittingCmtId(null);
     }
@@ -462,19 +475,25 @@ export default function QCSievingPage() {
       await qcApi.postMagnetTrapLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form CMT", err));
+      await alert(formatActionError("Gagal memposting form CMT", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteCmt = async (id: string) => {
-    if (!confirm("Hapus catatan magnet trap (CMT) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan CMT",
+      message: "Hapus catatan magnet trap (CMT) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMagnetTrapLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form CMT", err));
+      await alert(formatActionError("Gagal menghapus form CMT", err));
     }
   };
 
@@ -580,7 +599,7 @@ export default function QCSievingPage() {
       setEditMnm(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MNM", err));
+      await alert(formatActionError("Gagal menyimpan form MNM", err));
     }
   };
 
@@ -590,19 +609,25 @@ export default function QCSievingPage() {
       await qcApi.postMeshBoltLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MNM", err));
+      await alert(formatActionError("Gagal memposting form MNM", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMnm = async (id: string) => {
-    if (!confirm("Hapus catatan monitoring mur & baut (MNM) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MNM",
+      message: "Hapus catatan monitoring mur & baut (MNM) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteMeshBoltLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MNM", err));
+      await alert(formatActionError("Gagal menghapus form MNM", err));
     }
   };
 
@@ -1238,13 +1263,13 @@ export default function QCSievingPage() {
       )}
 
       {/* DIALOG 1: Catat MNA */}
-      <Dialog open={isMnaOpen} onOpenChange={setIsMnaOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editMna ? `Edit Form QC-009-MNA.01 (${editMna.documentNo})` : "Form QC-009-MNA.01: Monitoring Proses Ayak"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMnaOpen}
+        onOpenChange={setIsMnaOpen}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title={editMna ? `Edit Form QC-009-MNA.01 (${editMna.documentNo})` : "Form QC-009-MNA.01: Monitoring Proses Ayak"}
+      >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
               <label className="font-semibold">Tanggal Operasional</label>
@@ -1380,23 +1405,22 @@ export default function QCSievingPage() {
               />
             </div>
           )}
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMnaOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMna}>{editMna ? "Simpan Perubahan" : "Simpan Draft MNA"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG 2: Catat CMT */}
-      <Dialog open={isCmtOpen} onOpenChange={setIsCmtOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editCmt ? `Edit Form QC-038-CMT (${editCmt.documentNo})` : "Form QC-038-CMT: Catatan Pemakaian Magnet Trap"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCmtOpen}
+        onOpenChange={setIsCmtOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={editCmt ? `Edit Form QC-038-CMT (${editCmt.documentNo})` : "Form QC-038-CMT: Catatan Pemakaian Magnet Trap"}
+      >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
               <label className="font-semibold">Tanggal Pemeriksaan</label>
@@ -1536,23 +1560,22 @@ export default function QCSievingPage() {
               />
             </div>
           )}
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsCmtOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveCmt}>{editCmt ? "Simpan Perubahan" : "Simpan Draft CMT"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DIALOG 3: Catat MNM */}
-      <Dialog open={isMnmOpen} onOpenChange={setIsMnmOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editMnm ? `Edit Form QC-011-MNM. 01 (${editMnm.documentNo})` : `Form QC-011-MNM. 01: Monitoring Mur & Baut Mesh Ayakan (${stage === "matang" ? "Matang" : "Mentah"})`}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMnmOpen}
+        onOpenChange={setIsMnmOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={editMnm ? `Edit Form QC-011-MNM. 01 (${editMnm.documentNo})` : `Form QC-011-MNM. 01: Monitoring Mur & Baut Mesh Ayakan (${stage === "matang" ? "Matang" : "Mentah"})`}
+      >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
               <label className="font-semibold">Tanggal Pemeriksaan</label>
@@ -1663,14 +1686,13 @@ export default function QCSievingPage() {
               />
             </div>
           )}
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMnmOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMnm}>{editMnm ? "Simpan Perubahan" : "Simpan Draft MNM"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

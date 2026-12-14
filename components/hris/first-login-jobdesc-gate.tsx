@@ -4,6 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ShieldAlert, CheckCircle2, FileText, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  GlobalModal,
+  GlobalModalTitle,
+  GlobalModalDescription,
+} from "@/components/shared/global-modal";
 import { hrisApi, type OnboardingStatus } from "@/lib/api/hris";
 import { useAppStore } from "@/stores/app-store";
 
@@ -54,30 +59,31 @@ export function FirstLoginJobdescGate() {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="jobdesc-gate-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4"
-    >
-      <div className="w-full max-w-2xl rounded-2xl border border-border bg-white shadow-2xl overflow-hidden">
+    <GlobalModal
+      open={Boolean(status?.requiresJobdescAck)}
+      dismissible={false}
+      size="2xl"
+      overlayClassName="bg-slate-950/80 backdrop-blur-sm"
+      contentClassName="p-0 sm:p-0 gap-0 overflow-hidden"
+      header={
         <div className="bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-5 text-white">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="jobdesc-gate-title" className="text-lg font-bold">
+              <GlobalModalTitle id="jobdesc-gate-title" className="text-lg font-bold text-white">
                 Persetujuan Job Description (Wajib Login Pertama)
-              </h2>
-              <p className="text-xs text-white/85">
+              </GlobalModalTitle>
+              <GlobalModalDescription className="text-xs text-white/85 mt-0.5">
                 Untuk keperluan jejak audit onboarding, Anda wajib membaca dan menyetujui uraian tugas Anda sebelum mengakses menu sistem.
-              </p>
+              </GlobalModalDescription>
             </div>
           </div>
         </div>
-
-        <div className="p-6 space-y-4">
+      }
+    >
+      <div className="p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-border bg-slate-50/70 p-3.5 text-sm">
             <div>
               <div className="text-xs text-muted-foreground">Nama Karyawan</div>
@@ -154,7 +160,6 @@ export function FirstLoginJobdescGate() {
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+    </GlobalModal>
   );
 }

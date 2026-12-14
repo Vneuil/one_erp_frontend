@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { Printer, X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { PurchaseOrderItem } from "@/lib/api/procurement";
 import { ProductItem } from "@/lib/api/products";
 import { SupplierItem } from "@/lib/api/suppliers";
@@ -89,13 +89,15 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-4xl max-h-[92vh] overflow-y-auto p-0 border-none bg-slate-100 sm:rounded-xl">
-        {/* Accessible Dialog Header */}
-        <div className="sr-only">
-          <DialogTitle>Preview Cetak Purchase Order {po.orderNo}</DialogTitle>
-          <DialogDescription>Pratinjau cetak dokumen PO resmi CV Manna Anugerah Sejahtera</DialogDescription>
-        </div>
+    <GlobalModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="4xl"
+      hideHeader
+      title={`Preview Cetak Purchase Order ${po.orderNo}`}
+      description="Pratinjau cetak dokumen PO resmi CV Manna Anugerah Sejahtera"
+      contentClassName="p-0 border-none bg-slate-100"
+    >
 
         {/* Top Control Bar (Hidden on print) */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur print:hidden">
@@ -349,8 +351,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
             }
           }
         `}</style>
-      </DialogContent>
-    </Dialog>
+    </GlobalModal>
   );
 }
 

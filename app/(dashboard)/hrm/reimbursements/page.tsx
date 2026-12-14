@@ -14,13 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useAppStore } from "@/stores/app-store";
 import {
   reimbursementApi,
@@ -410,9 +404,12 @@ export default function ReimbursementsPage() {
       </div>
 
       {/* Modal Ajukan Reimbursement */}
-      <Dialog open={evidenceFor !== null} onOpenChange={(o) => !o && setEvidenceFor(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Bukti klaim {evidenceFor?.claimNo}</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={evidenceFor !== null}
+        onOpenChange={(o) => !o && setEvidenceFor(null)}
+        size="md"
+        title={<>Bukti klaim {evidenceFor?.claimNo}</>}
+      >
           <div className="space-y-3 text-xs">
             {evError && <p role="alert" className="text-rose-700">{evError}</p>}
             <ul className="space-y-1.5">
@@ -433,17 +430,15 @@ export default function ReimbursementsPage() {
               </div>
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={isNewClaimOpen} onOpenChange={setIsNewClaimOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Form Pengajuan Reimbursement</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewClaimOpen}
+        onOpenChange={setIsNewClaimOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Form Pengajuan Reimbursement</span></span>}
+      >
 
           <form onSubmit={handleCreateClaim} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -495,7 +490,7 @@ export default function ReimbursementsPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -508,10 +503,9 @@ export default function ReimbursementsPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Kirim Pengajuan Klaim
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

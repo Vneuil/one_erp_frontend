@@ -22,7 +22,7 @@ import {
 } from "@/lib/api/assets";
 import { CategorySelect } from "@/components/assets/category-select";
 import { useAssetCategories } from "@/components/assets/use-asset-categories";
-import { useConfirm } from "@/components/shared/confirm-modal";
+import { GlobalModal, useConfirm } from "@/components/shared/global-modal";
 
 const selectClass =
   "mt-1 flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary";
@@ -416,13 +416,17 @@ export default function AssetsPage() {
       />
 
       {/* Modal Tambah Aktiva */}
-      {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-bold text-foreground mb-1">Tambah Aktiva Tetap Baru</h3>
-            <p className="text-xs text-muted-foreground mb-4">
-              Nilai residu dan parameter penyusutan dapat dipisahkan antara buku komersial (GL) dan buku fiskal (pajak).
-            </p>
+      <GlobalModal
+        open={isCreateOpen}
+        onOpenChange={(next) => {
+          if (!submitting) setIsCreateOpen(next);
+        }}
+        size="2xl"
+        title="Tambah Aktiva Tetap Baru"
+        description="Nilai residu dan parameter penyusutan dapat dipisahkan antara buku komersial (GL) dan buku fiskal (pajak)."
+        dismissible={!submitting}
+      >
+        <div>
 
             {formError && (
               <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -698,9 +702,8 @@ export default function AssetsPage() {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </GlobalModal>
     </div>
   );
 }

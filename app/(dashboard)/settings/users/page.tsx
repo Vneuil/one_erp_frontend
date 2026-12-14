@@ -5,21 +5,16 @@ import Link from "next/link";
 import { Plus, Users, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { usersApi, UserItem } from "@/lib/api/users";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
+import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function UsersSettingsPage() {
+  const alert = useAlert();
   const [users, setUsers] = React.useState<UserItem[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [roles, setRoles] = React.useState<RoleItem[]>([]);
@@ -52,7 +47,7 @@ export default function UsersSettingsPage() {
       await usersApi.assignRole(userId, roleId || null);
       fetchUsers();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal mengubah role.");
+      await alert(err instanceof Error ? err.message : "Gagal mengubah role.");
     }
   };
 
@@ -61,7 +56,7 @@ export default function UsersSettingsPage() {
       await usersApi.update(u.id, { isActive: !u.isActive });
       fetchUsers();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal memperbarui status akun.");
+      await alert(err instanceof Error ? err.message : "Gagal memperbarui status akun.");
     }
   };
 
@@ -243,11 +238,7 @@ export default function UsersSettingsPage() {
         searchPlaceholder="Search user by name or email..."
       />
 
-      <Dialog open={isInviteOpen} onOpenChange={setIsInviteOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add User</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isInviteOpen} onOpenChange={setIsInviteOpen} size="lg" title="Add User">
           <form onSubmit={handleCreateUser} className="space-y-4">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -293,17 +284,16 @@ export default function UsersSettingsPage() {
                 ))}
               </select>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsInviteOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting}>
                 {isSubmitting ? "Menyimpan..." : "Create User"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

@@ -17,13 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
@@ -367,11 +361,7 @@ export default function CommissionsPage() {
         )}
       </div>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Catat Komisi Penjualan</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="lg" title="Catat Komisi Penjualan">
           <form onSubmit={handleCreateRecord} className="space-y-3">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -428,14 +418,13 @@ export default function CommissionsPage() {
                 ))}
               </select>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" disabled={isSubmitting} className="text-xs font-semibold">
                 {isSubmitting ? "Menyimpan..." : "Catat Komisi"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

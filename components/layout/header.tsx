@@ -32,6 +32,7 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { useTranslation } from "@/lib/i18n/translations";
 import { tenantsApi, TenantItem } from "@/lib/api/tenants";
 import { hropsApi, NotificationItem } from "@/lib/api/hrops";
+import { useAlert } from "@/components/shared/global-modal";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -61,6 +62,7 @@ const toHeaderNotification = (n: NotificationItem): HeaderNotification => ({
 const NOTIFICATION_POLL_MS = 60_000;
 
 export function Header() {
+  const alert = useAlert();
   const router = useRouter();
   const { toggleMobileOpen } = useSidebarStore();
   const { currentCompany, currentUser, setToken, setCommandMenuOpen, logout } = useAppStore();
@@ -143,7 +145,7 @@ export function Header() {
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to switch tenant";
-      alert(message);
+      await alert(message);
     } finally {
       setSwitching(false);
     }

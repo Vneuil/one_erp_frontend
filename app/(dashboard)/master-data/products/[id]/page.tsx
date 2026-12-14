@@ -14,13 +14,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import {
   productsApi,
   isProductActive,
@@ -576,16 +570,16 @@ function ProductDetail() {
       </Tabs>
 
       {/* Edit Dialog */}
-      <Dialog
+      <GlobalModal
         open={isEditOpen}
         onOpenChange={(open) => {
           if (!isSaving && !bufferSaving) setIsEditOpen(open);
         }}
+        dismissible={!isSaving && !bufferSaving}
+        size="2xl"
+        title="Edit Product"
+        bodyClassName="space-y-4"
       >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Product</DialogTitle>
-          </DialogHeader>
           <form onSubmit={handleEditProduct} className="space-y-4">
             {saveError && (
               <p role="alert" className="text-sm text-rose-700">
@@ -880,7 +874,7 @@ function ProductDetail() {
               </div>
             )}
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -893,7 +887,7 @@ function ProductDetail() {
               <Button type="submit" variant="gradient" size="sm" disabled={isSaving || bufferSaving}>
                 {isSaving ? "Menyimpan..." : "Save Changes"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
 
           <section className="border-t pt-4 space-y-3">
@@ -987,8 +981,7 @@ function ProductDetail() {
               </p>
             )}
           </section>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
     </div>
   );
 }

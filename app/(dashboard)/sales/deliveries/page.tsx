@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Truck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
@@ -264,11 +258,12 @@ export default function DeliveriesPage() {
         searchPlaceholder="Search delivery order number..."
       />
 
-      <Dialog open={costTarget !== null} onOpenChange={(o) => !o && setCostTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Resi & Biaya Kirim — {costTarget?.deliveryNumber}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={costTarget !== null}
+        onOpenChange={(o) => !o && setCostTarget(null)}
+        size="md"
+        title={<>Resi & Biaya Kirim — {costTarget?.deliveryNumber}</>}
+      >
           <form onSubmit={saveCost} className="space-y-3 text-xs">
             {costError && <p role="alert" className="text-rose-700">{costError}</p>}
             <label className="block space-y-1 font-semibold">Kurir / ekspedisi<Input value={costCarrier} onChange={(e) => setCostCarrier(e.target.value)} /></label>
@@ -281,19 +276,19 @@ export default function DeliveriesPage() {
                 <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={costPaidNow} onChange={(e) => setCostPaidNow(e.target.checked)} /> Sudah dibayar tunai (jika tidak, dicatat sebagai hutang ke kurir)</label>
               </>
             )}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setCostTarget(null)}>Batal</Button>
               <Button type="submit" size="sm" disabled={costBusy}>{costBusy ? "Menyimpan..." : "Simpan"}</Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create Delivery Note</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        size="lg"
+        title="Create Delivery Note"
+      >
           <form onSubmit={handleCreateDelivery} className="space-y-4">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -418,17 +413,16 @@ export default function DeliveriesPage() {
               <label className="text-xs font-medium text-foreground">Delivery Date</label>
               <Input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting || isMarketplaceOrder}>
                 {isSubmitting ? "Menyimpan..." : "Create Delivery Note"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

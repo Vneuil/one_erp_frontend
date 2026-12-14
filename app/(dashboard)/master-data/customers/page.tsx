@@ -8,7 +8,7 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { customersApi, CustomerItem, CustomerAddress, CustomerType, CountryItem, CityItem, NIL_UUID } from "@/lib/api/customers";
 import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { downloadCsv } from "@/lib/utils/csv";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
@@ -402,11 +402,12 @@ export default function CustomersPage() {
         <DataTable columns={columns} data={customers} isLoading={isLoading} searchKey="name" searchPlaceholder="Cari pelanggan berdasarkan nama atau kode..." />
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingId ? "Edit Pelanggan" : "Tambah Pelanggan Baru"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        size="xl"
+        title={editingId ? "Edit Pelanggan" : "Tambah Pelanggan Baru"}
+      >
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Tipe Pelanggan *" hint="B2B-0001 / B2C-0001">
@@ -658,15 +659,14 @@ export default function CustomersPage() {
               <Field label="NIK"><Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} inputMode="numeric" placeholder="16 digit" /></Field>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setDialogOpen(false)}>Batal</Button>
               <Button type="submit" variant="gradient" size="sm" className="font-semibold" disabled={saving}>
                 {editingId ? "Simpan Perubahan" : "Simpan Pelanggan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       <CityManagerDialog
         open={cityDialogOpen}
@@ -766,11 +766,13 @@ function CountryManagerDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Kelola Daftar Negara</DialogTitle>
-        </DialogHeader>
+    <GlobalModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      bodyClassName="space-y-4"
+      title="Kelola Daftar Negara"
+    >
         <div className="space-y-3 text-xs">
           <form onSubmit={add} className="flex gap-2">
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama negara baru" aria-label="Nama negara baru" />
@@ -816,11 +818,10 @@ function CountryManagerDialog({
             ))}
           </ul>
         </div>
-        <DialogFooter>
+        <GlobalModalFooter>
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>Tutup</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </GlobalModalFooter>
+      </GlobalModal>
   );
 }
 
@@ -894,11 +895,13 @@ function CityManagerDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Kelola Daftar Kota{country ? ` — ${country.name}` : ""}</DialogTitle>
-        </DialogHeader>
+    <GlobalModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      bodyClassName="space-y-4"
+      title={<>Kelola Daftar Kota{country ? ` — ${country.name}` : ""}</>}
+    >
         <div className="space-y-3 text-xs">
           <form onSubmit={add} className="flex gap-2">
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama kota baru" aria-label="Nama kota baru" />
@@ -944,10 +947,9 @@ function CityManagerDialog({
             ))}
           </ul>
         </div>
-        <DialogFooter>
+        <GlobalModalFooter>
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>Tutup</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </GlobalModalFooter>
+      </GlobalModal>
   );
 }

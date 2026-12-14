@@ -6,7 +6,7 @@ import { FilePlus2, Plus, Trash2, CheckCircle2, Ban, Pencil, FileSpreadsheet } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -479,14 +479,14 @@ function NotesInner() {
         </CardContent>
       </Card>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <FilePlus2 className="h-4 w-4 text-brand-primary" />
-              {editingId ? "Edit Draft Nota" : type === "debit" ? "Buat Nota Debit (ND)" : "Buat Nota Kredit (NK)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={open}
+        onOpenChange={setOpen}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base font-bold"><FilePlus2 className="h-4 w-4 text-brand-primary" />
+              {editingId ? "Edit Draft Nota" : type === "debit" ? "Buat Nota Debit (ND)" : "Buat Nota Kredit (NK)"}</span>}
+      >
           <div className="space-y-3.5 text-xs">
             <PeriodLockBanner date={date} />
             {formError && (
@@ -690,7 +690,7 @@ function NotesInner() {
             </div>
           </div>
 
-          <DialogFooter className="gap-2 pt-2">
+          <GlobalModalFooter className="gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
               Batal
             </Button>
@@ -700,9 +700,8 @@ function NotesInner() {
             <Button type="button" variant="gradient" size="sm" disabled={busy} onClick={() => handleSave(false)}>
               {busy ? "Memproses..." : "Simpan & Posting"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

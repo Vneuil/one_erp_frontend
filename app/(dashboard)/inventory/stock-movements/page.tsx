@@ -6,17 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { downloadCsv } from "@/lib/utils/csv";
 import { inventoryApi, WarehouseItem, MovementItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem, isProductActive, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
+import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface StockMovementRow {
   id: string;
@@ -48,6 +42,7 @@ const movementTypeLabels: Record<string, string> = {
 };
 
 export default function StockMovementsPage() {
+  const alert = useAlert();
   const { currentUser } = useAppStore();
   const [rawMovements, setRawMovements] = React.useState<MovementItem[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -238,13 +233,13 @@ export default function StockMovementsPage() {
   // Cetak Dokumen Resmi Kartu Stok (KSB PDF View)
   const handlePrintKSB = () => {
     if (!selectedProduct) {
-      alert("Pilih produk terlebih dahulu untuk mencetak Kartu Stok.");
+      void alert("Pilih produk terlebih dahulu untuk mencetak Kartu Stok.");
       return;
     }
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
+      void alert("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
       return;
     }
 
@@ -628,11 +623,11 @@ export default function StockMovementsPage() {
       />
 
       {/* Modal Input Transaksi Stok Cepat */}
-      <Dialog open={dialogMode !== null} onOpenChange={(open) => !open && setDialogMode(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              {dialogMode === "reject" ? (
+      <GlobalModal
+        open={dialogMode !== null}
+        onOpenChange={(open) => !open && setDialogMode(null)}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2">{dialogMode === "reject" ? (
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
               ) : dialogMode === "out" ? (
                 <PackageMinus className="h-4 w-4 text-rose-600" />
@@ -645,9 +640,8 @@ export default function StockMovementsPage() {
                   : dialogMode === "out"
                   ? "Pengeluaran Stok (Stock Out)"
                   : "Penerimaan Stok (Stock In)"}
-              </span>
-            </DialogTitle>
-          </DialogHeader>
+              </span></span>}
+      >
 
           <form onSubmit={handleSubmitAdjustment} className="space-y-3.5 text-xs pt-1">
             {formError && (
@@ -734,7 +728,7 @@ export default function StockMovementsPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -753,10 +747,9 @@ export default function StockMovementsPage() {
               >
                 {isSubmitting ? "Menyimpan..." : "Simpan Mutasi Kartu Stok"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

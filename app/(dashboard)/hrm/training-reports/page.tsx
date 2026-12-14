@@ -6,12 +6,7 @@ import { BarChart3, Download, Eye, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { hrisApi, type TrainingReportSummary, type TrainingScheduleReport } from "@/lib/api/hris";
 
 export default function TrainingReportsPage() {
@@ -196,11 +191,12 @@ export default function TrainingReportsPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={Boolean(detail)} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Detail Feedback: {detail?.title}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(detail)}
+        onOpenChange={(open) => !open && setDetail(null)}
+        size="2xl"
+        title={<>Detail Feedback: {detail?.title}</>}
+      >
           {detail && (
             <div className="space-y-3 text-xs">
               {(detail.evaluations || []).length === 0 ? (
@@ -222,8 +218,7 @@ export default function TrainingReportsPage() {
               )}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

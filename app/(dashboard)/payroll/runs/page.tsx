@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { payrollApi, type PayrollEntry } from "@/lib/api/payroll";
@@ -294,11 +294,13 @@ export default function PayrollRunsPage() {
         </Card>
 
         {/* Detailed Payslip Dialog */}
-        <Dialog open={Boolean(slip)} onOpenChange={(open) => !open && setSlip(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Slip Gaji Rinci — {slip?.employeeName}</DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(slip)}
+          onOpenChange={(open) => !open && setSlip(null)}
+          size="lg"
+          bodyClassName="space-y-4"
+          title={<>Slip Gaji Rinci — {slip?.employeeName}</>}
+        >
             {slip && (
               <div className="space-y-3 text-xs">
                 <div className="rounded-xl bg-slate-50 border border-border p-3 grid grid-cols-2 gap-2">
@@ -339,16 +341,15 @@ export default function PayrollRunsPage() {
                 </div>
               </div>
             )}
-            <DialogFooter className="print:hidden">
+            <GlobalModalFooter className="print:hidden">
               <Button variant="outline" size="sm" onClick={() => window.print()}>
                 Cetak Slip
               </Button>
               <Button variant="gradient" size="sm" onClick={() => setSlip(null)}>
                 Tutup
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       </div>
     </PayrollAccessGuard>
   );

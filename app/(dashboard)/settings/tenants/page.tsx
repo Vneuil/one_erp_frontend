@@ -4,19 +4,14 @@ import * as React from "react";
 import { Plus, Building2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { tenantsApi, TenantItem } from "@/lib/api/tenants";
 import { useAppStore } from "@/stores/app-store";
+import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function TenantsSettingsPage() {
+  const alert = useAlert();
   const { setToken } = useAppStore();
   const [tenants, setTenants] = React.useState<TenantItem[]>([]);
   const [activeTenantId, setActiveTenantId] = React.useState<string | null>(null);
@@ -74,7 +69,7 @@ export default function TenantsSettingsPage() {
       setToken(res.data.accessToken);
       window.location.reload();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal berpindah tenant");
+      await alert(err instanceof Error ? err.message : "Gagal berpindah tenant");
       setSwitchingId(null);
     }
   };
@@ -140,11 +135,7 @@ export default function TenantsSettingsPage() {
         )}
       </div>
 
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Tenant</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isAddOpen} onOpenChange={setIsAddOpen} size="lg" title="Add Tenant">
           <form onSubmit={handleCreateTenant} className="space-y-4 text-xs">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
@@ -159,17 +150,16 @@ export default function TenantsSettingsPage() {
               <label className="text-xs font-medium text-foreground">Kode *</label>
               <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="SBY" required />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting}>
                 {isSubmitting ? "Menyimpan..." : "Add Tenant"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

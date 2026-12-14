@@ -6,13 +6,7 @@ import { Plus, Shield, Trash2, SlidersHorizontal, Pencil, FileText, Lock } from 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
@@ -249,11 +243,7 @@ export default function RolesSettingsPage() {
         </div>
       )}
 
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Buat Role Baru</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isCreateOpen} onOpenChange={setIsCreateOpen} size="lg" title="Buat Role Baru">
           <form onSubmit={handleCreateRole} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">
@@ -278,23 +268,23 @@ export default function RolesSettingsPage() {
               />
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmittingCreate}>
                 {isSubmittingCreate ? "Menyimpan..." : "Buat Role"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!editingRole} onOpenChange={(open) => { if (!open) setEditingRole(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Role & Job Description</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!editingRole}
+        onOpenChange={(open) => { if (!open) setEditingRole(null); }}
+        size="lg"
+        title="Edit Role & Job Description"
+      >
           <form onSubmit={handleUpdateRole} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama Role</label>
@@ -331,17 +321,16 @@ export default function RolesSettingsPage() {
               />
             </div>
             {editError && <p className="text-xs text-rose-600 font-semibold">{editError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditingRole(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmittingEdit}>
                 {isSubmittingEdit ? "Menyimpan..." : "Simpan Perubahan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

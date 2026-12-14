@@ -15,6 +15,7 @@ import {
   Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/shared/global-modal";
 import {
   procurementApi,
   GoodsReceiptItem,
@@ -33,6 +34,7 @@ export default function WeighingModePage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const confirm = useConfirm();
 
   const receiptId = (Array.isArray(params?.id) ? params.id[0] : params?.id) as string;
   const lineId = searchParams.get("lineId") || "";
@@ -251,11 +253,14 @@ export default function WeighingModePage() {
     handleKeyDown(e);
   };
 
-  const handleBackToDetail = () => {
+  const handleBackToDetail = async () => {
     if (hasUnsavedChanges) {
-      const ok = window.confirm(
-        "Ada perubahan timbangan yang belum disimpan. Yakin ingin kembali tanpa menyimpan?"
-      );
+      const ok = await confirm({
+        title: "Perubahan Belum Disimpan",
+        message: "Ada perubahan timbangan yang belum disimpan. Yakin ingin kembali tanpa menyimpan?",
+        confirmText: "Kembali Tanpa Simpan",
+        variant: "warning",
+      });
       if (!ok) return;
     }
     router.push(`/procurement/receipts/${receiptId}`);

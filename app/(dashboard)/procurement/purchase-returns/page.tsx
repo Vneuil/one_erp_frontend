@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -153,13 +147,12 @@ export default function PurchaseReturnsPage() {
         />
       )}
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-1.5">
-              <Undo2 className="h-4 w-4 text-brand-primary" /> Buat Retur Pembelian
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="lg"
+        title={<span className="flex items-center gap-1.5"><Undo2 className="h-4 w-4 text-brand-primary" /> Buat Retur Pembelian</span>}
+      >
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Penerimaan Barang</label>
@@ -192,14 +185,13 @@ export default function PurchaseReturnsPage() {
               <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Barang rusak, salah kirim, dll." />
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" disabled={isSubmitting} className="text-xs font-semibold">
                 {isSubmitting ? "Menyimpan..." : "Buat Retur"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

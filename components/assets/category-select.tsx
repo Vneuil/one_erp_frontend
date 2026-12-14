@@ -5,13 +5,7 @@ import Link from "next/link";
 import { Settings2, Pencil, Trash2, Check, X, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { assetsApi, AssetCategory, AssetCategoryAsset, ASSET_STATUS_LABELS } from "@/lib/api/assets";
 import { useConfirm } from "@/components/shared/confirm-modal";
 
@@ -130,12 +124,14 @@ export function CategorySelect({ value, onChange, categories, onCategoriesChange
         </Button>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Kelola Kategori Aktiva Tetap</DialogTitle>
-            <DialogDescription>Tambah, ubah nama, atau hapus kategori.</DialogDescription>
-          </DialogHeader>
+      <GlobalModal
+        open={open}
+        onOpenChange={setOpen}
+        size="md"
+        bodyClassName="space-y-4"
+        title="Kelola Kategori Aktiva Tetap"
+        description="Tambah, ubah nama, atau hapus kategori."
+      >
 
           {error && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>
@@ -256,8 +252,7 @@ export function CategorySelect({ value, onChange, categories, onCategoriesChange
               <li className="px-3 py-4 text-center text-xs text-muted-foreground">Belum ada kategori</li>
             )}
           </ul>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </>
   );
 }

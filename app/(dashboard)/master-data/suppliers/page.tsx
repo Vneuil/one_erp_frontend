@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { suppliersApi, supplierCodesApi, SupplierItem, SupplierCodeItem, VendorTypeOption } from "@/lib/api/suppliers";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 import { productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { downloadCsv } from "@/lib/utils/csv";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
@@ -459,11 +459,12 @@ export default function SuppliersPage() {
       )}
 
       {/* Modal Tambah / Edit Profil Vendor */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingId ? "Edit Profil Vendor" : "Tambah Vendor Baru"}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        size="lg"
+        title={editingId ? "Edit Profil Vendor" : "Tambah Vendor Baru"}
+      >
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <Field label="Nama Vendor / Perusahaan *">
               <Input
@@ -687,27 +688,25 @@ export default function SuppliersPage() {
               </div>
             )}
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setDialogOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" className="font-semibold" disabled={saving}>
                 {editingId ? "Simpan Perubahan" : "Simpan Vendor"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Quick Add Kode Vendor ke Vendor Ini */}
-      <Dialog open={addCodeOpen} onOpenChange={setAddCodeOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Tag className="h-4 w-4 text-brand-primary" />
-              Tambah Kode Vendor Baru
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={addCodeOpen}
+        onOpenChange={setAddCodeOpen}
+        size="md"
+        title={<span className="flex items-center gap-2"><Tag className="h-4 w-4 text-brand-primary" />
+              Tambah Kode Vendor Baru</span>}
+      >
           {targetSupplier && (
             <form onSubmit={handleAddCodeSubmit} className="space-y-4 text-xs">
               <div className="rounded-lg bg-muted/40 p-3 border border-border/60 text-xs">
@@ -792,18 +791,17 @@ export default function SuppliersPage() {
                 />
               </Field>
 
-              <DialogFooter className="pt-2">
+              <GlobalModalFooter className="pt-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setAddCodeOpen(false)}>
                   Batal
                 </Button>
                 <Button type="submit" variant="gradient" size="sm" className="font-semibold" disabled={isAddingCode}>
                   {isAddingCode ? "Menyimpan..." : "Simpan Kode"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

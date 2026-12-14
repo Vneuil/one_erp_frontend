@@ -20,21 +20,17 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
   qcApi,
   FilterMeshMonitoringItem,
   CreateFilterMeshInput,
 } from "@/lib/api/qc";
 import { exportMMVExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function QCVcoPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
@@ -159,7 +155,7 @@ export default function QCVcoPage() {
       setEditMmv(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MMV", err));
+      await alert(formatActionError("Gagal menyimpan form MMV", err));
     }
   };
 
@@ -169,19 +165,25 @@ export default function QCVcoPage() {
       await qcApi.postFilterMeshLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MMV", err));
+      await alert(formatActionError("Gagal memposting form MMV", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteMmv = async (id: string) => {
-    if (!confirm("Hapus catatan monitoring saringan mesh VCO (MMV) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MMV",
+      message: "Hapus catatan monitoring saringan mesh VCO (MMV) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteFilterMeshLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MMV", err));
+      await alert(formatActionError("Gagal menghapus form MMV", err));
     }
   };
 
@@ -374,14 +376,14 @@ export default function QCVcoPage() {
       </Card>
 
       {/* DIALOG: Catat MMV */}
-      <Dialog open={isMmvOpen} onOpenChange={setIsMmvOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Filter className="h-5 w-5 text-cyan-600" />
-              {editMmv ? `Edit Form QC-011-MMV. 01 (${editMmv.documentNo})` : "Form QC-011-MMV. 01: Monitoring Kondisi Mesh Saringan VCO"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isMmvOpen}
+        onOpenChange={setIsMmvOpen}
+        size="xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2"><Filter className="h-5 w-5 text-cyan-600" />
+              {editMmv ? `Edit Form QC-011-MMV. 01 (${editMmv.documentNo})` : "Form QC-011-MMV. 01: Monitoring Kondisi Mesh Saringan VCO"}</span>}
+      >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
               <label className="font-semibold">Tanggal Pemeriksaan *</label>
@@ -485,16 +487,15 @@ export default function QCVcoPage() {
               />
             </div>
           )}
-          <DialogFooter className="mt-4">
+          <GlobalModalFooter className="mt-4">
             <Button variant="outline" onClick={() => setIsMmvOpen(false)}>
               Batal
             </Button>
             <Button onClick={handleSaveMmv} className="bg-cyan-600 hover:bg-cyan-700">
               {editMmv ? "Simpan Perubahan" : "Simpan Draft MMV"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

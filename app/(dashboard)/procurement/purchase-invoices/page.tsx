@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Wallet, History, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -381,11 +375,7 @@ export default function PurchaseInvoicesPage() {
         />
       )}
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Catat Faktur Vendor</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="lg" title="Catat Faktur Vendor">
           <form onSubmit={handleRecordInvoice} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Pesanan Pembelian (opsional)</label>
@@ -463,20 +453,20 @@ export default function PurchaseInvoicesPage() {
             </div>
             <InvoiceAdjustmentsFields subtotal={totalAmount} value={adjust} onChange={setAdjust} additionalLabel="Ongkir / biaya masuk" vatKind="input" />
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
                 Record Invoice
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!payTarget} onOpenChange={(open) => !open && setPayTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Catat Pembayaran Pembelian</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!payTarget}
+        onOpenChange={(open) => !open && setPayTarget(null)}
+        size="md"
+        title="Catat Pembayaran Pembelian"
+      >
           {payTarget && (
             <form onSubmit={handleRecordPayment} className="space-y-3 text-xs">
               <PeriodLockBanner date={payDate} />
@@ -566,24 +556,24 @@ export default function PurchaseInvoicesPage() {
               </div>
 
               {payError && <p className="text-xs text-rose-600 font-semibold">{payError}</p>}
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPayTarget(null)}>
                   Batal
                 </Button>
                 <Button type="submit" variant="gradient" disabled={isPaying} className="text-xs font-semibold">
                   {isPaying ? "Memproses..." : "Catat Pembayaran"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={!!historyTarget} onOpenChange={(open) => !open && setHistoryTarget(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Riwayat Pembayaran — {historyTarget?.invoiceNumber}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!historyTarget}
+        onOpenChange={(open) => !open && setHistoryTarget(null)}
+        size="2xl"
+        title={<>Riwayat Pembayaran — {historyTarget?.invoiceNumber}</>}
+      >
           <div className="max-h-80 overflow-auto text-xs erp-table-scroll">
             {loadingPayments ? (
               <p className="py-6 text-center text-muted-foreground">Memuat riwayat pembayaran...</p>
@@ -630,8 +620,7 @@ export default function PurchaseInvoicesPage() {
               </table>
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

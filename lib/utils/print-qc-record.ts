@@ -2,6 +2,7 @@
  * Generic "Cetak / Simpan PDF" for any QC form record. Opens a print-ready A4
  * page; in the browser print dialog choose "Save as PDF".
  */
+import { alertModal } from "@/components/shared/global-modal";
 
 const LABELS: Record<string, string> = {
   documentNo: "No. Dokumen",
@@ -76,7 +77,7 @@ export interface PrintQcRecordOptions {
 export function printQcRecord({ title, record, labels = {}, omit = [] }: PrintQcRecordOptions): void {
   const w = window.open("", "_blank");
   if (!w) {
-    alert("Gagal membuka jendela cetak. Izinkan popup browser.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup browser.");
     return;
   }
   const rec = record as Record<string, unknown>;

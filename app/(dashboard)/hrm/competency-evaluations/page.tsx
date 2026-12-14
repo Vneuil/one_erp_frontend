@@ -6,13 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem } from "@/lib/api/hrm";
 import { hrisApi, type KPIEvaluation, type KPIParameter } from "@/lib/api/hris";
 
@@ -393,13 +387,12 @@ export default function CompetencyEvaluationsPage() {
       )}
 
       {/* Modal Form Evaluasi KPI 1 Arah */}
-      <Dialog open={openEval} onOpenChange={setOpenEval}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-bold">
-              {editingId ? "Edit Evaluasi Kompetensi Tahunan" : `Penilaian Kompetensi Tahunan (${year})`}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={openEval}
+        onOpenChange={setOpenEval}
+        size="2xl"
+        title={<span className="font-bold">{editingId ? "Edit Evaluasi Kompetensi Tahunan" : `Penilaian Kompetensi Tahunan (${year})`}</span>}
+      >
           <form onSubmit={handleSaveEval} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1 font-semibold">
@@ -483,17 +476,16 @@ export default function CompetencyEvaluationsPage() {
               </label>
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setOpenEval(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={saving}>
                 {saving ? "Menyimpan..." : "Simpan Evaluasi"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

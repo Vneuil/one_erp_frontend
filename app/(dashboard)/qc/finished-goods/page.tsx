@@ -22,7 +22,6 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   qcApi,
   FinishedGoodsInspectionItem,
@@ -30,8 +29,11 @@ import {
 } from "@/lib/api/qc";
 import { exportFinishedGoodsToExcel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function QCFinishedGoodsPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [decisionFilter, setDecisionFilter] = React.useState<string>("");
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -155,7 +157,7 @@ export default function QCFinishedGoodsPage() {
       setEditTarget(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan pemeriksaan produk jadi", err));
+      await alert(formatActionError("Gagal menyimpan pemeriksaan produk jadi", err));
     }
   };
 
@@ -165,19 +167,25 @@ export default function QCFinishedGoodsPage() {
       await qcApi.postFinishedGoodsLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting pemeriksaan PJD", err));
+      await alert(formatActionError("Gagal memposting pemeriksaan PJD", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan pemeriksaan produk jadi (PJD) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Pemeriksaan PJD",
+      message: "Hapus catatan pemeriksaan produk jadi (PJD) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteFinishedGoodsLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus pemeriksaan PJD", err));
+      await alert(formatActionError("Gagal menghapus pemeriksaan PJD", err));
     }
   };
 
@@ -390,16 +398,16 @@ export default function QCFinishedGoodsPage() {
       </Card>
 
       {/* Modal Dialog: PJD Pemeriksaan Produk Jadi */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <PackageCheck className="h-5 w-5 text-primary" />
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="2xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><PackageCheck className="h-5 w-5 text-primary" />
               {editTarget
                 ? `Edit Pemeriksaan Produk Jadi (${editTarget.documentNo})`
-                : "Catat Pemeriksaan Kualitas Produk Jadi (Form QC-004-PJD.05 Rev 05)"}
-            </DialogTitle>
-          </DialogHeader>
+                : "Catat Pemeriksaan Kualitas Produk Jadi (Form QC-004-PJD.05 Rev 05)"}</span>}
+      >
 
           <div className="grid grid-cols-2 gap-3 text-xs py-2">
             <div>
@@ -608,16 +616,15 @@ export default function QCFinishedGoodsPage() {
             />
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" size="sm" onClick={() => setIsOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSave} className="bg-primary">
               {editTarget ? "Simpan Perubahan" : "Simpan Draft PJD"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

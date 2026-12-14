@@ -2,14 +2,7 @@
 
 import * as React from "react";
 import { Briefcase, CheckCircle2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalDescription, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "@/lib/i18n/translations";
@@ -27,32 +20,33 @@ export function JobDescriptionPopup() {
   }
 
   return (
-    <Dialog
+    <GlobalModal
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           clearPendingJobDescription();
         }
       }}
-    >
-      <DialogContent className="max-w-lg">
-        <DialogHeader className="space-y-2">
+      size="lg"
+      bodyClassName="space-y-4"
+      header={<GlobalModalHeader className="space-y-2">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-lg bg-brand-tint flex items-center justify-center text-brand-primary shrink-0">
               <Briefcase className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold">
+              <GlobalModalTitle className="text-base font-bold">
                 {isIndonesian ? "Job Description Role Anda" : "Your Role Job Description"}
-              </DialogTitle>
-              <DialogDescription className="text-xs pt-0.5">
+              </GlobalModalTitle>
+              <GlobalModalDescription className="text-xs pt-0.5">
                 {isIndonesian
                   ? `Selamat datang, ${currentUser.name}. Berikut adalah ringkasan tugas dan tanggung jawab untuk role Anda:`
                   : `Welcome, ${currentUser.name}. Below are the responsibilities and duties for your assigned role:`}
-              </DialogDescription>
+              </GlobalModalDescription>
             </div>
           </div>
-        </DialogHeader>
+        </GlobalModalHeader>}
+    >
 
         <div className="space-y-3 py-1">
           <div className="flex items-center gap-2">
@@ -71,7 +65,7 @@ export function JobDescriptionPopup() {
           </div>
         </div>
 
-        <DialogFooter>
+        <GlobalModalFooter>
           <Button
             type="button"
             variant="gradient"
@@ -82,8 +76,7 @@ export function JobDescriptionPopup() {
             <CheckCircle2 className="h-4 w-4" />
             {isIndonesian ? "Saya Mengerti & Lanjutkan" : "I Understand & Continue"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </GlobalModalFooter>
+      </GlobalModal>
   );
 }

@@ -15,13 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -309,11 +303,7 @@ export default function ContractsPage() {
         )}
       </div>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Buat Kontrak Baru</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="lg" title="Buat Kontrak Baru">
           <form onSubmit={handleCreateContract} className="space-y-3">
             {formError && (
               <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -353,14 +343,13 @@ export default function ContractsPage() {
                 <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
               </div>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
                 Simpan Kontrak
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

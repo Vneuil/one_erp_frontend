@@ -18,17 +18,19 @@ import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
 import { qcApi, PreOpSanitationCheckItem, CreatePreOpCheckInput } from "@/lib/api/qc";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
 export default function PreOpSanitationPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [reload, setReload] = React.useState(0);
   const [filterDate, setFilterDate] = React.useState("");
   const [filterRoom, setFilterRoom] = React.useState("");
@@ -145,19 +147,25 @@ export default function PreOpSanitationPage() {
       await qcApi.postPreOpCheck(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal memposting dokumen"));
+      await alert(errText(err, "Gagal memposting dokumen"));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan pemeriksaan pra-operasional ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Pemeriksaan Pra-Operasional",
+      message: "Hapus catatan pemeriksaan pra-operasional ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deletePreOpCheck(id);
       setReload((v) => v + 1);
     } catch (err) {
-      alert(errText(err, "Gagal menghapus catatan"));
+      await alert(errText(err, "Gagal menghapus catatan"));
     }
   };
 
@@ -505,14 +513,13 @@ export default function PreOpSanitationPage() {
       </div>
 
       {/* Input Modal */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="w-5 h-5 text-emerald-600" />
-              {editTarget ? "Edit Pemeriksaan Sarana Pra-Operasional (SSO)" : "Pemeriksaan Sarana Produksi Sebelum Operasional"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="xl"
+        title={<span className="flex items-center gap-2 text-base"><Sparkles className="w-5 h-5 text-emerald-600" />
+              {editTarget ? "Edit Pemeriksaan Sarana Pra-Operasional (SSO)" : "Pemeriksaan Sarana Produksi Sebelum Operasional"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             {formError && (
@@ -733,17 +740,16 @@ export default function PreOpSanitationPage() {
               />
             )}
 
-            <DialogFooter className="gap-2 pt-2">
+            <GlobalModalFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Simpan Perubahan" : "Simpan Draft"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

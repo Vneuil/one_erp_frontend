@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { useConfirm } from "@/components/shared/global-modal";
 import {
   procurementApi,
   GoodsReceiptItem,
@@ -61,6 +62,7 @@ interface LineUIState {
 export default function GoodsReceiptDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const confirm = useConfirm();
   const receiptId = (Array.isArray(params?.id) ? params.id[0] : params?.id) as string;
 
   const [receipt, setReceipt] = React.useState<GoodsReceiptItem | null>(null);
@@ -217,9 +219,11 @@ export default function GoodsReceiptDetailPage() {
   // Navigate to single-entry Weighing Mode while keeping packageSize in sync
   const handleOpenWeighingMode = async (line: LineUIState) => {
     if (receipt?.status === "draft" && line.packageSize !== line.savedPackageSize) {
-      const ok = window.confirm(
-        `Target kemasan diubah dari ${line.savedPackageSize} kg menjadi ${line.packageSize} kg, tetapi tabel belum di-generate ulang.\n\nGenerate ulang tabel dengan target ${line.packageSize} kg sebelum masuk Mode Input Karung?`
-      );
+      const ok = await confirm({
+        title: "Generate Ulang Tabel Kemasan",
+        message: `Target kemasan diubah dari ${line.savedPackageSize} kg menjadi ${line.packageSize} kg, tetapi tabel belum di-generate ulang. Generate ulang tabel dengan target ${line.packageSize} kg sebelum masuk Mode Input Karung?`,
+        confirmText: "Generate & Lanjutkan",
+      });
       if (!ok) return;
       const generated = await handleGenerateBagEntries(line.lineId);
       if (!generated) return;
@@ -283,9 +287,12 @@ export default function GoodsReceiptDetailPage() {
       l.entries.length > 0 && l.entries.some((e) => e.weightActual === null)
     );
     if (hasUnfilled) {
-      const confirmContinue = window.confirm(
-        "Masih ada kemasan yang berat aktualnya belum diisi. Apakah Anda yakin ingin menerbitkan LBM sekarang?"
-      );
+      const confirmContinue = await confirm({
+        title: "Terbitkan LBM",
+        message: "Masih ada kemasan yang berat aktualnya belum diisi. Apakah Anda yakin ingin menerbitkan LBM sekarang?",
+        confirmText: "Ya, Terbitkan",
+        variant: "warning",
+      });
       if (!confirmContinue) return;
     }
 

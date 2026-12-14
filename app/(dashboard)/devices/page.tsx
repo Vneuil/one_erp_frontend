@@ -16,13 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { devicesApi, DeviceItem as ApiDeviceItem } from "@/lib/api/devices";
@@ -253,14 +247,13 @@ export default function DeviceTerminalsPage() {
         </Button>
       </div>
 
-      <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Registrasi Terminal Perangkat Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isRegisterOpen}
+        onOpenChange={setIsRegisterOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Registrasi Terminal Perangkat Baru</span></span>}
+      >
 
           <form onSubmit={handleRegisterDevice} className="space-y-3.5 text-xs text-left">
             {formError && (
@@ -288,17 +281,16 @@ export default function DeviceTerminalsPage() {
               <Input value={ipAddress} onChange={(e) => setIpAddress(e.target.value)} placeholder="e.g. 192.168.10.99" className="h-9 text-xs" />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsRegisterOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Hubungkan Terminal
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

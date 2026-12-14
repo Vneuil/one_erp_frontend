@@ -1,4 +1,5 @@
 import { computeBagMarking, formatWeightForInput } from "./bag-weighing";
+import { alertModal } from "@/components/shared/global-modal";
 
 export interface BagStickerEntry {
   rowNumber: number;
@@ -51,13 +52,13 @@ export function printBagStickers({
   );
 
   if (weighedEntries.length === 0) {
-    alert("Belum ada karung yang ditimbang untuk dicetak stikernya.");
+    void alertModal("Belum ada karung yang ditimbang untuk dicetak stikernya.");
     return;
   }
 
   const win = window.open("", "_blank");
   if (!win) {
-    alert("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
     return;
   }
 

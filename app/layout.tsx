@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { ConfirmModalProvider } from "@/components/shared/confirm-modal";
+import { GlobalModalProvider } from "@/components/shared/global-modal";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -38,9 +38,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.className}>
       <body className="min-h-screen bg-white antialiased selection:bg-brand-tint selection:text-brand-indigo">
-        <ConfirmModalProvider>
+        <GlobalModalProvider>
           {children}
-        </ConfirmModalProvider>
+        </GlobalModalProvider>
       </body>
     </html>
   );

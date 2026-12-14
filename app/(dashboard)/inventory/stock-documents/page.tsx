@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { inventoryApi, StockDocument, StockDocumentType, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
@@ -263,9 +263,12 @@ export default function StockDocumentsPage() {
         </CardContent></Card>
       </div>
 
-      <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle className="text-base font-bold">{detail?.typeLabel} {detail?.number}</DialogTitle></DialogHeader>
+      <GlobalModal
+        open={detail !== null}
+        onOpenChange={(o) => !o && setDetail(null)}
+        size="2xl"
+        title={<span className="text-base font-bold">{detail?.typeLabel} {detail?.number}</span>}
+      >
           {detail && (
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-x-6 gap-y-1">
@@ -287,8 +290,7 @@ export default function StockDocumentsPage() {
               {!detail.voided && <div className="flex justify-end"><Button variant="outline" size="sm" className="h-8 text-xs text-rose-700 border-rose-200" disabled={busy} onClick={() => voidDoc(detail)}>Batalkan dokumen</Button></div>}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

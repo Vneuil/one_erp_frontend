@@ -4,19 +4,12 @@ import * as React from "react";
 import { Plus, ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
-import { useConfirm } from "@/components/shared/confirm-modal";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface StockTransfer {
   id: string;
@@ -31,6 +24,7 @@ interface StockTransfer {
 }
 
 export default function TransfersPage() {
+  const alert = useAlert();
   const confirm = useConfirm();
   const [transfers, setTransfers] = React.useState<StockTransfer[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -95,7 +89,7 @@ export default function TransfersPage() {
       await inventoryApi.completeTransfer(id);
       fetchTransfers();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal menyelesaikan transfer");
+      await alert(err instanceof Error ? err.message : "Gagal menyelesaikan transfer");
     } finally {
       setActioningId(null);
     }
@@ -114,7 +108,7 @@ export default function TransfersPage() {
       await inventoryApi.cancelTransfer(id);
       fetchTransfers();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal membatalkan transfer");
+      await alert(err instanceof Error ? err.message : "Gagal membatalkan transfer");
     } finally {
       setActioningId(null);
     }
@@ -260,11 +254,7 @@ export default function TransfersPage() {
         searchPlaceholder="Search transfer number..."
       />
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Request Stock Transfer</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="lg" title="Request Stock Transfer">
           <form onSubmit={handleRequestTransfer} className="space-y-3 text-xs">
             {requestError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
@@ -329,14 +319,13 @@ export default function TransfersPage() {
                 <Input value={driver} onChange={(e) => setDriver(e.target.value)} required />
               </div>
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold" disabled={isRequesting}>
                 {isRequesting ? "Mengirim..." : "Request Transfer"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

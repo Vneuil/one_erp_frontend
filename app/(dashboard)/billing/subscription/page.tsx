@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { billingApi, SubscriptionInfo } from "@/lib/api/billing";
 import { useAppStore } from "@/stores/app-store";
+import { useAlert } from "@/components/shared/global-modal";
 
 const PLAN_OPTIONS = [
   { months: 1, label: "1 Bulan", price: "Rp 1.000.000" },
@@ -46,6 +47,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
 };
 
 export default function SubscriptionBillingPage() {
+  const alert = useAlert();
   const { currentCompany } = useAppStore();
 
   const [subscription, setSubscription] = React.useState<SubscriptionInfo | null>(null);
@@ -84,7 +86,7 @@ export default function SubscriptionBillingPage() {
         window.location.href = payment.data.checkoutUrl;
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Gagal memproses pembayaran");
+      await alert(err instanceof Error ? err.message : "Gagal memproses pembayaran");
     } finally {
       setProcessing(false);
       loadSubscription();

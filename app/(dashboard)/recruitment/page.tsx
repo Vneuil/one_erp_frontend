@@ -16,13 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { recruitmentApi } from "@/lib/api/recruitment";
@@ -333,11 +327,7 @@ export default function RecruitmentPage() {
         )}
       </div>
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Buka Lowongan Kerja Baru</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isNewOpen} onOpenChange={setIsNewOpen} size="lg" title="Buka Lowongan Kerja Baru">
           <form onSubmit={handleCreateJob} className="space-y-3">
             {formError && (
               <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -356,14 +346,13 @@ export default function RecruitmentPage() {
               <label className="text-xs font-semibold text-foreground">Jumlah Posisi</label>
               <Input type="number" min={1} value={openings} onChange={(e) => setOpenings(Number(e.target.value))} />
             </div>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
                 Publikasikan Lowongan
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

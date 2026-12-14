@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { errText, useReport } from "@/components/reports/report-ui";
@@ -404,11 +404,12 @@ export default function QCInspectionsPage() {
       </div>
 
       {/* New Inspection Dialog */}
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Catat Hasil Pemeriksaan Mutu (QC)</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="2xl"
+        title="Catat Hasil Pemeriksaan Mutu (QC)"
+      >
 
           <form onSubmit={handleCreateInspection} className="space-y-4 pt-2">
             {formError && (
@@ -667,24 +668,24 @@ export default function QCInspectionsPage() {
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setIsNewOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? "Menyimpan Hasil Uji..." : "Simpan & Verifikasi QC"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Detail Inspection Modal */}
-      <Dialog open={Boolean(viewItem)} onOpenChange={() => setViewItem(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Rincian Pemeriksaan {viewItem?.inspectionNo}</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(viewItem)}
+        onOpenChange={() => setViewItem(null)}
+        size="xl"
+        title={<>Rincian Pemeriksaan {viewItem?.inspectionNo}</>}
+      >
 
           {viewItem && (
             <div className="space-y-4 pt-2">
@@ -762,22 +763,22 @@ export default function QCInspectionsPage() {
                 </div>
               )}
 
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button variant="outline" onClick={() => setViewItem(null)}>
                   Tutup
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Void Dialog (BRL-07: Mandatory Reason) */}
-      <Dialog open={Boolean(voidTarget)} onOpenChange={() => setVoidTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Batalkan (Void) Hasil Pemeriksaan QC</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(voidTarget)}
+        onOpenChange={() => setVoidTarget(null)}
+        size="md"
+        title="Batalkan (Void) Hasil Pemeriksaan QC"
+      >
 
           <form onSubmit={handleVoidSubmit} className="space-y-4 pt-2">
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
@@ -798,17 +799,16 @@ export default function QCInspectionsPage() {
               />
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" onClick={() => setVoidTarget(null)}>
                 Batal
               </Button>
               <Button type="submit" variant="destructive" disabled={isVoiding || !voidReason.trim()}>
                 {isVoiding ? "Membatalkan..." : "Konfirmasi Pembatalan (Void)"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

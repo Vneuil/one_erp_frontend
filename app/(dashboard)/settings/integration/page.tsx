@@ -19,14 +19,7 @@ import {
   MarketplacePlatform,
 } from "@/lib/api/marketplace";
 import { omnichannelApi, ChannelConnection } from "@/lib/api/omnichannel";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { useConfirm } from "@/components/shared/confirm-modal";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 const MARKETPLACES: { platform: MarketplacePlatform; label: string }[] = [
@@ -43,6 +36,7 @@ const CONNECT_URL_FOR: Partial<Record<MarketplacePlatform, () => ReturnType<type
 
 function MarketplaceConnectionsSection() {
   const [connections, setConnections] = React.useState<MarketplaceConnection[]>([]);
+  const alert = useAlert();
   const confirm = useConfirm();
   const [loading, setLoading] = React.useState(true);
   const [busyPlatform, setBusyPlatform] = React.useState<MarketplacePlatform | null>(null);
@@ -82,10 +76,10 @@ function MarketplaceConnectionsSection() {
 
     const label = MARKETPLACES.find((m) => m.platform === marketplace)?.label || marketplace;
     if (status === "connected") {
-      alert(`${label} connected successfully.`);
+      void alert(`${label} connected successfully.`);
       loadConnections();
     } else if (status === "error") {
-      alert(`Failed to connect ${label}: ${params.get("message") || "Unknown error"}`);
+      void alert(`Failed to connect ${label}: ${params.get("message") || "Unknown error"}`);
     }
 
     const url = new URL(window.location.href);
@@ -93,7 +87,7 @@ function MarketplaceConnectionsSection() {
     url.searchParams.delete("status");
     url.searchParams.delete("message");
     window.history.replaceState({}, "", url.toString());
-  }, [loadConnections]);
+  }, [loadConnections, alert]);
 
   const connectionFor = (platform: MarketplacePlatform) =>
     connections.find((c) => c.platform === platform && c.status === "connected");
@@ -115,7 +109,7 @@ function MarketplaceConnectionsSection() {
       })
       .catch((err) => {
         console.warn(`Failed to start ${platform} connect flow`, err);
-        alert(getUserFriendlyErrorMessage(err, `Gagal memulai koneksi ${platform}. Silakan coba lagi.`));
+        void alert(getUserFriendlyErrorMessage(err, `Gagal memulai koneksi ${platform}. Silakan coba lagi.`));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -130,7 +124,7 @@ function MarketplaceConnectionsSection() {
       .sync(platform)
       .then((res) => {
         const r = res.data;
-        alert(
+        void alert(
           r
             ? `Sync complete: ${r.ordersFetched} orders fetched, ${r.ordersCreated} new Sales Orders created, ${r.ordersSkipped} already synced.` +
             (r.productsFetched ? ` Products: ${r.productsFetched} fetched, ${r.productsCreated ?? 0} created, ${r.productsUpdated ?? 0} updated.` : "")
@@ -140,7 +134,7 @@ function MarketplaceConnectionsSection() {
       })
       .catch((err) => {
         console.warn(`Failed to sync ${platform}`, err);
-        alert(getUserFriendlyErrorMessage(err, `Gagal menyinkronkan pesanan ${platform}.`));
+        void alert(getUserFriendlyErrorMessage(err, `Gagal menyinkronkan pesanan ${platform}.`));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -151,7 +145,7 @@ function MarketplaceConnectionsSection() {
   const handleConnectBlibli = () => {
     const { businessPartnerCode, mtaUsername, apiSellerKey } = blibliForm;
     if (!businessPartnerCode || !mtaUsername || !apiSellerKey) {
-      alert("Business Partner Code, MTA Username and API Seller Key are required.");
+      void alert("Business Partner Code, MTA Username and API Seller Key are required.");
       return;
     }
     setBusyPlatform("blibli");
@@ -159,13 +153,13 @@ function MarketplaceConnectionsSection() {
     marketplaceApi
       .connectBlibli(blibliForm)
       .then(() => {
-        alert("Blibli connected successfully.");
+        void alert("Blibli connected successfully.");
         setBlibliForm({ businessPartnerCode: "", mtaUsername: "", apiSellerKey: "", signatureKey: "" });
         loadConnections();
       })
       .catch((err) => {
         console.warn("Failed to connect Blibli", err);
-        alert(getUserFriendlyErrorMessage(err, "Kredensial Blibli tidak valid atau gagal diverifikasi. Periksa kembali isian Anda."));
+        void alert(getUserFriendlyErrorMessage(err, "Kredensial Blibli tidak valid atau gagal diverifikasi. Periksa kembali isian Anda."));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -188,7 +182,7 @@ function MarketplaceConnectionsSection() {
       .then(() => loadConnections())
       .catch((err) => {
         console.warn(`Failed to disconnect ${platform}`, err);
-        alert(getUserFriendlyErrorMessage(err, `Gagal memutus koneksi ${platform}.`));
+        void alert(getUserFriendlyErrorMessage(err, `Gagal memutus koneksi ${platform}.`));
       })
       .finally(() => {
         setBusyPlatform(null);
@@ -390,6 +384,7 @@ function MarketplaceConnectionsSection() {
 // "connected" (see POST /omnichannel/connections/whatsapp).
 function WhatsAppConnectionSection() {
   const [connections, setConnections] = React.useState<ChannelConnection[]>([]);
+  const alert = useAlert();
   const confirm = useConfirm();
   const [loading, setLoading] = React.useState(true);
   const [busyAction, setBusyAction] = React.useState<"connect" | "disconnect" | null>(null);
@@ -424,20 +419,20 @@ function WhatsAppConnectionSection() {
   const handleConnect = () => {
     const { phoneNumberId, accessToken } = form;
     if (!phoneNumberId || !accessToken) {
-      alert("Phone Number ID and Access Token are required.");
+      void alert("Phone Number ID and Access Token are required.");
       return;
     }
     setBusyAction("connect");
     omnichannelApi
       .connectWhatsApp(form)
       .then(() => {
-        alert("WhatsApp connected successfully.");
+        void alert("WhatsApp connected successfully.");
         setForm({ phoneNumberId: "", accessToken: "", businessAccountId: "", scope: "tenant" });
         loadConnections();
       })
       .catch((err) => {
         console.warn("Failed to connect WhatsApp", err);
-        alert(getUserFriendlyErrorMessage(err, "Kredensial WhatsApp tidak valid atau gagal diverifikasi. Periksa kembali isian Anda."));
+        void alert(getUserFriendlyErrorMessage(err, "Kredensial WhatsApp tidak valid atau gagal diverifikasi. Periksa kembali isian Anda."));
       })
       .finally(() => setBusyAction(null));
   };
@@ -456,7 +451,7 @@ function WhatsAppConnectionSection() {
       .then(() => loadConnections())
       .catch((err) => {
         console.warn("Failed to disconnect WhatsApp", err);
-        alert(getUserFriendlyErrorMessage(err, "Gagal memutus koneksi WhatsApp."));
+        void alert(getUserFriendlyErrorMessage(err, "Gagal memutus koneksi WhatsApp."));
       })
       .finally(() => setBusyAction(null));
   };
@@ -580,6 +575,7 @@ export default function IntegrationSettingsPage() {
   const [apiKeys, setApiKeys] = React.useState<ApiKeyItem[]>([]);
   const [webhooks, setWebhooks] = React.useState<WebhookItem[]>([]);
   const [loadError, setLoadError] = React.useState(false);
+  const alert = useAlert();
   const confirm = useConfirm();
   const [loading, setLoading] = React.useState(true);
 
@@ -651,7 +647,7 @@ export default function IntegrationSettingsPage() {
       })
       .catch((err) => {
         console.warn("Failed to create webhook", err);
-        alert(getUserFriendlyErrorMessage(err, "Gagal membuat webhook."));
+        void alert(getUserFriendlyErrorMessage(err, "Gagal membuat webhook."));
       });
   };
 
@@ -661,7 +657,7 @@ export default function IntegrationSettingsPage() {
       .testWebhook(webhook.id)
       .then((res) => {
         const ok = res.data?.status === "delivered";
-        alert(`Simulated delivery to "${webhook.name}": ${ok ? "Success (200)" : "Failed"}`);
+        void alert(`Simulated delivery to "${webhook.name}": ${ok ? "Success (200)" : "Failed"}`);
       })
       .catch((err) => console.warn("Failed to test webhook", err))
       .finally(() => setTestingId(null));
@@ -844,14 +840,13 @@ export default function IntegrationSettingsPage() {
         {(webhooks.length > 0 || loading) && <DataTable data={webhooks} columns={webhookColumns} isLoading={loading} />}
       </div>
 
-      <Dialog open={isNewKeyOpen} onOpenChange={setIsNewKeyOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-brand-primary" />
-              <span>Generate New API Key</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewKeyOpen}
+        onOpenChange={setIsNewKeyOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><KeyRound className="h-4 w-4 text-brand-primary" />
+              <span>Generate New API Key</span></span>}
+      >
           <form onSubmit={handleCreateKey} className="space-y-3.5 text-xs text-left">
             <div className="space-y-1">
               <label className="font-bold text-foreground">Key Name *</label>
@@ -861,26 +856,24 @@ export default function IntegrationSettingsPage() {
               <label className="font-bold text-foreground">Scopes (comma-separated)</label>
               <Input value={keyScopes} onChange={(e) => setKeyScopes(e.target.value)} className="h-9 text-xs" />
             </div>
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewKeyOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Generate Key
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={isNewWebhookOpen} onOpenChange={setIsNewWebhookOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Webhook className="h-4 w-4 text-brand-primary" />
-              <span>New Webhook Subscription</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewWebhookOpen}
+        onOpenChange={setIsNewWebhookOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Webhook className="h-4 w-4 text-brand-primary" />
+              <span>New Webhook Subscription</span></span>}
+      >
           <form onSubmit={handleCreateWebhook} className="space-y-3.5 text-xs text-left">
             <div className="space-y-1">
               <label className="font-bold text-foreground">Name *</label>
@@ -904,27 +897,26 @@ export default function IntegrationSettingsPage() {
                 ))}
               </select>
             </div>
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewWebhookOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Create Webhook
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {deliveriesFor && (
-        <Dialog open={Boolean(deliveriesFor)} onOpenChange={() => setDeliveriesFor(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold flex items-center gap-2">
-                <History className="h-4 w-4 text-brand-primary" />
-                <span>Recent Deliveries — {deliveriesFor.name}</span>
-              </DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={Boolean(deliveriesFor)}
+          onOpenChange={() => setDeliveriesFor(null)}
+          size="lg"
+          bodyClassName="space-y-4"
+          title={<span className="text-sm font-bold flex items-center gap-2"><History className="h-4 w-4 text-brand-primary" />
+                <span>Recent Deliveries — {deliveriesFor.name}</span></span>}
+        >
             <div className="space-y-2 text-xs max-h-80 overflow-y-auto">
               {deliveriesLoading && <div className="text-muted-foreground">Loading...</div>}
               {!deliveriesLoading && deliveries.length === 0 && (
@@ -946,13 +938,12 @@ export default function IntegrationSettingsPage() {
                 </div>
               ))}
             </div>
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setDeliveriesFor(null)}>
                 Close
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
     </div>
   );

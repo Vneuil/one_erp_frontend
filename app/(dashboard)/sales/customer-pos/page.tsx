@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
@@ -362,11 +362,12 @@ export default function CustomerPOsPage() {
       />
 
       {/* Modal Catat PO Masuk */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Catat Purchase Order (PO Masuk) dari Pelanggan</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        size="3xl"
+        title="Catat Purchase Order (PO Masuk) dari Pelanggan"
+      >
           <form onSubmit={handleSavePO} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -546,29 +547,31 @@ export default function CustomerPOsPage() {
               />
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={saving || uploading}>
                 {saving ? "Menyimpan..." : "Simpan PO Masuk"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal Detail PO Masuk & Pengambilan Keputusan (Agree / Disagree) */}
-      <Dialog open={!!selectedPo} onOpenChange={(open) => !open && setSelectedPo(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+      <GlobalModal
+        open={!!selectedPo}
+        onOpenChange={(open) => !open && setSelectedPo(null)}
+        size="3xl"
+        header={<GlobalModalHeader>
             <div className="flex items-center justify-between">
-              <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <GlobalModalTitle className="text-base font-bold flex items-center gap-2">
                 PO Masuk: {selectedPo?.poNumber}
-              </DialogTitle>
+              </GlobalModalTitle>
               {selectedPo && getStatusBadge(selectedPo)}
             </div>
-          </DialogHeader>
+          </GlobalModalHeader>}
+      >
 
           {selectedPo && (
             <div className="space-y-4 text-xs">
@@ -768,8 +771,7 @@ export default function CustomerPOsPage() {
               </div>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

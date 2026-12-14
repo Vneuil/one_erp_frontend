@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { payrollApi, type CompanyRegulation } from "@/lib/api/payroll";
@@ -260,7 +260,7 @@ export default function CompanyRegulationsPage() {
           </CardContent>
         </Card>
 
-        <Dialog
+        <GlobalModal
           open={Boolean(preview)}
           onOpenChange={(open) => {
             if (!open && preview) {
@@ -268,11 +268,9 @@ export default function CompanyRegulationsPage() {
               setPreview(null);
             }
           }}
+          size="4xl"
+          title={preview?.title}
         >
-          <DialogContent className="max-w-4xl">
-            <DialogHeader>
-              <DialogTitle>{preview?.title}</DialogTitle>
-            </DialogHeader>
             {preview && (
               <div className="rounded-xl border border-border overflow-hidden bg-slate-100">
                 {preview.contentType.includes("pdf") ? (
@@ -283,8 +281,7 @@ export default function CompanyRegulationsPage() {
                 )}
               </div>
             )}
-          </DialogContent>
-        </Dialog>
+          </GlobalModal>
       </div>
     </PayrollAccessGuard>
   );

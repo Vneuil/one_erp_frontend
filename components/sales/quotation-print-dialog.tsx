@@ -6,7 +6,7 @@ import { Printer, X, ExternalLink, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { QuotationLine } from "@/lib/api/sales";
 import { CustomerItem } from "@/lib/api/customers";
 import { ProductItem } from "@/lib/api/products";
@@ -134,15 +134,15 @@ export function QuotationPrintDialog({
   const currencyLabel = currencyObj?.name || getCurrencyWord(customCurrency);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-4xl max-h-[94vh] overflow-y-auto p-0 border-none bg-slate-100 sm:rounded-xl">
-        {/* Accessible Dialog Header */}
-        <div className="sr-only">
-          <DialogTitle>Preview Cetak Quotation {quotation.quotationNumber}</DialogTitle>
-          <DialogDescription>
-            Pratinjau cetak dokumen penawaran harga resmi CV Manna Anugerah Sejahtera
-          </DialogDescription>
-        </div>
+    <GlobalModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="4xl"
+      hideHeader
+      title={`Preview Cetak Quotation ${quotation.quotationNumber}`}
+      description="Pratinjau cetak dokumen penawaran harga resmi CV Manna Anugerah Sejahtera"
+      contentClassName="p-0 border-none bg-slate-100"
+    >
 
         {/* Top Control Bar (Hidden on print) */}
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur print:hidden">
@@ -509,7 +509,6 @@ export function QuotationPrintDialog({
             }
           }
         `}</style>
-      </DialogContent>
-    </Dialog>
+    </GlobalModal>
   );
 }

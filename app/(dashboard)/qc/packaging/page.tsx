@@ -16,7 +16,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -28,6 +27,7 @@ import {
   CreatePackagingCheckInput,
 } from "@/lib/api/qc";
 import { SupplierSelect, ProductSelect, ListSelect } from "@/components/qc/master-pickers";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 const MATERIAL_TYPES = [
   "Plastik PE",
@@ -80,6 +80,8 @@ function escHtml(v: unknown): string {
 }
 
 export default function PackagingQualityPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const searchParams = useSearchParams();
   const initialGrId = searchParams.get("goodsReceiptId") || "";
 
@@ -258,12 +260,18 @@ export default function PackagingQualityPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan pemeriksaan bahan kemas ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan PBK",
+      message: "Hapus catatan pemeriksaan bahan kemas ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deletePackagingCheck(id);
       setReload((p) => p + 1);
     } catch (err: unknown) {
-      alert(errText(err, "Gagal menghapus data"));
+      await alert(errText(err, "Gagal menghapus data"));
     }
   };
 
@@ -273,7 +281,7 @@ export default function PackagingQualityPage() {
       await qcApi.postPackagingCheck(id);
       setReload((p) => p + 1);
     } catch (err: unknown) {
-      alert(errText(err, "Gagal memposting dokumen PBK"));
+      await alert(errText(err, "Gagal memposting dokumen PBK"));
     } finally {
       setPostingId(null);
     }
@@ -283,7 +291,7 @@ export default function PackagingQualityPage() {
   const handleExportPdf = (singleItem?: PackagingCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela export PDF. Izinkan popup browser.");
+      void alert("Gagal membuka jendela export PDF. Izinkan popup browser.");
       return;
     }
 
@@ -965,14 +973,13 @@ export default function PackagingQualityPage() {
       />
 
       {/* Dialog: Create / Edit Check */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <PackageCheck className="h-5 w-5 text-indigo-600" />
-              {editTarget ? "Edit Pemeriksaan Bahan Kemas" : "Catat Pemeriksaan Bahan Kemas (PBK)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="2xl"
+        title={<span className="text-base font-bold text-slate-900 flex items-center gap-2"><PackageCheck className="h-5 w-5 text-indigo-600" />
+              {editTarget ? "Edit Pemeriksaan Bahan Kemas" : "Catat Pemeriksaan Bahan Kemas (PBK)"}</span>}
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             {formError && (
@@ -1252,30 +1259,29 @@ export default function PackagingQualityPage() {
               />
             )}
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" size="sm" disabled={isSubmitting} className="font-semibold">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui Catatan" : "Simpan Draft PBK"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Modal: View Detail */}
       {viewItem && (
-        <Dialog open={!!viewItem} onOpenChange={(open) => !open && setViewItem(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                <span>Rincian Form QC-003-PBK (Revisi 03)</span>
+        <GlobalModal
+          open={!!viewItem}
+          onOpenChange={(open) => !open && setViewItem(null)}
+          size="lg"
+          bodyClassName="space-y-4"
+          title={<span className="text-sm font-bold text-slate-900 flex items-center justify-between"><span>Rincian Form QC-003-PBK (Revisi 03)</span>
                 <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded border">
                   {viewItem.itemCode || viewItem.documentNo || "PBK"}
-                </span>
-              </DialogTitle>
-            </DialogHeader>
+                </span></span>}
+        >
 
             <div className="space-y-3 py-2 text-xs">
               <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded border border-slate-200">
@@ -1359,7 +1365,7 @@ export default function PackagingQualityPage() {
               />
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button variant="outline" size="sm" onClick={() => handleExportPdf(viewItem)} className="gap-1.5">
                 <Printer className="h-3.5 w-3.5" />
                 Export PDF
@@ -1367,9 +1373,8 @@ export default function PackagingQualityPage() {
               <Button variant="outline" size="sm" onClick={() => setViewItem(null)}>
                 Tutup
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </GlobalModalFooter>
+          </GlobalModal>
       )}
     </div>
   );

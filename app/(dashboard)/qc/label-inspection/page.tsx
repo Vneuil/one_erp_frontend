@@ -21,7 +21,6 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   qcApi,
   PackagingLabelCheckItem,
@@ -30,6 +29,12 @@ import {
 } from "@/lib/api/qc";
 import { exportPLKExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import {
+  useAlert,
+  useConfirm,
+  GlobalModal,
+  GlobalModalFooter,
+} from "@/components/shared/global-modal";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -109,6 +114,8 @@ function allChecksPassed(it: PackagingLabelCheckLineItem): boolean {
 }
 
 export default function QCLabelInspectionPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const currentMonthStr = new Date().toISOString().slice(0, 7);
   const [reports, setReports] = React.useState<PackagingLabelCheckItem[]>([]);
   const [filterMonth, setFilterMonth] = React.useState<string>(currentMonthStr);
@@ -251,7 +258,7 @@ export default function QCLabelInspectionPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.some((it) => !it.itemName.trim() || !it.batchNo.trim())) {
-      alert("Nama Produk dan Batch Number pada setiap baris wajib diisi.");
+      await alert("Nama Produk dan Batch Number pada setiap baris wajib diisi.");
       return;
     }
 
@@ -282,19 +289,25 @@ export default function QCLabelInspectionPage() {
       setIsOpen(false);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan PLK", err));
+      await alert(formatActionError("Gagal menyimpan PLK", err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan Pemeriksaan Label Kemasan (PLK) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Pemeriksaan Label Kemasan",
+      message: "Hapus catatan Pemeriksaan Label Kemasan (PLK) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deletePackagingLabelCheck(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus PLK", err));
+      await alert(formatActionError("Gagal menghapus PLK", err));
     }
   };
 
@@ -304,7 +317,7 @@ export default function QCLabelInspectionPage() {
       await qcApi.postPackagingLabelCheck(id);
       await loadData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting PLK", err));
+      await alert(formatActionError("Gagal memposting PLK", err));
     } finally {
       setPostingId(null);
     }
@@ -314,7 +327,7 @@ export default function QCLabelInspectionPage() {
   const handlePrintDocument = (singleReport?: PackagingLabelCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela cetak. Izinkan popup browser.");
+      void alert("Gagal membuka jendela cetak. Izinkan popup browser.");
       return;
     }
 
@@ -790,16 +803,22 @@ export default function QCLabelInspectionPage() {
       </Card>
 
       {/* Dialog Create / Edit PLK (QC-016-PLK Rev. 01) */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Tag className="h-5 w-5 text-indigo-600" />
-              {editTarget
-                ? `Edit Pemeriksaan Label Kemasan (${editTarget.documentNo})`
-                : "Catat Pemeriksaan Label Kemasan — Form QC-016-PLK (Revisi 01)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!isSubmitting) setIsOpen(open);
+        }}
+        dismissible={!isSubmitting}
+        size="5xl"
+        title={
+          <span className="flex items-center gap-2 text-base">
+            <Tag className="h-5 w-5 text-indigo-600" />
+            {editTarget
+              ? `Edit Pemeriksaan Label Kemasan (${editTarget.documentNo})`
+              : "Catat Pemeriksaan Label Kemasan — Form QC-016-PLK (Revisi 01)"}
+          </span>
+        }
+      >
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50/70 p-3 rounded-lg border border-slate-200">
@@ -1045,36 +1064,54 @@ export default function QCLabelInspectionPage() {
               />
             )}
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
                 Batal
               </Button>
               <Button type="submit" size="sm" disabled={isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
                 {isSubmitting ? "Menyimpan..." : editTarget ? "Perbarui QC-016-PLK" : "Simpan Draft QC-016-PLK"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </GlobalModal>
 
       {/* Modal View Detail */}
       {viewReport && (
-        <Dialog open={!!viewReport} onOpenChange={(open) => !open && setViewReport(null)}>
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-bold flex items-center justify-between">
-                <span>Detail QC-016-PLK (Revisi 01) — {viewReport.documentNo}</span>
-                <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                    viewReport.overallDecision === "lolos"
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-rose-100 text-rose-800"
-                  }`}
-                >
-                  {viewReport.overallDecision === "lolos" ? "LOLOS" : "TIDAK LOLOS"}
-                </span>
-              </DialogTitle>
-            </DialogHeader>
+        <GlobalModal
+          open={!!viewReport}
+          onOpenChange={(open) => !open && setViewReport(null)}
+          size="3xl"
+          bodyClassName="space-y-4"
+          title={
+            <span className="text-sm font-bold flex items-center justify-between pr-6">
+              <span>Detail QC-016-PLK (Revisi 01) — {viewReport.documentNo}</span>
+              <span
+                className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                  viewReport.overallDecision === "lolos"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-rose-100 text-rose-800"
+                }`}
+              >
+                {viewReport.overallDecision === "lolos" ? "LOLOS" : "TIDAK LOLOS"}
+              </span>
+            </span>
+          }
+          footer={
+            <GlobalModalFooter className="flex justify-between sm:justify-between w-full">
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => handlePrintDocument(viewReport)}>
+                  <Printer className="h-3.5 w-3.5" /> Cetak QC-016-PLK
+                </Button>
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => exportPLKExcel(viewReport)}>
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel
+                </Button>
+              </div>
+              <Button variant="default" size="sm" onClick={() => setViewReport(null)}>
+                Tutup
+              </Button>
+            </GlobalModalFooter>
+          }
+        >
 
             <div className="space-y-3 text-xs py-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded border">
@@ -1137,22 +1174,7 @@ export default function QCLabelInspectionPage() {
                 postedBy={viewReport.postedBy}
               />
             </div>
-
-            <DialogFooter className="flex justify-between sm:justify-between">
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => handlePrintDocument(viewReport)}>
-                  <Printer className="h-3.5 w-3.5" /> Cetak QC-016-PLK
-                </Button>
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => exportPLKExcel(viewReport)}>
-                  <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel
-                </Button>
-              </div>
-              <Button variant="default" size="sm" onClick={() => setViewReport(null)}>
-                Tutup
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        </GlobalModal>
       )}
     </div>
   );

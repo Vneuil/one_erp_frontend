@@ -9,17 +9,10 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { inventoryApi, OpnameImportResult, OpnameItem, WarehouseItem, isWarehouseActive } from "@/lib/api/inventory";
 import { downloadCsv } from "@/lib/utils/csv";
 import { parseCountSheet, RowError } from "@/lib/utils/opname-count-sheet";
-import { useConfirm } from "@/components/shared/confirm-modal";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 
 interface StockOpname {
   id: string;
@@ -32,6 +25,7 @@ interface StockOpname {
 }
 
 export default function StockOpnamePage() {
+  const alert = useAlert();
   const confirm = useConfirm();
   const { canApprove } = useNavigationAccess();
   const mayApprove = canApprove("inventory");
@@ -104,7 +98,7 @@ export default function StockOpnamePage() {
       });
       setCountDrafts(drafts);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal memuat detail stock opname");
+      await alert(err instanceof Error ? err.message : "Gagal memuat detail stock opname");
     }
   };
 
@@ -182,7 +176,11 @@ export default function StockOpnamePage() {
       const res = await inventoryApi.finalizeOpname(activeOpname.id);
       setActiveOpname(res.data);
       fetchAudits();
-      alert("Stock opname difinalisasi. Selisih stok telah direkonsiliasi otomatis ke sistem.");
+      await alert({
+        title: "Stock Opname Difinalisasi",
+        message: "Stock opname difinalisasi. Selisih stok telah direkonsiliasi otomatis ke sistem.",
+        variant: "success",
+      });
     } catch (err) {
       setDetailError(err instanceof Error ? err.message : "Gagal finalisasi stock opname");
     } finally {
@@ -256,14 +254,13 @@ export default function StockOpnamePage() {
       />
 
       {/* New Audit Dialog */}
-      <Dialog open={isNewAuditOpen} onOpenChange={setIsNewAuditOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <ClipboardCheck className="h-4 w-4 text-brand-primary" />
-              <span>Mulai Audit Stock Opname Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewAuditOpen}
+        onOpenChange={setIsNewAuditOpen}
+        size="sm"
+        title={<span className="text-base font-bold flex items-center gap-2"><ClipboardCheck className="h-4 w-4 text-brand-primary" />
+              <span>Mulai Audit Stock Opname Baru</span></span>}
+      >
           <form onSubmit={handleStartAudit} className="space-y-3.5 text-xs">
             {startError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
@@ -289,32 +286,34 @@ export default function StockOpnamePage() {
             <p className="text-[11px] text-muted-foreground">
               Sesi audit akan dibuat untuk semua SKU dengan stok aktif di gudang ini.
             </p>
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewAuditOpen(false)} className="h-9 text-xs">
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isStarting} className="h-9 text-xs font-bold">
                 {isStarting ? "Membuat..." : "Mulai Audit"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* Audit Detail / Count Sheet Dialog */}
-      <Dialog open={Boolean(activeOpname)} onOpenChange={(open) => !open && setActiveOpname(null)}>
-        <DialogContent className="max-w-2xl">
+      <GlobalModal
+        open={Boolean(activeOpname)}
+        onOpenChange={(open) => !open && setActiveOpname(null)}
+        size="2xl"
+      >
           {activeOpname && (
             <>
-              <DialogHeader>
-                <DialogTitle className="text-base font-bold flex items-center justify-between gap-2 pr-6">
+              <GlobalModalHeader>
+                <GlobalModalTitle className="text-base font-bold flex items-center justify-between gap-2 pr-6">
                   <span className="flex items-center gap-2">
                     <ClipboardCheck className="h-4 w-4 text-brand-primary" />
                     <span>Count Sheet — {activeOpname.warehouseName}</span>
                   </span>
                   <StatusBadge status={activeOpname.status} />
-                </DialogTitle>
-              </DialogHeader>
+                </GlobalModalTitle>
+              </GlobalModalHeader>
 
               {detailError && (
                 <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold text-xs">
@@ -414,7 +413,7 @@ export default function StockOpnamePage() {
                 </table>
               </div>
 
-              <DialogFooter className="pt-2">
+              <GlobalModalFooter className="pt-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setActiveOpname(null)} className="h-9 text-xs">
                   Tutup
                 </Button>
@@ -430,11 +429,10 @@ export default function StockOpnamePage() {
                     {isFinalizing ? "Memproses..." : "Finalisasi & Rekonsiliasi Stok"}
                   </Button>
                 )}
-              </DialogFooter>
+              </GlobalModalFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

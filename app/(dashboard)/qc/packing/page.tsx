@@ -33,7 +33,6 @@ import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   qcApi,
   NeedleMonitoringItem,
@@ -43,8 +42,11 @@ import {
 } from "@/lib/api/qc";
 import { exportNeedleToExcel, exportScissorToExcel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 export default function QCPackingPage() {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [activeTab, setActiveTab] = React.useState<"mnj" | "mng">("mnj");
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -175,7 +177,7 @@ export default function QCPackingPage() {
       setEditNeedle(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan data monitoring jarum", err));
+      await alert(formatActionError("Gagal menyimpan data monitoring jarum", err));
     }
   };
 
@@ -185,19 +187,25 @@ export default function QCPackingPage() {
       await qcApi.postNeedleLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting data monitoring jarum", err));
+      await alert(formatActionError("Gagal memposting data monitoring jarum", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteNeedle = async (id: string) => {
-    if (!confirm("Hapus catatan monitoring jarum (MNJ) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Monitoring Jarum",
+      message: "Hapus catatan monitoring jarum (MNJ) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteNeedleLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus data monitoring jarum", err));
+      await alert(formatActionError("Gagal menghapus data monitoring jarum", err));
     }
   };
 
@@ -254,7 +262,7 @@ export default function QCPackingPage() {
       setEditScissor(null);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan data monitoring gunting", err));
+      await alert(formatActionError("Gagal menyimpan data monitoring gunting", err));
     }
   };
 
@@ -264,19 +272,25 @@ export default function QCPackingPage() {
       await qcApi.postScissorLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal memposting data monitoring gunting", err));
+      await alert(formatActionError("Gagal memposting data monitoring gunting", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDeleteScissor = async (id: string) => {
-    if (!confirm("Hapus catatan monitoring gunting (MNG) ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Monitoring Gunting",
+      message: "Hapus catatan monitoring gunting (MNG) ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteScissorLog(id);
       fetchData();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus data monitoring gunting", err));
+      await alert(formatActionError("Gagal menghapus data monitoring gunting", err));
     }
   };
 
@@ -572,14 +586,14 @@ export default function QCPackingPage() {
       )}
 
       {/* Modal Dialog: MNJ (Needle) */}
-      <Dialog open={isNeedleOpen} onOpenChange={setIsNeedleOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Layers className="h-5 w-5 text-primary" />
-              {editNeedle ? `Edit Monitoring Jarum (${editNeedle.documentNo})` : "Catat Monitoring Jarum Mesin Jahit (Form QC-011-MNJ)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNeedleOpen}
+        onOpenChange={setIsNeedleOpen}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Layers className="h-5 w-5 text-primary" />
+              {editNeedle ? `Edit Monitoring Jarum (${editNeedle.documentNo})` : "Catat Monitoring Jarum Mesin Jahit (Form QC-011-MNJ)"}</span>}
+      >
 
           <div className="grid grid-cols-2 gap-3 text-xs py-2">
             <div>
@@ -685,26 +699,25 @@ export default function QCPackingPage() {
             />
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" size="sm" onClick={() => setIsNeedleOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveNeedle} className="bg-primary">
               {editNeedle ? "Simpan Perubahan" : "Simpan Draft MNJ"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* Modal Dialog: MNG (Scissor) */}
-      <Dialog open={isScissorOpen} onOpenChange={setIsScissorOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Scissors className="h-5 w-5 text-primary" />
-              {editScissor ? `Edit Monitoring Gunting (${editScissor.documentNo})` : "Catat Monitoring Gunting Ruang Packing (Form MNG)"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isScissorOpen}
+        onOpenChange={setIsScissorOpen}
+        size="lg"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><Scissors className="h-5 w-5 text-primary" />
+              {editScissor ? `Edit Monitoring Gunting (${editScissor.documentNo})` : "Catat Monitoring Gunting Ruang Packing (Form MNG)"}</span>}
+      >
 
           <div className="grid grid-cols-2 gap-3 text-xs py-2">
             <div>
@@ -810,16 +823,15 @@ export default function QCPackingPage() {
             />
           )}
 
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" size="sm" onClick={() => setIsScissorOpen(false)}>
               Batal
             </Button>
             <Button size="sm" onClick={handleSaveScissor} className="bg-primary">
               {editScissor ? "Simpan Perubahan" : "Simpan Draft MNG"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

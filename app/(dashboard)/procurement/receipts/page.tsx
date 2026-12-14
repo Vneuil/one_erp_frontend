@@ -5,13 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus, Printer, FileSpreadsheet, Scale, Info, CheckCircle2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -21,6 +14,7 @@ import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
 import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
 import { printLBMExcelDocument } from "@/lib/utils/print-lbm-excel";
+import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface GoodsReceipt {
   id: string;
@@ -51,6 +45,7 @@ interface LineWeightEntry {
 }
 
 export default function ReceiptsPage() {
+  const alert = useAlert();
   const router = useRouter();
   const { currentUser } = useAppStore();
   const [rawReceipts, setRawReceipts] = React.useState<GoodsReceiptItem[] | null>(null);
@@ -215,7 +210,7 @@ export default function ReceiptsPage() {
     const raw = rawReceipts?.find((r) => r.id === gr.id);
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert("Gagal membuka jendela cetak. Izinkan popup untuk mencetak nota.");
+      void alert("Gagal membuka jendela cetak. Izinkan popup untuk mencetak nota.");
       return;
     }
 
@@ -374,7 +369,7 @@ export default function ReceiptsPage() {
       setTimeout(() => setNotice(null), 3000);
     } catch (err) {
       console.error(err);
-      alert("Gagal mengekspor berkas Excel LBM.");
+      await alert("Gagal mengekspor berkas Excel LBM.");
     }
   };
 
@@ -658,14 +653,13 @@ export default function ReceiptsPage() {
         searchPlaceholder="Cari nomor LBM, PO, atau vendor..."
       />
 
-      <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-800">
-              <Scale className="h-5 w-5 text-brand-primary" />
-              Pencatatan Laporan Barang Masuk (GD-007-LBM)
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewOpen}
+        onOpenChange={setIsNewOpen}
+        size="3xl"
+        title={<span className="flex items-center gap-2 text-base font-bold text-slate-800"><Scale className="h-5 w-5 text-brand-primary" />
+              Pencatatan Laporan Barang Masuk (GD-007-LBM)</span>}
+      >
 
           <form onSubmit={handleReceive} className="space-y-4 pt-1">
             {formError && (
@@ -857,17 +851,16 @@ export default function ReceiptsPage() {
               </span>
             </div>
 
-            <DialogFooter className="gap-2 pt-2">
+            <GlobalModalFooter className="gap-2 pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting} className="font-semibold">
                 {isSubmitting ? "Memproses..." : "Tambah LBM"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

@@ -31,14 +31,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
+import { useConfirm, GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { errText } from "@/components/reports/report-ui";
 import { useNavigationAccess } from "@/providers/navigation-access";
@@ -112,6 +106,7 @@ function RawMaterialStockContent() {
   const { currentUser } = useAppStore();
   const { canCreate, canEdit, canDelete, canApprove } = useNavigationAccess();
   const { isAdminOrOwner } = useDocumentAccess();
+  const confirm = useConfirm();
 
   const initialGrId = searchParams.get("goodsReceiptId") || "";
   const initialLbmNo = searchParams.get("lbmNo") || "";
@@ -548,9 +543,12 @@ function RawMaterialStockContent() {
         ? "quarantine"
         : "available";
 
-    const ok = window.confirm(
-      `Posting dokumen ${item.entryNo} (${item.batchNo}) ke gudang dengan status "${STATUS_BADGE_MAP[rec]?.label || rec}"?`
-    );
+    const ok = await confirm({
+      title: "Posting Dokumen SBB",
+      message: `Posting dokumen ${item.entryNo} (${item.batchNo}) ke gudang dengan status "${STATUS_BADGE_MAP[rec]?.label || rec}"?`,
+      confirmText: "Posting",
+      variant: rec === "rejected" ? "destructive" : "default",
+    });
     if (!ok) return;
 
     setErrorMsg(null);
@@ -567,7 +565,13 @@ function RawMaterialStockContent() {
   };
 
   const handleDeleteDraft = async (item: RawMaterialStockItem) => {
-    if (!window.confirm(`Hapus draft ${item.entryNo}?`)) return;
+    const ok = await confirm({
+      title: "Hapus Draft SBB",
+      message: `Hapus draft ${item.entryNo}?`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await rawMaterialStockApi.delete(item.id);
       setNoticeMsg(`Draft ${item.entryNo} dihapus.`);
@@ -1131,18 +1135,18 @@ function RawMaterialStockContent() {
       />
 
       {/* CREATE / EDIT MODAL — 6 BLOK FORM STOK GUDANG BAHAN BAKU */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <WarehouseIcon className="h-5 w-5 text-brand-primary" />
+      <GlobalModal
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        size="4xl"
+        bodyClassName="space-y-4"
+        title={<span className="flex items-center gap-2 text-base"><WarehouseIcon className="h-5 w-5 text-brand-primary" />
               {editTarget
                 ? isEditingPosted
                   ? `Ubah Lokasi / Expiry Lot: ${editTarget.entryNo}`
                   : `Edit Draft Form Stok Bahan Baku: ${editTarget.entryNo}`
-                : "Form Stok Gudang Bahan Baku (GDG-002-SBB)"}
-            </DialogTitle>
-          </DialogHeader>
+                : "Form Stok Gudang Bahan Baku (GDG-002-SBB)"}</span>}
+      >
 
           <div className="space-y-5 py-2">
             {formError && (
@@ -1839,7 +1843,7 @@ function RawMaterialStockContent() {
             </div>
           </div>
 
-          <DialogFooter className="gap-2">
+          <GlobalModalFooter className="gap-2">
             <Button variant="outline" size="sm" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}>
               Batal
             </Button>
@@ -1872,17 +1876,19 @@ function RawMaterialStockContent() {
                 </Button>
               </>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
 
       {/* DETAIL & KARTU MUTASI LOT MODAL */}
-      <Dialog open={Boolean(detailItem)} onOpenChange={(open) => !open && setDetailItem(null)}>
-        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto">
+      <GlobalModal
+        open={Boolean(detailItem)}
+        onOpenChange={(open) => !open && setDetailItem(null)}
+        size="3xl"
+      >
           {detailItem && (
             <>
-              <DialogHeader>
-                <DialogTitle className="flex flex-wrap items-center gap-2 text-base">
+              <GlobalModalHeader>
+                <GlobalModalTitle className="flex flex-wrap items-center gap-2 text-base">
                   <span className="font-mono text-brand-primary">{detailItem.entryNo}</span>
                   <span className="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded border">
                     {detailItem.documentCode}
@@ -1894,8 +1900,8 @@ function RawMaterialStockContent() {
                   >
                     {STATUS_BADGE_MAP[detailItem.status]?.label || detailItem.status}
                   </span>
-                </DialogTitle>
-              </DialogHeader>
+                </GlobalModalTitle>
+              </GlobalModalHeader>
 
               <div className="space-y-4 text-xs">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border">
@@ -2041,7 +2047,7 @@ function RawMaterialStockContent() {
                 )}
               </div>
 
-              <DialogFooter className="gap-2">
+              <GlobalModalFooter className="gap-2">
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printPalletTag(detailItem)}>
                   <Tag className="h-3.5 w-3.5" /> Cetak Label Pallet
                 </Button>
@@ -2051,21 +2057,19 @@ function RawMaterialStockContent() {
                 <Button size="sm" onClick={() => setDetailItem(null)}>
                   Tutup
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* RELEASE QUARANTINE MODAL */}
-      <Dialog open={Boolean(releaseTarget)} onOpenChange={(open) => !open && setReleaseTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-amber-600" />
-              Keputusan Rilis Karantina
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(releaseTarget)}
+        onOpenChange={(open) => !open && setReleaseTarget(null)}
+        size="md"
+        title={<span className="text-base flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-amber-600" />
+              Keputusan Rilis Karantina</span>}
+      >
           {releaseTarget && (
             <form onSubmit={handleConfirmRelease} className="space-y-4 text-xs">
               <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
@@ -2095,28 +2099,26 @@ function RawMaterialStockContent() {
                   className="h-9 text-xs"
                 />
               </label>
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="button" variant="outline" size="sm" onClick={() => setReleaseTarget(null)}>
                   Batal
                 </Button>
                 <Button type="submit" variant="gradient" size="sm" disabled={isReleasing}>
                   {isReleasing ? "Memproses..." : "Simpan Keputusan"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
       {/* VOID MODAL */}
-      <Dialog open={Boolean(voidTarget)} onOpenChange={(open) => !open && setVoidTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base flex items-center gap-2 text-rose-700">
-              <Ban className="h-5 w-5" />
-              Void Dokumen {voidTarget?.entryNo}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={Boolean(voidTarget)}
+        onOpenChange={(open) => !open && setVoidTarget(null)}
+        size="md"
+        title={<span className="text-base flex items-center gap-2 text-rose-700"><Ban className="h-5 w-5" />
+              Void Dokumen {voidTarget?.entryNo}</span>}
+      >
           {voidTarget && (
             <form onSubmit={handleConfirmVoid} className="space-y-4 text-xs">
               <p className="text-muted-foreground">
@@ -2132,7 +2134,7 @@ function RawMaterialStockContent() {
                   className="h-9 text-xs"
                 />
               </label>
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="button" variant="outline" size="sm" onClick={() => setVoidTarget(null)}>
                   Batal
                 </Button>
@@ -2144,11 +2146,10 @@ function RawMaterialStockContent() {
                 >
                   {isVoiding ? "Memproses..." : "Konfirmasi Void"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

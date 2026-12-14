@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus, Mail, Phone, MapPin, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -217,11 +217,7 @@ export default function SalesmenPage() {
         searchPlaceholder="Cari salesman berdasarkan nama atau kode..."
       />
 
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Tambah Salesman Baru</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isAddOpen} onOpenChange={setIsAddOpen} size="md" title="Tambah Salesman Baru">
           <form onSubmit={handleCreate} className="space-y-4 text-xs">
             <div className="space-y-1">
               <label className="font-semibold text-foreground">Kode</label>
@@ -252,23 +248,18 @@ export default function SalesmenPage() {
               </div>
             </div>
             {formError && <p className="text-rose-600 font-semibold">{formError}</p>}
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" className="font-semibold">
                 Simpan Salesman
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
 
-      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Salesman</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={isEditOpen} onOpenChange={setIsEditOpen} size="md" title="Edit Salesman">
           <form onSubmit={handleUpdate} className="space-y-4 text-xs">
             <div className="space-y-1">
               <label className="font-semibold text-foreground">Kode</label>
@@ -299,17 +290,16 @@ export default function SalesmenPage() {
               </div>
             </div>
             {editFormError && <p className="text-rose-600 font-semibold">{editFormError}</p>}
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" className="font-semibold">
                 Simpan Perubahan
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

@@ -6,13 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { hrisApi, type EmployeeRequisition } from "@/lib/api/hris";
 import { useNavigationAccess } from "@/providers/navigation-access";
 
@@ -176,11 +170,7 @@ export default function EmployeeRequisitionsPage() {
         )}
       </div>
 
-      <Dialog open={openNew} onOpenChange={setOpenNew}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Form Permohonan Karyawan Baru</DialogTitle>
-          </DialogHeader>
+      <GlobalModal open={openNew} onOpenChange={setOpenNew} size="xl" title="Form Permohonan Karyawan Baru">
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1 font-semibold">
@@ -258,17 +248,16 @@ export default function EmployeeRequisitionsPage() {
                 className="w-full rounded-md border border-input p-2 text-xs"
               />
             </label>
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setOpenNew(false)}>
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm">
                 Kirim Permohonan
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

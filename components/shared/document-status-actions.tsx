@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CheckCircle2, Copy, FileEdit, Lock, Pencil, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/shared/global-modal";
 import { useRole } from "@/lib/hooks/use-role";
 import { formatAuditTimestamp } from "./audit-trail-info";
 
@@ -95,6 +96,7 @@ export function DocumentRowActions({
   postConfirmMessage,
 }: DocumentRowActionsProps) {
   const { isAdminOrOwner, isFinal, canEdit, canDelete } = useDocumentAccess();
+  const confirm = useConfirm();
   const final = isFinal(status);
 
   return (
@@ -105,14 +107,16 @@ export function DocumentRowActions({
           variant="outline"
           size="sm"
           disabled={posting}
-          onClick={() => {
-            if (
-              window.confirm(
+          onClick={async () => {
+            const ok = await confirm({
+              title: "Post & Finalisasi Dokumen",
+              message:
                 postConfirmMessage ||
-                  "Posting dokumen ini untuk finalisasi? Setelah diposting, dokumen terkunci dan hanya Admin/Owner yang dapat mengubahnya."
-              )
-            ) {
-              void onPost();
+                "Posting dokumen ini untuk finalisasi? Setelah diposting, dokumen terkunci dan hanya Admin/Owner yang dapat mengubahnya.",
+              confirmText: "Ya, Post Dokumen",
+            });
+            if (ok) {
+              await onPost();
             }
           }}
           className="h-7 px-2 text-[11px] font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50 gap-1"

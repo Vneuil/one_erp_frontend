@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Lock, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GlobalModal } from "@/components/shared/global-modal";
 import { CategorySelect } from "@/components/assets/category-select";
 import { useAssetCategories } from "@/components/assets/use-asset-categories";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -117,8 +118,6 @@ export function EditAssetModal({
     };
   }, [open, assetId]);
 
-  if (!open) return null;
-
   const commBook = asset?.books?.commercial;
   const fiscalBook = asset?.books?.fiscal;
   const isDisposed = asset?.status === "Disposed";
@@ -214,12 +213,17 @@ export function EditAssetModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-2xl border border-border bg-white text-foreground p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-bold text-foreground mb-1">Edit Aktiva Tetap</h3>
-        <p className="text-xs text-muted-foreground mb-4">
-          Informasi administratif selalu dapat diperbarui. Parameter penyusutan terkunci otomatis setelah penyusutan pertama diposting dan wajib diubah melalui Asset Reassessment.
-        </p>
+    <GlobalModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !submitting) onClose();
+      }}
+      size="2xl"
+      title="Edit Aktiva Tetap"
+      description="Informasi administratif selalu dapat diperbarui. Parameter penyusutan terkunci otomatis setelah penyusutan pertama diposting dan wajib diubah melalui Asset Reassessment."
+      dismissible={!submitting}
+    >
+      <div>
 
         {error && (
           <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -579,6 +583,6 @@ export function EditAssetModal({
           </form>
         )}
       </div>
-    </div>
+    </GlobalModal>
   );
 }

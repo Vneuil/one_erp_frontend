@@ -5,7 +5,7 @@ import { Plus, Trash2, Pencil, Award, CheckCircle2, Upload, FileText, X, Downloa
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { certificationsApi, CertificationItem } from "@/lib/api/products";
@@ -464,11 +464,12 @@ export default function CertificationsPage() {
       </Card>
 
       {/* Edit Modal */}
-      <Dialog open={!!editingCert} onOpenChange={(open) => !open && setEditingCert(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Sertifikasi</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!editingCert}
+        onOpenChange={(open) => !open && setEditingCert(null)}
+        size="md"
+        title="Edit Sertifikasi"
+      >
           <form onSubmit={handleSaveEdit} className="space-y-4">
             {editError && (
               <p role="alert" className="text-sm text-rose-700">
@@ -613,7 +614,7 @@ export default function CertificationsPage() {
               )}
             </div>
 
-            <DialogFooter>
+            <GlobalModalFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -631,10 +632,9 @@ export default function CertificationsPage() {
               >
                 {isEditSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

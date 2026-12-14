@@ -5,12 +5,12 @@ import { Flame, Plus, Download, CheckCircle2, AlertTriangle, Pencil, Trash2 } fr
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { qcApi, LiquidSugarProcessingItem, CreateLiquidSugarProcessingInput } from "@/lib/api/qc";
 import { exportMNCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface Stage3MncFormProps {
   month: string;
@@ -19,6 +19,8 @@ interface Stage3MncFormProps {
 }
 
 export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormProps) {
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [list, setList] = React.useState<LiquidSugarProcessingItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -76,7 +78,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menyimpan form MNC", err));
+      await alert(formatActionError("Gagal menyimpan form MNC", err));
     }
   };
 
@@ -87,20 +89,26 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal memposting form MNC", err));
+      await alert(formatActionError("Gagal memposting form MNC", err));
     } finally {
       setPostingId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Hapus catatan MNC ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan MNC",
+      message: "Hapus catatan MNC ini?",
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
     try {
       await qcApi.deleteLiquidSugarProcessingLog(id);
       await fetchData();
       onDataChanged();
     } catch (err) {
-      alert(formatActionError("Gagal menghapus form MNC", err));
+      await alert(formatActionError("Gagal menghapus form MNC", err));
     }
   };
 
@@ -204,13 +212,13 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
         </CardContent>
       </Card>
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingItem ? `Edit Form QC-014-MNC (${editingItem.documentNo})` : "Form QC-014-MNC: Monitoring Proses Pengolahan Gula Cair"}
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        size="3xl"
+        bodyClassName="space-y-4"
+        title={<span className="text-base">{editingItem ? `Edit Form QC-014-MNC (${editingItem.documentNo})` : "Form QC-014-MNC: Monitoring Proses Pengolahan Gula Cair"}</span>}
+      >
           <div className="grid grid-cols-3 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Kode Produk *</label><Input value={form.productCode} onChange={(e) => setForm({ ...form, productCode: e.target.value })} className="mt-1" /></div>
@@ -258,14 +266,13 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
               isOverrideMode={isDocumentFinal(editingItem.documentStatus)}
             />
           )}
-          <DialogFooter>
+          <GlobalModalFooter>
             <Button variant="outline" onClick={() => setIsOpen(false)}>Batal</Button>
             <Button onClick={handleSave} className="bg-amber-600 hover:bg-amber-700 text-white">
               {editingItem ? "Simpan Perubahan" : "Simpan Draft MNC"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </GlobalModalFooter>
+        </GlobalModal>
     </div>
   );
 }

@@ -4,13 +4,7 @@ import * as React from "react";
 import { Download, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -243,11 +237,12 @@ export default function InventoryStockPage() {
         />
       )}
 
-      <Dialog open={!!bufferTarget} onOpenChange={(open) => !open && setBufferTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Atur Buffer Stok</DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={!!bufferTarget}
+        onOpenChange={(open) => !open && setBufferTarget(null)}
+        size="lg"
+        title="Atur Buffer Stok"
+      >
           {bufferTarget && (
             <form onSubmit={handleSaveBuffer} className="space-y-3">
               <div className="text-xs text-muted-foreground">
@@ -266,15 +261,14 @@ export default function InventoryStockPage() {
                 </div>
               </div>
               {bufferError && <p className="text-xs text-rose-600 font-semibold">{bufferError}</p>}
-              <DialogFooter>
+              <GlobalModalFooter>
                 <Button type="submit" variant="gradient" disabled={isSavingBuffer} className="text-xs font-semibold">
                   {isSavingBuffer ? "Menyimpan..." : "Simpan Buffer"}
                 </Button>
-              </DialogFooter>
+              </GlobalModalFooter>
             </form>
           )}
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }

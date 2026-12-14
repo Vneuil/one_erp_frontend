@@ -18,13 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useAppStore } from "@/stores/app-store";
 import { projectTicketApi, ProjectTicketItem as ApiProjectTicket } from "@/lib/api/projectticket";
 
@@ -366,14 +360,13 @@ export default function ServiceTicketsPage() {
       </div>
 
       {/* Modal Tiket Baru */}
-      <Dialog open={isNewTicketOpen} onOpenChange={setIsNewTicketOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="h-4 w-4 text-brand-primary" />
-              <span>Buka Tiket Layanan / Helpdesk Baru</span>
-            </DialogTitle>
-          </DialogHeader>
+      <GlobalModal
+        open={isNewTicketOpen}
+        onOpenChange={setIsNewTicketOpen}
+        size="md"
+        title={<span className="text-base font-bold flex items-center gap-2"><Plus className="h-4 w-4 text-brand-primary" />
+              <span>Buka Tiket Layanan / Helpdesk Baru</span></span>}
+      >
 
           <form onSubmit={handleCreateTicket} className="space-y-3.5 text-xs text-left">
             <div className="space-y-1">
@@ -449,7 +442,7 @@ export default function ServiceTicketsPage() {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
+            <GlobalModalFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -462,10 +455,9 @@ export default function ServiceTicketsPage() {
               <Button type="submit" variant="gradient" size="sm" className="h-9 text-xs font-bold">
                 Buat Tiket
               </Button>
-            </DialogFooter>
+            </GlobalModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </GlobalModal>
     </div>
   );
 }
