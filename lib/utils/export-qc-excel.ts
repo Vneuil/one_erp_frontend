@@ -63,7 +63,7 @@ function triggerDownload(buffer: ExcelJS.Buffer, filename: string) {
 
 export async function exportMNAExcel(data: SievingMonitoringItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Monitoring Proses Ayak", {
@@ -204,7 +204,7 @@ export async function exportMNAExcel(data: SievingMonitoringItem[]): Promise<voi
 
 export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Catatan Magnet Trap", {
@@ -1173,7 +1173,7 @@ export async function exportMNMExcel(
   filterMonth?: string
 ): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   if (stage === "mentah" || stage === "all") {
@@ -1198,7 +1198,7 @@ export async function exportMNMExcel(
 
 export async function exportMNBExcel(data: MeshBoltMonitoringItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("MNB", {
@@ -1212,7 +1212,7 @@ export async function exportMNBExcel(data: MeshBoltMonitoringItem[], filterMonth
 
 export async function exportMBBExcel(data: MeshBoltMonitoringItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("MBB Brontol", {
@@ -1226,7 +1226,7 @@ export async function exportMBBExcel(data: MeshBoltMonitoringItem[], filterMonth
 
 export async function exportMPBExcel(data: BrontolBladeMonitoringItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("MPB Brontol", {
@@ -1240,7 +1240,7 @@ export async function exportMPBExcel(data: BrontolBladeMonitoringItem[], filterM
 
 export async function exportMNPExcel(data: FilterMeshMonitoringItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("MNP", {
@@ -1254,7 +1254,7 @@ export async function exportMNPExcel(data: FilterMeshMonitoringItem[], filterMon
 
 export async function exportMMVExcel(data: FilterMeshMonitoringItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("MMV", {
@@ -1279,7 +1279,7 @@ export async function exportMasterQC011Excel(datasets: {
   filterMonth?: string;
 } = {}): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   // 1. MNJ
@@ -1358,7 +1358,7 @@ export function resolveMnoPicAndQc(
 
 export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Monitoring Proses Oven", {
@@ -1568,7 +1568,7 @@ export async function exportMNOExcel(data: OvenMonitoringItem[]): Promise<void> 
 
 export async function exportNeedleToExcel(data: NeedleMonitoringItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Monitoring Jarum", {
@@ -1663,7 +1663,7 @@ export async function exportNeedleToExcel(data: NeedleMonitoringItem[]): Promise
 
 export async function exportScissorToExcel(data: ScissorMonitoringItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Monitoring Gunting", {
@@ -1792,7 +1792,7 @@ function cppFormatDate(d?: string): string {
 
 export async function exportCPPExcel(data: MetalCleaningItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const month = filterMonth || data[0]?.checkMonth || new Date().toISOString().slice(0, 7);
@@ -1826,7 +1826,7 @@ export async function exportCPPExcel(data: MetalCleaningItem[], filterMonth?: st
       },
       headerFooter: {
         oddHeader:
-          "&LCV. Manna Anugerah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RPRO-007-CPP\nFAIRTRADE / NON FAIRTRADE",
+          "&LCV Manna Anugrah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RPRO-007-CPP\nFAIRTRADE / NON FAIRTRADE",
         oddFooter: "&CRevisi 01",
       },
     });
@@ -1978,7 +1978,7 @@ function formatVMDTestPieceLine(
 
 export async function exportVMDExcel(data: MetalVerificationItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Verifikasi Metal Detector", {
@@ -2110,7 +2110,7 @@ export async function exportVMDExcel(data: MetalVerificationItem[]): Promise<voi
 
 export async function exportFinishedGoodsToExcel(data: FinishedGoodsInspectionItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Pemeriksaan Produk Jadi", {
@@ -2247,7 +2247,7 @@ function formatMonthYearID(monthStr?: string): { monthLabel: string; yearLabel: 
 
 export async function exportPBDExcel(data: IncomingCheckItem[], filterMonth?: string): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("QC-002-PBD", {
@@ -2259,7 +2259,7 @@ export async function exportPBDExcel(data: IncomingCheckItem[], filterMonth?: st
   const { monthLabel, yearLabel } = formatMonthYearID(periodSource);
 
   // Kop Kiri (Baris 1-4)
-  ws.getCell("A1").value = "CV. Manna Anugerah Sejahtera";
+  ws.getCell("A1").value = "CV Manna Anugrah Sejahtera";
   ws.getCell("A1").font = { name: "Arial", size: 9, bold: true };
   ws.getCell("A2").value = "CU 820674 D-11";
   ws.getCell("A3").value = "104464OC";

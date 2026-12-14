@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 
-export const COMPANY_NAME = "CV. MANNA ANUGERAH SEJAHTERA";
+export const COMPANY_NAME = "CV MANNA ANUGRAH SEJAHTERA";
 
 export const FMT_IDR = '#,##0;(#,##0);"-"';
 export const FMT_FC = '#,##0.00;(#,##0.00);"-"';
@@ -16,7 +16,7 @@ export const BORDER_COLOR = "FFCBD5E1";
 
 export function createWorkbook(): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  wb.creator = "One ERP - CV Manna Anugrah Sejahtera";
   wb.created = new Date();
   return wb;
 }

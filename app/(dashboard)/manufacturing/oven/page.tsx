@@ -471,7 +471,7 @@ export default function OvenProductionPage() {
       {printLog && (
         <div className="hidden print:block font-serif text-black p-4 text-xs">
           <div className="border-b-2 border-black pb-2 mb-3 text-center">
-            <h1 className="text-lg font-bold tracking-wider uppercase">CV. MANNA / PT MANNA JAYA MAKMUR</h1>
+            <h1 className="text-lg font-bold tracking-wider uppercase">CV MANNA ANUGRAH SEJAHTERA</h1>
             <p className="text-[11px] text-gray-700">Kulon Progo, D.I. Yogyakarta — Standard Operasional Pengeringan Gula Semut</p>
             <div className="mt-2 inline-block border border-black px-4 py-1 font-bold text-sm bg-gray-100">
               LAPORAN HARIAN PRODUKSI OVEN (LHO)
@@ -570,7 +570,7 @@ export default function OvenProductionPage() {
       <GlobalModal
         open={isOpen}
         onOpenChange={setIsOpen}
-        size="3xl"
+        size="4xl"
         title={<span className="flex items-center gap-2 text-base"><Flame className="w-5 h-5 text-amber-600" />
               {editTarget
                 ? `Edit Laporan Oven (LHO) — ${editTarget.logNo}`
@@ -634,7 +634,7 @@ export default function OvenProductionPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Nama Operator</label>
                 <Input
@@ -682,9 +682,9 @@ export default function OvenProductionPage() {
                       </Button>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Jam Masuk</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end">
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Jam Masuk</label>
                         <Input
                           type="time"
                           value={c.timeIn}
@@ -692,8 +692,8 @@ export default function OvenProductionPage() {
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Jam Keluar</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Jam Keluar</label>
                         <Input
                           type="time"
                           value={c.timeOut}
@@ -701,8 +701,8 @@ export default function OvenProductionPage() {
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Suhu (°C)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Suhu (°C)</label>
                         <Input
                           type="number"
                           value={c.temperature}
@@ -710,8 +710,8 @@ export default function OvenProductionPage() {
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Tare Loyang (kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Tare Loyang (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
@@ -720,8 +720,8 @@ export default function OvenProductionPage() {
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Tare Kertas (kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Tare Kertas (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
@@ -732,9 +732,9 @@ export default function OvenProductionPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 border-t border-border">
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Gross Masuk (kg)</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end pt-1 border-t border-border">
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Gross Masuk (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
@@ -743,14 +743,14 @@ export default function OvenProductionPage() {
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] text-blue-700 font-bold">Netto Basah (kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-blue-700 font-bold block">Netto Basah (kg)</label>
                         <div className="h-8 px-2 flex items-center font-bold text-xs bg-blue-50 border border-blue-200 rounded">
                           {c.netWetWeight.toFixed(2)}
                         </div>
                       </div>
-                      <div>
-                        <label className="text-[10px] text-muted-foreground">Gross Keluar (kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Gross Keluar (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
@@ -759,14 +759,14 @@ export default function OvenProductionPage() {
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10px] text-emerald-700 font-bold">Netto Kering (kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-emerald-700 font-bold block">Netto Kering (kg)</label>
                         <div className="h-8 px-2 flex items-center font-bold text-xs bg-emerald-50 border border-emerald-200 rounded">
                           {c.netDryWeight.toFixed(2)}
                         </div>
                       </div>
-                      <div>
-                        <label className="text-[10px] text-amber-700 font-bold">Susut Air (%)</label>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-amber-700 font-bold block">Susut Air (%)</label>
                         <div className="h-8 px-2 flex items-center font-bold text-xs bg-amber-50 border border-amber-200 rounded text-amber-900">
                           {c.moistureLossPercent.toFixed(2)}%
                         </div>

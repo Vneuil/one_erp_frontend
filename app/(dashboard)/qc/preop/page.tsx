@@ -416,7 +416,7 @@ export default function PreOpSanitationPage() {
       {/* Print View: Official SARANA PRODUKSI SEBELUM OPERASIONAL (SSO) */}
       <div className="hidden print:block font-serif text-black p-4 text-xs">
         <div className="border-b-2 border-black pb-3 mb-4 text-center">
-          <h1 className="text-lg font-bold tracking-wider uppercase">CV. MANNA / PT MANNA JAYA MAKMUR</h1>
+          <h1 className="text-lg font-bold tracking-wider uppercase">CV MANNA ANUGRAH SEJAHTERA</h1>
           <p className="text-[11px] text-gray-700">Kulon Progo, D.I. Yogyakarta — Standard Operasional Food Safety & GMP</p>
           <div className="mt-2 inline-block border border-black px-4 py-1 font-bold text-sm bg-gray-100">
             SARANA PRODUKSI SEBELUM OPERASIONAL (SSO)

@@ -3,7 +3,7 @@ import { MaterialRequisitionItem, LBBReportItem } from "../api/manufacturing";
 
 export async function exportBPBExcel(req: MaterialRequisitionItem): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("BPB", {
@@ -19,7 +19,7 @@ export async function exportBPBExcel(req: MaterialRequisitionItem): Promise<void
   // Header 1: Company
   ws.mergeCells("A1:E1");
   const compCell = ws.getCell("A1");
-  compCell.value = "CV. Manna Anugerah Sejahtera";
+  compCell.value = "CV Manna Anugrah Sejahtera";
   compCell.font = { name: "Arial", size: 12, bold: true };
 
   ws.mergeCells("A2:E2");
@@ -133,7 +133,7 @@ export async function exportBPBExcel(req: MaterialRequisitionItem): Promise<void
 
 export async function exportLBBExcel(lbb: LBBReportItem): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const isVCO = (lbb.variantType || "").toUpperCase() === "VCO";
@@ -152,7 +152,7 @@ export async function exportLBBExcel(lbb: LBBReportItem): Promise<void> {
   // Row 1: Header
   ws.mergeCells("A1:L1");
   const titleCell = ws.getCell("A1");
-  titleCell.value = "CV. Manna Anugerah Sejahtera — LAPORAN PERMINTAAN BAHAN BAKU (LBB)";
+  titleCell.value = "CV Manna Anugrah Sejahtera — LAPORAN PERMINTAAN BAHAN BAKU (LBB)";
   titleCell.font = { name: "Arial", size: 12, bold: true };
 
   ws.mergeCells("A2:L2");

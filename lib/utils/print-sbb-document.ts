@@ -103,7 +103,7 @@ export function printSBBForm(item: RawMaterialStockItem): void {
 <body>
   <div class="kop">
     <div class="kop-left">
-      <strong>CV. MANNA ANUGERAH SEJAHTERA</strong>
+      <strong>CV MANNA ANUGRAH SEJAHTERA</strong>
       <span>CU 820674 D-11 &bull; 104464OC &bull; FLO-ID 43683</span>
     </div>
     <div class="kop-right">
@@ -258,7 +258,7 @@ export function printPalletTag(item: RawMaterialStockItem): void {
 <body>
   <div class="card">
     <div style="display:flex; justify-content:space-between; font-size:8.5pt; font-weight:bold; margin-bottom:6px;">
-      <span>CV. MANNA ANUGERAH SEJAHTERA &bull; LABEL IDENTITAS BAHAN BAKU</span>
+      <span>CV MANNA ANUGRAH SEJAHTERA &bull; LABEL IDENTITAS BAHAN BAKU</span>
       <span>${esc(item.entryNo)} (${esc(item.documentCode)})</span>
     </div>
     <div class="banner">${esc(st.label)}</div>

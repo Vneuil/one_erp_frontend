@@ -573,7 +573,7 @@ export default function TraceabilityPage() {
                   <div className="flex items-start justify-between border-b border-gray-300 pb-2 mb-2">
                     <div>
                       <div className="font-bold text-[11px] uppercase tracking-wider text-gray-900">
-                        CV. MANNA / PT MANNA
+                        CV MANNA ANUGRAH SEJAHTERA
                       </div>
                       <div className="text-[10px] text-gray-600">Kulon Progo - D.I. Yogyakarta</div>
                     </div>
@@ -621,7 +621,7 @@ export default function TraceabilityPage() {
                   <div className="flex items-start justify-between border-b border-black pb-1 mb-2">
                     <div>
                       <div className="font-bold text-xs uppercase tracking-wider">
-                        CV. MANNA / PT MANNA JAYA MAKMUR
+                        CV MANNA ANUGRAH SEJAHTERA
                       </div>
                       <div className="text-[9px] text-gray-700">Kulon Progo - D.I. Yogyakarta, Indonesia</div>
                     </div>

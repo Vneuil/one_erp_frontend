@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Stok Gudang Bahan Baku", {
@@ -28,7 +28,7 @@ export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<v
   // Title Header
   ws.mergeCells("A1:R1");
   const titleCell = ws.getCell("A1");
-  titleCell.value = "CV. MANNA ANUGERAH SEJAHTERA — FORM STOK GUDANG BAHAN BAKU (GDG-002-SBB)";
+  titleCell.value = "CV MANNA ANUGRAH SEJAHTERA — FORM STOK GUDANG BAHAN BAKU (GDG-002-SBB)";
   titleCell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF0F172A" } };
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
   ws.getRow(1).height = 24;

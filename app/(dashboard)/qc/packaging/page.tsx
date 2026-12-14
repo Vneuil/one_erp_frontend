@@ -549,7 +549,7 @@ export default function PackagingQualityPage() {
               <col style="width: 12.26%;" />
             </colgroup>
             <tr>
-              <td class="hdr-left">CV. Manna Anugerah Sejahtera</td>
+              <td class="hdr-left">CV Manna Anugrah Sejahtera</td>
               <td class="hdr-mid"></td>
               <td class="hdr-right">QC-003-PBK</td>
             </tr>

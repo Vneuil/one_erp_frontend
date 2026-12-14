@@ -29,7 +29,7 @@ function triggerDownload(buffer: ExcelJS.Buffer, filename: string) {
 
 export async function exportLHPExcel(report: ProductionOutputReportItem): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Laporan Hasil Produksi", {
@@ -38,7 +38,7 @@ export async function exportLHPExcel(report: ProductionOutputReportItem): Promis
 
   // Header Manna
   ws.mergeCells("A2:C2");
-  ws.getCell("A2").value = "CV. MANNA ANUGERAH SEJAHTERA";
+  ws.getCell("A2").value = "CV MANNA ANUGRAH SEJAHTERA";
   ws.getCell("A2").font = { name: "Arial", size: 10, bold: true };
 
   ws.mergeCells("A3:C3");
@@ -223,7 +223,7 @@ export async function exportLHPExcel(report: ProductionOutputReportItem): Promis
 
 export async function exportLSTExcel(report: HandoverReportItem): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Laporan Serah Terima", {
@@ -232,7 +232,7 @@ export async function exportLSTExcel(report: HandoverReportItem): Promise<void> 
 
   // Header Manna
   ws.mergeCells("A2:D2");
-  ws.getCell("A2").value = "CV. Manna Anugerah Sejahtera";
+  ws.getCell("A2").value = "CV Manna Anugrah Sejahtera";
   ws.getCell("A2").font = { name: "Arial", size: 11, bold: true };
 
   ws.mergeCells("A3:D3");
@@ -396,7 +396,7 @@ export async function exportPLKExcel(
   const sample = reports[0];
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ft = sample?.fairtradeStatus || "";
@@ -416,13 +416,13 @@ export async function exportPLKExcel(
       fitToHeight: 1,
     },
     headerFooter: {
-      oddHeader: `&LCV. Manna Anugerah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RQC-016-PLK\n${ftHeaderText}`,
+      oddHeader: `&LCV Manna Anugrah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RQC-016-PLK\n${ftHeaderText}`,
       oddFooter: "&CRevisi 01",
     },
   });
 
   // Explicit header rows at top of sheet so it's visible in Normal view as well
-  ws.getCell("A1").value = "CV. Manna Anugerah Sejahtera";
+  ws.getCell("A1").value = "CV Manna Anugrah Sejahtera";
   ws.getCell("A1").font = { name: "Arial", size: 9, bold: true };
   ws.getCell("A2").value = "CU 820674 D-11 | 104464OC | FLO-ID 43683";
   ws.getCell("A2").font = { name: "Arial", size: 8 };
@@ -617,7 +617,7 @@ export async function exportPLKExcel(
 
 export async function exportCCOExcel(report: ContainerChecklistItem): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV. Manna Anugerah Sejahtera";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Checklist Container", {
@@ -626,7 +626,7 @@ export async function exportCCOExcel(report: ContainerChecklistItem): Promise<vo
 
   // Header & Title
   // Header mengikuti format QC-002-PBD: blok perusahaan di kiri, nomor dokumen di kanan
-  ["CV. Manna Anugerah Sejahtera", "CU 820674 D-11", "104464OC", "FLO-ID 43683"].forEach((line, idx) => {
+  ["CV Manna Anugrah Sejahtera", "CU 820674 D-11", "104464OC", "FLO-ID 43683"].forEach((line, idx) => {
     ws.mergeCells(`A${idx + 1}:B${idx + 1}`);
     ws.getCell(`A${idx + 1}`).value = line;
     ws.getCell(`A${idx + 1}`).font = { name: "Arial", size: idx === 0 ? 10 : 9, bold: idx === 0 };

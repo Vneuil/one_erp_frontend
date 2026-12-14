@@ -128,7 +128,7 @@ function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[],
         .join("");
       const lastQA = [...rows].reverse().find((x) => x.qcInspectorName);
       return `<section class="page">
-        <div class="hdr"><div>CV. Manna Anugerah Sejahtera<br/>CU 820674 D-11<br/>104464OC<br/>FLO-ID 43683</div>
+        <div class="hdr"><div>CV Manna Anugrah Sejahtera<br/>CU 820674 D-11<br/>104464OC<br/>FLO-ID 43683</div>
           <div class="r">PRO-007-CPP<br/>FAIRTRADE / NON FAIRTRADE</div></div>
         <h1>Catatan Pemakaian dan Pembersihan Alat</h1><h1>(CPP)</h1>
         <table class="info">

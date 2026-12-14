@@ -257,7 +257,7 @@ export function Step10LSTHandover({
       <body>
         <div class="header">
           <div>
-            <div class="title">CV. MANNA ANUGERAH SEJAHTERA</div>
+            <div class="title">CV MANNA ANUGRAH SEJAHTERA</div>
             <div class="subtitle">CU 820674 D-11 | 104464OC | FLO-ID 43683</div>
           </div>
           <div class="badge-box">FORM: GDG-009-LST / QA-044-LST</div>

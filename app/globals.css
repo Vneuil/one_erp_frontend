@@ -247,6 +247,7 @@ body {
   @media (min-width: 640px) {
     .erp-section-header {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
     }
@@ -545,6 +546,7 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
+    align-items: end;
   }
   @media (min-width: 640px) {
     .erp-form-grid-2,
@@ -600,5 +602,34 @@ body {
       min-height: 2.5rem;
       min-width: 2.5rem;
     }
+  }
+
+  /* Global modal form grid alignment & overflow protection */
+  [data-global-modal-body] .grid > * {
+    min-width: 0;
+  }
+  [data-global-modal-body] .grid:has(
+    > div > input:not([type="checkbox"]):not([type="radio"]),
+    > div > select,
+    > label > input:not([type="checkbox"]):not([type="radio"]),
+    > label > select
+  ):not(:has(> div > textarea, > label > textarea)) {
+    align-items: end;
+  }
+  [data-global-modal-body] .grid > div:has(
+    > label + input:not([type="checkbox"]):not([type="radio"]),
+    > label + select
+  ),
+  [data-global-modal-body] .grid > label:has(
+    > input:not([type="checkbox"]):not([type="radio"]),
+    > select
+  ) {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-global-modal-body] select,
+  [data-global-modal-body] input:not([type="checkbox"]):not([type="radio"]) {
+    min-width: 0;
+    max-width: 100%;
   }
 }

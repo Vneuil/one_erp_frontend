@@ -81,7 +81,7 @@ export function printBagStickers({
       return `
         <div class="sticker ${isFullWeight ? "sticker-warn" : ""}">
           <div class="st-top">
-            <span class="st-company">CV. MANNA ANUGERAH SEJAHTERA</span>
+            <span class="st-company">CV MANNA ANUGRAH SEJAHTERA</span>
             <span class="st-doc">${esc(receiptNo)}</span>
           </div>
           <div class="st-meta">

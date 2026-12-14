@@ -63,7 +63,7 @@ export function printBPBDocument(req: MaterialRequisitionItem) {
       <table class="header-table">
         <tr>
           <td style="width: 65%;">
-            <div class="company-title">CV. Manna Anugerah Sejahtera</div>
+            <div class="company-title">CV Manna Anugrah Sejahtera</div>
             <div class="company-sub">CU 820674 D-11 • 104464OC • FLO-ID 43683</div>
             <div class="cert-badge">
               Klasifikasi: 
@@ -237,7 +237,7 @@ export function printLBBDocument(lbb: LBBReportItem) {
       <table class="header-table">
         <tr>
           <td style="width: 50%;">
-            <div style="font-weight: bold; font-size: 12px;">CV. Manna Anugerah Sejahtera</div>
+            <div style="font-weight: bold; font-size: 12px;">CV Manna Anugrah Sejahtera</div>
             <div style="font-size: 9px; color: #333;">CU 820674 D-11 • 104464OC • FLO-ID 43683</div>
           </td>
           <td style="width: 50%; text-align: right; font-size: 9px;">

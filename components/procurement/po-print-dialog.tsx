@@ -95,7 +95,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
       size="4xl"
       hideHeader
       title={`Preview Cetak Purchase Order ${po.orderNo}`}
-      description="Pratinjau cetak dokumen PO resmi CV Manna Anugerah Sejahtera"
+      description="Pratinjau cetak dokumen PO resmi CV Manna Anugrah Sejahtera"
       contentClassName="p-0 border-none bg-slate-100"
     >
 
@@ -152,7 +152,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
                 </div>
                 <div className="text-right space-y-0.5 text-black">
                   <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-tight text-black">
-                    CV. MANNA ANUGERAH SEJAHTERA
+                    CV MANNA ANUGRAH SEJAHTERA
                   </h2>
                   <p className="text-[11px] leading-tight">
                     Kawasan Industri Candi. Jl. Gatot Subroto Blok 23/6A
@@ -300,7 +300,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
               <div className="mt-8 text-xs text-black">
                 <p>Terima kasih.</p>
                 <p className="mt-4">Hormat kami,</p>
-                <p className="font-semibold">CV. Manna Anugerah Sejahtera</p>
+                <p className="font-semibold">CV Manna Anugrah Sejahtera</p>
 
                 {/* Signature line / stamp */}
                 <div className="h-16 flex items-center pl-2 my-1 select-none">

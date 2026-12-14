@@ -128,7 +128,7 @@ export function GlobalModal({
           </DialogHeader>
         ) : null}
 
-        {children && <div className={cn("min-w-0", bodyClassName)}>{children}</div>}
+        {children && <div data-global-modal-body className={cn("min-w-0", bodyClassName)}>{children}</div>}
 
         {footer && <DialogFooter>{footer}</DialogFooter>}
       </DialogContent>

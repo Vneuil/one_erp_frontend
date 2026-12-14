@@ -173,7 +173,7 @@ export function Header() {
         {/* Global search bar button (desktop / tablet) */}
         <button
           onClick={() => setCommandMenuOpen(true)}
-          className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-muted/50 hover:bg-muted text-xs text-muted-foreground hover:text-foreground transition-all cursor-pointer w-48 md:w-60"
+          className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-muted/50 hover:bg-muted text-xs text-muted-foreground hover:text-foreground transition-all cursor-pointer w-40 lg:w-48 xl:w-60"
         >
           <Search className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="flex-1 text-left truncate">{t.header.quickSearch}</span>

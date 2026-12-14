@@ -674,12 +674,12 @@ export default function BrontolAndReturnPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <PageHeader
         title="Laporan Brontol & Retur Barang Reject"
         description="Mekanisme terpadu deteksi QC gagal, pencatatan brontol (REP-013-KSB), dan penerbitan laporan retur barang reject ke supplier"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="hidden sm:inline-flex">
             Form REP-013-KSB & QC-011
           </Badge>
@@ -1180,7 +1180,7 @@ export default function BrontolAndReturnPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold tracking-tight text-gray-900">
-                      CV. MANNA ANUGERAH SEJAHTERA
+                      CV MANNA ANUGRAH SEJAHTERA
                     </h2>
                     <p className="text-xs text-muted-foreground">
                       CU 820674 D-11 | 104464OC | FLO-ID 43683 | Sertifikasi: FAIRTRADE / ORGANIC
@@ -1939,7 +1939,7 @@ export default function BrontolAndReturnPage() {
               {/* Header printable */}
               <div className="border-b pb-3 text-center">
                 <div className="text-xs text-muted-foreground uppercase font-semibold">
-                  CV. MANNA ANUGERAH SEJAHTERA
+                  CV MANNA ANUGRAH SEJAHTERA
                 </div>
                 <h2 className="text-lg font-bold text-gray-900 mt-0.5">
                   LAPORAN BRONTOL & KETIDAKSESUAIAN MUTU (REP-013-KSB)

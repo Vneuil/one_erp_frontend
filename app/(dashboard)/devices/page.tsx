@@ -225,8 +225,8 @@ export default function DeviceTerminalsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start sm:items-center justify-between gap-4">
+        <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">
           <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
             <Smartphone className="h-6 w-6 text-brand-primary" />
             <span>Terminal Bisnis, Mesin Presensi & Reader NFC</span>

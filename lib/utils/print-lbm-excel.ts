@@ -115,7 +115,7 @@ export function printLBMExcelDocument({
           <!-- Kop Surat Resmi Dokumen -->
           <div class="kop-header">
             <div class="kop-left">
-              <div style="font-weight: bold; font-size: 9.5pt;">CV. Manna Anugerah Sejahtera</div>
+              <div style="font-weight: bold; font-size: 9.5pt;">CV Manna Anugrah Sejahtera</div>
               <div style="font-size: 7.5pt; color: #334155; line-height: 1.2;">
                 CU 820674 D-11<br/>
                 104464OC<br/>

@@ -254,7 +254,7 @@ export default function ReceiptsPage() {
         <body>
           <div class="header">
             <div>
-              <div class="title">PT MANNA JAYA MAKMUR</div>
+              <div class="title">CV MANNA ANUGRAH SEJAHTERA</div>
               <div style="font-size: 11px; color: #64748b;">Pengolahan Gula Kelapa & VCO Terpadu — Inbound Receiving Log</div>
             </div>
             <div class="kop-doc">

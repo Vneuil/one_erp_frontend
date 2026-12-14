@@ -28,7 +28,7 @@ export async function exportLBMToExcel({
   warehouseName,
 }: ExportLBMOptions): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - PT Manna Jaya Makmur";
+  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
   workbook.created = new Date();
 
   const plasticTare = receipt.plasticTare ?? 0.03;
@@ -66,7 +66,7 @@ export async function exportLBMToExcel({
         },
         headerFooter: {
           oddHeader:
-            "&LCV. Manna Anugerah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RGDG-001-LBM",
+            "&LCV Manna Anugrah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RGDG-001-LBM",
         },
       });
 

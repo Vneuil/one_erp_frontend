@@ -356,7 +356,7 @@ export default function SupplierArmadaPage() {
       <body>
         <div class="top-row">
           <div>
-            <div style="font-weight: bold;">CV. Manna Anugerah Sejahtera</div>
+            <div style="font-weight: bold;">CV Manna Anugrah Sejahtera</div>
             <div>CU 820674 D-11</div>
             <div>104464OC</div>
             <div>FLO-ID 43683</div>

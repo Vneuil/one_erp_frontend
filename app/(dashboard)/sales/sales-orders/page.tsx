@@ -806,18 +806,38 @@ export default function SalesOrdersPage() {
   };
 
   // DP can arrive after the order was created: tick it here (Detail -> "Tandai DP Diterima").
-  const patchOrder = async (so: SalesOrder, patch: Partial<Parameters<typeof salesApi.updateOrder>[1]>) => {
+  const patchOrder = async (so: SalesOrder, patch: Partial<Parameters<typeof salesApi.updateOrder>[1]>): Promise<boolean> => {
     setIsUpdatingReadiness(true);
     try {
-      await salesApi.updateOrder(so.id, {
+      const res = await salesApi.updateOrder(so.id, {
         customerName: so.customerName,
         lines: so.items.map((i) => ({ productId: i.productId, quantity: i.qty, unitPrice: i.unitPrice })),
         ...patch,
       });
+      const updated = res?.data;
       fetchOrders();
-      setSelectedOrder((prev) => (prev && prev.id === so.id ? { ...prev, ...(patch as Partial<SalesOrder>) } : prev));
+      setSelectedOrder((prev) =>
+        prev && prev.id === so.id
+          ? {
+              ...prev,
+              ...(patch as Partial<SalesOrder>),
+              ...(updated
+                ? {
+                    packagingAvailability: updated.packagingAvailability,
+                    coaStatus: updated.coaStatus,
+                    productionStatus: updated.productionStatus,
+                    dpPaid: updated.dpPaid,
+                    dpPercent: updated.dpPercent,
+                    dpAmount: updated.dpAmount,
+                  }
+                : {}),
+            }
+          : prev
+      );
+      return true;
     } catch (err) {
       await alert({ title: "Gagal Memperbarui SO", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+      return false;
     } finally {
       setIsUpdatingReadiness(false);
     }
@@ -833,15 +853,17 @@ export default function SalesOrdersPage() {
       cancelText: "Batal",
     });
     if (ok) {
-      await patchOrder(so, {
+      const saved = await patchOrder(so, {
         dpPaid: true,
         dpPercent: targetPercent,
         dpAmount: dpVal,
       });
-      await alert({
-        title: "DP Berhasil Dikonfirmasi",
-        message: `DP untuk Sales Order ${so.orderNumber} berhasil ditandai Lunas. Status pesanan kini memenuhi syarat untuk pembuatan PR Pengadaan barang.`,
-      });
+      if (saved) {
+        await alert({
+          title: "DP Berhasil Dikonfirmasi",
+          message: `DP untuk Sales Order ${so.orderNumber} berhasil ditandai Lunas. Status pesanan kini memenuhi syarat untuk pembuatan PR Pengadaan barang.`,
+        });
+      }
     }
   };
 
@@ -1839,6 +1861,7 @@ export default function SalesOrdersPage() {
         open={!!selectedOrder}
         onOpenChange={(open) => !open && setSelectedOrder(null)}
         size="3xl"
+        contentClassName="grid-cols-[minmax(0,1fr)]"
         header={
           selectedOrder ? (
             <GlobalModalHeader>
@@ -2083,7 +2106,7 @@ export default function SalesOrdersPage() {
                   </div>
                 ) : (
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2.5 rounded-lg border border-amber-200 bg-amber-50/70 text-xs gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
                       <span className="text-[11px] text-amber-900">
                         Dokumen PO Masuk / PI Keluar wajib diunggah dan/atau DP diterima sebelum Sales Order dapat digunakan untuk pengadaan barang di PR.
@@ -2108,7 +2131,7 @@ export default function SalesOrdersPage() {
               {selectedOrder.customerPoAttachment && (
                 canSeePrices ? (
                 <div className="rounded-xl border border-border bg-slate-50/70 p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
                     <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                       <FileText className="h-4 w-4 text-brand-primary" />
                       Preview Dokumen Lampiran PO (Cloudflare R2)
@@ -2302,7 +2325,7 @@ export default function SalesOrdersPage() {
                     );
                   })()}
                 </div>
-                <div className="rounded-xl border border-border overflow-hidden">
+                <div className="rounded-xl border border-border overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="bg-slate-50 text-muted-foreground border-b border-border">
                       <tr>
@@ -2407,7 +2430,7 @@ export default function SalesOrdersPage() {
                   Tutup
                 </Button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {!selectedOrder.dpPaid && !["rejected", "cancelled"].includes(selectedOrder.status) && (
                     <Button
                       type="button"
@@ -3416,7 +3439,7 @@ export default function SalesOrdersPage() {
                         />
                       </label>
                       <div className="col-span-2 flex items-center justify-between text-xs pt-1 border-t border-border/50">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-foreground">
                             Subtotal: <MoneyDisplay amount={line.quantity * line.unitPrice || 0} />
                           </span>

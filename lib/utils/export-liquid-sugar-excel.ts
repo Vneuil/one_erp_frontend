@@ -142,7 +142,7 @@ export async function exportPVKExcel(data: LiquidPackagingVisualItem[], filterMo
     pageSetup: { paperSize: 9, orientation: "landscape", fitToWidth: 1, fitToHeight: 0 },
   });
 
-  ws.getCell("A1").value = "CV. Manna Anugerah Sejahtera";
+  ws.getCell("A1").value = "CV Manna Anugrah Sejahtera";
   ws.getCell("A1").font = { name: "Arial", size: 9, bold: true };
   ws.getCell("J1").value = "QC-041-PVK";
   ws.getCell("J1").font = { name: "Arial", size: 9, bold: true };
@@ -374,7 +374,7 @@ export async function exportPJCExcel(data: LiquidSugarFinishedGoodsItem[], filte
     pageSetup: { paperSize: 9, orientation: "landscape", fitToWidth: 1, fitToHeight: 0 },
   });
 
-  ws.getCell("A1").value = "CV. Manna Anugerah Sejahtera\n104464OC";
+  ws.getCell("A1").value = "CV Manna Anugrah Sejahtera\n104464OC";
   ws.getCell("R1").value = "QC-015-PJC";
   ws.getCell("R1").font = { name: "Arial", size: 9, bold: true };
   ws.getCell("R1").alignment = { horizontal: "right" };

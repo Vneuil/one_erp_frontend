@@ -41,7 +41,7 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed inset-x-0 bottom-0 top-auto z-50 grid w-full max-w-none translate-x-0 translate-y-0 gap-4 border border-border bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 rounded-t-2xl rounded-b-none max-h-[92dvh] overflow-y-auto sm:inset-auto sm:left-[50%] sm:top-[50%] sm:bottom-auto sm:w-[calc(100%-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:p-6 sm:pb-6 sm:rounded-2xl sm:max-h-[calc(100dvh-2rem)] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
+          "fixed inset-x-0 bottom-0 top-auto z-50 grid grid-cols-[minmax(0,1fr)] w-full max-w-none translate-x-0 translate-y-0 gap-4 border border-border bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 rounded-t-2xl rounded-b-none max-h-[92dvh] overflow-y-auto sm:inset-auto sm:left-[50%] sm:top-[50%] sm:bottom-auto sm:w-[calc(100%-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:p-6 sm:pb-6 sm:rounded-2xl sm:max-h-[calc(100dvh-2rem)] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
           !hasCustomMaxWidth && "sm:max-w-lg",
           className
         )}
@@ -66,7 +66,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
+      "flex flex-col space-y-1.5 text-center sm:text-left min-w-0",
       className
     )}
     {...props}
@@ -80,7 +80,7 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-2",
+      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-2 min-w-0",
       className
     )}
     {...props}

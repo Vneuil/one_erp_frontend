@@ -665,7 +665,7 @@ export default function PayrollPage() {
             <div className="bg-slate-50 p-4 rounded-xl border border-border text-xs space-y-3">
               {/* Slip Header */}
               <div className="text-center pb-2 border-b border-border space-y-0.5">
-                <h3 className="font-bold text-sm text-foreground">PT SENTOSA MANDIRI SOLUSINDO</h3>
+                <h3 className="font-bold text-sm text-foreground">CV MANNA ANUGRAH SEJAHTERA</h3>
                 <p className="text-[11px] text-muted-foreground">SLIP GAJI BULAN {periodLabel(period).toUpperCase()}</p>
                 <div className="pt-1 text-[11px] text-foreground font-medium">
                   {selectedSlip.name} ({selectedSlip.nip}) • {selectedSlip.department}

@@ -594,11 +594,11 @@ export default function ManufacturingLHPPage() {
                 isOverrideMode={isDocumentFinal(editTarget.status)}
               />
             )}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-muted/20 p-3 rounded-lg border">
-              <div>
-                <label className="text-xs font-medium">Status Fairtrade</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 bg-muted/20 p-3 rounded-lg border items-end">
+              <div className="space-y-1">
+                <label className="text-xs font-medium block">Status Fairtrade</label>
                 <select
-                  className="w-full mt-1 border rounded px-3 py-1.5 text-sm bg-background"
+                  className="h-10 w-full rounded-lg border border-border px-3 text-sm bg-white"
                   value={fairtradeStatus}
                   onChange={(e) => setFairtradeStatus(e.target.value)}
                 >
@@ -607,10 +607,10 @@ export default function ManufacturingLHPPage() {
                 </select>
               </div>
 
-              <div>
-                <label className="text-xs font-medium">Sertifikasi Produk</label>
+              <div className="space-y-1">
+                <label className="text-xs font-medium block">Sertifikasi Produk</label>
                 <select
-                  className="w-full mt-1 border rounded px-3 py-1.5 text-sm bg-background"
+                  className="h-10 w-full rounded-lg border border-border px-3 text-sm bg-white"
                   value={certifications}
                   onChange={(e) => setCertifications(e.target.value)}
                 >
@@ -622,41 +622,37 @@ export default function ManufacturingLHPPage() {
                 </select>
               </div>
 
-              <div>
-                <label className="text-xs font-medium">Tanggal Packing</label>
+              <div className="space-y-1">
+                <label className="text-xs font-medium block">Tanggal Packing</label>
                 <Input
                   type="date"
-                  className="mt-1"
                   value={packingDate}
                   onChange={(e) => setPackingDate(e.target.value)}
                   required
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-medium">Jam Mulai</label>
+              <div className="space-y-1">
+                <label className="text-xs font-medium block">Jam Mulai</label>
                 <Input
                   type="time"
-                  className="mt-1"
                   value={packingStartTime}
                   onChange={(e) => setPackingStartTime(e.target.value)}
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-medium">Jam Selesai</label>
+              <div className="space-y-1">
+                <label className="text-xs font-medium block">Jam Selesai</label>
                 <Input
                   type="time"
-                  className="mt-1"
                   value={packingEndTime}
                   onChange={(e) => setPackingEndTime(e.target.value)}
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-medium">Admin Produksi</label>
+              <div className="space-y-1">
+                <label className="text-xs font-medium block">Admin Produksi</label>
                 <Input
-                  className="mt-1"
                   value={adminPic}
                   onChange={(e) => setAdminPic(e.target.value)}
                 />
@@ -690,9 +686,9 @@ export default function ManufacturingLHPPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                      <div>
-                        <label className="text-xs">Kode Bahan Baku</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                      <div className="space-y-1">
+                        <label className="text-xs block">Kode Bahan Baku</label>
                         <Input
                           placeholder="RM-GSO-01"
                           value={it.rawMaterialCode}
@@ -700,8 +696,8 @@ export default function ManufacturingLHPPage() {
                           required
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Nama Produk Jadi</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Nama Produk Jadi</label>
                         <Input
                           placeholder="Organic Coconut Sugar 25kg"
                           value={it.productName}
@@ -709,8 +705,8 @@ export default function ManufacturingLHPPage() {
                           required
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Nomor Batch</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Nomor Batch</label>
                         <Input
                           placeholder="BATCH-202611-001"
                           value={it.batchNo}
@@ -718,8 +714,8 @@ export default function ManufacturingLHPPage() {
                           required
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Nama Buyer</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Nama Buyer</label>
                         <Input
                           placeholder="Eco Organic BV"
                           value={it.buyerName}
@@ -728,25 +724,25 @@ export default function ManufacturingLHPPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                      <div>
-                        <label className="text-xs">Kemasan Primer</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                      <div className="space-y-1">
+                        <label className="text-xs block">Kemasan Primer</label>
                         <Input
                           placeholder="Plastik PE 25kg"
                           value={it.primaryPackagingType}
                           onChange={(e) => handleItemChange(idx, "primaryPackagingType", e.target.value)}
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Kemasan Sekunder</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Kemasan Sekunder</label>
                         <Input
                           placeholder="Sak Kertas Kraft"
                           value={it.secondaryPackagingType}
                           onChange={(e) => handleItemChange(idx, "secondaryPackagingType", e.target.value)}
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Unit (Pcs)</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Unit (Pcs)</label>
                         <Input
                           type="number"
                           value={it.unitPcs}
@@ -754,8 +750,8 @@ export default function ManufacturingLHPPage() {
                           required
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Berat/Kemasan (Kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Berat/Kemasan (Kg)</label>
                         <Input
                           type="number"
                           step="0.01"
@@ -766,17 +762,17 @@ export default function ManufacturingLHPPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                      <div>
-                        <label className="text-xs">Nomor Stiker / Roll</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                      <div className="space-y-1">
+                        <label className="text-xs block">Nomor Stiker / Roll</label>
                         <Input
                           placeholder="STK-001 s/d 040"
                           value={it.stickerNo}
                           onChange={(e) => handleItemChange(idx, "stickerNo", e.target.value)}
                         />
                       </div>
-                      <div>
-                        <label className="text-xs">Sisa Bahan (Kg)</label>
+                      <div className="space-y-1">
+                        <label className="text-xs block">Sisa Bahan (Kg)</label>
                         <Input
                           type="number"
                           step="0.01"
@@ -784,8 +780,8 @@ export default function ManufacturingLHPPage() {
                           onChange={(e) => handleItemChange(idx, "remainingStockKg", e.target.value)}
                         />
                       </div>
-                      <div>
-                        <label className="text-xs font-bold text-emerald-700">Total Berat: {it.totalWeightKg} Kg</label>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-emerald-700 block">Total Berat: {it.totalWeightKg} Kg</label>
                         <Input
                           placeholder="Keterangan..."
                           value={it.notes}

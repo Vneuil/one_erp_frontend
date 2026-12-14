@@ -285,7 +285,7 @@ export function Step1LBMInbound({
       <body>
         <div class="header">
           <div>
-            <div class="title">CV. MANNA ANUGERAH SEJAHTERA</div>
+            <div class="title">CV MANNA ANUGRAH SEJAHTERA</div>
             <div style="font-size: 12px; color: #555;">Gudang Bahan Baku & Penerimaan Inbound</div>
           </div>
           <div class="badge">FORM: GD-007-LBM</div>
@@ -534,7 +534,7 @@ export function Step1LBMInbound({
                 Pencatatan Timbangan Digital Presisi 2 Desimal (Inbound Bahan Baku)
               </CardTitle>
               <p className="text-xs text-muted-foreground">
-                Sesuai SOP Gudang CV. Manna Anugerah Sejahtera dengan potongan tara sak standar (0.15 Kg).
+                Sesuai SOP Gudang CV Manna Anugrah Sejahtera dengan potongan tara sak standar (0.15 Kg).
               </p>
             </div>
           </div>

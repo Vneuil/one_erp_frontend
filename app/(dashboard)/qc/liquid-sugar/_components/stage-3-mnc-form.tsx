@@ -215,17 +215,17 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       <GlobalModal
         open={isOpen}
         onOpenChange={setIsOpen}
-        size="3xl"
+        size="4xl"
         bodyClassName="space-y-4"
         title={<span className="text-base">{editingItem ? `Edit Form QC-014-MNC (${editingItem.documentNo})` : "Form QC-014-MNC: Monitoring Proses Pengolahan Gula Cair"}</span>}
       >
-          <div className="grid grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Kode Produk *</label><Input value={form.productCode} onChange={(e) => setForm({ ...form, productCode: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
 
-            <div className="col-span-3 border-t pt-2 font-bold text-amber-800">Fase AWAL (Api Mulai Dinyalakan)</div>
-            <div className="col-span-3 grid grid-cols-5 gap-2">
+            <div className="sm:col-span-3 border-t pt-2 font-bold text-amber-800">Fase AWAL (Api Mulai Dinyalakan)</div>
+            <div className="sm:col-span-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end">
               <div><label>Waktu (WIB)</label><Input type="time" value={form.initialTime} onChange={(e) => setForm({ ...form, initialTime: e.target.value })} className="mt-1" /></div>
               <div><label>Suhu (°C)</label><Input type="number" step="0.1" value={form.initialTemp} onChange={(e) => setForm({ ...form, initialTemp: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
               <div><label>Kadar Air (%)</label><Input type="number" step="0.1" value={form.initialMoisture} onChange={(e) => setForm({ ...form, initialMoisture: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
@@ -233,13 +233,13 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
               <div><label>pH</label><Input type="number" step="0.1" value={form.initialPh} onChange={(e) => setForm({ ...form, initialPh: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
             </div>
 
-            <div className="col-span-3 border-t pt-2 font-bold text-rose-700">Fase HEATING (CCP: 90–95°C, Min 10 Menit)</div>
+            <div className="sm:col-span-3 border-t pt-2 font-bold text-rose-700">Fase HEATING (CCP: 90–95°C, Min 10 Menit)</div>
             <div><label>Waktu Heating (WIB)</label><Input type="time" value={form.heatingTime} onChange={(e) => setForm({ ...form, heatingTime: e.target.value })} className="mt-1" /></div>
             <div><label>Suhu Heating (°C)</label><Input type="number" step="0.1" value={form.heatingTemp} onChange={(e) => setForm({ ...form, heatingTemp: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
             <div className="flex items-end pb-2 text-[11px] text-muted-foreground">Durasi dihitung dari Heating s/d Akhir</div>
 
-            <div className="col-span-3 border-t pt-2 font-bold text-emerald-800">Fase AKHIR (Produk Siap Diturunkan)</div>
-            <div className="col-span-3 grid grid-cols-5 gap-2">
+            <div className="sm:col-span-3 border-t pt-2 font-bold text-emerald-800">Fase AKHIR (Produk Siap Diturunkan)</div>
+            <div className="sm:col-span-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end">
               <div><label>Waktu (WIB)</label><Input type="time" value={form.finalTime} onChange={(e) => setForm({ ...form, finalTime: e.target.value })} className="mt-1" /></div>
               <div><label>Suhu Produk (°C)</label><Input type="number" step="0.1" value={form.finalProductTemp} onChange={(e) => setForm({ ...form, finalProductTemp: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
               <div><label>Kadar Air (%)</label><Input type="number" step="0.1" value={form.finalMoisture} onChange={(e) => setForm({ ...form, finalMoisture: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
@@ -249,7 +249,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
 
             <div><label className="font-medium">Permasalahan</label><Input value={form.issues} onChange={(e) => setForm({ ...form, issues: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Tindakan</label><Input value={form.actionTaken} onChange={(e) => setForm({ ...form, actionTaken: e.target.value })} className="mt-1" /></div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 items-end">
               <div><label className="font-semibold">PIC *</label><Input value={form.picName} onChange={(e) => setForm({ ...form, picName: e.target.value })} className="mt-1" /></div>
               <div><label className="font-medium">Paraf QC</label><Input value={form.qcName} onChange={(e) => setForm({ ...form, qcName: e.target.value })} className="mt-1" /></div>
             </div>

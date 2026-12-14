@@ -1726,7 +1726,7 @@ export default function PurchaseRequestsPage() {
             {/* Line Items Table */}
             <div className="space-y-1.5">
               <h4 className="text-xs font-bold text-foreground">Rincian Item Barang yang Diminta</h4>
-              <div className="rounded-xl border border-border overflow-hidden">
+              <div className="rounded-xl border border-border overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 text-muted-foreground border-b border-border">
                     <tr>
@@ -1977,7 +1977,7 @@ export default function PurchaseRequestsPage() {
                 <div className="header border-b-2 border-slate-900 pb-3 flex justify-between items-start">
                   <div>
                     <h2 className="company-name text-lg font-black tracking-wider uppercase text-slate-950">
-                      {currentCompany?.name || "PT SENTOSA MANDIRI SOLUSINDO"}
+                      {currentCompany?.name || "CV MANNA ANUGRAH SEJAHTERA"}
                     </h2>
                     <p className="company-sub text-[11px] text-slate-500 font-medium">
                       One ERP Requisition & Procurement System • Dokumen Resmi

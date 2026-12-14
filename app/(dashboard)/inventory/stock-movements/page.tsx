@@ -288,7 +288,7 @@ export default function StockMovementsPage() {
         <body>
           <table class="header-table">
             <tr>
-              <td style="width: 25%; font-weight: bold; font-size: 13px;">PT MANNA JAYA MAKMUR</td>
+              <td style="width: 25%; font-weight: bold; font-size: 13px;">CV MANNA ANUGRAH SEJAHTERA</td>
               <td class="ksb-title">${docTitle}</td>
               <td class="doc-code" style="width: 25%;">KODE DOKUMEN: ${docCode}</td>
             </tr>
