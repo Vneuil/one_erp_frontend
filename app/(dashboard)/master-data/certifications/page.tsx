@@ -1,14 +1,108 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, Pencil, Award, CheckCircle2, Upload, FileText, X, Download, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Pencil,
+  Award,
+  CheckCircle2,
+  Upload,
+  FileText,
+  X,
+  Download,
+  Loader2,
+  Power,
+  Calendar,
+  AlertTriangle,
+  Clock,
+  Ban,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
-import { certificationsApi, CertificationItem } from "@/lib/api/products";
+import {
+  certificationsApi,
+  CertificationEffectiveStatus,
+  CertificationItem,
+} from "@/lib/api/products";
+
+type FilterStatus = "all" | "active" | "expiring_soon" | "expired" | "inactive";
+
+function formatShortDate(dateStr?: string): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatValidityLabel(validFrom?: string, validUntil?: string): string {
+  if (validFrom && validUntil) {
+    return `Berlaku: ${formatShortDate(validFrom)} – ${formatShortDate(validUntil)}`;
+  }
+  if (validUntil) {
+    return `Berlaku s/d ${formatShortDate(validUntil)}`;
+  }
+  if (validFrom) {
+    return `Berlaku mulai ${formatShortDate(validFrom)}`;
+  }
+  return "Tanpa batas waktu";
+}
+
+function getEffectiveStatus(cert: CertificationItem): CertificationEffectiveStatus {
+  if (cert.effectiveStatus) return cert.effectiveStatus;
+  if (cert.isActive === false) return "inactive";
+  const today = new Date().toISOString().slice(0, 10);
+  if (cert.validUntil && cert.validUntil < today) return "expired";
+  if (cert.validFrom && cert.validFrom > today) return "not_yet_valid";
+  if (cert.validUntil) {
+    const threshold = new Date(Date.now() + 30 * 86400 * 1000).toISOString().slice(0, 10);
+    if (cert.validUntil <= threshold) return "expiring_soon";
+  }
+  return "active";
+}
+
+function StatusPill({ status }: { status: CertificationEffectiveStatus }) {
+  switch (status) {
+    case "inactive":
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-300">
+          <Ban className="h-3 w-3" /> Nonaktif
+        </span>
+      );
+    case "expired":
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+          <AlertTriangle className="h-3 w-3" /> Kedaluwarsa
+        </span>
+      );
+    case "expiring_soon":
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300">
+          <Clock className="h-3 w-3" /> Segera Berakhir
+        </span>
+      );
+    case "not_yet_valid":
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+          <Clock className="h-3 w-3" /> Belum Berlaku
+        </span>
+      );
+    default:
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <CheckCircle2 className="h-3 w-3" /> Aktif
+        </span>
+      );
+  }
+}
 
 export default function CertificationsPage() {
   const confirm = useConfirm();
@@ -16,11 +110,15 @@ export default function CertificationsPage() {
   const [certifications, setCertifications] = React.useState<CertificationItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [filterStatus, setFilterStatus] = React.useState<FilterStatus>("all");
 
   // Quick inline add
   const [newCode, setNewCode] = React.useState("");
   const [newName, setNewName] = React.useState("");
   const [newDescription, setNewDescription] = React.useState("");
+  const [newIsActive, setNewIsActive] = React.useState(true);
+  const [newValidFrom, setNewValidFrom] = React.useState("");
+  const [newValidUntil, setNewValidUntil] = React.useState("");
   const [newAttachment, setNewAttachment] = React.useState("");
   const [newAttachmentName, setNewAttachmentName] = React.useState("");
   const [isUploadingNew, setIsUploadingNew] = React.useState(false);
@@ -32,6 +130,9 @@ export default function CertificationsPage() {
   const [editCode, setEditCode] = React.useState("");
   const [editName, setEditName] = React.useState("");
   const [editDescription, setEditDescription] = React.useState("");
+  const [editIsActive, setEditIsActive] = React.useState(true);
+  const [editValidFrom, setEditValidFrom] = React.useState("");
+  const [editValidUntil, setEditValidUntil] = React.useState("");
   const [editAttachment, setEditAttachment] = React.useState("");
   const [editAttachmentName, setEditAttachmentName] = React.useState("");
   const [isUploadingEdit, setIsUploadingEdit] = React.useState(false);
@@ -48,6 +149,7 @@ export default function CertificationsPage() {
       .list()
       .then((res) => {
         setCertifications(res.data || []);
+        setLoadError(null);
       })
       .catch((err) => {
         console.error("Failed to load certifications", err);
@@ -135,6 +237,14 @@ export default function CertificationsPage() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim() || !newName.trim()) return;
+    if (newValidFrom && newValidUntil && newValidUntil < newValidFrom) {
+      await alert({
+        title: "Tanggal Tidak Valid",
+        message: "Tanggal berakhir masa berlaku tidak boleh lebih awal dari tanggal mulai.",
+        variant: "warning",
+      });
+      return;
+    }
     setIsAdding(true);
     try {
       await certificationsApi.create({
@@ -143,10 +253,16 @@ export default function CertificationsPage() {
         description: newDescription.trim() || undefined,
         attachment: newAttachment.trim() || undefined,
         attachmentName: newAttachmentName.trim() || undefined,
+        isActive: newIsActive,
+        validFrom: newValidFrom || undefined,
+        validUntil: newValidUntil || undefined,
       });
       setNewCode("");
       setNewName("");
       setNewDescription("");
+      setNewIsActive(true);
+      setNewValidFrom("");
+      setNewValidUntil("");
       setNewAttachment("");
       setNewAttachmentName("");
       if (newFileInputRef.current) newFileInputRef.current.value = "";
@@ -159,6 +275,29 @@ export default function CertificationsPage() {
       });
     } finally {
       setIsAdding(false);
+    }
+  };
+
+  const handleToggleActive = async (cert: CertificationItem) => {
+    const currentlyActive = cert.isActive !== false;
+    const ok = await confirm({
+      title: currentlyActive ? "Nonaktifkan Sertifikasi" : "Aktifkan Sertifikasi",
+      message: currentlyActive
+        ? `Nonaktifkan sertifikasi "${cert.name}" (${cert.code})? Sertifikasi nonaktif tidak akan muncul pada pilihan produk baru.`
+        : `Aktifkan kembali sertifikasi "${cert.name}" (${cert.code})?`,
+      confirmText: currentlyActive ? "Nonaktifkan" : "Aktifkan",
+      variant: currentlyActive ? "destructive" : "default",
+    });
+    if (!ok) return;
+    try {
+      await certificationsApi.update(cert.id, { isActive: !currentlyActive });
+      loadData();
+    } catch (err) {
+      await alert({
+        title: "Gagal Mengubah Status",
+        message: err instanceof Error ? err.message : "Gagal mengubah status sertifikasi.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -187,6 +326,9 @@ export default function CertificationsPage() {
     setEditCode(c.code);
     setEditName(c.name);
     setEditDescription(c.description || "");
+    setEditIsActive(c.isActive !== false);
+    setEditValidFrom(c.validFrom || "");
+    setEditValidUntil(c.validUntil || "");
     setEditAttachment(c.attachment || "");
     setEditAttachmentName(c.attachmentName || "");
     setEditError(null);
@@ -200,6 +342,10 @@ export default function CertificationsPage() {
       setEditError("Kode dan Nama sertifikasi wajib diisi.");
       return;
     }
+    if (editValidFrom && editValidUntil && editValidUntil < editValidFrom) {
+      setEditError("Tanggal berakhir masa berlaku tidak boleh lebih awal dari tanggal mulai.");
+      return;
+    }
     setIsEditSubmitting(true);
     setEditError(null);
     try {
@@ -209,6 +355,9 @@ export default function CertificationsPage() {
         description: editDescription.trim() || undefined,
         attachment: editAttachment.trim() || "",
         attachmentName: editAttachmentName.trim() || "",
+        isActive: editIsActive,
+        validFrom: editValidFrom,
+        validUntil: editValidUntil,
       });
       setEditingCert(null);
       loadData();
@@ -219,11 +368,32 @@ export default function CertificationsPage() {
     }
   };
 
+  const statusCounts = React.useMemo(() => {
+    const counts = { all: certifications.length, active: 0, expiring_soon: 0, expired: 0, inactive: 0 };
+    for (const c of certifications) {
+      const s = getEffectiveStatus(c);
+      if (s === "inactive") counts.inactive++;
+      else if (s === "expired") counts.expired++;
+      else if (s === "expiring_soon") counts.expiring_soon++;
+      else counts.active++;
+    }
+    return counts;
+  }, [certifications]);
+
+  const filteredCertifications = React.useMemo(() => {
+    if (filterStatus === "all") return certifications;
+    return certifications.filter((c) => {
+      const s = getEffectiveStatus(c);
+      if (filterStatus === "active") return s === "active" || s === "not_yet_valid";
+      return s === filterStatus;
+    });
+  }, [certifications, filterStatus]);
+
   return (
     <div className="space-y-6 max-w-5xl">
       <PageHeader
         title="Master Sertifikasi"
-        description="Kelola standar sertifikasi produk (EU, USDA, COR, SNI, Fairtrade, Halal, Kosher, dll.) beserta dokumen bukti sertifikasinya yang digunakan pada Master Produk."
+        description="Kelola standar sertifikasi produk (EU, USDA, COR, SNI, Fairtrade, Halal, Kosher, dll.) lengkap dengan status aktif/nonaktif, masa berlaku, dan dokumen buktinya."
       />
 
       {loadError && (
@@ -268,6 +438,37 @@ export default function CertificationsPage() {
                   placeholder="mis. Standar Uni Eropa untuk Produk Organik"
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-4 space-y-1">
+                <label className="text-xs font-medium text-foreground">Status Keaktifan</label>
+                <select
+                  value={newIsActive ? "active" : "inactive"}
+                  onChange={(e) => setNewIsActive(e.target.value === "active")}
+                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                >
+                  <option value="active">Aktif (Tersedia untuk Produk)</option>
+                  <option value="inactive">Nonaktif</option>
+                </select>
+              </div>
+              <div className="sm:col-span-4 space-y-1">
+                <label className="text-xs font-medium text-foreground">Berlaku Dari (Opsional)</label>
+                <Input
+                  type="date"
+                  value={newValidFrom}
+                  onChange={(e) => setNewValidFrom(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-4 space-y-1">
+                <label className="text-xs font-medium text-foreground">Berlaku Sampai (Opsional)</label>
+                <Input
+                  type="date"
+                  value={newValidUntil}
+                  min={newValidFrom || undefined}
+                  onChange={(e) => setNewValidUntil(e.target.value)}
                 />
               </div>
             </div>
@@ -367,12 +568,37 @@ export default function CertificationsPage() {
       {/* Certifications Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-4 border-b border-border flex items-center justify-between">
+          <div className="p-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-foreground">Daftar Sertifikasi Terdaftar</h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Total {certifications.length} standar sertifikasi beserta bukti pendukung
+                Total {certifications.length} standar sertifikasi beserta status &amp; masa berlaku
               </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: "all", label: `Semua (${statusCounts.all})` },
+                  { id: "active", label: `Aktif (${statusCounts.active})` },
+                  { id: "expiring_soon", label: `Segera Berakhir (${statusCounts.expiring_soon})` },
+                  { id: "expired", label: `Kedaluwarsa (${statusCounts.expired})` },
+                  { id: "inactive", label: `Nonaktif (${statusCounts.inactive})` },
+                ] as { id: FilterStatus; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    filterStatus === tab.id
+                      ? "bg-brand-primary text-white border-brand-primary"
+                      : "bg-white text-muted-foreground border-border hover:bg-muted/50"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -383,82 +609,124 @@ export default function CertificationsPage() {
               </div>
             )}
 
-            {!isLoading && certifications.length === 0 && (
+            {!isLoading && filteredCertifications.length === 0 && (
               <div className="p-6 text-center text-xs text-muted-foreground">
-                Belum ada data sertifikasi.
+                Tidak ada sertifikasi untuk filter ini.
               </div>
             )}
 
             {!isLoading &&
-              certifications.map((cert) => (
-                <div
-                  key={cert.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-muted/40 transition-colors"
-                >
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
-                      <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
-                      {cert.code}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-foreground truncate">{cert.name}</p>
-                      {cert.description && (
-                        <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{cert.description}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Bukti Sertifikasi & Actions */}
-                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                    {cert.attachment ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDownloadAttachment(cert)}
-                        disabled={downloadingId === cert.id}
-                        className="h-8 text-xs gap-1.5 text-blue-700 bg-blue-50/60 border-blue-200 hover:bg-blue-100 hover:text-blue-800 transition-colors"
-                        title="Unduh / Buka Dokumen Bukti Sertifikasi"
+              filteredCertifications.map((cert) => {
+                const effStatus = getEffectiveStatus(cert);
+                const isInactive = effStatus === "inactive";
+                return (
+                  <div
+                    key={cert.id}
+                    className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-muted/40 transition-colors ${
+                      isInactive ? "opacity-65 bg-slate-50/60" : ""
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase border shrink-0 ${
+                          isInactive
+                            ? "bg-slate-100 text-slate-600 border-slate-300"
+                            : "bg-emerald-100 text-emerald-800 border-emerald-200"
+                        }`}
                       >
-                        {downloadingId === cert.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <FileText className="h-3.5 w-3.5 text-blue-600" />
-                        )}
-                        <span className="max-w-[150px] truncate">
-                          {cert.attachmentName || "Bukti Sertifikat"}
-                        </span>
-                        <Download className="h-3 w-3 opacity-60 ml-0.5" />
-                      </Button>
-                    ) : (
-                      <span className="text-[11px] text-muted-foreground/70 italic px-2 py-1">
-                        Belum ada bukti
+                        <CheckCircle2
+                          className={`h-3 w-3 mr-1 ${
+                            isInactive ? "text-slate-500" : "text-emerald-600"
+                          }`}
+                        />
+                        {cert.code}
                       </span>
-                    )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-foreground truncate">{cert.name}</p>
+                          <StatusPill status={effStatus} />
+                        </div>
+                        {cert.description && (
+                          <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                            {cert.description}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
+                          <Calendar className="h-3 w-3 shrink-0" />
+                          <span>{formatValidityLabel(cert.validFrom, cert.validUntil)}</span>
+                        </p>
+                      </div>
+                    </div>
 
-                    <div className="flex items-center gap-1 border-l border-border pl-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                        onClick={() => handleOpenEdit(cert)}
-                        title="Edit Sertifikasi"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-rose-600"
-                        onClick={() => handleDelete(cert.id, cert.name)}
-                        title="Hapus Sertifikasi"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                    {/* Bukti Sertifikasi & Actions */}
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      {cert.attachment ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDownloadAttachment(cert)}
+                          disabled={downloadingId === cert.id}
+                          className="h-8 text-xs gap-1.5 text-blue-700 bg-blue-50/60 border-blue-200 hover:bg-blue-100 hover:text-blue-800 transition-colors"
+                          title="Unduh / Buka Dokumen Bukti Sertifikasi"
+                        >
+                          {downloadingId === cert.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileText className="h-3.5 w-3.5 text-blue-600" />
+                          )}
+                          <span className="max-w-[140px] truncate">
+                            {cert.attachmentName || "Bukti Sertifikat"}
+                          </span>
+                          <Download className="h-3 w-3 opacity-60 ml-0.5" />
+                        </Button>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground/70 italic px-2 py-1">
+                          Belum ada bukti
+                        </span>
+                      )}
+
+                      <div className="flex items-center gap-1 border-l border-border pl-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={`h-8 w-8 ${
+                            cert.isActive !== false
+                              ? "text-emerald-600 hover:text-amber-600"
+                              : "text-slate-400 hover:text-emerald-600"
+                          }`}
+                          onClick={() => void handleToggleActive(cert)}
+                          title={
+                            cert.isActive !== false
+                              ? "Nonaktifkan Sertifikasi"
+                              : "Aktifkan Sertifikasi"
+                          }
+                        >
+                          <Power className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                          onClick={() => handleOpenEdit(cert)}
+                          title="Edit Sertifikasi"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-rose-600"
+                          onClick={() => handleDelete(cert.id, cert.name)}
+                          title="Hapus Sertifikasi"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
           </div>
         </CardContent>
       </Card>
@@ -470,12 +738,13 @@ export default function CertificationsPage() {
         size="md"
         title="Edit Sertifikasi"
       >
-          <form onSubmit={handleSaveEdit} className="space-y-4">
-            {editError && (
-              <p role="alert" className="text-sm text-rose-700">
-                {editError}
-              </p>
-            )}
+        <form onSubmit={handleSaveEdit} className="space-y-4">
+          {editError && (
+            <p role="alert" className="text-sm text-rose-700">
+              {editError}
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground">Kode Sertifikasi *</label>
               <Input
@@ -486,155 +755,190 @@ export default function CertificationsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">Nama Sertifikasi *</label>
+              <label className="text-xs font-semibold text-foreground">Status Keaktifan</label>
+              <select
+                value={editIsActive ? "active" : "inactive"}
+                onChange={(e) => setEditIsActive(e.target.value === "active")}
+                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+              >
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">Nama Sertifikasi *</label>
+            <Input
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              maxLength={150}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground">Deskripsi</label>
+            <Input
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">Berlaku Dari</label>
               <Input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                maxLength={150}
-                required
+                type="date"
+                value={editValidFrom}
+                onChange={(e) => setEditValidFrom(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">Deskripsi</label>
+              <label className="text-xs font-semibold text-foreground">Berlaku Sampai</label>
               <Input
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
+                type="date"
+                value={editValidUntil}
+                min={editValidFrom || undefined}
+                onChange={(e) => setEditValidUntil(e.target.value)}
               />
             </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground -mt-2">
+            Kosongkan tanggal bila sertifikasi tidak memiliki batas masa berlaku.
+          </p>
 
-            {/* Bukti Sertifikasi in Edit Modal */}
-            <div className="space-y-1.5 pt-1 border-t border-border">
-              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Upload className="h-3.5 w-3.5 text-muted-foreground" />
-                Bukti Sertifikasi
-              </label>
+          {/* Bukti Sertifikasi in Edit Modal */}
+          <div className="space-y-1.5 pt-1 border-t border-border">
+            <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <Upload className="h-3.5 w-3.5 text-muted-foreground" />
+              Bukti Sertifikasi
+            </label>
 
-              <input
-                type="file"
-                ref={editFileInputRef}
-                className="hidden"
-                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) {
-                    handleFileUpload(
-                      f,
-                      (key, name) => {
-                        setEditAttachment(key);
-                        setEditAttachmentName(name);
-                      },
-                      setIsUploadingEdit,
-                      editFileInputRef
-                    );
-                  }
-                }}
-              />
+            <input
+              type="file"
+              ref={editFileInputRef}
+              className="hidden"
+              accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  handleFileUpload(
+                    f,
+                    (key, name) => {
+                      setEditAttachment(key);
+                      setEditAttachmentName(name);
+                    },
+                    setIsUploadingEdit,
+                    editFileInputRef
+                  );
+                }
+              }}
+            />
 
-              {editAttachment ? (
-                <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-border bg-muted/30">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="h-4 w-4 text-brand-primary shrink-0" />
-                    <span className="text-xs font-medium truncate text-foreground">
-                      {editAttachmentName || "File Bukti Terlampir"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 px-2 text-[11px] gap-1"
-                      onClick={() => {
-                        if (editingCert) {
-                          handleDownloadAttachment({
-                            ...editingCert,
-                            attachment: editAttachment,
-                            attachmentName: editAttachmentName,
-                          });
-                        }
-                      }}
-                      title="Lihat Dokumen"
-                    >
-                      <Download className="h-3 w-3" />
-                      Lihat
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-[11px] text-muted-foreground hover:text-brand-primary"
-                      onClick={() => editFileInputRef.current?.click()}
-                      disabled={isUploadingEdit}
-                      title="Ganti File"
-                    >
-                      Ganti
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-rose-600"
-                      onClick={() => {
-                        setEditAttachment("");
-                        setEditAttachmentName("");
-                        if (editFileInputRef.current) editFileInputRef.current.value = "";
-                      }}
-                      title="Hapus Bukti"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
+            {editAttachment ? (
+              <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-border bg-muted/30">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="h-4 w-4 text-brand-primary shrink-0" />
+                  <span className="text-xs font-medium truncate text-foreground">
+                    {editAttachmentName || "File Bukti Terlampir"}
+                  </span>
                 </div>
-              ) : (
-                <div>
+                <div className="flex items-center gap-1 shrink-0">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="h-7 px-2 text-[11px] gap-1"
+                    onClick={() => {
+                      if (editingCert) {
+                        handleDownloadAttachment({
+                          ...editingCert,
+                          attachment: editAttachment,
+                          attachmentName: editAttachmentName,
+                        });
+                      }
+                    }}
+                    title="Lihat Dokumen"
+                  >
+                    <Download className="h-3 w-3" />
+                    Lihat
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-[11px] text-muted-foreground hover:text-brand-primary"
                     onClick={() => editFileInputRef.current?.click()}
                     disabled={isUploadingEdit}
-                    className="w-full h-10 text-xs font-medium gap-2 border-dashed border-border hover:border-brand-primary"
+                    title="Ganti File"
                   >
-                    {isUploadingEdit ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Mengunggah file bukti...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4" />
-                        Upload Dokumen Bukti Sertifikasi
-                      </>
-                    )}
+                    Ganti
                   </Button>
-                  <p className="text-[11px] text-muted-foreground mt-1">
-                    Mendukung file PDF, PNG, JPG, DOCX (Maks. 10 MB)
-                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-rose-600"
+                    onClick={() => {
+                      setEditAttachment("");
+                      setEditAttachmentName("");
+                      if (editFileInputRef.current) editFileInputRef.current.value = "";
+                    }}
+                    title="Hapus Bukti"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => editFileInputRef.current?.click()}
+                  disabled={isUploadingEdit}
+                  className="w-full h-10 text-xs font-medium gap-2 border-dashed border-border hover:border-brand-primary"
+                >
+                  {isUploadingEdit ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Mengunggah file bukti...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4" />
+                      Upload Dokumen Bukti Sertifikasi
+                    </>
+                  )}
+                </Button>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Mendukung file PDF, PNG, JPG, DOCX (Maks. 10 MB)
+                </p>
+              </div>
+            )}
+          </div>
 
-            <GlobalModalFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setEditingCert(null)}
-                disabled={isEditSubmitting || isUploadingEdit}
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                variant="gradient"
-                size="sm"
-                disabled={isEditSubmitting || isUploadingEdit}
-              >
-                {isEditSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
-              </Button>
-            </GlobalModalFooter>
-          </form>
-        </GlobalModal>
+          <GlobalModalFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setEditingCert(null)}
+              disabled={isEditSubmitting || isUploadingEdit}
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              variant="gradient"
+              size="sm"
+              disabled={isEditSubmitting || isUploadingEdit}
+            >
+              {isEditSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+            </Button>
+          </GlobalModalFooter>
+        </form>
+      </GlobalModal>
     </div>
   );
 }

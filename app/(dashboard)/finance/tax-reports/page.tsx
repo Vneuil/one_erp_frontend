@@ -10,6 +10,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { taxApi, SalesBook, VATSummary } from "@/lib/api/tax";
 import { downloadCsv } from "@/lib/utils/csv";
 import { exportTaxReportsToExcel } from "@/lib/utils/export-finance-excel";
+import { formatNpwp, formatNik } from "@/lib/utils/tax-id";
 
 type Tab = "salesBook" | "vat";
 
@@ -107,7 +108,7 @@ export default function TaxReportsPage() {
                       <td className={td}>{r.date}</td>
                       <td className={`${td} font-mono`}>{r.invoiceNumber}</td>
                       <td className={td}>{r.customerName}</td>
-                      <td className={`${td} font-mono`}>{r.customerNpwp || r.customerNik || "-"}</td>
+                      <td className={`${td} font-mono`}>{r.customerNpwp ? formatNpwp(r.customerNpwp) : r.customerNik ? `NIK ${formatNik(r.customerNik)}` : "-"}</td>
                       <td className={tdr}><MoneyDisplay amount={r.taxBase} /></td>
                       <td className={tdr}>{r.vatAmount ? <MoneyDisplay amount={r.vatAmount} /> : "-"}</td>
                       <td className={tdr}><MoneyDisplay amount={r.total} /></td>

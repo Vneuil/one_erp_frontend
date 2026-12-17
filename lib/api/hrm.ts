@@ -30,6 +30,7 @@ export interface EmployeeItem {
   /** PPh 21 tax status: TK/0..TK/3 or K/0..K/3. */
   ptkpStatus?: string;
   hasNpwp?: boolean;
+  npwp?: string;
   managerId?: string | null;
   createdAt?: string;
 
@@ -111,6 +112,7 @@ export interface CreateEmployeeInput {
   status?: string;
   ptkpStatus?: string;
   hasNpwp?: boolean;
+  npwp?: string;
   nik?: string;
   birthPlace?: string;
   birthDate?: string;

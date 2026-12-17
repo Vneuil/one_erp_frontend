@@ -134,6 +134,7 @@ export interface EmployeeCompensation {
   isAttendanceDeductionExempt: boolean;
   ptkpStatus: string;
   hasNpwp: boolean;
+  npwp?: string;
   bankName?: string;
   bankAccountNumber?: string;
   allowances: EmployeeAllowance[];
@@ -246,6 +247,7 @@ export const payrollApi = {
       isAttendanceDeductionExempt: boolean;
       ptkpStatus?: string;
       hasNpwp?: boolean;
+      npwp?: string;
       bankName?: string;
       bankAccountNumber?: string;
       allowances: Omit<EmployeeAllowance, "id" | "employeeId">[];

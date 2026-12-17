@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CompanyProfile } from "@/lib/api/companies";
+import { formatNpwp } from "@/lib/utils/tax-id";
 
 interface CompanyLetterheadProps {
   company: CompanyProfile | null;
@@ -66,7 +67,7 @@ export function CompanyLetterhead({
           <p className="text-[11px]">Email : {company.email}</p>
         )}
         {variant === "standard" && company?.taxId && (
-          <p className="text-[11px]">NPWP : {company.taxId}</p>
+          <p className="text-[11px]">NPWP : {formatNpwp(company.taxId)}</p>
         )}
       </div>
     </div>

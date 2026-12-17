@@ -19,16 +19,7 @@ import { useAppStore } from "@/stores/app-store";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { companiesApi, CompanyProfile } from "@/lib/api/companies";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
-
-function validateNpwp(value: string): string | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length !== 15 && digits.length !== 16) {
-    return "NPWP harus terdiri dari 15 digit (lama) atau 16 digit (format baru/NIK).";
-  }
-  return null;
-}
+import { validateNpwpInput, formatNpwp } from "@/lib/utils/tax-id";
 
 export default function CompanySettingsPage() {
   const { currentCompany, setCompany } = useAppStore();
@@ -156,7 +147,7 @@ export default function CompanySettingsPage() {
     setErrorMsg(null);
     setSavedMsg(null);
 
-    const npwpErr = validateNpwp(form.taxId);
+    const npwpErr = validateNpwpInput(form.taxId);
     if (npwpErr) {
       setErrorMsg(npwpErr);
       return;
@@ -298,13 +289,19 @@ export default function CompanySettingsPage() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground">Tax ID / NPWP (16 atau 15 Digit)</label>
                   <Input
+                    inputMode="numeric"
                     value={form.taxId}
                     onChange={(e) => setForm({ ...form, taxId: e.target.value })}
                     placeholder="16 digit (mis. 0123456789012345) atau 15 digit"
                     maxLength={25}
                   />
+                  {form.taxId.trim() && (
+                    <p className="text-[11px] font-mono text-muted-foreground">
+                      Format: {formatNpwp(form.taxId)}
+                    </p>
+                  )}
                   <p className="text-[11px] text-muted-foreground">
-                    Mendukung format NPWP 16 digit (NIK/Coretax) maupun format lama 15 digit.
+                    Tersinkron otomatis dengan Pengaturan Pajak (PKP). Mendukung NPWP 16 digit (Coretax) dan 15 digit lama.
                   </p>
                 </div>
 

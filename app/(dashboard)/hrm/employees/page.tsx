@@ -28,6 +28,9 @@ import { hrmApi, type EmployeeItem, type ProvisionedAccount } from "@/lib/api/hr
 import { hrisApi, type EmployeeCertificate, type JobdescAcknowledgmentAudit } from "@/lib/api/hris";
 import { rbacApi, type RoleItem } from "@/lib/api/rbac";
 import { apiClientDownload } from "@/lib/api/client";
+import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
+
+const PTKP_OPTIONS = ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"];
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAppStore } from "@/stores/app-store";
 import { MAX_UPLOAD_BYTES } from "@/lib/utils/download";
@@ -109,6 +112,7 @@ export default function EmployeesPage() {
     status: "Active",
     ptkpStatus: "TK/0",
     hasNpwp: true,
+    npwp: "",
     baseSalary: 0,
     weeklyDailyRate: 0,
     lastEducation: "S1",
@@ -207,6 +211,9 @@ export default function EmployeesPage() {
     setDetailTab("profile");
     setEdit({
       ...emp,
+      ptkpStatus: emp.ptkpStatus || "TK/0",
+      hasNpwp: emp.hasNpwp ?? true,
+      npwp: emp.npwp ?? "",
       skillsText: (emp.skills || []).join(", "),
       facilities: emp.facilities || [],
       accountActive: emp.accountActive ?? emp.status === "Active",
@@ -219,6 +226,16 @@ export default function EmployeesPage() {
     e.preventDefault();
     if (!form.nip.trim() || !form.name.trim()) {
       setNotice({ kind: "err", text: "NIP dan Nama Lengkap wajib diisi." });
+      return;
+    }
+    const nikErr = validateNikInput(form.nik);
+    if (nikErr) {
+      setNotice({ kind: "err", text: nikErr });
+      return;
+    }
+    const npwpErr = validateNpwpInput(form.npwp);
+    if (npwpErr) {
+      setNotice({ kind: "err", text: npwpErr });
       return;
     }
     setCreating(true);
@@ -252,7 +269,8 @@ export default function EmployeesPage() {
         joinDate: form.joinDate,
         status: form.status,
         ptkpStatus: form.ptkpStatus,
-        hasNpwp: form.hasNpwp,
+        hasNpwp: form.npwp.trim() ? true : form.hasNpwp,
+        ...(form.npwp.trim() ? { npwp: form.npwp.trim() } : {}),
         ...(canViewSalary ? { baseSalary: form.baseSalary, weeklyDailyRate: form.weeklyDailyRate, isAttendanceDeductionExempt: form.isAttendanceDeductionExempt } : {}),
         lastEducation: form.lastEducation,
         educationMajor: form.educationMajor.trim(),
@@ -279,6 +297,16 @@ export default function EmployeesPage() {
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) return;
+    const nikErr = validateNikInput(edit.nik ?? "");
+    if (nikErr) {
+      setNotice({ kind: "err", text: nikErr });
+      return;
+    }
+    const npwpErr = validateNpwpInput(edit.npwp ?? "");
+    if (npwpErr) {
+      setNotice({ kind: "err", text: npwpErr });
+      return;
+    }
     setSaving(true);
     try {
       const skills = (edit.skillsText ?? "")
@@ -307,6 +335,9 @@ export default function EmployeesPage() {
         contractStartDate: edit.contractStartDate,
         contractEndDate: edit.contractEndDate,
         status: edit.status,
+        ptkpStatus: edit.ptkpStatus,
+        hasNpwp: (edit.npwp ?? "").trim() ? true : edit.hasNpwp,
+        npwp: (edit.npwp ?? "").trim(),
         lastEducation: edit.lastEducation,
         educationMajor: edit.educationMajor,
         educationInstitution: edit.educationInstitution,
@@ -659,7 +690,56 @@ export default function EmployeesPage() {
                 </label>
                 <label className="space-y-1 font-semibold">
                   NIK (KTP)
-                  <Input value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} />
+                  <Input
+                    inputMode="numeric"
+                    maxLength={25}
+                    placeholder="16 digit NIK"
+                    value={form.nik}
+                    onChange={(e) => setForm({ ...form, nik: e.target.value })}
+                  />
+                  {form.nik.trim() && (
+                    <span className="text-[10px] font-mono text-muted-foreground block">
+                      {formatNik(form.nik)}
+                    </span>
+                  )}
+                </label>
+                <label className="space-y-1 font-semibold">
+                  NPWP Karyawan (15/16 digit)
+                  <Input
+                    inputMode="numeric"
+                    maxLength={25}
+                    placeholder="16 digit (NIK/Coretax) atau 15 digit"
+                    value={form.npwp}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm({ ...form, npwp: val, hasNpwp: val.trim() ? true : form.hasNpwp });
+                    }}
+                  />
+                  {form.npwp.trim() && (
+                    <span className="text-[10px] font-mono text-muted-foreground block">
+                      {formatNpwp(form.npwp)}
+                    </span>
+                  )}
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Status PTKP (PPh 21)
+                  <select
+                    value={form.ptkpStatus}
+                    onChange={(e) => setForm({ ...form, ptkpStatus: e.target.value })}
+                    className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    {PTKP_OPTIONS.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.hasNpwp}
+                    onChange={(e) => setForm({ ...form, hasNpwp: e.target.checked })}
+                  />
+                  Memiliki NPWP (jika tidak, PPh 21 120%)
                 </label>
                 <label className="space-y-1 font-semibold">
                   Kota Asal (mis. Sukoharjo/Temanggung)
@@ -1016,7 +1096,56 @@ export default function EmployeesPage() {
                       </label>
                       <label className="space-y-1 font-semibold">
                         NIK (KTP)
-                        <Input value={edit.nik ?? ""} onChange={(e) => setEdit({ ...edit, nik: e.target.value })} />
+                        <Input
+                          inputMode="numeric"
+                          maxLength={25}
+                          placeholder="16 digit NIK"
+                          value={edit.nik ?? ""}
+                          onChange={(e) => setEdit({ ...edit, nik: e.target.value })}
+                        />
+                        {(edit.nik ?? "").trim() && (
+                          <span className="text-[10px] font-mono text-muted-foreground block">
+                            {formatNik(edit.nik ?? "")}
+                          </span>
+                        )}
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        NPWP Karyawan (15/16 digit)
+                        <Input
+                          inputMode="numeric"
+                          maxLength={25}
+                          placeholder="16 digit (NIK/Coretax) atau 15 digit"
+                          value={edit.npwp ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setEdit({ ...edit, npwp: val, hasNpwp: val.trim() ? true : edit.hasNpwp });
+                          }}
+                        />
+                        {(edit.npwp ?? "").trim() && (
+                          <span className="text-[10px] font-mono text-muted-foreground block">
+                            {formatNpwp(edit.npwp ?? "")}
+                          </span>
+                        )}
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Status PTKP (PPh 21)
+                        <select
+                          value={edit.ptkpStatus ?? "TK/0"}
+                          onChange={(e) => setEdit({ ...edit, ptkpStatus: e.target.value })}
+                          className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          {PTKP_OPTIONS.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={edit.hasNpwp !== false}
+                          onChange={(e) => setEdit({ ...edit, hasNpwp: e.target.checked })}
+                        />
+                        Memiliki NPWP (jika tidak, PPh 21 120%)
                       </label>
                       <label className="space-y-1 font-semibold">
                         Kota Asal

@@ -421,33 +421,49 @@ export default function NewProductPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap gap-2.5">
-              {availableCertifications.map((cert) => {
-                const isChecked = selectedCertifications.includes(cert.code);
-                return (
-                  <button
-                    key={cert.id}
-                    type="button"
-                    onClick={() => toggleCertification(cert.code)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                      isChecked
-                        ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                        : "bg-white text-foreground border-border hover:border-emerald-500 hover:bg-emerald-50/50"
-                    }`}
-                  >
-                    <span
-                      className={`h-4 w-4 rounded flex items-center justify-center text-[10px] font-bold ${
-                        isChecked ? "bg-white text-emerald-700" : "border border-muted-foreground/40"
+              {availableCertifications
+                .filter((cert) => cert.isActive !== false && cert.effectiveStatus !== "inactive")
+                .map((cert) => {
+                  const isChecked = selectedCertifications.includes(cert.code);
+                  const isExpired = cert.effectiveStatus === "expired";
+                  const isExpiring = cert.effectiveStatus === "expiring_soon";
+                  return (
+                    <button
+                      key={cert.id}
+                      type="button"
+                      onClick={() => toggleCertification(cert.code)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                        isChecked
+                          ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                          : isExpired
+                          ? "bg-rose-50/60 text-rose-800 border-rose-200 hover:bg-rose-50"
+                          : "bg-white text-foreground border-border hover:border-emerald-500 hover:bg-emerald-50/50"
                       }`}
                     >
-                      {isChecked ? "✓" : ""}
-                    </span>
-                    <span>{cert.name}</span>
-                    <span className={`text-[10px] opacity-80 ${isChecked ? "text-emerald-100" : "text-muted-foreground"}`}>
-                      ({cert.code})
-                    </span>
-                  </button>
-                );
-              })}
+                      <span
+                        className={`h-4 w-4 rounded flex items-center justify-center text-[10px] font-bold ${
+                          isChecked ? "bg-white text-emerald-700" : "border border-muted-foreground/40"
+                        }`}
+                      >
+                        {isChecked ? "✓" : ""}
+                      </span>
+                      <span>{cert.name}</span>
+                      <span className={`text-[10px] opacity-80 ${isChecked ? "text-emerald-100" : "text-muted-foreground"}`}>
+                        ({cert.code})
+                      </span>
+                      {isExpired && (
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${isChecked ? "bg-rose-700 text-white" : "bg-rose-100 text-rose-700"}`}>
+                          Kedaluwarsa
+                        </span>
+                      )}
+                      {isExpiring && (
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${isChecked ? "bg-amber-600 text-white" : "bg-amber-100 text-amber-800"}`}>
+                          Segera Berakhir
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
             </div>
 
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">

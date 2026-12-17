@@ -11,6 +11,7 @@ import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { downloadCsv } from "@/lib/utils/csv";
+import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { useRole } from "@/lib/hooks/use-role";
 import { usePermission } from "@/lib/hooks/use-permission";
@@ -194,6 +195,16 @@ export default function CustomersPage() {
       await alert({ title: "Data belum lengkap", message: "Isi minimal satu: No. Telp, No. HP, atau WhatsApp.", variant: "destructive" });
       return;
     }
+    const npwpErr = validateNpwpInput(form.npwp);
+    if (npwpErr) {
+      await alert({ title: "Format NPWP Tidak Valid", message: npwpErr, variant: "destructive" });
+      return;
+    }
+    const nikErr = validateNikInput(form.nik);
+    if (nikErr) {
+      await alert({ title: "Format NIK Tidak Valid", message: nikErr, variant: "destructive" });
+      return;
+    }
     setSaving(true);
     const payload = {
       customerType: form.customerType,
@@ -280,8 +291,8 @@ export default function CustomersPage() {
   const handleExport = () => {
     downloadCsv(
       "pelanggan.csv",
-      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Status"],
-      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.status])
+      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Status"],
+      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.status])
     );
   };
 
@@ -329,6 +340,21 @@ export default function CustomersPage() {
           {c.contactPerson && <div className="font-medium text-foreground">{c.contactPerson}</div>}
           <div className="flex items-center gap-1.5"><Mail className="h-3 w-3" /> {c.email || "-"}</div>
           <div className="flex items-center gap-1.5"><Phone className="h-3 w-3" /> {c.contactMobile || c.contactPhone || c.phone || "-"}</div>
+        </div>
+      ),
+    },
+    {
+      key: "npwp",
+      header: "NPWP / NIK",
+      render: (c) => (
+        <div className="text-[11px] font-mono text-foreground">
+          {c.npwp ? (
+            <span>{formatNpwp(c.npwp)}</span>
+          ) : c.nik ? (
+            <span className="text-muted-foreground">NIK {formatNik(c.nik)}</span>
+          ) : (
+            <span className="text-muted-foreground">-</span>
+          )}
         </div>
       ),
     },
@@ -655,8 +681,14 @@ export default function CustomersPage() {
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="NPWP"><Input value={form.npwp} onChange={(e) => set({ npwp: e.target.value })} inputMode="numeric" placeholder="15 atau 16 digit" /></Field>
-              <Field label="NIK"><Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} inputMode="numeric" placeholder="16 digit" /></Field>
+              <Field label="NPWP">
+                <Input value={form.npwp} onChange={(e) => set({ npwp: e.target.value })} inputMode="numeric" maxLength={25} placeholder="15 atau 16 digit" />
+                {form.npwp.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNpwp(form.npwp)}</p>}
+              </Field>
+              <Field label="NIK">
+                <Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} inputMode="numeric" maxLength={25} placeholder="16 digit" />
+                {form.nik.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNik(form.nik)}</p>}
+              </Field>
             </div>
 
             <GlobalModalFooter className="pt-2">

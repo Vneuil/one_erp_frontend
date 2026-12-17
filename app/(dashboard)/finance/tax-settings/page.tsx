@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { taxApi, SerialRange, TaxSettings } from "@/lib/api/tax";
+import { validateNpwpInput, formatNpwp } from "@/lib/utils/tax-id";
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const emptySettings: TaxSettings = { taxpayerName: "", npwp: "", address: "", isPkp: false };
@@ -73,7 +74,26 @@ export default function TaxSettingsPage() {
               <div className="text-sm font-bold">Identitas Pengusaha Kena Pajak</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1 text-xs font-semibold">Nama wajib pajak<Input value={settings.taxpayerName} onChange={(e) => setSettings({ ...settings, taxpayerName: e.target.value })} /></label>
-                <label className="space-y-1 text-xs font-semibold">NPWP (15/16 digit)<Input inputMode="numeric" value={settings.npwp} onChange={(e) => setSettings({ ...settings, npwp: e.target.value })} /></label>
+                <div className="space-y-1">
+                  <label className="space-y-1 text-xs font-semibold block">
+                    NPWP (15/16 digit)
+                    <Input
+                      inputMode="numeric"
+                      maxLength={25}
+                      placeholder="16 digit (format baru/NIK) atau 15 digit"
+                      value={settings.npwp}
+                      onChange={(e) => setSettings({ ...settings, npwp: e.target.value })}
+                    />
+                  </label>
+                  {settings.npwp.trim() && (
+                    <div className="text-[11px] font-mono text-muted-foreground">
+                      Format: {formatNpwp(settings.npwp)}
+                    </div>
+                  )}
+                  <div className="text-[11px] text-muted-foreground">
+                    Tersinkron otomatis dengan Profil Perusahaan.
+                  </div>
+                </div>
               </div>
               <label className="space-y-1 text-xs font-semibold block">Alamat<Input value={settings.address} onChange={(e) => setSettings({ ...settings, address: e.target.value })} /></label>
               <label className="flex items-center gap-2 text-xs font-semibold">
@@ -82,7 +102,15 @@ export default function TaxSettingsPage() {
               </label>
               <div className="flex justify-end">
                 <Button size="sm" className="h-9 text-xs font-bold" disabled={busy || readOnly}
-                  onClick={() => run(async () => { const r = await taxApi.updateSettings(settings); setSettings({ ...emptySettings, ...r.data }); }, "Pengaturan pajak disimpan.")}>Simpan</Button>
+                  onClick={() => {
+                    const npwpErr = validateNpwpInput(settings.npwp);
+                    if (npwpErr) {
+                      setError(npwpErr);
+                      setNotice(null);
+                      return;
+                    }
+                    run(async () => { const r = await taxApi.updateSettings(settings); setSettings({ ...emptySettings, ...r.data }); }, "Pengaturan pajak disimpan.");
+                  }}>Simpan</Button>
               </div>
               {readOnly && <p className="text-[11px] text-muted-foreground">Mengubah pengaturan pajak memerlukan hak approve di modul Finance (server juga membatasi ke admin).</p>}
             </CardContent>

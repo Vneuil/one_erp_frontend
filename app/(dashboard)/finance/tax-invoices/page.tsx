@@ -12,6 +12,7 @@ import { salesApi, InvoiceItem } from "@/lib/api/sales";
 import { procurementApi, PurchaseInvoiceItem } from "@/lib/api/procurement";
 import { taxApi, PosCandidate, TaxDirection, TaxInvoice, TaxStatus, UpdateTaxInvoiceInput } from "@/lib/api/tax";
 import { downloadCsv } from "@/lib/utils/csv";
+import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
 import { exportTaxInvoicesToExcel } from "@/lib/utils/export-finance-excel";
 import { usePrompt } from "@/components/shared/confirm-modal";
 
@@ -41,7 +42,9 @@ export default function TaxInvoicesPage() {
   const [sourceKind, setSourceKind] = React.useState<"invoice" | "pos">("invoice");
   const [posSales, setPosSales] = React.useState<PosCandidate[]>([]);
   const [buyerName, setBuyerName] = React.useState("");
+  const [buyerIdType, setBuyerIdType] = React.useState<"npwp" | "nik">("npwp");
   const [buyerId, setBuyerId] = React.useState("");
+  const [editError, setEditError] = React.useState<string | null>(null);
   const [sourceId, setSourceId] = React.useState("");
   const [supplierFaktur, setSupplierFaktur] = React.useState("");
   const [supplierDate, setSupplierDate] = React.useState(today());
@@ -108,11 +111,24 @@ export default function TaxInvoicesPage() {
   const salesCandidates = salesInvoices.filter((i) => (i.vatAmount ?? 0) > 0 && !openSources.has(i.id));
   const purchaseCandidates = purchaseInvoices.filter((i) => (i.vatAmount ?? 0) > 0 && i.vatCreditable && !openSources.has(i.id));
 
-  const create = () =>
-    run(async () => {
+  const create = () => {
+    if (direction === "output" && sourceKind === "pos" && buyerId.trim()) {
+      const idErr = buyerIdType === "npwp" ? validateNpwpInput(buyerId) : validateNikInput(buyerId);
+      if (idErr) {
+        setError(idErr);
+        setNotice(null);
+        return;
+      }
+    }
+    return run(async () => {
       if (direction === "output" && sourceKind === "pos") {
-        const digits = buyerId.replace(/\D/g, "");
-        await taxApi.createFromPosTransaction({ transactionId: sourceId, buyerName: buyerName || undefined, buyerNpwp: digits.length === 15 ? digits : undefined, buyerNik: digits.length === 16 ? digits : undefined });
+        const trimmed = buyerId.trim();
+        await taxApi.createFromPosTransaction({
+          transactionId: sourceId,
+          buyerName: buyerName || undefined,
+          buyerNpwp: buyerIdType === "npwp" && trimmed ? trimmed : undefined,
+          buyerNik: buyerIdType === "nik" && trimmed ? trimmed : undefined,
+        });
         setBuyerName("");
         setBuyerId("");
       } else if (direction === "output") await taxApi.createFromSalesInvoice({ salesInvoiceId: sourceId });
@@ -120,6 +136,7 @@ export default function TaxInvoicesPage() {
       setSourceId("");
       setSupplierFaktur("");
     }, "Draft Faktur Pajak dibuat. Periksa datanya lalu terbitkan.");
+  };
 
   const askReason = async (t: TaxInvoice) => {
     const reason = await prompt({
@@ -233,7 +250,27 @@ export default function TaxInvoicesPage() {
             {direction === "output" && sourceKind === "pos" && (
               <>
                 <label className="space-y-1 text-xs font-semibold">Nama pembeli<Input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="Opsional" /></label>
-                <label className="space-y-1 text-xs font-semibold sm:col-span-2">NPWP / NIK pembeli<Input value={buyerId} onChange={(e) => setBuyerId(e.target.value)} placeholder="15/16 digit, opsional" /></label>
+                <label className="space-y-1 text-xs font-semibold">
+                  Jenis Identitas
+                  <select
+                    className="h-9 w-full rounded-lg border border-border bg-white px-2 text-xs font-normal"
+                    value={buyerIdType}
+                    onChange={(e) => setBuyerIdType(e.target.value === "nik" ? "nik" : "npwp")}
+                  >
+                    <option value="npwp">NPWP (15/16 digit)</option>
+                    <option value="nik">NIK (16 digit)</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-xs font-semibold">
+                  {buyerIdType === "npwp" ? "NPWP pembeli" : "NIK pembeli"}
+                  <Input
+                    inputMode="numeric"
+                    maxLength={25}
+                    value={buyerId}
+                    onChange={(e) => setBuyerId(e.target.value)}
+                    placeholder={buyerIdType === "npwp" ? "15 atau 16 digit, opsional" : "16 digit NIK, opsional"}
+                  />
+                </label>
               </>
             )}
             {direction === "input" && (
@@ -269,7 +306,7 @@ export default function TaxInvoicesPage() {
                   <td className={`${td} font-mono font-bold`}>{t.number}{t.revision > 0 && <span className="ml-1 text-[10px] text-amber-700">pengganti</span>}</td>
                   <td className={`${td} font-mono`}>{t.taxNumber || <span className="text-muted-foreground">-</span>}</td>
                   <td className={td}>{t.date}</td>
-                  <td className={td}>{t.counterpartyName}<div className="text-[10px] text-muted-foreground font-mono">{t.counterpartyNpwp || t.counterpartyNik || "tanpa NPWP/NIK"}</div></td>
+                  <td className={td}>{t.counterpartyName}<div className="text-[10px] text-muted-foreground font-mono">{t.counterpartyNpwp ? `NPWP ${formatNpwp(t.counterpartyNpwp)}` : t.counterpartyNik ? `NIK ${formatNik(t.counterpartyNik)}` : "tanpa NPWP/NIK"}</div></td>
                   <td className={`${td} font-mono`}>{t.sourceReference}</td>
                   <td className={`${td} text-right`}><MoneyDisplay amount={t.taxBase} /></td>
                   <td className={`${td} text-right font-bold`}><MoneyDisplay amount={t.vatAmount} /></td>
@@ -294,7 +331,7 @@ export default function TaxInvoicesPage() {
       {direction === "output" && (
         <Card className="border-border shadow-2xs">
           <CardContent className="p-4 space-y-3">
-            <div className="text-sm font-bold">Ekspor ke Coretax (CSV)</div>
+            <div className="text-sm font-bold">Ekspor ke Coretax (XML &amp; CSV)</div>
             <p className="text-[11px] text-muted-foreground">Mengekspor Faktur Pajak Keluaran berstatus Terbit pada rentang tanggal faktur. Susunan kolom mengikuti template impor Coretax sesuai pengetahuan terbaik kami dan belum divalidasi dengan unggahan Coretax sungguhan: uji dengan satu faktur sebelum dipakai untuk periode penuh.</p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
               <label className="space-y-1 text-xs font-semibold">Dari<Input type="date" value={exportFrom} max={exportTo} onChange={(e) => setExportFrom(e.target.value)} /></label>
@@ -316,7 +353,7 @@ export default function TaxInvoicesPage() {
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-x-6 gap-y-1">
                 <div><span className="text-muted-foreground">{detail.direction === "output" ? "Pembeli" : "Penjual"}:</span> {detail.counterpartyName}</div>
-                <div><span className="text-muted-foreground">NPWP/NIK:</span> <span className="font-mono">{detail.counterpartyNpwp || detail.counterpartyNik || "-"}</span></div>
+                <div><span className="text-muted-foreground">NPWP/NIK:</span> <span className="font-mono">{detail.counterpartyNpwp ? `NPWP ${formatNpwp(detail.counterpartyNpwp)}` : detail.counterpartyNik ? `NIK ${formatNik(detail.counterpartyNik)}` : "-"}</span></div>
                 <div className="col-span-2"><span className="text-muted-foreground">Alamat:</span> {detail.counterpartyAddress || "-"}</div>
                 <div><span className="text-muted-foreground">Tanggal:</span> {detail.date} (masa {detail.period})</div>
                 <div><span className="text-muted-foreground">Kode transaksi:</span> {detail.transactionCode || "-"}</div>
@@ -343,25 +380,59 @@ export default function TaxInvoicesPage() {
 
       <GlobalModal
         open={edit !== null}
-        onOpenChange={(o) => !o && setEdit(null)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setEdit(null);
+            setEditError(null);
+          }
+        }}
         size="lg"
         title={<span className="text-base font-bold">Edit draft Faktur Pajak</span>}
       >
           {edit && (
             <form
               className="space-y-3 text-xs"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
+                setEditError(null);
+                const npwpErr = validateNpwpInput(edit.form.counterpartyNpwp ?? "");
+                if (npwpErr) {
+                  setEditError(npwpErr);
+                  return;
+                }
+                const nikErr = validateNikInput(edit.form.counterpartyNik ?? "");
+                if (nikErr) {
+                  setEditError(nikErr);
+                  return;
+                }
                 const { id, form } = edit;
-                setEdit(null);
-                run(() => taxApi.updateDraft(id, form), "Draft diperbarui.");
+                setBusy(true);
+                setError(null);
+                setNotice(null);
+                try {
+                  await taxApi.updateDraft(id, form);
+                  setEdit(null);
+                  setNotice("Draft diperbarui.");
+                  setReload((n) => n + 1);
+                } catch (err) {
+                  setEditError(errText(err, "Gagal memperbarui draft."));
+                } finally {
+                  setBusy(false);
+                }
               }}
             >
+              {editError && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{editError}</div>}
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1 font-semibold">Nama<Input value={edit.form.counterpartyName ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyName: e.target.value } })} /></label>
                 <label className="space-y-1 font-semibold">Tanggal faktur<Input type="date" value={edit.form.date ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, date: e.target.value } })} /></label>
-                <label className="space-y-1 font-semibold">NPWP<Input inputMode="numeric" value={edit.form.counterpartyNpwp ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyNpwp: e.target.value } })} /></label>
-                <label className="space-y-1 font-semibold">NIK<Input inputMode="numeric" value={edit.form.counterpartyNik ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyNik: e.target.value } })} /></label>
+                <label className="space-y-1 font-semibold">
+                  NPWP (15/16 digit)
+                  <Input inputMode="numeric" maxLength={25} value={edit.form.counterpartyNpwp ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyNpwp: e.target.value } })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  NIK (16 digit)
+                  <Input inputMode="numeric" maxLength={25} value={edit.form.counterpartyNik ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyNik: e.target.value } })} />
+                </label>
                 <label className="space-y-1 font-semibold">Kode transaksi<Input value={edit.form.transactionCode ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, transactionCode: e.target.value } })} /></label>
                 {direction === "input" && <label className="space-y-1 font-semibold">No. Faktur Pajak supplier<Input value={edit.form.taxNumber ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, taxNumber: e.target.value } })} /></label>}
               </div>
@@ -369,7 +440,7 @@ export default function TaxInvoicesPage() {
               <label className="space-y-1 font-semibold block">Email<Input value={edit.form.counterpartyEmail ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, counterpartyEmail: e.target.value } })} /></label>
               <label className="space-y-1 font-semibold block">Keterangan tambahan<Input value={edit.form.notes ?? ""} onChange={(e) => setEdit({ ...edit, form: { ...edit.form, notes: e.target.value } })} /></label>
               <GlobalModalFooter>
-                <Button type="button" variant="outline" size="sm" onClick={() => setEdit(null)}>Batal</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setEdit(null); setEditError(null); }}>Batal</Button>
                 <Button type="submit" size="sm" className="font-semibold">Simpan</Button>
               </GlobalModalFooter>
             </form>

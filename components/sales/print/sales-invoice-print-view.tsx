@@ -13,6 +13,7 @@ import {
 } from "@/lib/utils/terbilang";
 import { CompanyLetterhead } from "./company-letterhead";
 import { BankDetailsBlock } from "./bank-details-block";
+import { formatNpwp, formatNik } from "@/lib/utils/tax-id";
 
 interface SalesInvoicePrintViewProps {
   invoice: InvoiceItem;
@@ -93,7 +94,11 @@ export function SalesInvoicePrintView({
             {customerAddr && <p className="whitespace-pre-line">{customerAddr}</p>}
             {customer?.contactPerson && <p>UP : {customer.contactPerson}</p>}
             {customer?.phone && <p>Tel : {customer.phone}</p>}
-            {customer?.npwp && <p>NPWP : {customer.npwp}</p>}
+            {customer?.npwp ? (
+              <p>NPWP : {formatNpwp(customer.npwp)}</p>
+            ) : customer?.nik ? (
+              <p>NIK : {formatNik(customer.nik)}</p>
+            ) : null}
           </div>
         </div>
 

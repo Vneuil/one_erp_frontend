@@ -771,24 +771,44 @@ function ProductDetail() {
                 Sertifikasi Produk
               </label>
               <div className="flex flex-wrap gap-2 pt-1">
-                {certsQuery.data?.map((cert) => {
-                  const isChecked = editSelectedCerts.includes(cert.code);
-                  return (
-                    <button
-                      key={cert.id}
-                      type="button"
-                      onClick={() => toggleEditCert(cert.code)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
-                        isChecked
-                          ? "bg-emerald-600 text-white border-emerald-600"
-                          : "bg-white text-foreground border-border hover:border-emerald-500"
-                      }`}
-                    >
-                      <span className="text-[10px]">{isChecked ? "✓" : "+"}</span>
-                      {cert.name} ({cert.code})
-                    </button>
-                  );
-                })}
+                {certsQuery.data
+                  ?.filter(
+                    (cert) =>
+                      (cert.isActive !== false && cert.effectiveStatus !== "inactive") ||
+                      editSelectedCerts.includes(cert.code)
+                  )
+                  .map((cert) => {
+                    const isChecked = editSelectedCerts.includes(cert.code);
+                    const isInactive = cert.isActive === false || cert.effectiveStatus === "inactive";
+                    const isExpired = cert.effectiveStatus === "expired";
+                    const isExpiring = cert.effectiveStatus === "expiring_soon";
+                    return (
+                      <button
+                        key={cert.id}
+                        type="button"
+                        onClick={() => toggleEditCert(cert.code)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
+                          isChecked
+                            ? "bg-emerald-600 text-white border-emerald-600"
+                            : isInactive
+                            ? "bg-slate-100 text-slate-600 border-slate-300"
+                            : "bg-white text-foreground border-border hover:border-emerald-500"
+                        }`}
+                      >
+                        <span className="text-[10px]">{isChecked ? "✓" : "+"}</span>
+                        {cert.name} ({cert.code})
+                        {isInactive && (
+                          <span className="text-[10px] px-1 rounded bg-slate-200 text-slate-700">Nonaktif</span>
+                        )}
+                        {!isInactive && isExpired && (
+                          <span className="text-[10px] px-1 rounded bg-rose-100 text-rose-700">Kedaluwarsa</span>
+                        )}
+                        {!isInactive && isExpiring && (
+                          <span className="text-[10px] px-1 rounded bg-amber-100 text-amber-800">Segera Berakhir</span>
+                        )}
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 

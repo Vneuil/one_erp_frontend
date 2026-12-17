@@ -74,6 +74,13 @@ export interface UnitOfMeasureItem {
   symbol: string;
 }
 
+export type CertificationEffectiveStatus =
+  | "active"
+  | "expiring_soon"
+  | "expired"
+  | "not_yet_valid"
+  | "inactive";
+
 export interface CertificationItem {
   id: string;
   code: string;
@@ -81,16 +88,41 @@ export interface CertificationItem {
   description?: string;
   attachment?: string;
   attachmentName?: string;
+  isActive?: boolean;
+  validFrom?: string;
+  validUntil?: string;
+  effectiveStatus?: CertificationEffectiveStatus;
 }
 
 export const certificationsApi = {
-  list: async (): Promise<ApiResponse<CertificationItem[]>> => {
-    return apiClient<CertificationItem[]>("/product-certifications");
+  list: async (params?: { activeOnly?: boolean }): Promise<ApiResponse<CertificationItem[]>> => {
+    return apiClient<CertificationItem[]>("/product-certifications", { params });
   },
-  create: async (data: { code: string; name: string; description?: string; attachment?: string; attachmentName?: string }): Promise<ApiResponse<CertificationItem>> => {
+  create: async (data: {
+    code: string;
+    name: string;
+    description?: string;
+    attachment?: string;
+    attachmentName?: string;
+    isActive?: boolean;
+    validFrom?: string;
+    validUntil?: string;
+  }): Promise<ApiResponse<CertificationItem>> => {
     return apiClient<CertificationItem>("/product-certifications", { method: "POST", body: JSON.stringify(data) });
   },
-  update: async (id: string, data: { code?: string; name?: string; description?: string; attachment?: string; attachmentName?: string }): Promise<ApiResponse<CertificationItem>> => {
+  update: async (
+    id: string,
+    data: {
+      code?: string;
+      name?: string;
+      description?: string;
+      attachment?: string;
+      attachmentName?: string;
+      isActive?: boolean;
+      validFrom?: string;
+      validUntil?: string;
+    }
+  ): Promise<ApiResponse<CertificationItem>> => {
     return apiClient<CertificationItem>(`/product-certifications/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },
   remove: async (id: string): Promise<ApiResponse<null>> => {

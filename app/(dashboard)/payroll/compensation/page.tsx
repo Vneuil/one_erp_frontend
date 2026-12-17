@@ -10,6 +10,9 @@ import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { payrollApi, type EmployeeAllowance, type EmployeeCompensation } from "@/lib/api/payroll";
+import { validateNpwpInput, formatNpwp } from "@/lib/utils/tax-id";
+
+const PTKP_OPTIONS = ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"];
 
 const ALLOWANCE_LABELS: Record<string, string> = {
   POSITION: "Tunjangan Jabatan (Dipotong Telat/Sakit)",
@@ -74,6 +77,11 @@ export default function EmployeeCompensationPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const npwpErr = validateNpwpInput(editing.npwp ?? "");
+    if (npwpErr) {
+      setNotice({ kind: "err", text: npwpErr });
+      return;
+    }
     setSaving(true);
     setNotice(null);
     try {
@@ -82,8 +90,9 @@ export default function EmployeeCompensationPage() {
         weeklyDailyRate: Number(editing.weeklyDailyRate),
         payCycle: editing.payCycle,
         isAttendanceDeductionExempt: editing.isAttendanceDeductionExempt,
-        ptkpStatus: editing.ptkpStatus,
-        hasNpwp: editing.hasNpwp,
+        ptkpStatus: editing.ptkpStatus || "TK/0",
+        hasNpwp: editing.npwp?.trim() ? true : editing.hasNpwp,
+        npwp: editing.npwp?.trim() || undefined,
         bankName: editing.bankName,
         bankAccountNumber: editing.bankAccountNumber,
         allowances,
@@ -241,7 +250,49 @@ export default function EmployeeCompensationPage() {
                     No. Rekening
                     <Input value={editing.bankAccountNumber || ""} onChange={(e) => setEditing({ ...editing, bankAccountNumber: e.target.value })} />
                   </label>
+                  <label className="space-y-1 font-semibold">
+                    Status PTKP (PPh 21)
+                    <select
+                      value={editing.ptkpStatus || "TK/0"}
+                      onChange={(e) => setEditing({ ...editing, ptkpStatus: e.target.value })}
+                      className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                    >
+                      {PTKP_OPTIONS.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 font-semibold">
+                    Nomor NPWP (15/16 digit)
+                    <Input
+                      inputMode="numeric"
+                      maxLength={25}
+                      placeholder="16 digit (NIK/Coretax) atau 15 digit"
+                      value={editing.npwp || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditing({
+                          ...editing,
+                          npwp: val,
+                          hasNpwp: val.trim() ? true : editing.hasNpwp,
+                        });
+                      }}
+                    />
+                    {editing.npwp?.trim() && (
+                      <span className="text-[10px] font-mono text-muted-foreground block">
+                        Format: {formatNpwp(editing.npwp)}
+                      </span>
+                    )}
+                  </label>
                   <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editing.hasNpwp}
+                      onChange={(e) => setEditing({ ...editing, hasNpwp: e.target.checked })}
+                    />
+                    Memiliki NPWP (jika tidak, PPh 21 tarif 120%)
+                  </label>
+                  <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer sm:col-span-3">
                     <input
                       type="checkbox"
                       checked={editing.isAttendanceDeductionExempt}

@@ -1,11 +1,17 @@
 export function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
   const escape = (value: string | number) => {
-    const str = String(value);
-    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    const raw = String(value ?? "");
+    // Guard long numeric identifiers (e.g. 15/16-digit NPWP/NIK, 22-digit IDTKU)
+    // so Excel preserves leading zeros and avoids scientific notation.
+    const str =
+      typeof value === "string" && /^\d{12,}$/.test(raw)
+        ? `="${raw}"`
+        : raw;
+    return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
   };
 
   const lines = [headers, ...rows].map((row) => row.map(escape).join(","));
-  const csv = lines.join("\n");
+  const csv = "\uFEFF" + lines.join("\n");
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);

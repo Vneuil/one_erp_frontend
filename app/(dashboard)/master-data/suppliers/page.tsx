@@ -13,6 +13,7 @@ import { productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { downloadCsv } from "@/lib/utils/csv";
+import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { useRole } from "@/lib/hooks/use-role";
 import { usePermission } from "@/lib/hooks/use-permission";
@@ -227,6 +228,16 @@ export default function SuppliersPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const npwpErr = validateNpwpInput(form.npwp);
+    if (npwpErr) {
+      await alert({ title: "Format NPWP Tidak Valid", message: npwpErr, variant: "destructive" });
+      return;
+    }
+    const nikErr = validateNikInput(form.nik);
+    if (nikErr) {
+      await alert({ title: "Format NIK Tidak Valid", message: nikErr, variant: "destructive" });
+      return;
+    }
     setSaving(true);
     const payload = {
       name: form.name,
@@ -287,8 +298,8 @@ export default function SuppliersPage() {
   const handleExport = () => {
     downloadCsv(
       "vendor.csv",
-      ["Kode", "Nama", "Tipe", "Kategori", "Contact Person", "Email", "Telepon", "Kota", "Payment Term", "Status"],
-      suppliers.map((s) => [s.code, s.name, s.vendorType ?? "", s.category, s.contactPerson, s.email, s.phone, s.city ?? "", s.paymentTerm ?? "", s.status])
+      ["Kode", "Nama", "Tipe", "Kategori", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "Kota", "Payment Term", "Status"],
+      suppliers.map((s) => [s.code, s.name, s.vendorType ?? "", s.category, s.npwp ?? "", s.nik ?? "", s.contactPerson, s.email, s.phone, s.city ?? "", s.paymentTerm ?? "", s.status])
     );
   };
 
@@ -362,6 +373,21 @@ export default function SuppliersPage() {
       key: "paymentTerm",
       header: "Payment Term",
       render: (s) => <span className="text-xs font-medium text-foreground">{s.paymentTerm || "-"}</span>,
+    },
+    {
+      key: "npwp",
+      header: "NPWP / NIK",
+      render: (s) => (
+        <div className="text-[11px] font-mono text-foreground">
+          {s.npwp ? (
+            <span>{formatNpwp(s.npwp)}</span>
+          ) : s.nik ? (
+            <span className="text-muted-foreground">NIK {formatNik(s.nik)}</span>
+          ) : (
+            <span className="text-muted-foreground">-</span>
+          )}
+        </div>
+      ),
     },
     {
       key: "city",
@@ -574,10 +600,12 @@ export default function SuppliersPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <Field label="NPWP">
-                <Input value={form.npwp} onChange={(e) => set({ npwp: e.target.value })} placeholder="15 atau 16 digit" inputMode="numeric" />
+                <Input value={form.npwp} onChange={(e) => set({ npwp: e.target.value })} placeholder="15 atau 16 digit" inputMode="numeric" maxLength={25} />
+                {form.npwp.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNpwp(form.npwp)}</p>}
               </Field>
               <Field label="NIK">
-                <Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} placeholder="16 digit (jika tanpa NPWP)" inputMode="numeric" />
+                <Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} placeholder="16 digit (jika tanpa NPWP)" inputMode="numeric" maxLength={25} />
+                {form.nik.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNik(form.nik)}</p>}
               </Field>
             </div>
 
