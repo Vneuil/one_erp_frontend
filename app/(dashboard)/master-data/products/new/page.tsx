@@ -66,6 +66,8 @@ export default function NewProductPage() {
     dimensionHeight: "",
     packagingType: "Box",
     packagingSpec: "1 Gelombang",
+    hsCode: "",
+    countryOfOrigin: "",
     remarks: "",
   });
 
@@ -194,6 +196,8 @@ export default function NewProductPage() {
         dimensionHeight: formData.dimensionHeight ? Number(formData.dimensionHeight) : undefined,
         packagingType: isPackaging ? formData.packagingType : undefined,
         packagingSpec: isPackaging ? formData.packagingSpec : undefined,
+        hsCode: formData.hsCode.trim() || undefined,
+        countryOfOrigin: formData.countryOfOrigin.trim() || undefined,
         remarks: formData.remarks || undefined,
         variantOf: variantOf || undefined,
         variantLabel: variantOf ? variantLabel : undefined,
@@ -358,19 +362,37 @@ export default function NewProductPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-foreground">Grade Mutu Gula Kelapa</label>
-              <select
-                value={formData.grade}
-                onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
-                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-              >
-                <option value="">Tanpa Grade</option>
-                <option value="A">Grade A (Super/Premium)</option>
-                <option value="B">Grade B (Standar)</option>
-                <option value="C">Grade C (Off-grade/Lokal)</option>
-                <option value="Reject">Reject / Rework</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-foreground">Grade Mutu Gula Kelapa</label>
+                <select
+                  value={formData.grade}
+                  onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
+                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                >
+                  <option value="">Tanpa Grade</option>
+                  <option value="A">Grade A (Super/Premium)</option>
+                  <option value="B">Grade B (Standar)</option>
+                  <option value="C">Grade C (Off-grade/Lokal)</option>
+                  <option value="Reject">Reject / Rework</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-foreground">HS Code (Ekspor / CI)</label>
+                <Input
+                  value={formData.hsCode}
+                  onChange={(e) => setFormData({ ...formData, hsCode: e.target.value })}
+                  placeholder="mis. 1702.90.00"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-foreground">Country of Origin</label>
+                <Input
+                  value={formData.countryOfOrigin}
+                  onChange={(e) => setFormData({ ...formData, countryOfOrigin: e.target.value })}
+                  placeholder="mis. Indonesia"
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

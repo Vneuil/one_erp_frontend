@@ -22,6 +22,8 @@ export interface ProductItem {
   dimensionHeight?: number;
   packagingType?: string;
   packagingSpec?: string;
+  hsCode?: string;
+  countryOfOrigin?: string;
   remarks?: string;
   isBelowSafetyStock?: boolean;
   /** Base product id when this is a variant (e.g. "Merah / L"). */
@@ -53,6 +55,8 @@ export interface CreateProductInput {
   dimensionHeight?: number;
   packagingType?: string;
   packagingSpec?: string;
+  hsCode?: string;
+  countryOfOrigin?: string;
   remarks?: string;
   /** Send the base product id to make a variant; the nil uuid (all zeros) detaches it. */
   variantOf?: string;

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, Printer, Loader2 } from "lucide-react";
@@ -11,6 +10,8 @@ import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
+import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
 
 function formatTanggalIndonesia(dateStr?: string): string {
   if (!dateStr) return "";
@@ -45,6 +46,7 @@ export default function QuotationPrintPage() {
   const [products, setProducts] = React.useState<ProductItem[]>([]);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [error, setError] = React.useState<string | null>(null);
+  const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
 
   React.useEffect(() => {
     let active = true;
@@ -170,35 +172,7 @@ export default function QuotationPrintPage() {
         >
           <div>
             {/* Header: Logo Left, Company Info Right */}
-            <div className="flex items-start justify-between border-b-0 pb-2">
-              <div className="w-[180px] pt-1">
-                <Image
-                  src="/logo.png"
-                  alt="FOOD FOR LIFE manna"
-                  width={160}
-                  height={55}
-                  className="h-auto w-[150px] object-contain"
-                  priority
-                />
-              </div>
-              <div className="text-right space-y-0.5 text-black">
-                <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-tight text-black border-b border-black pb-0.5 inline-block">
-                  CV MANNA ANUGRAH SEJAHTERA
-                </h2>
-                <p className="text-[11px] leading-tight">
-                  Kawasan Industri Candi. Jl. Gatot Subroto Blok 23/6A
-                </p>
-                <p className="text-[11px] leading-tight">
-                  Semarang, Central Java - Indonesia
-                </p>
-                <p className="text-[11px] leading-tight">
-                  Tel : +62 24 7626937
-                </p>
-                <p className="text-[11px] leading-tight">
-                  Email : fenesohk@yahoo.com
-                </p>
-              </div>
-            </div>
+            <CompanyLetterhead company={company} logoUrl={logoUrl} variant="pi" />
 
             {/* Customer Box (Messrs) & Metadata */}
             <div className="flex items-start justify-between mt-6">
@@ -218,9 +192,11 @@ export default function QuotationPrintPage() {
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] font-bold text-black mt-2 block">
-                    UP : {customer?.contactPerson ? `Bpk. ${customer.contactPerson}` : "Bpk. Budi Jatmiko"}
-                  </span>
+                  {customer?.contactPerson && (
+                    <span className="text-[11px] font-bold text-black mt-2 block">
+                      UP : {customer.contactPerson}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -234,7 +210,8 @@ export default function QuotationPrintPage() {
                 <p className="flex items-center gap-2">
                   <span className="font-semibold text-black min-w-[45px]">Date :</span>
                   <span className="text-black">
-                    Semarang, {formatTanggalIndonesia(quotation.createdAt)}
+                    {company?.city ? `${company.city}, ` : ""}
+                    {formatTanggalIndonesia(quotation.createdAt)}
                   </span>
                 </p>
               </div>
@@ -323,38 +300,41 @@ export default function QuotationPrintPage() {
             </div>
 
             {/* Notes / NB */}
-            <div className="mt-6 text-xs text-black space-y-1">
-              <p className="font-bold underline">NB :</p>
-              <ol className="list-decimal list-inside space-y-0.5 text-black">
-                {quotation.validUntil && (
-                  <li>
-                    Masa Berlaku Penawaran : s/d {formatTanggalIndonesia(quotation.validUntil)}
-                  </li>
-                )}
-                <li>Harga sampai Gudang Manna Semarang</li>
-                {quotation.notes && <li>{quotation.notes}</li>}
-              </ol>
-            </div>
+            {(quotation.validUntil || quotation.notes || company?.city) && (
+              <div className="mt-6 text-xs text-black space-y-1">
+                <p className="font-bold underline">NB :</p>
+                <ol className="list-decimal list-inside space-y-0.5 text-black">
+                  {quotation.validUntil && (
+                    <li>
+                      Masa Berlaku Penawaran : s/d {formatTanggalIndonesia(quotation.validUntil)}
+                    </li>
+                  )}
+                  {company?.city && <li>Franco Gudang {company.city}</li>}
+                  {quotation.notes && <li>{quotation.notes}</li>}
+                </ol>
+              </div>
+            )}
 
             {/* Closing & Signature */}
             <div className="mt-8 text-xs text-black">
               <p>Terima kasih.</p>
               <p className="mt-4">Hormat kami,</p>
-              <p className="font-semibold">CV Manna Anugrah Sejahtera</p>
+              {company?.name && <p className="font-semibold">{company.name}</p>}
 
               {/* Signature image */}
               <div className="h-16 flex items-center pl-2 my-1 select-none">
-                <Image
-                  src="/signature-steven.png"
-                  alt="Steven Santoso Signature"
-                  width={130}
-                  height={55}
-                  className="h-14 w-auto object-contain"
-                />
+                {signatureUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={signatureUrl}
+                    alt="Signature"
+                    className="h-14 w-auto object-contain"
+                  />
+                )}
               </div>
               <div className="w-48 border-b border-black"></div>
               <p className="font-bold text-xs text-black mt-1 underline">
-                Steven Santoso
+                {company?.signerName || ""}
               </p>
             </div>
           </div>

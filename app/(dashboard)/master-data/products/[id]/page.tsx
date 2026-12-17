@@ -104,6 +104,8 @@ function ProductDetail() {
       dimensionHeight: number;
       packagingType: string;
       packagingSpec: string;
+      hsCode: string;
+      countryOfOrigin: string;
       remarks: string;
     }>
   >({});
@@ -167,6 +169,8 @@ function ProductDetail() {
       dimensionHeight: product.dimensionHeight || 0,
       packagingType: product.packagingType || "Box",
       packagingSpec: product.packagingSpec || "",
+      hsCode: product.hsCode || "",
+      countryOfOrigin: product.countryOfOrigin || "",
       remarks: product.remarks || "",
     });
     setEditGrade(product.grade || "");
@@ -709,6 +713,25 @@ function ProductDetail() {
                   <option value="Active">Aktif (Tampil di Katalog &amp; Transaksi)</option>
                   <option value="Inactive">Non-Aktif (Sembunyikan dari Seluruh Tabel)</option>
                 </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-xs font-medium">
+                HS Code (Ekspor / CI)
+                <Input
+                  value={editFields.hsCode ?? product.hsCode ?? ""}
+                  onChange={(e) => setEditFields((current) => ({ ...current, hsCode: e.target.value }))}
+                  placeholder="mis. 1702.90.00"
+                />
+              </label>
+              <label className="text-xs font-medium">
+                Country of Origin
+                <Input
+                  value={editFields.countryOfOrigin ?? product.countryOfOrigin ?? ""}
+                  onChange={(e) => setEditFields((current) => ({ ...current, countryOfOrigin: e.target.value }))}
+                  placeholder="mis. Indonesia"
+                />
               </label>
             </div>
 

@@ -319,13 +319,17 @@ export interface InvoiceItem {
   roundingAmount?: number;
   /** DPP and PPN; zero for invoices without PPN. */
   taxBase?: number;
+  dppOtherValue?: number;
   vatRate?: number;
+  vatOtherValueBase?: boolean;
   vatAmount?: number;
   paidAmount: number;
   creditedAmount?: number;
   outstanding: number;
   status: string;
   salesOrderId?: string | null;
+  bankAccountId?: string | null;
+  notes?: string;
   createdAt?: string;
 }
 
@@ -395,6 +399,8 @@ export interface CreateInvoiceInput {
   vatOtherValueBase?: boolean;
   dueDate?: string;
   salesOrderId?: string;
+  bankAccountId?: string;
+  notes?: string;
 }
 
 export interface DeliveryLineInput {
@@ -636,6 +642,10 @@ export const salesApi = {
     return apiClient<InvoiceItem[]>("/sales/invoices", { params });
   },
 
+  getInvoice: async (id: string): Promise<ApiResponse<InvoiceItem>> => {
+    return apiClient<InvoiceItem>(`/sales/invoices/${id}`);
+  },
+
   createInvoice: async (data: CreateInvoiceInput): Promise<ApiResponse<InvoiceItem>> => {
     return apiClient<InvoiceItem>("/sales/invoices", {
       method: "POST",
@@ -704,7 +714,11 @@ export type TradeKind = "PI" | "CI";
 export interface TradeInvoiceLine {
   id?: string;
   productId?: string;
+  itemCode?: string;
   description: string;
+  countryOfOrigin?: string;
+  hsCode?: string;
+  netWeightKg?: number;
   unit: string;
   quantity: number;
   unitPrice: number;
@@ -726,7 +740,12 @@ export interface TradeInvoice {
   quotationId?: string;
   quotationNumber?: string;
   parentId?: string;
+  parentNumber?: string;
+  customerId?: string;
   customerName: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  bankAccountId?: string;
   billingAddress?: string;
   shippingAddress?: string;
   currency: string;
@@ -735,6 +754,12 @@ export interface TradeInvoice {
   paymentTerm?: string;
   taxRateId?: string;
   incoterm?: string;
+  shipmentSchedule?: string;
+  portOfLoading?: string;
+  destination?: string;
+  additionalCostLabel?: string;
+  additionalCost?: number;
+  grossWeightKg?: number;
   notes?: string;
   vatExempt: boolean;
   vatRate: number;
@@ -760,17 +785,56 @@ export interface CreateTradeInvoiceInput {
   quotationId?: string;
   quotationNumber?: string;
   parentId?: string;
+  customerId?: string;
   customerName?: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  bankAccountId?: string;
   billingAddress?: string;
   shippingAddress?: string;
   currency?: string;
+  issueDate?: string;
   paymentTermId?: string;
   paymentTerm?: string;
   taxRateId?: string;
   vatRate?: number;
   incoterm?: string;
+  shipmentSchedule?: string;
+  portOfLoading?: string;
+  destination?: string;
+  additionalCostLabel?: string;
+  additionalCost?: number;
+  grossWeightKg?: number;
   notes?: string;
   vatExempt?: boolean;
+  lines?: TradeInvoiceLine[];
+}
+
+export interface UpdateTradeInvoiceInput {
+  customerId?: string;
+  customerName?: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  bankAccountId?: string;
+  customerPoNumber?: string;
+  dpPercent?: number;
+  billingAddress?: string;
+  shippingAddress?: string;
+  currency?: string;
+  issueDate?: string;
+  paymentTermId?: string;
+  paymentTerm?: string;
+  taxRateId?: string;
+  vatRate?: number;
+  vatExempt?: boolean;
+  incoterm?: string;
+  shipmentSchedule?: string;
+  portOfLoading?: string;
+  destination?: string;
+  additionalCostLabel?: string;
+  additionalCost?: number;
+  grossWeightKg?: number;
+  notes?: string;
   lines?: TradeInvoiceLine[];
 }
 
@@ -780,6 +844,8 @@ export const tradeInvoicesApi = {
   get: (id: string): Promise<ApiResponse<TradeInvoice>> => apiClient<TradeInvoice>(`/sales/trade-invoices/${id}`),
   create: (data: CreateTradeInvoiceInput): Promise<ApiResponse<TradeInvoice>> =>
     apiClient<TradeInvoice>("/sales/trade-invoices", { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: UpdateTradeInvoiceInput): Promise<ApiResponse<TradeInvoice>> =>
+    apiClient<TradeInvoice>(`/sales/trade-invoices/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   issue: (id: string): Promise<ApiResponse<TradeInvoice>> =>
     apiClient<TradeInvoice>(`/sales/trade-invoices/${id}/issue`, { method: "POST" }),
   /** Turns an issued PI into a Sales Order. dpPaid=false means "DP menyusul". */

@@ -12,10 +12,10 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { usePrompt } from "@/components/shared/confirm-modal";
 import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
-import { BankAccountOptionItem } from "@/lib/api/banking";
+import { bankingApi, BankAccountItem, BankAccountOptionItem } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 import { downloadCsv } from "@/lib/utils/csv";
-import { printInvoice } from "@/lib/utils/print-invoice";
+import { SalesInvoicePrintDialog } from "@/components/sales/print/sales-invoice-print-dialog";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
 import { salesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem } from "@/lib/api/sales";
@@ -47,6 +47,10 @@ export default function InvoicesPage() {
   const [dueDate, setDueDate] = React.useState("");
   const [adjust, setAdjust] = React.useState<InvoiceAdjustments>(noAdjustments);
   const [salesOrderId, setSalesOrderId] = React.useState("");
+  const [invoiceBankAccountId, setInvoiceBankAccountId] = React.useState("");
+  const [invoiceNotes, setInvoiceNotes] = React.useState("");
+  const [bankAccounts, setBankAccounts] = React.useState<BankAccountItem[]>([]);
+  const [printTarget, setPrintTarget] = React.useState<InvoiceItem | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -91,6 +95,10 @@ export default function InvoicesPage() {
       .listPaymentTerms()
       .then((res) => setPaymentTerms(res.data || []))
       .catch((err) => console.warn("Failed to load payment terms", err));
+    bankingApi
+      .listBankAccounts({ perPage: 100 })
+      .then((res) => setBankAccounts((res.data || []).filter((b) => b.type === "bank" && b.isActive !== false)))
+      .catch(() => undefined);
   }, [fetchInvoices]);
 
   const handleExport = () => {
@@ -125,6 +133,8 @@ export default function InvoicesPage() {
         salesOrderId: salesOrderId || undefined,
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
+        bankAccountId: invoiceBankAccountId || undefined,
+        notes: invoiceNotes.trim() || undefined,
       });
       fetchInvoices();
       setIsIssueOpen(false);
@@ -135,6 +145,8 @@ export default function InvoicesPage() {
       setPaymentTerm("");
       setAdjust(noAdjustments);
       setSalesOrderId("");
+      setInvoiceBankAccountId("");
+      setInvoiceNotes("");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menerbitkan invoice");
     } finally {
@@ -319,7 +331,7 @@ export default function InvoicesPage() {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => void printInvoice(inv)}
+            onClick={() => setPrintTarget(inv)}
             className="h-7 gap-1 text-[11px]"
             title="Cetak / simpan PDF"
           >
@@ -438,6 +450,29 @@ export default function InvoicesPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Due Date</label>
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Rekening Bank Pembayaran (opsional)</label>
+              <select
+                value={invoiceBankAccountId}
+                onChange={(e) => setInvoiceBankAccountId(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+              >
+                <option value="">Otomatis (Default Perusahaan / Mata Uang)</option>
+                {bankAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.bankName} — {acc.accountNumber} ({acc.currency})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Catatan Invoice (opsional)</label>
+              <Input
+                value={invoiceNotes}
+                onChange={(e) => setInvoiceNotes(e.target.value)}
+                placeholder="Kosongkan untuk menggunakan catatan default perusahaan"
+              />
             </div>
             <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsIssueOpen(false)}>
@@ -609,6 +644,12 @@ export default function InvoicesPage() {
             )}
           </div>
         </GlobalModal>
+
+      <SalesInvoicePrintDialog
+        open={!!printTarget}
+        onOpenChange={(o) => !o && setPrintTarget(null)}
+        invoice={printTarget}
+      />
     </div>
   );
 }

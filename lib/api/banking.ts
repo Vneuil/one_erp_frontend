@@ -31,6 +31,7 @@ export interface BankAccountItem {
   type: CashBankAccountType;
   bankId?: string | null;
   bankName: string;
+  swiftCode?: string;
   code: string;
   name: string;
   accountNumber: string;
@@ -60,6 +61,7 @@ export interface BankAccountOptionItem {
   type: CashBankAccountType;
   bankId?: string | null;
   bankName: string;
+  swiftCode?: string;
   code: string;
   name: string;
   accountNumber: string;
@@ -165,6 +167,7 @@ export interface AccountSummaryItem {
   type: CashBankAccountType;
   bankId?: string | null;
   bankName: string;
+  swiftCode?: string;
   code: string;
   name: string;
   accountNumber: string;

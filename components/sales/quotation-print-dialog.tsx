@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { Printer, X, ExternalLink, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +11,8 @@ import { CustomerItem } from "@/lib/api/customers";
 import { ProductItem } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
+import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
 
 export interface PrintableQuotation {
   id: string;
@@ -74,6 +75,7 @@ export function QuotationPrintDialog({
   products = [],
   currencies: initialCurrencies,
 }: QuotationPrintDialogProps) {
+  const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
   // Load master data currencies
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>(initialCurrencies || []);
 
@@ -102,22 +104,20 @@ export function QuotationPrintDialog({
   const [customDate, setCustomDate] = React.useState("");
   const [customCurrency, setCustomCurrency] = React.useState("IDR");
   const [customNotes, setCustomNotes] = React.useState("");
-  const [deliveryTerm, setDeliveryTerm] = React.useState("Harga sampai Gudang Manna Semarang");
+  const [deliveryTerm, setDeliveryTerm] = React.useState("");
 
   // Sync default state when quotation changes
   React.useEffect(() => {
     if (quotation) {
-      const up = customer?.contactPerson
-        ? `Bpk. ${customer.contactPerson}`
-        : "Bpk. Budi Jatmiko";
-      setCustomUp(up);
+      setCustomUp(customer?.contactPerson || "");
       setCustomRef(quotation.parentQuotationNumber ? `Rev dari ${quotation.parentQuotationNumber}` : "");
       setCustomDate(formatTanggalIndonesia(quotation.createdAt || quotation.issueDate || new Date().toISOString()));
       setCustomCurrency(quotation.currency || "IDR");
       setCustomNotes(quotation.notes || "");
+      setDeliveryTerm(company?.city ? `Franco Gudang ${company.city}` : "");
       setShowCustomizer(false);
     }
-  }, [quotation, customer]);
+  }, [quotation, customer, company?.city]);
 
   if (!quotation) return null;
 
@@ -140,7 +140,7 @@ export function QuotationPrintDialog({
       size="4xl"
       hideHeader
       title={`Preview Cetak Quotation ${quotation.quotationNumber}`}
-      description="Pratinjau cetak dokumen penawaran harga resmi CV Manna Anugrah Sejahtera"
+      description="Pratinjau cetak dokumen penawaran harga"
       contentClassName="p-0 border-none bg-slate-100"
     >
 
@@ -212,7 +212,7 @@ export function QuotationPrintDialog({
               <Input
                 value={customUp}
                 onChange={(e) => setCustomUp(e.target.value)}
-                placeholder="Contoh: Bpk. Budi Jatmiko"
+                placeholder="Nama kontak tujuan"
                 className="h-8 text-xs bg-white"
               />
             </div>
@@ -262,7 +262,7 @@ export function QuotationPrintDialog({
               <Input
                 value={deliveryTerm}
                 onChange={(e) => setDeliveryTerm(e.target.value)}
-                placeholder="Harga sampai Gudang Manna Semarang"
+                placeholder="Syarat pengiriman (opsional)"
                 className="h-8 text-xs bg-white"
               />
             </div>
@@ -287,35 +287,7 @@ export function QuotationPrintDialog({
           >
             <div>
               {/* Header: Logo Left, Company Info Right */}
-              <div className="flex items-start justify-between border-b-0 pb-2">
-                <div className="w-[180px] pt-1">
-                  <Image
-                    src="/logo.png"
-                    alt="FOOD FOR LIFE manna"
-                    width={160}
-                    height={55}
-                    className="h-auto w-[150px] object-contain"
-                    priority
-                  />
-                </div>
-                <div className="text-right space-y-0.5 text-black">
-                  <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-tight text-black border-b border-black pb-0.5 inline-block">
-                    CV MANNA ANUGRAH SEJAHTERA
-                  </h2>
-                  <p className="text-[11px] leading-tight">
-                    Kawasan Industri Candi. Jl. Gatot Subroto Blok 23/6A
-                  </p>
-                  <p className="text-[11px] leading-tight">
-                    Semarang, Central Java - Indonesia
-                  </p>
-                  <p className="text-[11px] leading-tight">
-                    Tel : +62 24 7626937
-                  </p>
-                  <p className="text-[11px] leading-tight">
-                    Email : fenesohk@yahoo.com
-                  </p>
-                </div>
-              </div>
+              <CompanyLetterhead company={company} logoUrl={logoUrl} variant="pi" />
 
               {/* Customer Box (Messrs) & Metadata */}
               <div className="flex items-start justify-between mt-6">
@@ -335,9 +307,11 @@ export function QuotationPrintDialog({
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] font-bold text-black mt-2 block">
-                      UP : {customUp || (customer?.contactPerson ? `Bpk. ${customer.contactPerson}` : "Bpk. Budi Jatmiko")}
-                    </span>
+                    {(customUp || customer?.contactPerson) && (
+                      <span className="text-[11px] font-bold text-black mt-2 block">
+                        UP : {customUp || customer?.contactPerson}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -351,7 +325,8 @@ export function QuotationPrintDialog({
                   <p className="flex items-center gap-2">
                     <span className="font-semibold text-black min-w-[45px]">Date :</span>
                     <span className="text-black">
-                      Semarang, {customDate || formatTanggalIndonesia(quotation.createdAt || quotation.issueDate)}
+                      {company?.city ? `${company.city}, ` : ""}
+                      {customDate || formatTanggalIndonesia(quotation.createdAt || quotation.issueDate)}
                     </span>
                   </p>
                 </div>
@@ -458,21 +433,22 @@ export function QuotationPrintDialog({
               <div className="mt-8 text-xs text-black">
                 <p>Terima kasih.</p>
                 <p className="mt-4">Hormat kami,</p>
-                <p className="font-semibold">CV Manna Anugrah Sejahtera</p>
+                {company?.name && <p className="font-semibold">{company.name}</p>}
 
                 {/* Signature image */}
                 <div className="h-16 flex items-center pl-2 my-1 select-none">
-                  <Image
-                    src="/signature-steven.png"
-                    alt="Steven Santoso Signature"
-                    width={130}
-                    height={55}
-                    className="h-14 w-auto object-contain"
-                  />
+                  {signatureUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={signatureUrl}
+                      alt="Signature"
+                      className="h-14 w-auto object-contain"
+                    />
+                  )}
                 </div>
                 <div className="w-48 border-b border-black"></div>
                 <p className="font-bold text-xs text-black mt-1 underline">
-                  Steven Santoso
+                  {company?.signerName || ""}
                 </p>
               </div>
             </div>
