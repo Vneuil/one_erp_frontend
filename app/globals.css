@@ -184,7 +184,10 @@ body {
 /* Printing: drop the app chrome so reports and forms print on their own. */
 @media print {
   html,
-  body {
+  body,
+  body[data-scroll-locked],
+  body.erp-has-print-portal[data-scroll-locked] {
+    position: static !important;
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;

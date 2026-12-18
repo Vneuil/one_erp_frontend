@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { PrintPortal } from "@/components/shared/print-portal";
+import { printElementViaIframe } from "@/lib/utils/print-document";
 import { QuotationLine } from "@/lib/api/sales";
 import { CustomerItem } from "@/lib/api/customers";
 import { ProductItem } from "@/lib/api/products";
@@ -77,6 +78,7 @@ export function QuotationPrintDialog({
   currencies: initialCurrencies,
 }: QuotationPrintDialogProps) {
   const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
+  const printDocRef = React.useRef<HTMLDivElement>(null);
   // Load master data currencies
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>(initialCurrencies || []);
 
@@ -123,7 +125,10 @@ export function QuotationPrintDialog({
   if (!quotation) return null;
 
   const handlePrint = () => {
-    window.print();
+    void printElementViaIframe(printDocRef.current, {
+      title: `Quotation ${quotation.quotationNumber}`,
+      padding: "12mm 18mm",
+    });
   };
 
   const lines: QuotationLine[] = quotation.lines || [];
@@ -453,6 +458,7 @@ export function QuotationPrintDialog({
         {/* Paper Container - Matches exact A4 standard layout of official PDF */}
         <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70 print:p-0 print:bg-white">
           <div
+            ref={printDocRef}
             id="quotation-print-document"
             className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
             style={{ fontFamily: "Arial, Helvetica, sans-serif" }}

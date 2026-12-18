@@ -5,6 +5,7 @@ import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { PrintPortal } from "@/components/shared/print-portal";
+import { printElementViaIframe } from "@/lib/utils/print-document";
 import { PurchaseOrderItem } from "@/lib/api/procurement";
 import { ProductItem } from "@/lib/api/products";
 import { SupplierItem } from "@/lib/api/suppliers";
@@ -81,6 +82,7 @@ function formatTanggalIndonesia(dateStr?: string): string {
 
 export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: PoPrintDialogProps) {
   const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
+  const printDocRef = React.useRef<HTMLDivElement>(null);
   if (!po) return null;
 
   const currencyCode = po.currency || "IDR";
@@ -88,7 +90,10 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
   const supplier = suppliers.find((s) => s.id === po.supplierId || s.name === po.supplierName);
 
   const handlePrint = () => {
-    window.print();
+    void printElementViaIframe(printDocRef.current, {
+      title: `Purchase Order ${po.orderNo}`,
+      padding: "12mm 18mm",
+    });
   };
 
   const documentContent = (
@@ -303,6 +308,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
         {/* Paper Container - Matches exact A4 standard layout of existing PO */}
         <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70 print:p-0 print:bg-white">
           <div
+            ref={printDocRef}
             id="po-print-document"
             className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
             style={{ fontFamily: "Arial, Helvetica, sans-serif" }}

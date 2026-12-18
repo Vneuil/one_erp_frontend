@@ -12,6 +12,7 @@ import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
 import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
+import { printElementViaIframe } from "@/lib/utils/print-document";
 
 function formatTanggalIndonesia(dateStr?: string): string {
   if (!dateStr) return "";
@@ -47,6 +48,7 @@ export default function QuotationPrintPage() {
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
+  const printDocRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let active = true;
@@ -76,7 +78,10 @@ export default function QuotationPrintPage() {
 
         if (autoPrint) {
           setTimeout(() => {
-            window.print();
+            void printElementViaIframe(printDocRef.current, {
+              title: q.quotationNumber,
+              padding: "12mm 18mm",
+            });
           }, 600);
         }
       } catch (err: unknown) {
@@ -155,7 +160,12 @@ export default function QuotationPrintPage() {
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            onClick={() => window.print()}
+            onClick={() =>
+              void printElementViaIframe(printDocRef.current, {
+                title: quotation.quotationNumber,
+                padding: "12mm 18mm",
+              })
+            }
             className="gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
           >
             <Printer className="h-4 w-4" /> Cetak / Simpan ke PDF
@@ -166,6 +176,7 @@ export default function QuotationPrintPage() {
       {/* A4 Paper Canvas */}
       <div className="p-4 sm:p-10 flex justify-center print:p-0">
         <div
+          ref={printDocRef}
           id="quotation-print-document"
           className="erp-print-sheet w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-2xl border border-slate-200 print:shadow-none print:border-none print:min-h-0 print:max-w-none print:w-full print:p-[12mm_18mm] print:m-0 flex flex-col justify-between"
           style={{ fontFamily: "Arial, Helvetica, sans-serif" }}

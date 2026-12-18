@@ -9,6 +9,7 @@ import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
 import { ProformaInvoicePrintView } from "@/components/sales/print/proforma-invoice-print-view";
 import { CommercialInvoicePrintView } from "@/components/sales/print/commercial-invoice-print-view";
+import { printElementViaIframe } from "@/lib/utils/print-document";
 
 export default function TradeInvoicePrintPage() {
   const params = useParams<{ id: string }>();
@@ -31,6 +32,7 @@ export default function TradeInvoicePrintPage() {
   const [selectedBankId, setSelectedBankId] = React.useState<string>("");
   const [copyLabel, setCopyLabel] = React.useState<"ORIGINAL" | "COPY" | "">("ORIGINAL");
   const [showSignature, setShowSignature] = React.useState(true);
+  const printDocRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!id) return;
@@ -143,7 +145,17 @@ export default function TradeInvoicePrintPage() {
             TTD Digital
           </label>
 
-          <Button variant="gradient" size="sm" onClick={() => window.print()} className="gap-1.5">
+          <Button
+            variant="gradient"
+            size="sm"
+            onClick={() =>
+              void printElementViaIframe(printDocRef.current, {
+                title: invoice.number,
+                padding: "10mm 14mm",
+              })
+            }
+            className="gap-1.5"
+          >
             <Printer className="h-3.5 w-3.5" /> Cetak / PDF
           </Button>
         </div>
@@ -151,6 +163,7 @@ export default function TradeInvoicePrintPage() {
 
       <div className="p-4 sm:p-8 flex justify-center print:p-0">
         <div
+          ref={printDocRef}
           className="erp-print-sheet w-full max-w-[210mm] min-h-[297mm] bg-white p-8 sm:p-10 shadow-lg border border-slate-300 print:shadow-none print:border-none print:min-h-0 print:max-w-none print:w-full print:p-[10mm_14mm]"
           style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
         >

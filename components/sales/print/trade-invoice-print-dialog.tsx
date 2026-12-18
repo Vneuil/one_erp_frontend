@@ -6,6 +6,7 @@ import { Printer, X, ExternalLink, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { PrintPortal } from "@/components/shared/print-portal";
+import { printElementViaIframe } from "@/lib/utils/print-document";
 import { TradeInvoice } from "@/lib/api/sales";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
@@ -30,6 +31,7 @@ export function TradeInvoicePrintDialog({
   const [selectedBankId, setSelectedBankId] = React.useState<string>("");
   const [copyLabel, setCopyLabel] = React.useState<"ORIGINAL" | "COPY" | "">("ORIGINAL");
   const [showSignature, setShowSignature] = React.useState(true);
+  const printDocRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!open || !invoice) return;
@@ -136,7 +138,12 @@ export function TradeInvoicePrintDialog({
               type="button"
               variant="gradient"
               size="sm"
-              onClick={() => window.print()}
+              onClick={() =>
+                void printElementViaIframe(printDocRef.current, {
+                  title: `${docLabel} ${invoice.number}`,
+                  padding: "10mm 14mm",
+                })
+              }
               className="gap-1.5 text-xs font-semibold shadow-sm"
             >
               <Printer className="h-3.5 w-3.5" /> Cetak / PDF
@@ -212,6 +219,7 @@ export function TradeInvoicePrintDialog({
       {/* Paper Preview */}
       <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70 print:p-0 print:bg-white">
         <div
+          ref={printDocRef}
           id="trade-invoice-print-document"
           className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-10 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0"
           style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
