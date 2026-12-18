@@ -25,6 +25,8 @@ export interface NavSubItem {
   badge?: string;
   /** Only visible to superadmin, admin and accountants (PI/CI). */
   superAdminOnly?: boolean;
+  /** Only visible strictly to Owner accounts. */
+  ownerOnly?: boolean;
 }
 
 export interface NavItem {
@@ -309,6 +311,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Permissions", href: "/settings/permissions" },
           { title: "Log Aktivitas", href: "/settings/activity-log" },
           { title: "System Logs", href: "/settings/system-logs" },
+          { title: "Backup & Restore (R2)", href: "/settings/backup", ownerOnly: true },
           { title: "Setting AI", href: "/settings/ai" },
         ],
       },

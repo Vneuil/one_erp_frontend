@@ -7,6 +7,8 @@
 const SUPER = new Set(["admin", "superadmin", "super_admin", "owner"]);
 const MANAGER = new Set(["admin", "superadmin", "owner", "manager"]);
 
+export const isOwner = (role?: string | null) => (role ?? "").trim().toLowerCase() === "owner";
+
 export const isSuperAdmin = (role?: string | null) => SUPER.has((role ?? "").toLowerCase());
 
 /** Manager and above: may deactivate / delete master data. */

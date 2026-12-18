@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/api/client";
 import { rbacApi, type PermissionItem } from "@/lib/api/rbac";
 import { useAppStore, type UserInfo, type CompanyInfo } from "@/stores/app-store";
 import { useTranslation } from "@/lib/i18n/translations";
-import { canUseTradeDocs } from "@/lib/roles";
+import { canUseTradeDocs, isOwner } from "@/lib/roles";
 import {
   filterNavigation,
   canViewRoute,
@@ -64,11 +64,22 @@ export function NavigationAccessProvider({ children }: { children: React.ReactNo
       const { user, company } = result.data;
       let granted: PermissionItem[] | null = null;
       let resolvedRoleName: string | null = null;
-      if (user.role.toLowerCase() !== "admin" && user.roleId) {
-        const role = await rbacApi.getRolePermissions(user.roleId);
-        if (!role.success) throw new Error(role.message);
-        granted = role.data.permissions;
-        resolvedRoleName = role.data.role?.name ?? null;
+      if (user.roleId) {
+        try {
+          const role = await rbacApi.getRolePermissions(user.roleId);
+          if (role.success) {
+            resolvedRoleName = role.data.role?.name ?? null;
+            if (user.role.toLowerCase() !== "admin") {
+              granted = role.data.permissions;
+            }
+          } else if (user.role.toLowerCase() !== "admin") {
+            throw new Error(role.message);
+          }
+        } catch (err) {
+          if (user.role.toLowerCase() !== "admin") {
+            throw err;
+          }
+        }
       }
       if (cancelled) return;
       setUser(user); if (company) setCompany(company);
@@ -77,7 +88,27 @@ export function NavigationAccessProvider({ children }: { children: React.ReactNo
     return () => { cancelled = true; };
   }, [token, attempt, setUser, setCompany]);
   const value = React.useMemo(() => ({
-    navigation: filterNavigation(navigationConfig, permissions).map((g) => ({ ...g, items: g.items.map((it) => it.items ? { ...it, items: it.items.filter((sub) => !sub.superAdminOnly || canUseTradeDocs(account.role) || canUseTradeDocs(roleName)) } : it) })),
+    navigation: filterNavigation(navigationConfig, permissions).map((g) => ({
+      ...g,
+      items: g.items
+        .map((it) =>
+          it.items
+            ? {
+                ...it,
+                items: it.items.filter((sub) => {
+                  if (sub.ownerOnly) {
+                    return isOwner(account.role) || isOwner(roleName);
+                  }
+                  if (sub.superAdminOnly) {
+                    return canUseTradeDocs(account.role) || canUseTradeDocs(roleName);
+                  }
+                  return true;
+                }),
+              }
+            : it
+        )
+        .filter((it) => !it.items || it.items.length > 0),
+    })),
     canView: (href: string) => canViewRoute(href, permissions),
     canCreate: (module: string) => canCreateModule(module, account, permissions),
     canEdit: (module: string) => canEditModule(module, account, permissions),
