@@ -169,8 +169,65 @@ body {
   background: #b7d9b0;
 }
 
+.erp-print-portal {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 210mm;
+  height: 1px;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
 /* Printing: drop the app chrome so reports and forms print on their own. */
 @media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.erp-has-print-portal > *:not(.erp-print-portal) {
+    display: none !important;
+  }
+  body.erp-has-print-portal > .erp-print-portal {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .erp-print-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #fff !important;
+    color: #000 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
   aside,
   header.sticky,
   .erp-mobile-nav,
@@ -178,14 +235,12 @@ body {
     display: none !important;
   }
   [data-app-content] {
+    display: block !important;
     padding-left: 0 !important;
   }
   [data-app-content] > main {
     max-width: none !important;
     padding: 0 !important;
-  }
-  body {
-    background: #fff !important;
   }
   .erp-table-wrap,
   .erp-table-scroll {

@@ -130,7 +130,7 @@ export default function QuotationPrintPage() {
   const currencyLabel = currencyObj?.name || getCurrencyWord(currencyCode);
 
   return (
-    <div className="min-h-screen bg-slate-100 print:bg-white text-slate-900">
+    <div className="min-h-screen bg-slate-100 print:min-h-0 print:bg-white text-slate-900">
       {/* Top Controls Toolbar (Hidden on print) */}
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-3 shadow-sm backdrop-blur print:hidden">
         <div className="flex items-center gap-3">
@@ -167,7 +167,7 @@ export default function QuotationPrintPage() {
       <div className="p-4 sm:p-10 flex justify-center print:p-0">
         <div
           id="quotation-print-document"
-          className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-2xl border border-slate-200 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
+          className="erp-print-sheet w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-2xl border border-slate-200 print:shadow-none print:border-none print:min-h-0 print:max-w-none print:w-full print:p-[12mm_18mm] print:m-0 flex flex-col justify-between"
           style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
         >
           <div>
@@ -341,36 +341,7 @@ export default function QuotationPrintPage() {
         </div>
       </div>
 
-      {/* Global Print Stylesheet for Browser window.print() */}
-      <style jsx global>{`
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-          #quotation-print-document,
-          #quotation-print-document * {
-            visibility: visible !important;
-          }
-          #quotation-print-document {
-            position: fixed !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            min-height: auto !important;
-            height: auto !important;
-            margin: 0 !important;
-            padding: 12mm 18mm !important;
-            background: white !important;
-            color: black !important;
-            box-shadow: none !important;
-            border: none !important;
-          }
-          @page {
-            size: A4 portrait;
-            margin: 0;
-          }
-        }
-      `}</style>
+      <style>{`@media print { @page { size: A4 portrait; margin: 0; } }`}</style>
     </div>
   );
 }

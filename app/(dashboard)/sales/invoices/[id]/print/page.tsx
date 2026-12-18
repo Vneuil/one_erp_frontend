@@ -110,7 +110,7 @@ export default function SalesInvoicePrintPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 print:bg-white">
+    <div className="min-h-screen bg-slate-100 print:min-h-0 print:bg-white">
       <div className="sticky top-0 z-20 bg-white border-b border-border px-6 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={() => router.back()} className="gap-1.5">
@@ -152,7 +152,7 @@ export default function SalesInvoicePrintPage() {
 
       <div className="p-4 sm:p-8 flex justify-center print:p-0">
         <div
-          className="w-full max-w-[210mm] min-h-[297mm] bg-white p-8 sm:p-10 shadow-lg border border-slate-300 print:shadow-none print:border-none print:p-[10mm_14mm]"
+          className="erp-print-sheet w-full max-w-[210mm] min-h-[297mm] bg-white p-8 sm:p-10 shadow-lg border border-slate-300 print:shadow-none print:border-none print:min-h-0 print:max-w-none print:w-full print:p-[10mm_14mm]"
           style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
         >
           <SalesInvoicePrintView
@@ -169,14 +169,7 @@ export default function SalesInvoicePrintPage() {
         </div>
       </div>
 
-      <style jsx global>{`
-        @media print {
-          @page {
-            size: A4 portrait;
-            margin: 0;
-          }
-        }
-      `}</style>
+      <style>{`@media print { @page { size: A4 portrait; margin: 0; } }`}</style>
     </div>
   );
 }

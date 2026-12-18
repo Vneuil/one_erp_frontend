@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Printer, X, ExternalLink, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalModal } from "@/components/shared/global-modal";
+import { PrintPortal } from "@/components/shared/print-portal";
 import { TradeInvoice } from "@/lib/api/sales";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
@@ -68,8 +69,33 @@ export function TradeInvoicePrintDialog({
   );
   const docLabel = invoice.kind === "CI" ? "Commercial Invoice" : "Proforma Invoice";
 
+  const documentContent =
+    invoice.kind === "CI" ? (
+      <CommercialInvoicePrintView
+        invoice={invoice}
+        company={company}
+        logoUrl={logoUrl}
+        signatureUrl={signatureUrl}
+        customer={customer}
+        bankAccount={resolvedBank}
+        copyLabel={copyLabel}
+        showSignature={showSignature}
+      />
+    ) : (
+      <ProformaInvoicePrintView
+        invoice={invoice}
+        company={company}
+        logoUrl={logoUrl}
+        signatureUrl={signatureUrl}
+        customer={customer}
+        bankAccount={resolvedBank}
+        showSignature={showSignature}
+      />
+    );
+
   return (
-    <GlobalModal
+    <>
+      <GlobalModal
       open={open}
       onOpenChange={onOpenChange}
       size="4xl"
@@ -190,60 +216,13 @@ export function TradeInvoicePrintDialog({
           className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-10 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0"
           style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
         >
-          {invoice.kind === "CI" ? (
-            <CommercialInvoicePrintView
-              invoice={invoice}
-              company={company}
-              logoUrl={logoUrl}
-              signatureUrl={signatureUrl}
-              customer={customer}
-              bankAccount={resolvedBank}
-              copyLabel={copyLabel}
-              showSignature={showSignature}
-            />
-          ) : (
-            <ProformaInvoicePrintView
-              invoice={invoice}
-              company={company}
-              logoUrl={logoUrl}
-              signatureUrl={signatureUrl}
-              customer={customer}
-              bankAccount={resolvedBank}
-              showSignature={showSignature}
-            />
-          )}
+          {documentContent}
         </div>
       </div>
-
-      <style jsx global>{`
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-          #trade-invoice-print-document,
-          #trade-invoice-print-document * {
-            visibility: visible !important;
-          }
-          #trade-invoice-print-document {
-            position: fixed !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            min-height: auto !important;
-            height: auto !important;
-            margin: 0 !important;
-            padding: 10mm 14mm !important;
-            background: white !important;
-            color: black !important;
-            box-shadow: none !important;
-            border: none !important;
-          }
-          @page {
-            size: A4 portrait;
-            margin: 0;
-          }
-        }
-      `}</style>
     </GlobalModal>
+    <PrintPortal open={open} padding="10mm 14mm">
+      {documentContent}
+    </PrintPortal>
+    </>
   );
 }

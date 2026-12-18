@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { GlobalModal } from "@/components/shared/global-modal";
+import { PrintPortal } from "@/components/shared/print-portal";
 import { QuotationLine } from "@/lib/api/sales";
 import { CustomerItem } from "@/lib/api/customers";
 import { ProductItem } from "@/lib/api/products";
@@ -133,8 +134,179 @@ export function QuotationPrintDialog({
   const currencyObj = currencies.find((c) => c.code === customCurrency);
   const currencyLabel = currencyObj?.name || getCurrencyWord(customCurrency);
 
+  const documentContent = (
+    <div>
+      {/* Header: Logo Left, Company Info Right */}
+      <CompanyLetterhead company={company} logoUrl={logoUrl} variant="pi" />
+
+      {/* Customer Box (Messrs) & Metadata */}
+      <div className="flex items-start justify-between mt-6">
+        <div className="w-[300px] sm:w-[340px]">
+          <span className="text-[11px] font-medium text-black block mb-1">
+            Messrs :
+          </span>
+          <div className="border border-black p-2.5 min-h-[72px] flex flex-col justify-between">
+            <div>
+              <span className="font-bold text-xs text-black block">
+                {customer?.name || quotation.customerName}
+              </span>
+              {customer?.address && (
+                <span className="text-[10px] text-black block leading-tight mt-0.5">
+                  {customer.address}
+                  {customer.city ? `, ${customer.city}` : ""}
+                </span>
+              )}
+            </div>
+            {(customUp || customer?.contactPerson) && (
+              <span className="text-[11px] font-bold text-black mt-2 block">
+                UP : {customUp || customer?.contactPerson}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="text-left text-xs space-y-1.5 pt-3">
+          <p className="flex items-center gap-2">
+            <span className="font-semibold text-black min-w-[45px]">Ref # :</span>
+            <span className="text-black font-mono">
+              {customRef || (quotation.parentQuotationNumber ? `Rev dari ${quotation.parentQuotationNumber}` : "-")}
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <span className="font-semibold text-black min-w-[45px]">Date :</span>
+            <span className="text-black">
+              {company?.city ? `${company.city}, ` : ""}
+              {customDate || formatTanggalIndonesia(quotation.createdAt || quotation.issueDate)}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Document Title */}
+      <div className="text-center my-6">
+        <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
+          QUOTATION
+        </h1>
+        <h2 className="text-sm sm:text-base font-bold text-black mt-1">
+          {quotation.quotationNumber}
+        </h2>
+      </div>
+
+      {/* Items Table */}
+      <div className="mt-4 overflow-x-auto print:overflow-visible">
+        <table className="w-full border-collapse border border-black text-xs text-black">
+          <thead>
+            <tr className="border-b border-black font-bold">
+              <th className="border border-black p-2 text-left w-[48%] align-bottom">
+                Description of Content
+              </th>
+              <th className="border border-black p-2 text-center w-[14%] align-bottom">
+                <div>Qty</div>
+                <div className="text-[10px] font-normal lowercase">({primaryUnit})</div>
+              </th>
+              <th className="border border-black p-2 text-right w-[18%] align-bottom">
+                <div>Unit Price</div>
+                <div className="text-[10px] font-normal">{currencyLabel}</div>
+              </th>
+              <th className="border border-black p-2 text-right w-[20%] align-bottom">
+                <div>Total Amount</div>
+                <div className="text-[10px] font-normal">{currencyLabel}</div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.length > 0 ? (
+              lines.map((l, idx) => {
+                const product = products.find((p) => p.id === l.productId);
+                const desc = l.description || product?.name || "Item Penawaran";
+                const subtotal = l.subtotal || l.quantity * l.unitPrice;
+                return (
+                  <tr key={idx} className="border-b border-black">
+                    <td className="border border-black p-2 text-left leading-relaxed">
+                      {desc}
+                    </td>
+                    <td className="border border-black p-2 text-center font-mono">
+                      {l.quantity > 0 ? l.quantity.toLocaleString("en-US") : "-"}
+                    </td>
+                    <td className="border border-black p-2 text-right font-mono">
+                      {l.unitPrice > 0 ? l.unitPrice.toLocaleString("en-US") : "-"}
+                    </td>
+                    <td className="border border-black p-2 text-right font-mono">
+                      {subtotal > 0 ? subtotal.toLocaleString("en-US") : "-"}
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={4} className="border border-black p-4 text-center text-slate-500">
+                  Tidak ada rincian item.
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-black font-bold">
+              <td colSpan={3} className="border border-black p-2 text-left font-bold">
+                Total : amount in {currencyLabel}
+              </td>
+              <td className="border border-black p-2 text-right font-mono font-bold">
+                {totalAmount.toLocaleString("en-US")}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {/* Terbilang */}
+      <div className="mt-3 text-xs text-black">
+        <span className="font-semibold">Terbilang : </span>
+        <span className="italic">{terbilangCurrency(totalAmount, customCurrency, currencyObj?.name)}</span>
+      </div>
+
+      {/* Notes / NB */}
+      <div className="mt-6 text-xs text-black space-y-1">
+        <p className="font-bold underline">NB :</p>
+        <ol className="list-decimal list-inside space-y-0.5 text-black">
+          {(quotation.validUntil || quotation.expiryDate) && (
+            <li>
+              Masa Berlaku Penawaran : s/d {formatTanggalIndonesia(quotation.validUntil || quotation.expiryDate)}
+            </li>
+          )}
+          {quotation.paymentTerm && <li>Syarat Pembayaran (TOP) : {quotation.paymentTerm}</li>}
+          {deliveryTerm && <li>{deliveryTerm}</li>}
+          {customNotes && <li>{customNotes}</li>}
+        </ol>
+      </div>
+
+      {/* Closing & Signature */}
+      <div className="mt-8 text-xs text-black">
+        <p>Terima kasih.</p>
+        <p className="mt-4">Hormat kami,</p>
+        {company?.name && <p className="font-semibold">{company.name}</p>}
+
+        {/* Signature image */}
+        <div className="h-16 flex items-center pl-2 my-1 select-none">
+          {signatureUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={signatureUrl}
+              alt="Signature"
+              className="h-14 w-auto object-contain"
+            />
+          )}
+        </div>
+        <div className="w-48 border-b border-black"></div>
+        <p className="font-bold text-xs text-black mt-1 underline">
+          {company?.signerName || ""}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
-    <GlobalModal
+    <>
+      <GlobalModal
       open={open}
       onOpenChange={onOpenChange}
       size="4xl"
@@ -285,206 +457,15 @@ export function QuotationPrintDialog({
             className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
             style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
           >
-            <div>
-              {/* Header: Logo Left, Company Info Right */}
-              <CompanyLetterhead company={company} logoUrl={logoUrl} variant="pi" />
-
-              {/* Customer Box (Messrs) & Metadata */}
-              <div className="flex items-start justify-between mt-6">
-                <div className="w-[300px] sm:w-[340px]">
-                  <span className="text-[11px] font-medium text-black block mb-1">
-                    Messrs :
-                  </span>
-                  <div className="border border-black p-2.5 min-h-[72px] flex flex-col justify-between">
-                    <div>
-                      <span className="font-bold text-xs text-black block">
-                        {customer?.name || quotation.customerName}
-                      </span>
-                      {customer?.address && (
-                        <span className="text-[10px] text-black block leading-tight mt-0.5">
-                          {customer.address}
-                          {customer.city ? `, ${customer.city}` : ""}
-                        </span>
-                      )}
-                    </div>
-                    {(customUp || customer?.contactPerson) && (
-                      <span className="text-[11px] font-bold text-black mt-2 block">
-                        UP : {customUp || customer?.contactPerson}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="text-left text-xs space-y-1.5 pt-3">
-                  <p className="flex items-center gap-2">
-                    <span className="font-semibold text-black min-w-[45px]">Ref # :</span>
-                    <span className="text-black font-mono">
-                      {customRef || (quotation.parentQuotationNumber ? `Rev dari ${quotation.parentQuotationNumber}` : "-")}
-                    </span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <span className="font-semibold text-black min-w-[45px]">Date :</span>
-                    <span className="text-black">
-                      {company?.city ? `${company.city}, ` : ""}
-                      {customDate || formatTanggalIndonesia(quotation.createdAt || quotation.issueDate)}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Document Title */}
-              <div className="text-center my-6">
-                <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
-                  QUOTATION
-                </h1>
-                <h2 className="text-sm sm:text-base font-bold text-black mt-1">
-                  {quotation.quotationNumber}
-                </h2>
-              </div>
-
-              {/* Items Table */}
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse border border-black text-xs text-black">
-                  <thead>
-                    <tr className="border-b border-black font-bold">
-                      <th className="border border-black p-2 text-left w-[48%] align-bottom">
-                        Description of Content
-                      </th>
-                      <th className="border border-black p-2 text-center w-[14%] align-bottom">
-                        <div>Qty</div>
-                        <div className="text-[10px] font-normal lowercase">({primaryUnit})</div>
-                      </th>
-                      <th className="border border-black p-2 text-right w-[18%] align-bottom">
-                        <div>Unit Price</div>
-                        <div className="text-[10px] font-normal">{currencyLabel}</div>
-                      </th>
-                      <th className="border border-black p-2 text-right w-[20%] align-bottom">
-                        <div>Total Amount</div>
-                        <div className="text-[10px] font-normal">{currencyLabel}</div>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.length > 0 ? (
-                      lines.map((l, idx) => {
-                        const product = products.find((p) => p.id === l.productId);
-                        const desc = l.description || product?.name || "Item Penawaran";
-                        const subtotal = l.subtotal || l.quantity * l.unitPrice;
-                        return (
-                          <tr key={idx} className="border-b border-black">
-                            <td className="border border-black p-2 text-left leading-relaxed">
-                              {desc}
-                            </td>
-                            <td className="border border-black p-2 text-center font-mono">
-                              {l.quantity > 0 ? l.quantity.toLocaleString("en-US") : "-"}
-                            </td>
-                            <td className="border border-black p-2 text-right font-mono">
-                              {l.unitPrice > 0 ? l.unitPrice.toLocaleString("en-US") : "-"}
-                            </td>
-                            <td className="border border-black p-2 text-right font-mono">
-                              {subtotal > 0 ? subtotal.toLocaleString("en-US") : "-"}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={4} className="border border-black p-4 text-center text-slate-500">
-                          Tidak ada rincian item.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 border-black font-bold">
-                      <td colSpan={3} className="border border-black p-2 text-left font-bold">
-                        Total : amount in {currencyLabel}
-                      </td>
-                      <td className="border border-black p-2 text-right font-mono font-bold">
-                        {totalAmount.toLocaleString("en-US")}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              {/* Terbilang */}
-              <div className="mt-3 text-xs text-black">
-                <span className="font-semibold">Terbilang : </span>
-                <span className="italic">{terbilangCurrency(totalAmount, customCurrency, currencyObj?.name)}</span>
-              </div>
-
-              {/* Notes / NB */}
-              <div className="mt-6 text-xs text-black space-y-1">
-                <p className="font-bold underline">NB :</p>
-                <ol className="list-decimal list-inside space-y-0.5 text-black">
-                  {(quotation.validUntil || quotation.expiryDate) && (
-                    <li>
-                      Masa Berlaku Penawaran : s/d {formatTanggalIndonesia(quotation.validUntil || quotation.expiryDate)}
-                    </li>
-                  )}
-                  {quotation.paymentTerm && <li>Syarat Pembayaran (TOP) : {quotation.paymentTerm}</li>}
-                  {deliveryTerm && <li>{deliveryTerm}</li>}
-                  {customNotes && <li>{customNotes}</li>}
-                </ol>
-              </div>
-
-              {/* Closing & Signature */}
-              <div className="mt-8 text-xs text-black">
-                <p>Terima kasih.</p>
-                <p className="mt-4">Hormat kami,</p>
-                {company?.name && <p className="font-semibold">{company.name}</p>}
-
-                {/* Signature image */}
-                <div className="h-16 flex items-center pl-2 my-1 select-none">
-                  {signatureUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={signatureUrl}
-                      alt="Signature"
-                      className="h-14 w-auto object-contain"
-                    />
-                  )}
-                </div>
-                <div className="w-48 border-b border-black"></div>
-                <p className="font-bold text-xs text-black mt-1 underline">
-                  {company?.signerName || ""}
-                </p>
-              </div>
-            </div>
+            {documentContent}
           </div>
         </div>
-
-        {/* Global Print Stylesheet for Browser window.print() */}
-        <style jsx global>{`
-          @media print {
-            body * {
-              visibility: hidden !important;
-            }
-            #quotation-print-document,
-            #quotation-print-document * {
-              visibility: visible !important;
-            }
-            #quotation-print-document {
-              position: fixed !important;
-              left: 0 !important;
-              top: 0 !important;
-              width: 100% !important;
-              min-height: auto !important;
-              height: auto !important;
-              margin: 0 !important;
-              padding: 12mm 18mm !important;
-              background: white !important;
-              color: black !important;
-              box-shadow: none !important;
-              border: none !important;
-            }
-            @page {
-              size: A4 portrait;
-              margin: 0;
-            }
-          }
-        `}</style>
     </GlobalModal>
+    <PrintPortal open={open} padding="12mm 18mm">
+      <div className="flex flex-col justify-between">
+        {documentContent}
+      </div>
+    </PrintPortal>
+    </>
   );
 }

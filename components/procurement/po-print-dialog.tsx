@@ -4,6 +4,7 @@ import * as React from "react";
 import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalModal } from "@/components/shared/global-modal";
+import { PrintPortal } from "@/components/shared/print-portal";
 import { PurchaseOrderItem } from "@/lib/api/procurement";
 import { ProductItem } from "@/lib/api/products";
 import { SupplierItem } from "@/lib/api/suppliers";
@@ -90,8 +91,175 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
     window.print();
   };
 
+  const documentContent = (
+    <div>
+      {/* Header: Logo Left, Company Info Right */}
+      <CompanyLetterhead company={company} logoUrl={logoUrl} variant="pi" />
+
+      {/* Vendor / Supplier Box & Metadata */}
+      <div className="flex items-start justify-between mt-6">
+        <div className="w-[280px] sm:w-[320px]">
+          <span className="text-[11px] font-medium text-black block mb-1">
+            Messrs :
+          </span>
+          <div className="border border-black p-2.5 min-h-[64px] flex flex-col justify-between">
+            <span className="font-bold text-xs text-black">
+              {supplier?.name || po.supplierName}
+            </span>
+            {supplier?.contactPerson && (
+              <span className="text-[11px] font-bold text-black mt-2">
+                UP : {supplier.contactPerson}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="text-left text-xs space-y-1.5 pt-3">
+          <p className="flex items-center gap-2">
+            <span className="font-semibold text-black">Ref # :</span>
+            <span className="text-black font-mono">
+              {po.salesOrderNo ? `SO: ${po.salesOrderNo}` : (po.purchaseRequestId ? `PR: ${po.purchaseRequestId.slice(0, 8)}` : "")}
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <span className="font-semibold text-black">Date :</span>
+            <span className="text-black">
+              {company?.city ? `${company.city}, ` : ""}
+              {formatTanggalIndonesia(po.orderDate || po.createdAt)}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Document Title */}
+      <div className="text-center my-6">
+        <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
+          PURCHASE ORDER
+        </h1>
+        <h2 className="text-sm sm:text-base font-bold text-black mt-1">
+          {po.orderNo}
+        </h2>
+      </div>
+
+      {/* Items Table */}
+      <div className="mt-4">
+        <table className="w-full border-collapse border border-black text-xs text-black">
+          <thead>
+            <tr className="border-b border-black">
+              <th className="border border-black p-2 text-left font-bold w-[48%]">
+                Description of Content
+              </th>
+              <th className="border border-black p-2 text-center font-bold w-[12%]">
+                Qty
+                <span className="block text-[10px] font-normal text-black">kg</span>
+              </th>
+              <th className="border border-black p-2 text-right font-bold w-[20%]">
+                Unit Price
+                <span className="block text-[10px] font-normal text-black">{currencyLabel}</span>
+              </th>
+              <th className="border border-black p-2 text-right font-bold w-[20%]">
+                Total Amount
+                <span className="block text-[10px] font-normal text-black">{currencyLabel}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {po.lines && po.lines.length > 0 ? (
+              po.lines.map((l, idx) => {
+                const product = products.find((p) => p.id === l.productId);
+                const subtotal = l.subtotal || l.quantity * l.unitPrice;
+                return (
+                  <tr key={idx} className="border-b border-black">
+                    <td className="border border-black p-2 text-left">
+                      {product?.name || l.productId}
+                    </td>
+                    <td className="border border-black p-2 text-center font-mono">
+                      {l.quantity > 0 ? l.quantity.toLocaleString("en-US") : "-"}
+                    </td>
+                    <td className="border border-black p-2 text-right font-mono">
+                      {l.unitPrice > 0 ? l.unitPrice.toLocaleString("en-US") : "-"}
+                    </td>
+                    <td className="border border-black p-2 text-right font-mono">
+                      {subtotal > 0 ? subtotal.toLocaleString("en-US") : "-"}
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={4} className="border border-black p-4 text-center text-muted-foreground">
+                  Tidak ada rincian item.
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-black font-bold">
+              <td colSpan={3} className="border border-black p-2 text-left font-bold">
+                Total : amount in {currencyLabel}
+              </td>
+              <td className="border border-black p-2 text-right font-mono font-bold">
+                {po.totalAmount.toLocaleString("en-US")}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {/* Terbilang */}
+      <div className="mt-3 text-xs text-black">
+        <span className="font-semibold">Terbilang : </span>
+        <span className="italic">{terbilangCurrency(po.totalAmount, po.currency)}</span>
+      </div>
+
+      {/* Notes / NB */}
+      {(po.qualityNotes || po.freightScheme || po.notes) && (
+        <div className="mt-6 text-xs text-black space-y-1">
+          <p className="font-bold underline">NB :</p>
+          <ol className="list-decimal list-inside space-y-0.5 text-black">
+            {po.qualityNotes && <li>{po.qualityNotes}</li>}
+            {po.freightScheme && (
+              <li>
+                {po.freightScheme.toLowerCase() === "loco"
+                  ? "Pengambilan Mandiri (Loco)"
+                  : company?.city
+                  ? `Franco Gudang ${company.city}`
+                  : "Franco Gudang Perusahaan"}
+              </li>
+            )}
+            {po.notes && <li>{po.notes}</li>}
+          </ol>
+        </div>
+      )}
+
+      {/* Closing & Signature */}
+      <div className="mt-8 text-xs text-black">
+        <p>Terima kasih.</p>
+        <p className="mt-4">Hormat kami,</p>
+        {company?.name && <p className="font-semibold">{company.name}</p>}
+
+        {/* Signature line / stamp */}
+        <div className="h-16 flex items-center pl-2 my-1 select-none">
+          {signatureUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={signatureUrl}
+              alt="Signature"
+              className="h-14 w-auto object-contain"
+            />
+          )}
+        </div>
+        <div className="w-48 border-b border-black"></div>
+        <p className="font-bold text-xs text-black mt-1">
+          {po.ownerApprovedBy || company?.signerName || ""}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
-    <GlobalModal
+    <>
+      <GlobalModal
       open={open}
       onOpenChange={onOpenChange}
       size="4xl"
@@ -139,203 +307,14 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
             className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
             style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
           >
-            <div>
-              {/* Header: Logo Left, Company Info Right */}
-              <CompanyLetterhead company={company} logoUrl={logoUrl} variant="pi" />
-
-              {/* Vendor / Supplier Box & Metadata */}
-              <div className="flex items-start justify-between mt-6">
-                <div className="w-[280px] sm:w-[320px]">
-                  <span className="text-[11px] font-medium text-black block mb-1">
-                    Messrs :
-                  </span>
-                  <div className="border border-black p-2.5 min-h-[64px] flex flex-col justify-between">
-                    <span className="font-bold text-xs text-black">
-                      {supplier?.name || po.supplierName}
-                    </span>
-                    {supplier?.contactPerson && (
-                      <span className="text-[11px] font-bold text-black mt-2">
-                        UP : {supplier.contactPerson}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="text-left text-xs space-y-1.5 pt-3">
-                  <p className="flex items-center gap-2">
-                    <span className="font-semibold text-black">Ref # :</span>
-                    <span className="text-black font-mono">
-                      {po.salesOrderNo ? `SO: ${po.salesOrderNo}` : (po.purchaseRequestId ? `PR: ${po.purchaseRequestId.slice(0, 8)}` : "")}
-                    </span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <span className="font-semibold text-black">Date :</span>
-                    <span className="text-black">
-                      {company?.city ? `${company.city}, ` : ""}
-                      {formatTanggalIndonesia(po.orderDate || po.createdAt)}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Document Title */}
-              <div className="text-center my-6">
-                <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
-                  PURCHASE ORDER
-                </h1>
-                <h2 className="text-sm sm:text-base font-bold text-black mt-1">
-                  {po.orderNo}
-                </h2>
-              </div>
-
-              {/* Items Table */}
-              <div className="mt-4">
-                <table className="w-full border-collapse border border-black text-xs text-black">
-                  <thead>
-                    <tr className="border-b border-black">
-                      <th className="border border-black p-2 text-left font-bold w-[48%]">
-                        Description of Content
-                      </th>
-                      <th className="border border-black p-2 text-center font-bold w-[12%]">
-                        Qty
-                        <span className="block text-[10px] font-normal text-black">kg</span>
-                      </th>
-                      <th className="border border-black p-2 text-right font-bold w-[20%]">
-                        Unit Price
-                        <span className="block text-[10px] font-normal text-black">{currencyLabel}</span>
-                      </th>
-                      <th className="border border-black p-2 text-right font-bold w-[20%]">
-                        Total Amount
-                        <span className="block text-[10px] font-normal text-black">{currencyLabel}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {po.lines && po.lines.length > 0 ? (
-                      po.lines.map((l, idx) => {
-                        const product = products.find((p) => p.id === l.productId);
-                        const subtotal = l.subtotal || l.quantity * l.unitPrice;
-                        return (
-                          <tr key={idx} className="border-b border-black">
-                            <td className="border border-black p-2 text-left">
-                              {product?.name || l.productId}
-                            </td>
-                            <td className="border border-black p-2 text-center font-mono">
-                              {l.quantity > 0 ? l.quantity.toLocaleString("en-US") : "-"}
-                            </td>
-                            <td className="border border-black p-2 text-right font-mono">
-                              {l.unitPrice > 0 ? l.unitPrice.toLocaleString("en-US") : "-"}
-                            </td>
-                            <td className="border border-black p-2 text-right font-mono">
-                              {subtotal > 0 ? subtotal.toLocaleString("en-US") : "-"}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={4} className="border border-black p-4 text-center text-muted-foreground">
-                          Tidak ada rincian item.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 border-black font-bold">
-                      <td colSpan={3} className="border border-black p-2 text-left font-bold">
-                        Total : amount in {currencyLabel}
-                      </td>
-                      <td className="border border-black p-2 text-right font-mono font-bold">
-                        {po.totalAmount.toLocaleString("en-US")}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              {/* Terbilang */}
-              <div className="mt-3 text-xs text-black">
-                <span className="font-semibold">Terbilang : </span>
-                <span className="italic">{terbilangCurrency(po.totalAmount, po.currency)}</span>
-              </div>
-
-              {/* Notes / NB */}
-              {(po.qualityNotes || po.freightScheme || po.notes) && (
-                <div className="mt-6 text-xs text-black space-y-1">
-                  <p className="font-bold underline">NB :</p>
-                  <ol className="list-decimal list-inside space-y-0.5 text-black">
-                    {po.qualityNotes && <li>{po.qualityNotes}</li>}
-                    {po.freightScheme && (
-                      <li>
-                        {po.freightScheme.toLowerCase() === "loco"
-                          ? "Pengambilan Mandiri (Loco)"
-                          : company?.city
-                          ? `Franco Gudang ${company.city}`
-                          : "Franco Gudang Perusahaan"}
-                      </li>
-                    )}
-                    {po.notes && <li>{po.notes}</li>}
-                  </ol>
-                </div>
-              )}
-
-              {/* Closing & Signature */}
-              <div className="mt-8 text-xs text-black">
-                <p>Terima kasih.</p>
-                <p className="mt-4">Hormat kami,</p>
-                {company?.name && <p className="font-semibold">{company.name}</p>}
-
-                {/* Signature line / stamp */}
-                <div className="h-16 flex items-center pl-2 my-1 select-none">
-                  {signatureUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={signatureUrl}
-                      alt="Signature"
-                      className="h-14 w-auto object-contain"
-                    />
-                  )}
-                </div>
-                <div className="w-48 border-b border-black"></div>
-                <p className="font-bold text-xs text-black mt-1">
-                  {po.ownerApprovedBy || company?.signerName || ""}
-                </p>
-              </div>
-            </div>
+            {documentContent}
           </div>
         </div>
-
-        {/* Global Print Stylesheet for Browser window.print() */}
-        <style jsx global>{`
-          @media print {
-            body * {
-              visibility: hidden !important;
-            }
-            #po-print-document,
-            #po-print-document * {
-              visibility: visible !important;
-            }
-            #po-print-document {
-              position: fixed !important;
-              left: 0 !important;
-              top: 0 !important;
-              width: 100% !important;
-              min-height: auto !important;
-              height: auto !important;
-              margin: 0 !important;
-              padding: 12mm 18mm !important;
-              background: white !important;
-              color: black !important;
-              box-shadow: none !important;
-              border: none !important;
-            }
-            @page {
-              size: A4 portrait;
-              margin: 0;
-            }
-          }
-        `}</style>
     </GlobalModal>
+    <PrintPortal open={open} padding="12mm 18mm">
+      {documentContent}
+    </PrintPortal>
+    </>
   );
 }
 
