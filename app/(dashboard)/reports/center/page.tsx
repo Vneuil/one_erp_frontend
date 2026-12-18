@@ -17,6 +17,10 @@ const GROUPS: { title: string; items: { title: string; desc: string; href: strin
     { title: "Laporan Persediaan", desc: "Nilai dan jumlah persediaan.", href: "/inventory/stock" },
     { title: "Analisa Umur Stock", desc: "Aging persediaan.", href: "/inventory/reports" },
   ] },
+  { title: "Sertifikasi", items: [
+    { title: "Sertifikat Manna yang Valid", desc: "Sertifikat milik Manna yang masih berlaku, dari Master Sertifikasi.", href: "/reports/certifications" },
+    { title: "Sertifikat per Vendor yang Valid", desc: "Sertifikat yang masih valid untuk tiap vendor.", href: "/reports/supplier-certificates" },
+  ] },
   { title: "Pembelian", items: [{ title: "Laporan Pembelian", desc: "PO, penerimaan, dan hutang pembelian.", href: "/reports/purchases" }] },
   { title: "Produksi & Mutu", items: [
     { title: "Laporan Produksi", desc: "Hasil dan efisiensi produksi.", href: "/manufacturing/reports" },

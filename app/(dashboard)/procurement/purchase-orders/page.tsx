@@ -20,6 +20,7 @@ import { formatCurrency } from "@/lib/utils";
 import { procurementApi, PurchaseOrderItem, PurchaseOrderLineInput, PurchaseRequestItem } from "@/lib/api/procurement";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
+import { fetchAllPages } from "@/lib/api/pagination";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
@@ -29,6 +30,11 @@ import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
 import { usePermission } from "@/lib/hooks/use-permission";
+
+/** Mata uang default PO: Rupiah (IDR), lalu mata uang dasar, lalu yang pertama. */
+function defaultCurrencyCode(list: CurrencyItem[]): string {
+  return list.find((c) => c.code === "IDR")?.code || list.find((c) => c.isBase)?.code || list[0]?.code || "IDR";
+}
 
 export default function PurchaseOrdersPage() {
   const { canApprove, canViewPrices, roleName } = useNavigationAccess();
@@ -156,10 +162,9 @@ export default function PurchaseOrdersPage() {
         }
       })
       .catch(() => undefined);
-    procurementApi
-      .listPurchaseRequests({ perPage: 100 })
-      .then((res) => {
-        const approved = (res.data || []).filter((pr) => pr.status === "approved");
+    fetchAllPages((p) => procurementApi.listPurchaseRequests(p))
+      .then((all) => {
+        const approved = all.filter((pr) => pr.status === "approved");
         setApprovedPRs(approved);
         if (typeof window !== "undefined") {
           const params = new URLSearchParams(window.location.search);
@@ -170,6 +175,7 @@ export default function PurchaseOrdersPage() {
             setPrId(fromPrId);
             setIsNewOpen(true);
             const pr = approved.find((p) => p.id === fromPrId);
+            if (pr?.supplierId) setSupplierId(pr.supplierId);
             if (pr) {
               setPoLines(
                 pr.lines.map((l) => ({
@@ -193,7 +199,7 @@ export default function PurchaseOrdersPage() {
       .then((res) => {
         const list = res.data || [];
         setCurrencies(list);
-        const defCode = list.find((c) => c.isBase)?.code || list[0]?.code || "IDR";
+        const defCode = defaultCurrencyCode(list);
         setCurrency((prev) => prev || defCode);
       })
       .catch((err) => console.warn("Failed to load currencies", err));
@@ -201,11 +207,28 @@ export default function PurchaseOrdersPage() {
 
   const selectedSupplier = suppliers.find((s) => s.id === supplierId);
 
+  const applySupplier = (id: string) => {
+    setSupplierId(id);
+    const sup = suppliers.find((s) => s.id === id);
+    if (sup?.paymentTerm) {
+      setPaymentTerm(sup.paymentTerm);
+      const matched = paymentTerms.find((p) => p.name === sup.paymentTerm);
+      if (matched) setPaymentTermId(matched.id);
+    }
+  };
+
+  /** PR yang tampil mengikuti vendor terpilih: PR milik vendor itu atau PR tanpa vendor. */
+  const visiblePRs = React.useMemo(
+    () => approvedPRs.filter((pr) => !supplierId || !pr.supplierId || pr.supplierId === supplierId || pr.id === prId),
+    [approvedPRs, supplierId, prId]
+  );
+
   const handleSelectPR = (id: string) => {
     setPrId(id);
     if (!id) return;
     const pr = approvedPRs.find((p) => p.id === id);
     if (!pr) return;
+    if (pr.supplierId && !supplierId) applySupplier(pr.supplierId);
     const lines: PurchaseOrderLineInput[] = pr.lines.map((l) => {
       const product = productMap.get(l.productId);
       return { productId: l.productId, quantity: l.quantity, unitPrice: product?.costPrice || 0 };
@@ -310,7 +333,7 @@ export default function PurchaseOrdersPage() {
       setDirectSoId(null);
       setDirectSoNo(null);
       setExpectedDate("");
-      setCurrency(currencies.find((c) => c.isBase)?.code || currencies[0]?.code || "IDR");
+      setCurrency(defaultCurrencyCode(currencies));
       setTaxRateId((taxRates.find((t) => t.isDefault) || taxRates[0])?.id || "");
       setPoLines([]);
       if (res.data?.status === "approved") {
@@ -777,13 +800,10 @@ export default function PurchaseOrdersPage() {
               <select
                 value={supplierId}
                 onChange={(e) => {
-                  setSupplierId(e.target.value);
-                  const sup = suppliers.find((s) => s.id === e.target.value);
-                  if (sup?.paymentTerm) {
-                    setPaymentTerm(sup.paymentTerm);
-                    const matched = paymentTerms.find((p) => p.name === sup.paymentTerm);
-                    if (matched) setPaymentTermId(matched.id);
-                  }
+                  applySupplier(e.target.value);
+                  // PR yang vendornya berbeda tidak lagi relevan: lepas pilihan PR.
+                  const chosen = approvedPRs.find((p) => p.id === prId);
+                  if (chosen?.supplierId && e.target.value && chosen.supplierId !== e.target.value) setPrId("");
                 }}
                 required
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
@@ -822,9 +842,9 @@ export default function PurchaseOrdersPage() {
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
               >
                 <option value="">-- Tanpa PR (Pembelian Langsung ke Vendor) --</option>
-                {approvedPRs.map((pr) => (
+                {visiblePRs.map((pr) => (
                   <option key={pr.id} value={pr.id}>
-                    {pr.requestNo} — {pr.department} ({pr.lines?.length || 0} items) {pr.salesOrderNo ? `[SO: ${pr.salesOrderNo}]` : ""}
+                    {pr.requestNo} — {pr.department}{pr.supplierName ? ` — ${pr.supplierName}` : ""} ({pr.lines?.length || 0} items) {pr.salesOrderNo ? `[SO: ${pr.salesOrderNo}]` : ""}
                   </option>
                 ))}
               </select>

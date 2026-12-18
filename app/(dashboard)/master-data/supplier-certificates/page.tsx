@@ -1,0 +1,240 @@
+"use client";
+
+import * as React from "react";
+import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/shared/page-header";
+import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
+import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
+import { ReportState, selectCls, td, th } from "@/components/reports/report-ui";
+import { suppliersApi, supplierCertificatesApi, SupplierItem, SupplierCertificateItem } from "@/lib/api/suppliers";
+import { fetchAllPages } from "@/lib/api/pagination";
+import { useRole } from "@/lib/hooks/use-role";
+import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
+import { CERT_SCHEME_SUGGESTIONS, CERT_STATUS_CLASS, CERT_STATUS_LABEL, formatCertDate, formatDaysLeft } from "@/lib/utils/certificate-status";
+
+interface FormState {
+  supplierId: string;
+  scheme: string;
+  number: string;
+  issuer: string;
+  validFrom: string;
+  validUntil: string;
+  notes: string;
+}
+const EMPTY: FormState = { supplierId: "", scheme: "", number: "", issuer: "", validFrom: "", validUntil: "", notes: "" };
+
+export default function SupplierCertificatesPage() {
+  const confirm = useConfirm();
+  const alert = useAlert();
+  const prompt = usePrompt();
+  const { canManageMasterData } = useRole();
+
+  const [items, setItems] = React.useState<SupplierCertificateItem[]>([]);
+  const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [search, setSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("");
+  const [open, setOpen] = React.useState(false);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [form, setForm] = React.useState<FormState>(EMPTY);
+  const [saving, setSaving] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
+
+  const fetchItems = React.useCallback(
+    () =>
+      supplierCertificatesApi
+        .list()
+        .then((res) => {
+          setItems(res.data || []);
+          setError(null);
+        })
+        .catch((e) => setError(getUserFriendlyErrorMessage(e, "Gagal memuat sertifikat vendor.")))
+        .finally(() => setLoading(false)),
+    []
+  );
+  const load = fetchItems;
+
+  React.useEffect(() => {
+    fetchItems();
+    fetchAllPages((p) => suppliersApi.list(p))
+      .then((all) => setSuppliers(all.filter((s) => s.status?.toLowerCase() !== "inactive").sort((a, b) => a.name.localeCompare(b.name))))
+      .catch(() => undefined);
+  }, [fetchItems]);
+
+  const rows = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items
+      .filter((c) => !statusFilter || c.effectiveStatus === statusFilter)
+      .filter((c) => !q || `${c.supplierName ?? ""} ${c.supplierCode ?? ""} ${c.scheme} ${c.number}`.toLowerCase().includes(q));
+  }, [items, search, statusFilter]);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(EMPTY);
+    setFormError(null);
+    setOpen(true);
+  };
+  const openEdit = (c: SupplierCertificateItem) => {
+    setEditingId(c.id);
+    setForm({ supplierId: c.supplierId, scheme: c.scheme, number: c.number, issuer: c.issuer || "", validFrom: c.validFrom || "", validUntil: c.validUntil || "", notes: c.notes || "" });
+    setFormError(null);
+    setOpen(true);
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.supplierId) return setFormError("Pilih vendor.");
+    if (!form.scheme.trim() || !form.number.trim()) return setFormError("Jenis sertifikat dan nomor wajib diisi.");
+    if (form.validFrom && form.validUntil && form.validUntil < form.validFrom) return setFormError("Tanggal berakhir tidak boleh sebelum tanggal mulai.");
+    setSaving(true);
+    setFormError(null);
+    try {
+      if (editingId) {
+        const { supplierId: _ignored, ...rest } = form;
+        void _ignored;
+        await supplierCertificatesApi.update(editingId, rest);
+      } else {
+        await supplierCertificatesApi.create(form);
+      }
+      setOpen(false);
+      await load();
+    } catch (err) {
+      setFormError(getUserFriendlyErrorMessage(err, "Gagal menyimpan sertifikat."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeStatus = async (c: SupplierCertificateItem, action: "suspend" | "resume" | "revoke") => {
+    let reason: string | undefined;
+    if (action !== "resume") {
+      const input = await prompt({
+        title: action === "suspend" ? "Tangguhkan Sertifikat" : "Cabut Sertifikat",
+        message: `Alasan ${action === "suspend" ? "penangguhan" : "pencabutan"} sertifikat ${c.scheme} milik ${c.supplierName ?? "vendor"}:`,
+        placeholder: "Wajib diisi...",
+        confirmText: action === "suspend" ? "Tangguhkan" : "Cabut",
+        cancelText: "Batal",
+        variant: "destructive",
+        inputType: "textarea",
+      });
+      if (input === null) return;
+      if (!input.trim()) {
+        await alert({ title: "Alasan wajib diisi", message: "Isi alasan terlebih dahulu.", variant: "destructive" });
+        return;
+      }
+      reason = input.trim();
+    }
+    try {
+      await supplierCertificatesApi.setStatus(c.id, action, reason);
+      await load();
+    } catch (err) {
+      await alert({ title: "Gagal mengubah status", message: getUserFriendlyErrorMessage(err, "Kesalahan server"), variant: "destructive" });
+    }
+  };
+
+  const remove = async (c: SupplierCertificateItem) => {
+    const ok = await confirm({
+      title: "Hapus Sertifikat",
+      message: `Hapus sertifikat ${c.scheme} (${c.number}) milik ${c.supplierName ?? "vendor"}? Untuk sertifikat yang sudah tidak berlaku, lebih baik dicabut agar riwayat tetap ada.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await supplierCertificatesApi.delete(c.id);
+      await load();
+    } catch (err) {
+      await alert({ title: "Gagal menghapus", message: getUserFriendlyErrorMessage(err, "Kesalahan server"), variant: "destructive" });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Sertifikat Vendor" description="Sertifikat yang dimiliki tiap vendor (Halal, Organik, FSSC, dll.) beserta masa berlakunya. Laporan sertifikat valid per vendor ada di Pusat Laporan.">
+        <Button size="sm" className="h-9 gap-1.5 text-xs" onClick={openCreate}><Plus className="h-3.5 w-3.5" /> Tambah Sertifikat</Button>
+      </PageHeader>
+
+      <Card className="border-border shadow-2xs">
+        <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <label className="space-y-1 text-xs font-semibold">Cari<Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Vendor, jenis, atau nomor..." /></label>
+          <label className="space-y-1 text-xs font-semibold">Status
+            <select className={selectCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">Semua status</option>
+              {Object.entries(CERT_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+        </CardContent>
+      </Card>
+
+      <ReportState loading={loading} error={error} empty={!loading && !error && rows.length === 0 && "Belum ada sertifikat vendor."} />
+      {rows.length > 0 && (
+        <Card><CardContent className="p-0 erp-table-scroll">
+          <table className="erp-table erp-table-cards">
+            <thead><tr><th className={th}>Vendor</th><th className={th}>Jenis</th><th className={th}>No. Sertifikat</th><th className={th}>Penerbit</th><th className={th}>Berlaku</th><th className={th}>Status</th><th className={th}>Aksi</th></tr></thead>
+            <tbody>{rows.map((c) => (
+              <tr key={c.id} className="border-t border-border">
+                <td data-label="Vendor" className={td}>{c.supplierName || "-"}{c.supplierCode && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{c.supplierCode}</span>}</td>
+                <td data-label="Jenis" className={td}>{c.scheme}</td>
+                <td data-label="No." className={`${td} font-mono`}>{c.number}</td>
+                <td data-label="Penerbit" className={td}>{c.issuer || "-"}</td>
+                <td data-label="Berlaku" className={td}>{formatCertDate(c.validFrom)} – {formatCertDate(c.validUntil)}<div className="text-[10px] text-muted-foreground">{formatDaysLeft(c.daysLeft)}</div></td>
+                <td data-label="Status" className={td}>
+                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${CERT_STATUS_CLASS[c.effectiveStatus]}`}>{CERT_STATUS_LABEL[c.effectiveStatus]}</span>
+                  {c.statusReason && <div className="text-[10px] text-muted-foreground">{c.statusReason}</div>}
+                </td>
+                <td data-label="Aksi" className={td}>
+                  <div className="flex flex-wrap gap-1">
+                    <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1" onClick={() => openEdit(c)}><Pencil className="h-3 w-3" /> Edit</Button>
+                    {canManageMasterData && c.status === "active" && (
+                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-orange-200 text-orange-800" onClick={() => changeStatus(c, "suspend")}><PauseCircle className="h-3 w-3" /> Tangguhkan</Button>
+                    )}
+                    {canManageMasterData && c.status === "suspended" && (
+                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-emerald-200 text-emerald-700" onClick={() => changeStatus(c, "resume")}><PlayCircle className="h-3 w-3" /> Aktifkan</Button>
+                    )}
+                    {canManageMasterData && c.status !== "revoked" && (
+                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-rose-200 text-rose-700" onClick={() => changeStatus(c, "revoke")}><Ban className="h-3 w-3" /> Cabut</Button>
+                    )}
+                    {canManageMasterData && (
+                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-rose-200 text-rose-700" onClick={() => remove(c)} aria-label="Hapus sertifikat"><Trash2 className="h-3 w-3" /></Button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </CardContent></Card>
+      )}
+
+      <GlobalModal open={open} onOpenChange={setOpen} size="lg" title={editingId ? "Edit Sertifikat Vendor" : "Tambah Sertifikat Vendor"}>
+        <form onSubmit={submit} className="space-y-3">
+          {formError && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">{formError}</div>}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold">Vendor *</label>
+            <SearchableSupplierSelect suppliers={suppliers} value={form.supplierId} onChange={(s) => setForm({ ...form, supplierId: s?.id ?? "" })} disabled={!!editingId} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs font-semibold">Jenis Sertifikat *
+              <Input list="cert-scheme-options" value={form.scheme} onChange={(e) => setForm({ ...form, scheme: e.target.value })} placeholder="mis. Halal, Organik EU" />
+              <datalist id="cert-scheme-options">{CERT_SCHEME_SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
+            </label>
+            <label className="space-y-1 text-xs font-semibold">No. Sertifikat *<Input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
+            <label className="space-y-1 text-xs font-semibold">Lembaga Penerbit<Input value={form.issuer} onChange={(e) => setForm({ ...form, issuer: e.target.value })} /></label>
+            <label className="space-y-1 text-xs font-semibold">Catatan<Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
+            <label className="space-y-1 text-xs font-semibold">Berlaku Mulai<Input type="date" value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
+            <label className="space-y-1 text-xs font-semibold">Berlaku Sampai<Input type="date" value={form.validUntil} min={form.validFrom || undefined} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} /></label>
+          </div>
+          <p className="text-[11px] text-muted-foreground">Kosongkan tanggal berakhir bila sertifikat tanpa batas waktu.</p>
+          <GlobalModalFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} disabled={saving}>Batal</Button>
+            <Button type="submit" size="sm" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
+          </GlobalModalFooter>
+        </form>
+      </GlobalModal>
+    </div>
+  );
+}

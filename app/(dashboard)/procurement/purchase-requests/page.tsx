@@ -17,6 +17,10 @@ import { salesApi, SalesOrderItem as ApiSO } from "@/lib/api/sales";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { inventoryApi, StockLevelItem } from "@/lib/api/inventory";
 import { hrmApi } from "@/lib/api/hrm";
+import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
+import { fetchAllPages } from "@/lib/api/pagination";
+import { NIL_UUID } from "@/lib/api/customers";
+import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
 import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
@@ -34,6 +38,8 @@ interface PurchaseRequest {
   requestedBy: string;
   requestDate: string;
   requiredDate: string;
+  supplierId?: string;
+  supplierName?: string;
   itemCount: number;
   status: string;
   category?: string;
@@ -99,6 +105,12 @@ function PRCategoryBadge({ category }: { category?: string }) {
   return <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200">Inventory</span>;
 }
 
+/** Tanggal lokal hari ini (YYYY-MM-DD); toISOString memakai UTC dan bisa mundur sehari di WIB. */
+function todayLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function PurchaseRequestsPage() {
   const { canApprove, canViewPrices, roleName } = useNavigationAccess();
   const { canCreate: canCreatePR, canApprove: canApprovePR, canSubmit: canSubmitPR } = usePermission("procurement");
@@ -138,6 +150,11 @@ export default function PurchaseRequestsPage() {
     totalShortageItems: number;
   } | null>(null);
   const [department, setDepartment] = React.useState("");
+  const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
+  const [suppliersLoading, setSuppliersLoading] = React.useState(true);
+  const [supplierId, setSupplierId] = React.useState("");
+  const [editSupplierId, setEditSupplierId] = React.useState("");
+  const [requestDate, setRequestDate] = React.useState(todayLocal);
   const [requiredDate, setRequiredDate] = React.useState("");
   const [allProducts, setAllProducts] = React.useState<ProductItem[]>([]);
   const productMap = React.useMemo(() => new Map(allProducts.map((p) => [p.id, p])), [allProducts]);
@@ -150,6 +167,7 @@ export default function PurchaseRequestsPage() {
   // Edit Modal state (Draft only)
   const [editingPr, setEditingPr] = React.useState<PurchaseRequest | null>(null);
   const [editCategory, setEditCategory] = React.useState("inventory");
+  const [editRequestDate, setEditRequestDate] = React.useState("");
   const [editRequiredDate, setEditRequiredDate] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseRequestLineInput[]>([]);
   const [editLineProductId, setEditLineProductId] = React.useState("");
@@ -197,8 +215,10 @@ export default function PurchaseRequestsPage() {
             prNumber: pr.requestNo,
             department: pr.department,
             requestedBy: pr.requestedBy,
-            requestDate: pr.createdAt ? pr.createdAt.slice(0, 10) : "-",
+            requestDate: pr.requestDate || (pr.createdAt ? pr.createdAt.slice(0, 10) : "-"),
             requiredDate: pr.neededByDate,
+            supplierId: pr.supplierId,
+            supplierName: pr.supplierName,
             itemCount: pr.lines?.length || 0,
             status: (pr.status || "").toLowerCase(),
             category: pr.category,
@@ -236,6 +256,19 @@ export default function PurchaseRequestsPage() {
         setActiveApprovals(map);
       })
       .catch((err) => console.warn("Failed to load approval requests for PRs", err));
+  }, []);
+
+  React.useEffect(() => {
+    fetchAllPages((p) => suppliersApi.list(p))
+      .then((all) =>
+        setSuppliers(
+          all
+            .filter((s) => s.status?.toLowerCase() !== "inactive")
+            .sort((a, b) => a.name.localeCompare(b.name))
+        )
+      )
+      .catch((err) => console.warn("Failed to load suppliers", err))
+      .finally(() => setSuppliersLoading(false));
   }, []);
 
   React.useEffect(() => {
@@ -436,6 +469,8 @@ export default function PurchaseRequestsPage() {
     try {
       const created = await procurementApi.createPurchaseRequest({
         department,
+        requestDate: requestDate || undefined,
+        supplierId: supplierId || undefined,
         neededByDate: requiredDate,
         category,
         salesOrderId: linkedSo ? linkedSo.id : undefined,
@@ -449,8 +484,10 @@ export default function PurchaseRequestsPage() {
           prNumber: pr.requestNo,
           department: pr.department,
           requestedBy: pr.requestedBy || currentUser.name,
-          requestDate: pr.createdAt ? pr.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10),
+          requestDate: pr.requestDate || (pr.createdAt ? pr.createdAt.slice(0, 10) : todayLocal()),
           requiredDate: pr.neededByDate,
+          supplierId: pr.supplierId,
+          supplierName: pr.supplierName,
           itemCount: pr.lines?.length || prLines.length,
           status: (pr.status || "draft").toLowerCase(),
           category: pr.category,
@@ -481,6 +518,8 @@ export default function PurchaseRequestsPage() {
     setIsNewOpen(false);
     setSelectedSalesOrderId("");
     setSoAnalysis(null);
+    setRequestDate(todayLocal());
+    setSupplierId("");
     setRequiredDate("");
     setPrLines([]);
   };
@@ -526,6 +565,8 @@ export default function PurchaseRequestsPage() {
   const handleOpenEdit = (pr: PurchaseRequest) => {
     setEditingPr(pr);
     setEditCategory(pr.category || "inventory");
+    setEditSupplierId(pr.supplierId || "");
+    setEditRequestDate(pr.requestDate && pr.requestDate !== "-" ? pr.requestDate : "");
     setEditRequiredDate(pr.requiredDate || "");
     setEditLines(pr.lines || []);
     setEditLineProductId("");
@@ -571,6 +612,8 @@ export default function PurchaseRequestsPage() {
     try {
       const res = await procurementApi.updatePurchaseRequest(editingPr.id, {
         department: editingPr.department,
+        requestDate: editRequestDate || undefined,
+        supplierId: editSupplierId || NIL_UUID,
         neededByDate: editRequiredDate,
         category: editCategory,
         lines: editLines,
@@ -581,6 +624,9 @@ export default function PurchaseRequestsPage() {
           item.id === editingPr.id
             ? {
                 ...item,
+                requestDate: updated.requestDate || editRequestDate || "-",
+                supplierId: updated.supplierId,
+                supplierName: updated.supplierName,
                 requiredDate: updated.neededByDate,
                 category: updated.category,
                 itemCount: updated.lines?.length || editLines.length,
@@ -594,6 +640,9 @@ export default function PurchaseRequestsPage() {
           prev
             ? {
                 ...prev,
+                requestDate: updated.requestDate || editRequestDate || "-",
+                supplierId: updated.supplierId,
+                supplierName: updated.supplierName,
                 requiredDate: updated.neededByDate,
                 category: updated.category,
                 itemCount: updated.lines?.length || editLines.length,
@@ -1362,8 +1411,25 @@ export default function PurchaseRequestsPage() {
               <Input value={currentUser.name} disabled readOnly />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Required Date</label>
-              <Input type="date" value={requiredDate} onChange={(e) => setRequiredDate(e.target.value)} required />
+              <label className="text-xs font-semibold text-foreground">Vendor (Opsional)</label>
+              <SearchableSupplierSelect
+                suppliers={suppliers}
+                value={supplierId}
+                loading={suppliersLoading}
+                onChange={(sup) => setSupplierId(sup?.id ?? "")}
+                placeholder="Pilih vendor yang disarankan..."
+              />
+              <p className="text-[11px] text-muted-foreground">Dipakai untuk mengisi vendor otomatis saat PR diubah menjadi Pesanan Pembelian.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Tanggal Permintaan</label>
+                <Input type="date" value={requestDate} onChange={(e) => setRequestDate(e.target.value)} required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Required Date</label>
+                <Input type="date" value={requiredDate} min={requestDate || undefined} onChange={(e) => setRequiredDate(e.target.value)} required />
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -1511,9 +1577,27 @@ export default function PurchaseRequestsPage() {
               <Input value={editingPr?.department || ""} disabled readOnly />
             </div>
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Vendor (Opsional)</label>
+              <SearchableSupplierSelect
+                suppliers={suppliers}
+                value={editSupplierId}
+                loading={suppliersLoading}
+                onChange={(sup) => setEditSupplierId(sup?.id ?? "")}
+                placeholder="Pilih vendor yang disarankan..."
+              />
+              {editSupplierId && !suppliers.some((s) => s.id === editSupplierId) && !suppliersLoading && (
+                <p className="text-[11px] text-amber-700">{editingPr?.supplierName || "Vendor"} sudah nonaktif/tidak ada di daftar. Pilih vendor lain atau hapus pilihan.</p>
+              )}
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Tanggal Permintaan</label>
+              <Input type="date" value={editRequestDate} onChange={(e) => setEditRequestDate(e.target.value)} required />
+            </div>
+            <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Required Date</label>
               <Input
                 type="date"
+                min={editRequestDate || undefined}
                 value={editRequiredDate}
                 onChange={(e) => setEditRequiredDate(e.target.value)}
                 required
@@ -1698,6 +1782,10 @@ export default function PurchaseRequestsPage() {
               <div>
                 <span className="text-muted-foreground text-[11px] block">Target Kebutuhan</span>
                 <span className="font-semibold text-foreground">{selectedPr.requiredDate}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground text-[11px] block">Vendor</span>
+                <span className="font-semibold text-foreground">{selectedPr.supplierName || "-"}</span>
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Jumlah Item</span>
@@ -2000,6 +2088,10 @@ export default function PurchaseRequestsPage() {
                   <div className="meta-row flex">
                     <span className="meta-label w-36 text-slate-500 font-medium">Tanggal Pengajuan:</span>
                     <span className="meta-val font-semibold text-slate-900">{selectedPr.requestDate}</span>
+                  </div>
+                  <div className="meta-row flex">
+                    <span className="meta-label w-36 text-slate-500 font-medium">Vendor:</span>
+                    <span className="meta-val font-semibold text-slate-900">{selectedPr.supplierName || "-"}</span>
                   </div>
                   <div className="meta-row flex">
                     <span className="meta-label w-36 text-slate-500 font-medium">Departemen:</span>

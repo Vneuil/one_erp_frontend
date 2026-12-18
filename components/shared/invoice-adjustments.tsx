@@ -21,20 +21,20 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
   const set = (patch: Partial<InvoiceAdjustments>) => onChange({ ...value, ...patch });
   return (
     <div className="space-y-3 rounded-lg border border-border p-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-foreground">Diskon</label>
           <div className="flex gap-1.5">
             <select
               value={value.discountType}
               onChange={(e) => set({ discountType: e.target.value as InvoiceAdjustments["discountType"] })}
-              className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+              className="h-9 w-[4.5rem] shrink-0 rounded-md border border-input bg-background px-2 text-xs"
               aria-label="Jenis diskon"
             >
               <option value="percent">%</option>
               <option value="amount">Rp</option>
             </select>
-            <Input type="number" min={0} value={value.discountValue || ""} onChange={(e) => set({ discountValue: Number(e.target.value) })} placeholder="0" />
+            <Input className="min-w-0 flex-1" type="number" min={0} value={value.discountValue || ""} onChange={(e) => set({ discountValue: Number(e.target.value) })} placeholder="0" />
           </div>
         </div>
         <div className="space-y-1.5">

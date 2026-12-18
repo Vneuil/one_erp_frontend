@@ -19,6 +19,7 @@ import { SalesInvoicePrintDialog } from "@/components/sales/print/sales-invoice-
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
 import { salesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem } from "@/lib/api/sales";
+import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 
 function parseDaysFromTerm(term: string): number {
@@ -43,6 +44,7 @@ export default function InvoicesPage() {
   const [paymentTerm, setPaymentTerm] = React.useState("");
   const [isIssueOpen, setIsIssueOpen] = React.useState(false);
   const [customerName, setCustomerName] = React.useState("");
+  const [customerId, setCustomerId] = React.useState("");
   const [totalAmount, setTotalAmount] = React.useState("");
   const [dueDate, setDueDate] = React.useState("");
   const [adjust, setAdjust] = React.useState<InvoiceAdjustments>(noAdjustments);
@@ -120,12 +122,17 @@ export default function InvoicesPage() {
 
   const handleIssueInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName || !totalAmount) return;
+    if (!customerName) {
+      setFormError("Pilih customer dari Master Pelanggan.");
+      return;
+    }
+    if (!totalAmount) return;
 
     setIsSubmitting(true);
     setFormError(null);
     try {
       await salesApi.createInvoice({
+        customerId: customerId || undefined,
         customerName,
         totalAmount: Number(totalAmount),
         ...adjustmentPayload(adjust),
@@ -139,6 +146,7 @@ export default function InvoicesPage() {
       fetchInvoices();
       setIsIssueOpen(false);
       setCustomerName("");
+      setCustomerId("");
       setTotalAmount("");
       setDueDate("");
       setPaymentTermId("");
@@ -390,6 +398,7 @@ export default function InvoicesPage() {
                   setSalesOrderId(e.target.value);
                   if (so) {
                     setCustomerName(so.customerName);
+                    setCustomerId(so.customerId || "");
                     setTotalAmount(String(so.totalAmount));
                     if (so.paymentTerm) {
                       setPaymentTerm(so.paymentTerm);
@@ -415,8 +424,26 @@ export default function InvoicesPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Customer Name</label>
-              <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="PT Example Customer" required />
+              <label className="text-xs font-medium text-foreground">Customer</label>
+              <SearchableCustomerSelect
+                value={customerId}
+                onChange={(c) => {
+                  setCustomerId(c?.id ?? "");
+                  setCustomerName(c?.name ?? "");
+                  // TOP mengikuti pelanggan (Master TOP), tetap bisa diubah.
+                  if (c?.paymentTermId) {
+                    const term = paymentTerms.find((t) => t.id === c.paymentTermId);
+                    if (term) {
+                      setPaymentTermId(term.id);
+                      setPaymentTerm(term.name);
+                      setDueDate(calcDueDate(term.days));
+                    }
+                  }
+                }}
+              />
+              {!customerId && customerName && (
+                <p className="text-[11px] text-amber-700">Nama dari Sales Order: {customerName} (belum tertaut ke Master Pelanggan). Pilih pelanggan di atas untuk menautkan.</p>
+              )}
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Termin Pembayaran (TOP)</label>

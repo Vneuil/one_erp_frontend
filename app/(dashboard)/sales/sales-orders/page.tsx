@@ -360,17 +360,21 @@ export default function SalesOrdersPage() {
   const [selectedPaymentTermId, setSelectedPaymentTermId] = React.useState("");
   const [selectedPaymentTerm, setSelectedPaymentTerm] = React.useState("");
   const [selectedTaxRateId, setSelectedTaxRateId] = React.useState("");
-  const [selectedVatRate, setSelectedVatRate] = React.useState(11);
+  const [selectedVatRate, setSelectedVatRate] = React.useState(12);
   const [applyPpn, setApplyPpn] = React.useState(true);
   const [discountPercent, setDiscountPercent] = React.useState("0");
+  const [discountType, setDiscountType] = React.useState<"percent" | "amount">("percent");
 
   const subtotalAmount = React.useMemo(
     () => orderLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0),
     [orderLines]
   );
   const discountAmount = React.useMemo(
-    () => Math.round((subtotalAmount * (Number(discountPercent) || 0)) / 100),
-    [subtotalAmount, discountPercent]
+    () =>
+      discountType === "percent"
+        ? Math.round((subtotalAmount * (Number(discountPercent) || 0)) / 100)
+        : Math.min(Math.max(Number(discountPercent) || 0, 0), subtotalAmount),
+    [subtotalAmount, discountPercent, discountType]
   );
   const ppnAmount = React.useMemo(
     () => (applyPpn ? Math.round((subtotalAmount - discountAmount) * (selectedVatRate / 100)) : 0),
@@ -1355,9 +1359,10 @@ export default function SalesOrdersPage() {
     setNewDeliveryDate("");
     setOrderLines([]);
     setDiscountPercent("0");
+    setDiscountType("percent");
     const defTr = taxRates.find((t) => t.isDefault) || taxRates[0];
     setSelectedTaxRateId(defTr?.id || "");
-    setSelectedVatRate(defTr?.rate ?? 11);
+    setSelectedVatRate(defTr?.rate ?? 12);
     setApplyPpn(true);
     setPackagingAvailability("pending");
     setCoaStatus("pending");
@@ -2276,7 +2281,7 @@ export default function SalesOrdersPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <span className={selectedOrder.vatExempt ? "px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold" : "px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold"}>
-                      {selectedOrder.vatExempt ? "PPN nonaktif (ekspor)" : `PPN ${selectedOrder.vatRate ?? 11}%`}
+                      {selectedOrder.vatExempt ? "PPN nonaktif (ekspor)" : `PPN ${selectedOrder.vatRate ?? 12}%`}
                     </span>
                     {!selectedOrder.dpPaid && !["rejected", "cancelled"].includes(selectedOrder.status) && (
                       <Button type="button" size="sm" variant="outline" className="h-7 text-[11px]" disabled={isUpdatingReadiness} onClick={() => handleMarkDpReceived(selectedOrder)}>
@@ -2879,7 +2884,7 @@ export default function SalesOrdersPage() {
                       </div>
                       {discountAmount > 0 && (
                         <div className="flex justify-between text-rose-600">
-                          <span>Diskon ({discountPercent}%)</span>
+                          <span>Diskon{discountType === "percent" ? ` (${discountPercent}%)` : ""}</span>
                           <span>- {formatCurrency(discountAmount, orderCurrency)}</span>
                         </div>
                       )}
@@ -2910,15 +2915,23 @@ export default function SalesOrdersPage() {
                 </label>
                 <div className="flex items-center gap-1.5">
                   <span className="text-foreground font-medium">Diskon</span>
+                  <select
+                    aria-label="Jenis diskon"
+                    value={discountType}
+                    onChange={(e) => setDiscountType(e.target.value as "percent" | "amount")}
+                    className="h-8 w-16 shrink-0 rounded-md border border-input bg-background px-1.5 text-xs"
+                  >
+                    <option value="percent">%</option>
+                    <option value="amount">Rp</option>
+                  </select>
                   <Input
                     type="number"
                     min={0}
-                    max={100}
+                    max={discountType === "percent" ? 100 : undefined}
                     value={discountPercent}
                     onChange={(e) => setDiscountPercent(e.target.value)}
-                    className="w-16 h-8 text-xs"
+                    className="w-28 h-8 text-xs"
                   />
-                  <span className="text-muted-foreground">%</span>
                 </div>
               </div>
 

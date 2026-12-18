@@ -22,6 +22,16 @@ import { currencyApi, CurrencyItem, ExchangeRateItem } from "@/lib/api/currency"
 import { formatNumber } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAlert } from "@/components/shared/global-modal";
+import { CountrySelect } from "@/components/shared/country-select";
+
+const PACKAGING_DEFAULT_SPEC: Record<string, string> = { Box: "1 Gelombang", Sak: "2 Layer", Jerigen: "", Lainnya: "" };
+
+/** Bentuk kemasan mengikuti satuan produk (Box/Sak/Jerigen) bila belum dipilih manual. */
+function packagingFromUnit(unit: string, prev: { packagingType: string }) {
+  if (prev.packagingType) return {};
+  const match = Object.keys(PACKAGING_DEFAULT_SPEC).find((k) => k.toLowerCase() === unit.trim().toLowerCase());
+  return match ? { packagingType: match, packagingSpec: PACKAGING_DEFAULT_SPEC[match] } : {};
+}
 
 export default function NewProductPage() {
   const alert = useAlert();
@@ -64,10 +74,10 @@ export default function NewProductPage() {
     dimensionLength: "",
     dimensionWidth: "",
     dimensionHeight: "",
-    packagingType: "Box",
-    packagingSpec: "1 Gelombang",
+    packagingType: "",
+    packagingSpec: "",
     hsCode: "",
-    countryOfOrigin: "",
+    countryOfOrigin: "Indonesia",
     remarks: "",
   });
 
@@ -187,15 +197,15 @@ export default function NewProductPage() {
         sellingPrice: canShowPrices ? Number(formData.sellingPrice) || 0 : 0,
         currency: formData.currency,
         status: "Active",
-        grade: formData.grade || undefined,
+        grade: showGrade ? formData.grade || undefined : undefined,
         safetyStock: Number(formData.minStock) || 0,
         certifications: certificationsStr || undefined,
         // Packaging specs
         dimensionLength: formData.dimensionLength ? Number(formData.dimensionLength) : undefined,
         dimensionWidth: formData.dimensionWidth ? Number(formData.dimensionWidth) : undefined,
         dimensionHeight: formData.dimensionHeight ? Number(formData.dimensionHeight) : undefined,
-        packagingType: isPackaging ? formData.packagingType : undefined,
-        packagingSpec: isPackaging ? formData.packagingSpec : undefined,
+        packagingType: isPackaging ? formData.packagingType || undefined : undefined,
+        packagingSpec: isPackaging ? formData.packagingSpec || undefined : undefined,
         hsCode: formData.hsCode.trim() || undefined,
         countryOfOrigin: formData.countryOfOrigin.trim() || undefined,
         remarks: formData.remarks || undefined,
@@ -209,6 +219,8 @@ export default function NewProductPage() {
     }
   };
 
+  // Grade Mutu hanya relevan untuk gula kelapa (bukan VCO dll).
+  const showGrade = /gula|sugar/i.test(`${formData.name} ${formData.category}`);
   const isPackaging = formData.category.toLowerCase().includes("pack") || formData.category.toLowerCase().includes("kemas");
 
   return (
@@ -350,7 +362,7 @@ export default function NewProductPage() {
                 </div>
                 <select
                   value={formData.unit}
-                  onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, unit: e.target.value, ...packagingFromUnit(e.target.value, prev) }))}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                 >
                   {availableUnits.map((u) => (
@@ -363,6 +375,7 @@ export default function NewProductPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {showGrade && (
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Grade Mutu Gula Kelapa</label>
                 <select
@@ -377,6 +390,7 @@ export default function NewProductPage() {
                   <option value="Reject">Reject / Rework</option>
                 </select>
               </div>
+              )}
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">HS Code (Ekspor / CI)</label>
                 <Input
@@ -387,10 +401,9 @@ export default function NewProductPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Country of Origin</label>
-                <Input
+                <CountrySelect
                   value={formData.countryOfOrigin}
-                  onChange={(e) => setFormData({ ...formData, countryOfOrigin: e.target.value })}
-                  placeholder="mis. Indonesia"
+                  onChange={(name) => setFormData({ ...formData, countryOfOrigin: name })}
                 />
               </div>
             </div>
@@ -501,11 +514,12 @@ export default function NewProductPage() {
                     value={formData.packagingType}
                     onChange={(e) => {
                       const type = e.target.value;
-                      const spec = type === "Box" ? "1 Gelombang" : type === "Sak" ? "2 Layer" : "";
+                      const spec = PACKAGING_DEFAULT_SPEC[type] ?? "";
                       setFormData({ ...formData, packagingType: type, packagingSpec: spec });
                     }}
                     className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                   >
+                    <option value="">-- Pilih bentuk kemasan --</option>
                     <option value="Box">Box / Karton (Corrugated Box)</option>
                     <option value="Sak">Sak / Karung Kraft (Paper Sack)</option>
                     <option value="Jerigen">Jerigen / Drum Plastik</option>
@@ -705,15 +719,17 @@ export default function NewProductPage() {
             </div>
 
             <div className="space-y-2 max-w-xs">
-              <label className="text-xs font-semibold text-foreground">Safety / Min Stock Alert</label>
+              <label className="text-xs font-semibold text-foreground">Safety / Min Stock Alert ({formData.unit})</label>
               <Input
                 type="number"
                 min={0}
+                step="any"
                 value={formData.minStock}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setFormData({ ...formData, minStock: e.target.value })}
                 placeholder="10"
               />
+              <p className="text-[11px] text-muted-foreground">Dalam satuan {formData.unit}. Peringatan muncul bila stok di bawah jumlah ini.</p>
             </div>
           </CardContent>
         </Card>

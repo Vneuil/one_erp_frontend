@@ -11,6 +11,7 @@ export interface SupplierItem {
   address: string;
   /** PRD | PCK | ATK ... the family the code VD-<type>-<seq> is built from. */
   vendorType?: string;
+  country?: string;
   city?: string;
   province?: string;
   postalCode?: string;
@@ -65,6 +66,7 @@ export interface CreateSupplierInput {
   /** Leave empty to auto-generate VD-<vendorType>-NNN. */
   code?: string;
   vendorType?: string;
+  country?: string;
   city?: string;
   province?: string;
   postalCode?: string;
@@ -143,4 +145,57 @@ export const supplierCodesApi = {
       method: "DELETE",
     });
   },
+};
+
+export type SupplierCertificateStatus = "active" | "suspended" | "revoked";
+export type SupplierCertificateEffectiveStatus = "active" | "expiring_soon" | "expired" | "not_yet_valid" | "suspended" | "revoked";
+
+export interface SupplierCertificateItem {
+  id: string;
+  supplierId: string;
+  supplierName?: string;
+  supplierCode?: string;
+  /** Jenis sertifikat, mis. Halal, Organic EU, FSSC 22000. */
+  scheme: string;
+  number: string;
+  issuer?: string;
+  validFrom?: string;
+  validUntil?: string;
+  status: SupplierCertificateStatus;
+  statusReason?: string;
+  /** Status nyata hari ini (memperhitungkan tanggal berlaku dan suspend/cabut). */
+  effectiveStatus: SupplierCertificateEffectiveStatus;
+  /** Sisa hari sampai berakhir (negatif bila sudah lewat); kosong bila tanpa batas. */
+  daysLeft?: number;
+  attachment?: string;
+  attachmentName?: string;
+  notes?: string;
+}
+
+export interface SupplierCertificateInput {
+  supplierId?: string;
+  scheme?: string;
+  number?: string;
+  issuer?: string;
+  validFrom?: string;
+  validUntil?: string;
+  attachment?: string;
+  attachmentName?: string;
+  notes?: string;
+}
+
+/** Sertifikat dianggap valid bila aktif (termasuk yang segera berakhir). */
+export const isCertificateValid = (c: Pick<SupplierCertificateItem, "effectiveStatus">) =>
+  c.effectiveStatus === "active" || c.effectiveStatus === "expiring_soon";
+
+export const supplierCertificatesApi = {
+  list: async (params?: { supplierId?: string }): Promise<ApiResponse<SupplierCertificateItem[]>> =>
+    apiClient<SupplierCertificateItem[]>("/supplier-certificates", { params }),
+  create: async (data: SupplierCertificateInput): Promise<ApiResponse<SupplierCertificateItem>> =>
+    apiClient<SupplierCertificateItem>("/supplier-certificates", { method: "POST", body: JSON.stringify(data) }),
+  update: async (id: string, data: SupplierCertificateInput): Promise<ApiResponse<SupplierCertificateItem>> =>
+    apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  setStatus: async (id: string, action: "suspend" | "resume" | "revoke", reason?: string): Promise<ApiResponse<SupplierCertificateItem>> =>
+    apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}/status`, { method: "PATCH", body: JSON.stringify({ action, reason }) }),
+  delete: async (id: string): Promise<ApiResponse<null>> => apiClient<null>(`/supplier-certificates/${id}`, { method: "DELETE" }),
 };

@@ -12,6 +12,7 @@ import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 import { productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
+import { CountrySelect } from "@/components/shared/country-select";
 import { downloadCsv } from "@/lib/utils/csv";
 import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
@@ -19,6 +20,8 @@ import { useRole } from "@/lib/hooks/use-role";
 import { usePermission } from "@/lib/hooks/use-permission";
 
 const DEFAULT_CITY = "Semarang";
+const DEFAULT_COUNTRY = "Indonesia";
+const isDomestic = (country?: string) => !country || country.trim().toLowerCase() === "indonesia";
 const FALLBACK_TYPES: VendorTypeOption[] = [
   { code: "PRD", label: "Produk / Bahan Baku" },
   { code: "PCK", label: "Kemasan (Packaging)" },
@@ -40,6 +43,7 @@ interface FormState {
   phone: string;
   category: string;
   address: string;
+  country: string;
   city: string;
   province: string;
   postalCode: string;
@@ -59,6 +63,7 @@ const emptyForm = (vendorType: string): FormState => ({
   phone: "",
   category: "",
   address: "",
+  country: DEFAULT_COUNTRY,
   city: DEFAULT_CITY,
   province: "",
   postalCode: "",
@@ -78,7 +83,8 @@ const fromItem = (s: SupplierItem): FormState => ({
   phone: s.phone || "",
   category: s.category || "",
   address: s.address || "",
-  city: s.city || DEFAULT_CITY,
+  country: s.country || DEFAULT_COUNTRY,
+  city: s.city || (isDomestic(s.country) ? DEFAULT_CITY : ""),
   province: s.province || "",
   postalCode: s.postalCode || "",
   paymentTerm: s.paymentTerm || "",
@@ -245,7 +251,8 @@ export default function SuppliersPage() {
       email: form.email,
       phone: form.phone,
       address: form.address,
-      city: form.city.trim() || DEFAULT_CITY,
+      country: form.country || DEFAULT_COUNTRY,
+      city: form.city.trim() || (isDomestic(form.country) ? DEFAULT_CITY : ""),
       province: form.province,
       postalCode: form.postalCode,
       paymentTerm: form.paymentTerm,
@@ -298,8 +305,8 @@ export default function SuppliersPage() {
   const handleExport = () => {
     downloadCsv(
       "vendor.csv",
-      ["Kode", "Nama", "Tipe", "Kategori", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "Kota", "Payment Term", "Status"],
-      suppliers.map((s) => [s.code, s.name, s.vendorType ?? "", s.category, s.npwp ?? "", s.nik ?? "", s.contactPerson, s.email, s.phone, s.city ?? "", s.paymentTerm ?? "", s.status])
+      ["Kode", "Nama", "Tipe", "Kategori", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "Negara", "Kota", "Payment Term", "Status"],
+      suppliers.map((s) => [s.code, s.name, s.vendorType ?? "", s.category, s.npwp ?? "", s.nik ?? "", s.contactPerson, s.email, s.phone, s.country ?? "Indonesia", s.city ?? "", s.paymentTerm ?? "", s.status])
     );
   };
 
@@ -391,8 +398,12 @@ export default function SuppliersPage() {
     },
     {
       key: "city",
-      header: "Kota",
-      render: (s) => <span className="text-xs text-muted-foreground">{s.city || DEFAULT_CITY}</span>,
+      header: "Negara / Kota",
+      render: (s) => (
+        <span className="text-xs text-muted-foreground">
+          {isDomestic(s.country) ? s.city || DEFAULT_CITY : [s.city, s.country].filter(Boolean).join(", ")}
+        </span>
+      ),
     },
     {
       key: "status",
@@ -568,8 +579,15 @@ export default function SuppliersPage() {
               )}
             </Field>
 
-            <Field label="Kota" hint="default Semarang">
-              <Input value={form.city} onChange={(e) => set({ city: e.target.value })} placeholder={DEFAULT_CITY} />
+            <Field label="Negara" hint="default Indonesia">
+              <CountrySelect
+                value={form.country}
+                onChange={(name) => set({ country: name, city: isDomestic(name) ? form.city || DEFAULT_CITY : form.city === DEFAULT_CITY ? "" : form.city })}
+              />
+            </Field>
+
+            <Field label="Kota" hint={isDomestic(form.country) ? "default Semarang" : undefined}>
+              <Input value={form.city} onChange={(e) => set({ city: e.target.value })} placeholder={isDomestic(form.country) ? DEFAULT_CITY : "mis. Guangzhou"} />
             </Field>
 
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 space-y-2.5">

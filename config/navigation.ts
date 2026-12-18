@@ -89,6 +89,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Master Pelanggan", href: "/master-data/customers" },
           { title: "Master Vendor", href: "/master-data/suppliers" },
           { title: "Kode Vendor", href: "/master-data/supplier-codes" },
+          { title: "Sertifikat Vendor", href: "/master-data/supplier-certificates" },
           { title: "Master Gudang", href: "/master-data/warehouses" },
           { title: "Term of Payment (TOP)", href: "/master-data/pricing-terms" },
           { title: "Hierarki Approval", href: "/settings/approval-workflows" },

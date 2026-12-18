@@ -17,6 +17,10 @@ export interface PurchaseRequestItem {
   requestNo: string;
   requestedBy: string;
   department: string;
+  /** Tanggal permintaan dibuat (YYYY-MM-DD); berbeda dari neededByDate (Required Date). */
+  requestDate?: string;
+  supplierId?: string;
+  supplierName?: string;
   neededByDate: string;
   status: string;
   category?: string;
@@ -35,6 +39,9 @@ export interface CreatePurchaseRequestInput {
   // requestedBy is intentionally absent here - the backend always sets it
   // server-side from the authenticated caller and ignores any client value.
   department?: string;
+  requestDate?: string;
+  /** Vendor yang disarankan (opsional). Saat update: UUID nol = hapus vendor. */
+  supplierId?: string;
   neededByDate?: string;
   category?: string;
   salesOrderId?: string;

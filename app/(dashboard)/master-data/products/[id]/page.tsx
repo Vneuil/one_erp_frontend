@@ -14,6 +14,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { CountrySelect } from "@/components/shared/country-select";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import {
   productsApi,
@@ -167,7 +168,7 @@ function ProductDetail() {
       dimensionLength: product.dimensionLength || 0,
       dimensionWidth: product.dimensionWidth || 0,
       dimensionHeight: product.dimensionHeight || 0,
-      packagingType: product.packagingType || "Box",
+      packagingType: product.packagingType || "",
       packagingSpec: product.packagingSpec || "",
       hsCode: product.hsCode || "",
       countryOfOrigin: product.countryOfOrigin || "",
@@ -274,6 +275,9 @@ function ProductDetail() {
     .map((c) => c.trim())
     .filter(Boolean);
 
+  // Grade Mutu hanya relevan untuk gula kelapa; tetap tampil bila produk sudah punya grade.
+  const showGrade =
+    !!product?.grade || /gula|sugar/i.test(`${editName ?? product?.name ?? ""} ${editFields.category || product?.category || ""}`);
   const isPackagingCategory =
     (editFields.category || product.category || "").toLowerCase().includes("pack") ||
     (editFields.category || product.category || "").toLowerCase().includes("kemas");
@@ -670,6 +674,7 @@ function ProductDetail() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {showGrade && (
               <label className="text-xs font-medium">
                 Grade Mutu Gula Kelapa
                 <select
@@ -684,6 +689,7 @@ function ProductDetail() {
                   <option value="Reject">Reject / Rework</option>
                 </select>
               </label>
+              )}
 
               <label className="text-xs font-medium">
                 Mata Uang Acuan
@@ -727,10 +733,9 @@ function ProductDetail() {
               </label>
               <label className="text-xs font-medium">
                 Country of Origin
-                <Input
+                <CountrySelect
                   value={editFields.countryOfOrigin ?? product.countryOfOrigin ?? ""}
-                  onChange={(e) => setEditFields((current) => ({ ...current, countryOfOrigin: e.target.value }))}
-                  placeholder="mis. Indonesia"
+                  onChange={(name) => setEditFields((current) => ({ ...current, countryOfOrigin: name }))}
                 />
               </label>
             </div>
@@ -824,13 +829,14 @@ function ProductDetail() {
                     Tipe Kemasan
                     <select
                       className="h-10 w-full rounded-lg border px-3 bg-white"
-                      value={editFields.packagingType ?? product.packagingType ?? "Box"}
+                      value={editFields.packagingType ?? product.packagingType ?? ""}
                       onChange={(e) => {
                         const type = e.target.value;
                         const spec = type === "Box" ? "1 Gelombang" : type === "Sak" ? "2 Layer" : "";
                         setEditFields((current) => ({ ...current, packagingType: type, packagingSpec: spec }));
                       }}
                     >
+                      <option value="">-- Pilih bentuk kemasan --</option>
                       <option value="Box">Box / Karton</option>
                       <option value="Sak">Sak / Karung</option>
                       <option value="Jerigen">Jerigen</option>
@@ -972,7 +978,7 @@ function ProductDetail() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs font-medium">
-                  Safety Stock / Minimum
+                  Safety Stock / Minimum ({product.unit})
                   <Input
                     type="number"
                     min="0"
@@ -982,7 +988,7 @@ function ProductDetail() {
                   />
                 </label>
                 <label className="text-xs font-medium">
-                  Maximum (0 = tanpa batas)
+                  Maximum ({product.unit}, 0 = tanpa batas)
                   <Input
                     type="number"
                     min="0"

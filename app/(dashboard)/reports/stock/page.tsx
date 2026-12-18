@@ -4,6 +4,8 @@ import * as React from "react";
 import { Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { ReportState, Stat, Tabs, td, tdr, th, thr, useReport } from "@/components/reports/report-ui";
 import { productsApi, ProductItem } from "@/lib/api/products";
@@ -26,10 +28,17 @@ const num = (n: number) => new Intl.NumberFormat("id-ID", { maximumFractionDigit
 
 export default function StockByTypeReportPage() {
   const [kind, setKind] = React.useState<Kind>("all");
+  const [search, setSearch] = React.useState("");
   const all = useReport("stock-by-type", () => fetchAllPages((p) => productsApi.list(p)));
   const rows = React.useMemo(
-    () => (all.data ?? []).filter((p) => kind === "all" || stockKind(p) === kind).sort((a, b) => a.sku.localeCompare(b.sku)),
-    [all.data, kind]
+    () => {
+      const q = search.trim().toLowerCase();
+      return (all.data ?? [])
+        .filter((p) => kind === "all" || stockKind(p) === kind)
+        .filter((p) => !q || [p.sku, p.name, p.category].some((v) => (v || "").toLowerCase().includes(q)))
+        .sort((a, b) => a.sku.localeCompare(b.sku));
+    },
+    [all.data, kind, search]
   );
   const label = TABS.find((t) => t[0] === kind)?.[1] ?? "";
   const exportCsv = () =>
@@ -42,7 +51,11 @@ export default function StockByTypeReportPage() {
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" /> Cetak / PDF</Button>
       </PageHeader>
       <Tabs value={kind} onChange={setKind} tabs={TABS} />
-      <ReportState loading={all.loading} error={all.error} empty={!all.loading && rows.length === 0 && `Tidak ada produk untuk ${label}. Pastikan kategori produk memuat kata "bahan baku", "barang jadi", atau "kemasan".`} />
+      <div className="relative max-w-sm print:hidden">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari SKU, nama, atau kategori..." className="pl-9" aria-label="Cari produk" />
+      </div>
+      <ReportState loading={all.loading} error={all.error} empty={!all.loading && rows.length === 0 && (search.trim() ? `Tidak ada produk yang cocok dengan "${search.trim()}" di ${label}.` : `Tidak ada produk untuk ${label}. Pastikan kategori produk memuat kata "bahan baku", "barang jadi", atau "kemasan".`)} />
       {rows.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-4"><Stat label="Jumlah item">{rows.length}</Stat><Stat label="Item di bawah stok minimum">{rows.filter((p) => p.isBelowSafetyStock).length}</Stat></div>
