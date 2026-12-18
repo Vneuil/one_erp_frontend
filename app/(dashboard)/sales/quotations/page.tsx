@@ -15,7 +15,7 @@ import { salesApi, customerPosApi, CustomerPOItem, QuotationLine, QuotationLineI
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
+import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { ApiResponse } from "@/lib/api/client";
 import { QuotationPrintDialog } from "@/components/sales/quotation-print-dialog";
 import { usePermission } from "@/lib/hooks/use-permission";
@@ -145,7 +145,7 @@ export default function QuotationsPage() {
       setPaymentTerms(ptRes.data || []);
       const trList = trRes.data || [];
       setTaxRates(trList);
-      const defTr = trList.find((t) => t.isDefault) || trList[0];
+      const defTr = pickDefaultTaxRate(trList);
       if (defTr) {
         setTaxRateId((prev) => {
           if (!prev) {
@@ -407,7 +407,7 @@ export default function QuotationsPage() {
       setManualCustomerName("");
       setRefPoNumber("");
       setCurrency("IDR");
-      const defTr = taxRates.find((t) => t.isDefault) || taxRates[0];
+      const defTr = pickDefaultTaxRate(taxRates);
       setTaxRateId(defTr?.id || "");
       setVatRate(defTr?.rate ?? 11);
       setApplyVat(true);

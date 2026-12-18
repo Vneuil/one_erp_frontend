@@ -18,7 +18,7 @@ import { useRole } from "@/lib/hooks/use-role";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
+import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
 import { TradeInvoicePrintDialog } from "@/components/sales/print/trade-invoice-print-dialog";
 import {
@@ -142,7 +142,7 @@ export default function TradeInvoicesPage() {
       .then((r) => {
         const list = r.data || [];
         setTaxRates(list);
-        const def = list.find((t) => t.isDefault) || list[0];
+        const def = pickDefaultTaxRate(list);
         if (def) {
           setTaxRateId((prev) => prev || def.id);
         }

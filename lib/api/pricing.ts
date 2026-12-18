@@ -18,6 +18,11 @@ export interface TaxRateItem {
   isDefault: boolean;
 }
 
+/** Tarif pajak awal form: PPN 12% (tarif berlaku) bila ada, lalu tarif default tenant, lalu yang pertama. */
+export function pickDefaultTaxRate<T extends { rate: number; isDefault: boolean }>(list: T[]): T | undefined {
+  return list.find((t) => t.rate === 12) || list.find((t) => t.isDefault) || list[0];
+}
+
 export const pricingApi = {
   listPaymentTerms: async (): Promise<ApiResponse<PaymentTermItem[]>> => apiClient<PaymentTermItem[]>("/payment-terms"),
   createPaymentTerm: async (name: string, days: number): Promise<ApiResponse<PaymentTermItem>> =>
