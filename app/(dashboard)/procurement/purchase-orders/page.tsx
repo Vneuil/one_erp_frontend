@@ -69,6 +69,8 @@ export default function PurchaseOrdersPage() {
   const products = React.useMemo(() => allProducts.filter(isProductActive), [allProducts]);
   const [approvedPRs, setApprovedPRs] = React.useState<PurchaseRequestItem[]>([]);
   const [supplierId, setSupplierId] = React.useState("");
+  // Ukuran standar satuan beli vendor terpilih (per produk), mis. Jerigen vendor A = 20 L.
+  const [vendorSizes, setVendorSizes] = React.useState<Record<string, { unit: string; unitFactor: number }>>({});
   const [prId, setPrId] = React.useState("");
   const [expectedDate, setExpectedDate] = React.useState("");
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
@@ -138,6 +140,20 @@ export default function PurchaseOrdersPage() {
       })
       .catch((err) => console.warn("Failed to load approval requests for POs", err));
   }, []);
+
+  React.useEffect(() => {
+    if (!supplierId) return;
+    procurementApi
+      .listSupplierUnitSizes(supplierId)
+      .then((res) => {
+        const m: Record<string, { unit: string; unitFactor: number }> = {};
+        (res.data || []).forEach((x) => {
+          m[x.productId] = { unit: x.unit, unitFactor: x.unitFactor };
+        });
+        setVendorSizes(m);
+      })
+      .catch(() => setVendorSizes({}));
+  }, [supplierId]);
 
   React.useEffect(() => {
     fetchPOs();
@@ -249,7 +265,7 @@ export default function PurchaseOrdersPage() {
     if (!lineProductId) return;
     const qty = Number(lineQty) || 1;
     const product = productMap.get(lineProductId);
-    const unitDefaults = defaultLineUnit(product);
+    const unitDefaults = (supplierId ? vendorSizes[lineProductId] : undefined) ?? defaultLineUnit(product);
     let price = (product?.costPrice || 0) * unitDefaults.unitFactor;
     if (supplierId && unitDefaults.unitFactor === 1) {
       try {
@@ -352,6 +368,14 @@ export default function PurchaseOrdersPage() {
         qualityNotes,
         lines: poLines,
       });
+      // Ingat ukuran satuan beli (mis. 1 Jerigen = 21 L) sebagai standar vendor ini.
+      poLines
+        .filter((l) => l.unit && lineFactor(l) !== 1)
+        .forEach((l) => {
+          procurementApi
+            .saveSupplierUnitSize({ supplierId, productId: l.productId, unit: l.unit as string, unitFactor: lineFactor(l) })
+            .catch(() => undefined);
+        });
       fetchPOs();
       fetchApprovals();
       setIsNewOpen(false);

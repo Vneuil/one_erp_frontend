@@ -10,10 +10,20 @@ export interface PurchaseRequestLineInput {
   unit?: string;
   /** Nilai 1 satuan baris dalam satuan dasar produk (1 Jerigen = 20 Kg -> 20). */
   unitFactor?: number;
+  /** Vendor per baris barang (opsional). */
+  supplierId?: string;
+}
+
+export interface SupplierUnitSize {
+  supplierId: string;
+  productId: string;
+  unit: string;
+  unitFactor: number;
 }
 
 export interface PurchaseRequestLineItem extends PurchaseRequestLineInput {
   id: string;
+  supplierName?: string;
 }
 
 export interface PurchaseRequestItem {
@@ -461,6 +471,17 @@ export const procurementApi = {
   },
   rejectPurchaseRequest: async (id: string, comments?: string): Promise<ApiResponse<PurchaseRequestItem>> => {
     return apiClient<PurchaseRequestItem>(`/procurement/requests/${id}/reject`, { method: "POST", body: JSON.stringify({ comments }) });
+  },
+
+  // Ukuran standar satuan beli per vendor + produk
+  listSupplierUnitSizes: async (supplierId: string): Promise<ApiResponse<SupplierUnitSize[]>> => {
+    return apiClient<SupplierUnitSize[]>("/procurement/supplier-unit-sizes", { params: { supplierId } });
+  },
+  saveSupplierUnitSize: async (input: SupplierUnitSize): Promise<ApiResponse<SupplierUnitSize>> => {
+    return apiClient<SupplierUnitSize>("/procurement/supplier-unit-sizes", { method: "PUT", body: JSON.stringify(input) });
+  },
+  deleteSupplierUnitSize: async (supplierId: string, productId: string): Promise<ApiResponse<null>> => {
+    return apiClient<null>("/procurement/supplier-unit-sizes", { method: "DELETE", params: { supplierId, productId } });
   },
 
   // Purchase orders

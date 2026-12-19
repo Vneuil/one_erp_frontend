@@ -153,6 +153,22 @@ export default function PurchaseRequestsPage() {
   } | null>(null);
   const [department, setDepartment] = React.useState("");
   const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
+  // Kolom Departemen & Kategori bisa disembunyikan (preferensi disimpan di browser).
+  const [showDeptCat, setShowDeptCat] = React.useState(() => {
+    try {
+      return typeof window === "undefined" || window.localStorage.getItem("pr-show-dept-cat") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggleDeptCat = (v: boolean) => {
+    setShowDeptCat(v);
+    try {
+      window.localStorage.setItem("pr-show-dept-cat", v ? "1" : "0");
+    } catch {
+      /* abaikan */
+    }
+  };
   const [suppliersLoading, setSuppliersLoading] = React.useState(true);
   const [supplierId, setSupplierId] = React.useState("");
   const [editSupplierId, setEditSupplierId] = React.useState("");
@@ -235,6 +251,7 @@ export default function PurchaseRequestsPage() {
               notes: l.notes,
               unit: l.unit,
               unitFactor: l.unitFactor,
+              supplierId: l.supplierId,
             })),
           }))
         );
@@ -430,7 +447,7 @@ export default function PurchaseRequestsPage() {
           l.productId === lineProductId ? { ...l, quantity: l.quantity + qty, notes: lineNotes || l.notes } : l
         );
       }
-      return [...prev, { productId: lineProductId, quantity: qty, notes: lineNotes, ...defaultLineUnit(productMap.get(lineProductId)) }];
+      return [...prev, { productId: lineProductId, quantity: qty, notes: lineNotes, supplierId: supplierId || undefined, ...defaultLineUnit(productMap.get(lineProductId)) }];
     });
     setLineProductId("");
     setLineQty("1");
@@ -590,7 +607,7 @@ export default function PurchaseRequestsPage() {
             : l
         );
       }
-      return [...prev, { productId: editLineProductId, quantity: qty, notes: editLineNotes, ...defaultLineUnit(productMap.get(editLineProductId)) }];
+      return [...prev, { productId: editLineProductId, quantity: qty, notes: editLineNotes, supplierId: editSupplierId || undefined, ...defaultLineUnit(productMap.get(editLineProductId)) }];
     });
     setEditLineProductId("");
     setEditLineQty("1");
@@ -978,11 +995,40 @@ export default function PurchaseRequestsPage() {
       ),
     },
     {
-      key: "department",
-      header: "Department",
-      sortable: true,
-      render: (pr) => <span className="text-xs font-semibold text-foreground">{pr.department}</span>,
+      key: "items",
+      header: "Barang",
+      render: (pr) => {
+        const names = (pr.lines || []).map((l) => productMap.get(l.productId)?.name || "-");
+        if (names.length === 0) return <span className="text-xs text-muted-foreground">-</span>;
+        return (
+          <span className="text-xs text-foreground" title={names.join(", ")}>
+            {names.slice(0, 2).join(", ")}
+            {names.length > 2 && <span className="text-muted-foreground"> +{names.length - 2} lagi</span>}
+          </span>
+        );
+      },
     },
+    {
+      key: "vendors",
+      header: "Vendor",
+      hiddenBelow: "md",
+      render: (pr) => {
+        const ids = Array.from(new Set((pr.lines || []).map((l) => l.supplierId).filter(Boolean) as string[]));
+        const names = ids.map((id) => suppliers.find((sp) => sp.id === id)?.name).filter(Boolean) as string[];
+        if (names.length === 0 && pr.supplierName) names.push(pr.supplierName);
+        return <span className="text-xs text-muted-foreground">{names.length ? names.join(", ") : "-"}</span>;
+      },
+    },
+    ...(showDeptCat
+      ? [
+          {
+            key: "department" as const,
+            header: "Department",
+            sortable: true,
+            render: (pr: PurchaseRequest) => <span className="text-xs font-semibold text-foreground">{pr.department}</span>,
+          },
+        ]
+      : []),
     {
       key: "requestedBy",
       header: "Requested By",
@@ -1022,12 +1068,16 @@ export default function PurchaseRequestsPage() {
           },
         ]
       : []),
-    {
-      key: "category",
-      header: "Category",
-      hiddenBelow: "md",
-      render: (pr) => <PRCategoryBadge category={pr.category} />,
-    },
+    ...(showDeptCat
+      ? [
+          {
+            key: "category" as const,
+            header: "Category",
+            hiddenBelow: "md" as const,
+            render: (pr: PurchaseRequest) => <PRCategoryBadge category={pr.category} />,
+          },
+        ]
+      : []),
     {
       key: "status",
       header: "Status",
@@ -1198,6 +1248,11 @@ export default function PurchaseRequestsPage() {
       {isLoading ? (
         <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div>
       ) : (
+        <>
+        <label className="mb-2 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
+          <input type="checkbox" checked={showDeptCat} onChange={(e) => toggleDeptCat(e.target.checked)} />
+          Tampilkan kolom Departemen &amp; Kategori
+        </label>
         <DataTable
           columns={columns}
           data={displayedPRs}
@@ -1205,6 +1260,7 @@ export default function PurchaseRequestsPage() {
           searchPlaceholder="Search PR number..."
           onRowClick={(item) => setSelectedPr(item)}
         />
+        </>
       )}
 
       {/* New PR Dialog */}
@@ -1456,6 +1512,32 @@ export default function PurchaseRequestsPage() {
                               <td className="py-2 px-3">
                                 <div className="font-medium text-foreground">{product?.name || l.productId}</div>
                                 {l.notes && <div className="text-[10px] text-muted-foreground">{l.notes}</div>}
+                                <select
+                                  value={l.supplierId || ""}
+                                  onChange={(e) => setEditLines((prev) => prev.map((item) => (item.productId === l.productId ? { ...item, supplierId: e.target.value || undefined } : item)))}
+                                  className="mt-1 h-6 max-w-[11rem] rounded border border-border bg-white px-1 text-[10px] text-muted-foreground"
+                                  aria-label="Vendor baris ini"
+                                >
+                                  <option value="">Vendor: -</option>
+                                  {suppliers.map((sp) => (
+                                    <option key={sp.id} value={sp.id}>
+                                      {sp.name}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  value={l.supplierId || ""}
+                                  onChange={(e) => setPrLines((prev) => prev.map((item) => (item.productId === l.productId ? { ...item, supplierId: e.target.value || undefined } : item)))}
+                                  className="mt-1 h-6 max-w-[11rem] rounded border border-border bg-white px-1 text-[10px] text-muted-foreground"
+                                  aria-label="Vendor baris ini"
+                                >
+                                  <option value="">Vendor: -</option>
+                                  {suppliers.map((sp) => (
+                                    <option key={sp.id} value={sp.id}>
+                                      {sp.name}
+                                    </option>
+                                  ))}
+                                </select>
                               </td>
                               <td className="py-2 px-3 text-center whitespace-nowrap">
                                 <div className="flex items-center justify-center gap-1">
@@ -1854,6 +1936,11 @@ export default function PurchaseRequestsPage() {
                               <span className="font-medium text-foreground">{product?.name || l.productId}</span>
                               {product?.sku && (
                                 <span className="block text-[10px] text-muted-foreground font-mono">{product.sku}</span>
+                              )}
+                              {l.supplierId && (
+                                <span className="block text-[10px] text-muted-foreground">
+                                  Vendor: {suppliers.find((sp) => sp.id === l.supplierId)?.name || "-"}
+                                </span>
                               )}
                             </td>
                             <td className="py-2 px-3 text-center font-semibold">{l.quantity.toLocaleString("id-ID")}</td>
