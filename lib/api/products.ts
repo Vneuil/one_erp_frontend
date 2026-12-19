@@ -15,6 +15,11 @@ export interface ProductItem {
   status: string;
   grade?: string;
   safetyStock?: number;
+  /** kg per liter, untuk konversi Liter <-> Kg. */
+  density?: number;
+  /** Satuan beli standar (mis. Jerigen) dan isinya dalam satuan dasar produk. */
+  purchaseUnit?: string;
+  purchaseUnitSize?: number;
   organicType?: string;
   certifications?: string;
   dimensionLength?: number;
@@ -48,6 +53,11 @@ export interface CreateProductInput {
   status?: string;
   grade?: string;
   safetyStock?: number;
+  /** kg per liter, untuk konversi Liter <-> Kg. */
+  density?: number;
+  /** Satuan beli standar (mis. Jerigen) dan isinya dalam satuan dasar produk. */
+  purchaseUnit?: string;
+  purchaseUnitSize?: number;
   organicType?: string;
   certifications?: string;
   dimensionLength?: number;

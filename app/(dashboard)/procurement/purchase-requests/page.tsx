@@ -13,6 +13,8 @@ import {
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { procurementApi, PurchaseRequestLineInput } from "@/lib/api/procurement";
+import { LineUnitControl } from "@/components/procurement/line-unit-control";
+import { defaultLineUnit, lineFactor, lineUnitName } from "@/lib/unit-conversion";
 import { salesApi, SalesOrderItem as ApiSO } from "@/lib/api/sales";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { inventoryApi, StockLevelItem } from "@/lib/api/inventory";
@@ -186,21 +188,21 @@ export default function PurchaseRequestsPage() {
     if (!selectedPr || !selectedPr.lines) return 0;
     return selectedPr.lines.reduce((sum, l) => {
       const product = productMap.get(l.productId);
-      return sum + l.quantity * (product?.costPrice || 0);
+      return sum + l.quantity * lineFactor(l) * (product?.costPrice || 0);
     }, 0);
   }, [selectedPr, productMap]);
 
   const createPrTotalNominal = React.useMemo(() => {
     return prLines.reduce((sum, l) => {
       const product = productMap.get(l.productId);
-      return sum + l.quantity * (product?.costPrice || 0);
+      return sum + l.quantity * lineFactor(l) * (product?.costPrice || 0);
     }, 0);
   }, [prLines, productMap]);
 
   const editPrTotalNominal = React.useMemo(() => {
     return editLines.reduce((sum, l) => {
       const product = productMap.get(l.productId);
-      return sum + l.quantity * (product?.costPrice || 0);
+      return sum + l.quantity * lineFactor(l) * (product?.costPrice || 0);
     }, 0);
   }, [editLines, productMap]);
 
@@ -231,6 +233,8 @@ export default function PurchaseRequestsPage() {
               productId: l.productId,
               quantity: l.quantity,
               notes: l.notes,
+              unit: l.unit,
+              unitFactor: l.unitFactor,
             })),
           }))
         );
@@ -426,7 +430,7 @@ export default function PurchaseRequestsPage() {
           l.productId === lineProductId ? { ...l, quantity: l.quantity + qty, notes: lineNotes || l.notes } : l
         );
       }
-      return [...prev, { productId: lineProductId, quantity: qty, notes: lineNotes }];
+      return [...prev, { productId: lineProductId, quantity: qty, notes: lineNotes, ...defaultLineUnit(productMap.get(lineProductId)) }];
     });
     setLineProductId("");
     setLineQty("1");
@@ -586,7 +590,7 @@ export default function PurchaseRequestsPage() {
             : l
         );
       }
-      return [...prev, { productId: editLineProductId, quantity: qty, notes: editLineNotes }];
+      return [...prev, { productId: editLineProductId, quantity: qty, notes: editLineNotes, ...defaultLineUnit(productMap.get(editLineProductId)) }];
     });
     setEditLineProductId("");
     setEditLineQty("1");
@@ -1446,7 +1450,7 @@ export default function PurchaseRequestsPage() {
                       <tbody className="divide-y divide-border">
                         {prLines.map((l) => {
                           const product = productMap.get(l.productId);
-                          const subtotal = l.quantity * (product?.costPrice || 0);
+                          const subtotal = l.quantity * lineFactor(l) * (product?.costPrice || 0);
                           return (
                             <tr key={l.productId}>
                               <td className="py-2 px-3">
@@ -1469,7 +1473,11 @@ export default function PurchaseRequestsPage() {
                                     }}
                                     className="h-7 w-20 text-center text-xs bg-white font-medium"
                                   />
-                                  <span className="text-[11px] text-muted-foreground">{product?.unit || "Unit"}</span>
+                                  <LineUnitControl
+                                    product={product}
+                                    value={l}
+                                    onChange={(u) => setPrLines((prev) => prev.map((item) => (item.productId === l.productId ? { ...item, ...u } : item)))}
+                                  />
                                 </div>
                               </td>
                               {pricesAllowed && (
@@ -1628,7 +1636,7 @@ export default function PurchaseRequestsPage() {
                       <tbody className="divide-y divide-border">
                         {editLines.map((l) => {
                           const product = productMap.get(l.productId);
-                          const subtotal = l.quantity * (product?.costPrice || 0);
+                          const subtotal = l.quantity * lineFactor(l) * (product?.costPrice || 0);
                           return (
                             <tr key={l.productId}>
                               <td className="py-2 px-3">
@@ -1651,7 +1659,11 @@ export default function PurchaseRequestsPage() {
                                     }}
                                     className="h-7 w-16 text-center text-xs bg-white font-medium"
                                   />
-                                  <span className="text-[11px] text-muted-foreground font-medium">{product?.unit || "Unit"}</span>
+                                  <LineUnitControl
+                                    product={product}
+                                    value={l}
+                                    onChange={(u) => setEditLines((prev) => prev.map((item) => (item.productId === l.productId ? { ...item, ...u } : item)))}
+                                  />
                                 </div>
                               </td>
                               {pricesAllowed && (
@@ -1835,7 +1847,7 @@ export default function PurchaseRequestsPage() {
                       selectedPr.lines.map((l, idx) => {
                         const product = productMap.get(l.productId);
                         const unitPrice = product?.costPrice || 0;
-                        const subtotal = l.quantity * unitPrice;
+                        const subtotal = l.quantity * lineFactor(l) * unitPrice;
                         return (
                           <tr key={idx}>
                             <td className="py-2 px-3">
@@ -1845,7 +1857,7 @@ export default function PurchaseRequestsPage() {
                               )}
                             </td>
                             <td className="py-2 px-3 text-center font-semibold">{l.quantity.toLocaleString("id-ID")}</td>
-                            <td className="py-2 px-3 text-center text-muted-foreground font-medium">{product?.unit || "Unit"}</td>
+                            <td className="py-2 px-3 text-center text-muted-foreground font-medium">{lineUnitName(l, product) || "Unit"}</td>
                             {pricesAllowed && (
                               <>
                                 <td className="py-2 px-3 text-right text-muted-foreground">
@@ -2134,7 +2146,7 @@ export default function PurchaseRequestsPage() {
                       selectedPr.lines.map((l, idx) => {
                         const product = productMap.get(l.productId);
                         const unitPrice = product?.costPrice || 0;
-                        const subtotal = l.quantity * unitPrice;
+                        const subtotal = l.quantity * lineFactor(l) * unitPrice;
                         return (
                           <tr key={idx} className="border-b border-slate-200">
                             <td className="border border-slate-300 py-2 px-2.5 text-center text-slate-500">{idx + 1}</td>
@@ -2148,7 +2160,7 @@ export default function PurchaseRequestsPage() {
                               {l.quantity.toLocaleString("id-ID")}
                             </td>
                             <td className="border border-slate-300 py-2 px-2.5 text-center text-slate-700 font-medium">
-                              {product?.unit || "Unit"}
+                              {lineUnitName(l, product) || "Unit"}
                             </td>
                             {pricesAllowed && (
                               <>

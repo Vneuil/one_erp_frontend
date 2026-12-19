@@ -23,6 +23,7 @@ import { formatNumber } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAlert } from "@/components/shared/global-modal";
 import { CountrySelect } from "@/components/shared/country-select";
+import { ProductUnitFields } from "@/components/shared/product-unit-fields";
 
 const PACKAGING_DEFAULT_SPEC: Record<string, string> = { Box: "1 Gelombang", Sak: "2 Layer", Jerigen: "", Lainnya: "" };
 
@@ -72,6 +73,9 @@ export default function NewProductPage() {
     category: "",
     unit: "KG",
     minStock: "10",
+    density: "",
+    purchaseUnit: "",
+    purchaseUnitSize: "",
     costPrice: "",
     sellingPrice: "",
     currency: "IDR",
@@ -204,6 +208,9 @@ export default function NewProductPage() {
         status: "Active",
         grade: showGrade ? formData.grade || undefined : undefined,
         safetyStock: Number(formData.minStock) || 0,
+        density: Number(formData.density) > 0 ? Number(formData.density) : undefined,
+        purchaseUnit: formData.purchaseUnit.trim() || undefined,
+        purchaseUnitSize: formData.purchaseUnit.trim() && Number(formData.purchaseUnitSize) > 0 ? Number(formData.purchaseUnitSize) : undefined,
         certifications: certificationsStr || undefined,
         // Packaging specs
         dimensionLength: formData.dimensionLength ? Number(formData.dimensionLength) : undefined,
@@ -739,6 +746,14 @@ export default function NewProductPage() {
               />
               <p className="text-[11px] text-muted-foreground">Dalam satuan {formData.unit}. Peringatan muncul bila stok di bawah jumlah ini.</p>
             </div>
+
+            <ProductUnitFields
+              unit={formData.unit}
+              density={formData.density}
+              purchaseUnit={formData.purchaseUnit}
+              purchaseUnitSize={formData.purchaseUnitSize}
+              onChange={(patch) => setFormData((cur) => ({ ...cur, ...patch }))}
+            />
           </CardContent>
         </Card>
 
