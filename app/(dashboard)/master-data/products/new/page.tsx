@@ -29,7 +29,12 @@ const PACKAGING_DEFAULT_SPEC: Record<string, string> = { Box: "1 Gelombang", Sak
 /** Bentuk kemasan mengikuti satuan produk (Box/Sak/Jerigen) bila belum dipilih manual. */
 function packagingFromUnit(unit: string, prev: { packagingType: string }) {
   if (prev.packagingType) return {};
-  const match = Object.keys(PACKAGING_DEFAULT_SPEC).find((k) => k.toLowerCase() === unit.trim().toLowerCase());
+  const u = unit.trim().toLowerCase();
+  // Kode satuan di master bisa "Boxes", "KRG", "Jer": cocokkan lewat alias, bukan nama persis.
+  const match = /^(box|boxes|karton|dus)$/.test(u) ? "Box"
+    : /^(sak|sack|krg|karung)$/.test(u) ? "Sak"
+    : /^(jer|jerigen|jerrycan)$/.test(u) ? "Jerigen"
+    : undefined;
   return match ? { packagingType: match, packagingSpec: PACKAGING_DEFAULT_SPEC[match] } : {};
 }
 
@@ -204,8 +209,8 @@ export default function NewProductPage() {
         dimensionLength: formData.dimensionLength ? Number(formData.dimensionLength) : undefined,
         dimensionWidth: formData.dimensionWidth ? Number(formData.dimensionWidth) : undefined,
         dimensionHeight: formData.dimensionHeight ? Number(formData.dimensionHeight) : undefined,
-        packagingType: isPackaging ? formData.packagingType || undefined : undefined,
-        packagingSpec: isPackaging ? formData.packagingSpec || undefined : undefined,
+        packagingType: isPackaging ? pkgType || undefined : undefined,
+        packagingSpec: isPackaging ? pkgSpec || undefined : undefined,
         hsCode: formData.hsCode.trim() || undefined,
         countryOfOrigin: formData.countryOfOrigin.trim() || undefined,
         remarks: formData.remarks || undefined,
@@ -222,6 +227,9 @@ export default function NewProductPage() {
   // Grade Mutu hanya relevan untuk gula kelapa (bukan VCO dll).
   const showGrade = /gula|sugar/i.test(`${formData.name} ${formData.category}`);
   const isPackaging = formData.category.toLowerCase().includes("pack") || formData.category.toLowerCase().includes("kemas");
+  // Kemasan baru default ke Box (permintaan Ko Steven) sampai dipilih manual atau mengikuti satuan.
+  const pkgType = formData.packagingType || (isPackaging ? "Box" : "");
+  const pkgSpec = formData.packagingType ? formData.packagingSpec : isPackaging ? PACKAGING_DEFAULT_SPEC.Box : formData.packagingSpec;
 
   return (
     <div className="space-y-6 max-w-4xl pb-12">
@@ -511,7 +519,7 @@ export default function NewProductPage() {
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-foreground">Bentuk / Tipe Kemasan</label>
                   <select
-                    value={formData.packagingType}
+                    value={pkgType}
                     onChange={(e) => {
                       const type = e.target.value;
                       const spec = PACKAGING_DEFAULT_SPEC[type] ?? "";
@@ -529,24 +537,24 @@ export default function NewProductPage() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-foreground">
-                    {formData.packagingType === "Box"
+                    {pkgType === "Box"
                       ? "Tipe Gelombang (Flute/Wall) *"
-                      : formData.packagingType === "Sak"
+                      : pkgType === "Sak"
                       ? "Jumlah Lapisan (Layer/Ply) *"
                       : "Spesifikasi Kemasan"}
                   </label>
-                  {formData.packagingType === "Box" ? (
+                  {pkgType === "Box" ? (
                     <select
-                      value={formData.packagingSpec}
+                      value={pkgSpec}
                       onChange={(e) => setFormData({ ...formData, packagingSpec: e.target.value })}
                       className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                     >
                       <option value="1 Gelombang">1 Gelombang (Single Wall)</option>
                       <option value="2 Gelombang">2 Gelombang (Double Wall - Ekspor)</option>
                     </select>
-                  ) : formData.packagingType === "Sak" ? (
+                  ) : pkgType === "Sak" ? (
                     <select
-                      value={formData.packagingSpec}
+                      value={pkgSpec}
                       onChange={(e) => setFormData({ ...formData, packagingSpec: e.target.value })}
                       className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                     >
@@ -555,7 +563,7 @@ export default function NewProductPage() {
                     </select>
                   ) : (
                     <Input
-                      value={formData.packagingSpec}
+                      value={pkgSpec}
                       onChange={(e) => setFormData({ ...formData, packagingSpec: e.target.value })}
                       placeholder="mis. Ketebalan 0.8 mm, Food Grade"
                     />

@@ -22,7 +22,7 @@ import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
+import { pricingApi, pickDefaultTaxRate, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
 import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { PoPrintDialog } from "@/components/procurement/po-print-dialog";
@@ -156,7 +156,7 @@ export default function PurchaseOrdersPage() {
       .then((res) => {
         const list = res.data || [];
         setTaxRates(list);
-        const def = list.find((t) => t.isDefault) || list[0];
+        const def = pickDefaultTaxRate(list);
         if (def) {
           setTaxRateId((prev) => prev || def.id);
         }
@@ -334,7 +334,7 @@ export default function PurchaseOrdersPage() {
       setDirectSoNo(null);
       setExpectedDate("");
       setCurrency(defaultCurrencyCode(currencies));
-      setTaxRateId((taxRates.find((t) => t.isDefault) || taxRates[0])?.id || "");
+      setTaxRateId(pickDefaultTaxRate(taxRates)?.id || "");
       setPoLines([]);
       if (res.data?.status === "approved") {
         setNotice("Pesanan Pembelian berhasil dibuat dan langsung disetujui (tidak membutuhkan approval).");

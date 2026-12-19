@@ -149,7 +149,7 @@ import { marketplaceApi } from "@/lib/api/marketplace";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { inventoryApi, WarehouseItem, StockLevelItem, isWarehouseActive } from "@/lib/api/inventory";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
-import { pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
+import { pricingApi, pickDefaultTaxRate, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { useAppStore } from "@/stores/app-store";
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
@@ -338,7 +338,7 @@ export default function SalesOrdersPage() {
     pricingApi.listTaxRates().then((res) => {
       const list = res.data || [];
       setTaxRates(list);
-      const def = list.find((t) => t.isDefault) || list[0];
+      const def = pickDefaultTaxRate(list);
       if (def) {
         setSelectedTaxRateId((prev) => {
           if (!prev) {
@@ -1360,7 +1360,7 @@ export default function SalesOrdersPage() {
     setOrderLines([]);
     setDiscountPercent("0");
     setDiscountType("percent");
-    const defTr = taxRates.find((t) => t.isDefault) || taxRates[0];
+    const defTr = pickDefaultTaxRate(taxRates);
     setSelectedTaxRateId(defTr?.id || "");
     setSelectedVatRate(defTr?.rate ?? 12);
     setApplyPpn(true);
