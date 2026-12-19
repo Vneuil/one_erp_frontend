@@ -222,17 +222,26 @@ export default function InvoicesPage() {
       setPayError("Rekening Kas / Bank tujuan wajib dipilih.");
       return;
     }
+    // Sisa tagihan bisa berpecahan (mis. 8324,01) sementara tampilan membulatkan ke 8.325.
+    // Selisih di bawah 1 satuan dianggap "lunas" dan dipakai nilai sisa yang sebenarnya.
+    const maxPay = Math.round(payTarget.outstanding * 100) / 100;
+    let amountToPay = payAmount;
+    if (amountToPay > maxPay && amountToPay - maxPay < 1) amountToPay = maxPay;
+    if (amountToPay > maxPay) {
+      setPayError(`Jumlah melebihi sisa tagihan (${maxPay.toLocaleString("id-ID", { maximumFractionDigits: 2 })}).`);
+      return;
+    }
     setIsPaying(true);
     setPayError(null);
     try {
       const invCurr = (payTarget.currency || "IDR").toUpperCase();
       const acctCurr = (payBankOpt?.currency || "IDR").toUpperCase();
       await salesApi.recordInvoicePayment(payTarget.id, {
-        amount: payAmount,
+        amount: amountToPay,
         cashBankAccountId: payBankAccountId,
         date: payDate,
         exchangeRate: invCurr !== "IDR" || acctCurr !== "IDR" ? payRate : 1,
-        amountIdr: invCurr !== "IDR" && acctCurr === "IDR" ? Math.round(payAmount * payRate) : undefined,
+        amountIdr: invCurr !== "IDR" && acctCurr === "IDR" ? Math.round(amountToPay * payRate) : undefined,
         paymentMethod: payMethod,
         referenceNo: payRefNo,
         notes: payNotes,
@@ -649,11 +658,15 @@ export default function InvoicesPage() {
                     step="any"
                     value={payAmount}
                     onChange={(e) => setPayAmount(Number(e.target.value))}
-                    max={payTarget.outstanding}
                     min={0.01}
                     required
                     className="tabular-nums"
                   />
+                  {Math.abs(payTarget.outstanding - Math.round(payTarget.outstanding)) > 0.004 && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Sisa tagihan tepatnya {payTarget.outstanding.toLocaleString("id-ID", { maximumFractionDigits: 2 })}
+                    </p>
+                  )}
                 </div>
               </div>
 
