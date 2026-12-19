@@ -360,7 +360,7 @@ export const manufacturingApi = {
   rejectRequisition: async (id: string, rejectionReason: string): Promise<ApiResponse<MaterialRequisitionItem>> =>
     apiClient<MaterialRequisitionItem>(`/manufacturing/requisitions/${id}/reject`, { method: "POST", body: JSON.stringify({ rejectionReason }) }),
 
-  // LBB (Laporan Permintaan Bahan Baku — GDG-013-LBB)
+  // LBB (Laporan Permintaan Bahan Baku — GDG-007-LBB)
   listLBBReports: async (params?: { requisitionId?: string; variantType?: string; status?: string }): Promise<ApiResponse<LBBReportItem[]>> =>
     apiClient<LBBReportItem[]>("/manufacturing/lbb", { params }),
   getLBBReport: async (id: string): Promise<ApiResponse<LBBReportItem>> =>
@@ -449,6 +449,7 @@ export interface MaterialRequisitionLineItem {
   sbbEntryNo?: string;
   productId: string;
   productSku?: string;
+  materialCode?: string;
   productName: string;
   batchNo?: string;
   supplierName?: string;
@@ -492,6 +493,7 @@ export interface LBBReportItem {
   id: string;
   reportNo: string;
   documentCode: string;
+  revisionCode?: string;
   requisitionId?: string;
   requisitionLineId?: string;
   bpbNo?: string;
@@ -586,6 +588,7 @@ export interface MaterialRequisitionItem {
   id: string;
   requestNo: string;
   documentCode?: string;
+  revisionCode?: string;
   requisitionType: RequisitionType;
   materialCategory?: string;
   fairtradeStatus?: string;
@@ -636,6 +639,7 @@ export interface UpdateRequisitionStatusInput {
 }
 
 export interface UpdateRequisitionInput {
+  documentCode?: string;
   orderNumber?: string;
   materialCategory?: string;
   fairtradeStatus?: string;
@@ -643,6 +647,7 @@ export interface UpdateRequisitionInput {
   department?: string;
   requestedBy?: string;
   notes?: string;
+  lines?: MaterialRequisitionLineItem[];
 }
 
 export interface OvenCycleItem {
@@ -734,6 +739,8 @@ export interface ProductionOutputReportDetailItem {
 export interface ProductionOutputReportItem {
   id: string;
   reportNo: string;
+  documentCode?: string;
+  revisionCode?: string;
   productionOrderId?: string;
   orderNumber?: string;
   fairtradeStatus: string;
@@ -742,6 +749,7 @@ export interface ProductionOutputReportItem {
   packingStartTime?: string;
   packingEndTime?: string;
   evaluationNotes?: string;
+  notes?: string;
   productionPic: string;
   productionSignDate?: string;
   adminPic: string;
@@ -777,6 +785,8 @@ export interface CreateLHPItemInput {
 }
 
 export interface CreateLHPInput {
+  documentCode?: string;
+  revisionCode?: string;
   productionOrderId?: string;
   orderNumber?: string;
   fairtradeStatus: string;
@@ -785,6 +795,7 @@ export interface CreateLHPInput {
   packingStartTime?: string;
   packingEndTime?: string;
   evaluationNotes?: string;
+  notes?: string;
   productionPic?: string;
   productionSignDate?: string;
   adminPic?: string;
@@ -793,12 +804,15 @@ export interface CreateLHPInput {
 }
 
 export interface UpdateLHPInput {
+  documentCode?: string;
+  revisionCode?: string;
   fairtradeStatus?: string;
   certifications?: string;
   packingDate?: string;
   packingStartTime?: string;
   packingEndTime?: string;
   evaluationNotes?: string;
+  notes?: string;
   productionPic?: string;
   productionSignDate?: string;
   adminPic?: string;
@@ -824,6 +838,8 @@ export interface HandoverReportDetailItem {
 export interface HandoverReportItem {
   id: string;
   reportNo: string;
+  documentCode?: string;
+  revisionCode?: string;
   lhpId?: string;
   lhpReportNo?: string;
   fairtradeStatus: string;
@@ -879,7 +895,11 @@ export interface CreateLSTInput {
 }
 
 export interface UpdateLSTInput {
+  documentCode?: string;
+  revisionCode?: string;
   fairtradeStatus?: string;
+  fromDepartment?: string;
+  toDepartment?: string;
   handoverDate?: string;
   notes?: string;
   handedOverBy?: string;

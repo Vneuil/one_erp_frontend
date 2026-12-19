@@ -144,6 +144,8 @@ export interface GoodsReceiptLineInput {
 
 export interface GoodsReceiptLineItem extends GoodsReceiptLineInput {
   id: string;
+  productCode?: string;
+  productName?: string;
   quantityOrderedReference: number;
   weightGross?: number;
   weightTare?: number;
@@ -159,12 +161,15 @@ export interface GoodsReceiptItem {
   id: string;
   receiptNo: string;
   documentCode?: string;
+  revisionCode?: string;
   purchaseOrderId: string;
   receivedDate: string;
   warehouseId?: string | null;
   receivedBy: string;
   status: string;
   deliveryNoteNo?: string;
+  suratJalanQty?: number;
+  suratJalanMatch?: "SESUAI" | "TIDAK SESUAI" | string;
   sugarCondition?: string;
   packageCondition?: string;
   plasticTare?: number;
@@ -184,11 +189,25 @@ export interface CreateGoodsReceiptInput {
   receivedDate?: string;
   warehouseId?: string | null;
   deliveryNoteNo?: string;
+  suratJalanQty?: number;
+  suratJalanMatch?: "SESUAI" | "TIDAK SESUAI" | string;
   sugarCondition?: string;
   packageCondition?: string;
   plasticTare?: number;
   notes?: string;
   lines: GoodsReceiptLineInput[];
+}
+
+export interface UpdateGoodsReceiptInput {
+  receivedDate?: string;
+  warehouseId?: string | null;
+  deliveryNoteNo?: string;
+  suratJalanQty?: number;
+  suratJalanMatch?: "SESUAI" | "TIDAK SESUAI" | string;
+  sugarCondition?: string;
+  packageCondition?: string;
+  plasticTare?: number;
+  notes?: string;
 }
 
 // Purchase invoices
@@ -469,6 +488,9 @@ export const procurementApi = {
   },
   createGoodsReceipt: async (data: CreateGoodsReceiptInput): Promise<ApiResponse<GoodsReceiptItem>> => {
     return apiClient<GoodsReceiptItem>("/procurement/receipts", { method: "POST", body: JSON.stringify(data) });
+  },
+  updateGoodsReceipt: async (id: string, data: UpdateGoodsReceiptInput): Promise<ApiResponse<GoodsReceiptItem>> => {
+    return apiClient<GoodsReceiptItem>(`/procurement/receipts/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },
   generateBagEntries: async (goodsReceiptId: string, data: { lineId: string; packageSize: number; totalCount: number }): Promise<ApiResponse<BagEntryItem[]>> => {
     return apiClient<BagEntryItem[]>(`/procurement/receipts/${goodsReceiptId}/bag-entries`, { method: "POST", body: JSON.stringify(data) });

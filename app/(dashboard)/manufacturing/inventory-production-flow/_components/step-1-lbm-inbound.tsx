@@ -32,6 +32,8 @@ import {
 } from "lucide-react";
 import { ProductionBatchRecord, ScaleWeightRow } from "../_lib/production-flow-types";
 import { procurementApi, PurchaseOrderItem } from "@/lib/api/procurement";
+import { inventoryApi } from "@/lib/api/inventory";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { SupplierItem } from "@/lib/api/suppliers";
 import { ProductItem } from "@/lib/api/products";
 
@@ -62,6 +64,7 @@ export function Step1LBMInbound({
 
   // Toggle for re-selecting or changing linked PO
   const [isChangingPo, setIsChangingPo] = useState(false);
+  const [defaultWarehouseId, setDefaultWarehouseId] = useState<string>("");
   const [isSavingDb, setIsSavingDb] = useState(false);
   const [dbSuccess, setDbSuccess] = useState<string | null>(null);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -81,11 +84,25 @@ export function Step1LBMInbound({
 
   const [scaleWeights, setScaleWeights] = useState<ScaleWeightRow[]>(generateInitialWeights);
 
-  // Sync state if batch props change
+  // Sync state if batch props change & fetch default warehouse
   useEffect(() => {
     if (batch.lbmNo && !lbmNo) setLbmNo(batch.lbmNo);
     if (batch.deliveryNoteNo && !deliveryNoteNo) setDeliveryNoteNo(batch.deliveryNoteNo);
   }, [batch.lbmNo, batch.deliveryNoteNo, lbmNo, deliveryNoteNo]);
+
+  useEffect(() => {
+    let active = true;
+    inventoryApi
+      .listWarehouses({ perPage: 50 })
+      .then((res) => {
+        if (!active || !res?.data?.length) return;
+        setDefaultWarehouseId(res.data[0].id);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Load real GoodsReceipt details if lbmId is present
   useEffect(() => {
@@ -202,16 +219,20 @@ export function Step1LBMInbound({
     setDbError(null);
     setDbSuccess(null);
     try {
+      const receivedKg = batch.rawInputKg || totalSampleNet || 0;
+      const grossKg = scaleWeights.reduce((sum, r) => sum + (r.gross || 0), 0) || receivedKg;
       const res = await procurementApi.createGoodsReceipt({
         purchaseOrderId: batch.poId,
+        warehouseId: defaultWarehouseId || undefined,
         deliveryNoteNo: deliveryNoteNo || `SJ-${batch.supplierCode || "SUP"}-${Date.now().toString().slice(-4)}`,
         receivedDate: batch.date || new Date().toISOString().slice(0, 10),
-        notes: `Penerimaan LBM GD-007-LBM untuk Batch Produksi ${batch.batchNo} (${batch.productName})`,
+        notes: `Penerimaan LBM GDG-001-LBM untuk Batch Produksi ${batch.batchNo} (${batch.productName})`,
         lines: [
           {
             productId: batch.productId || "",
-            quantityReceived: packagingQty,
-            weightNet: batch.rawInputKg,
+            quantityReceived: receivedKg,
+            weightGross: grossKg,
+            weightNet: receivedKg,
             packageSize: 25,
           },
         ],
@@ -259,9 +280,10 @@ export function Step1LBMInbound({
     setScaleWeights((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handlePrintLBM = () => {
+  const handlePrintLBM = async () => {
     const win = window.open("", "_blank");
     if (!win) return;
+    const companyHeader = await getDocumentCompanyHeader();
     const html = `
       <!DOCTYPE html>
       <html>
@@ -285,10 +307,10 @@ export function Step1LBMInbound({
       <body>
         <div class="header">
           <div>
-            <div class="title">CV MANNA ANUGRAH SEJAHTERA</div>
+            <div class="title">${companyHeader.companyName || ""}</div>
             <div style="font-size: 12px; color: #555;">Gudang Bahan Baku & Penerimaan Inbound</div>
           </div>
-          <div class="badge">FORM: GD-007-LBM</div>
+          <div class="badge">FORM: GDG-001-LBM</div>
         </div>
         <div class="confidential">
           DOKUMEN OPERASIONAL: INFORMASI HARGA PEMBELIAN DIRAHASIAKAN (CONFIDENTIAL PRICING)
@@ -534,13 +556,13 @@ export function Step1LBMInbound({
                 Pencatatan Timbangan Digital Presisi 2 Desimal (Inbound Bahan Baku)
               </CardTitle>
               <p className="text-xs text-muted-foreground">
-                Sesuai SOP Gudang CV Manna Anugrah Sejahtera dengan potongan tara sak standar (0.15 Kg).
+                Sesuai SOP Gudang Penerimaan Bahan Baku dengan potongan tara sak standar (0.15 Kg).
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-xs font-mono">
-              GD-007-LBM
+              GDG-001-LBM
             </Badge>
             <Button
               variant="outline"
@@ -657,7 +679,7 @@ export function Step1LBMInbound({
               <div className="flex items-center gap-2">
                 <Lock className="h-4 w-4 text-rose-600" />
                 <h5 className="text-xs font-bold text-foreground">
-                  Dokumen Operasional GD-007-LBM
+                  Dokumen Operasional GDG-001-LBM
                 </h5>
               </div>
               <Badge variant="destructive" className="text-[10px]">Confidential Pricing</Badge>
@@ -670,11 +692,11 @@ export function Step1LBMInbound({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handlePrintLBM}
+                onClick={() => void handlePrintLBM()}
                 className="gap-2 text-xs border-blue-200 text-blue-700 hover:bg-blue-50"
               >
                 <Printer className="h-3.5 w-3.5" />
-                Cetak Slip Tanda Terima (GD-007-LBM)
+                Cetak Slip Tanda Terima (GDG-001-LBM)
               </Button>
 
               <Button

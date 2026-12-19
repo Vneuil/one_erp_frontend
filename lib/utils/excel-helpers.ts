@@ -1,6 +1,5 @@
 import ExcelJS from "exceljs";
-
-export const COMPANY_NAME = "CV MANNA ANUGRAH SEJAHTERA";
+import { getCachedDocumentCompanyHeader, getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 export const FMT_IDR = '#,##0;(#,##0);"-"';
 export const FMT_FC = '#,##0.00;(#,##0.00);"-"';
@@ -16,7 +15,11 @@ export const BORDER_COLOR = "FFCBD5E1";
 
 export function createWorkbook(): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "One ERP - CV Manna Anugrah Sejahtera";
+  const cached = getCachedDocumentCompanyHeader();
+  if (!cached.companyName) {
+    void getDocumentCompanyHeader().catch(() => null);
+  }
+  wb.creator = cached.companyName || "One ERP";
   wb.created = new Date();
   return wb;
 }
@@ -80,9 +83,10 @@ export function addReportBanner(
   subtitle: string
 ): number {
   const lastCol = colLetter(Math.max(1, colCount));
+  const compName = getCachedDocumentCompanyHeader().companyName;
   ws.mergeCells(`A1:${lastCol}1`);
   const titleCell = ws.getCell("A1");
-  titleCell.value = `${COMPANY_NAME} — ${title}`;
+  titleCell.value = compName ? `${compName} — ${title}` : title;
   titleCell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF0F172A" } };
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
   ws.getRow(1).height = 24;

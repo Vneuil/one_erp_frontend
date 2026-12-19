@@ -1,5 +1,6 @@
 import { computeBagMarking, formatWeightForInput } from "./bag-weighing";
 import { alertModal } from "@/components/shared/global-modal";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 export interface BagStickerEntry {
   rowNumber: number;
@@ -18,6 +19,7 @@ export interface PrintBagStickersOptions {
   totalBags: number;
   entries: BagStickerEntry[];
   defaultLayout?: "grid" | "thermal";
+  companyName?: string;
 }
 
 function esc(value: string | number | undefined | null): string {
@@ -33,7 +35,7 @@ function esc(value: string | number | undefined | null): string {
  * Membuka jendela cetak stiker kemasan (Nomor Kemas sesuai desimal berat aktual).
  * Mendukung layout Grid A4 (3x5) dan Thermal (100x60mm) serta opsi fleksibel 00/kosong untuk berat pas.
  */
-export function printBagStickers({
+export async function printBagStickers({
   receiptNo,
   documentCode,
   receivedDate,
@@ -45,7 +47,8 @@ export function printBagStickers({
   totalBags,
   entries,
   defaultLayout = "grid",
-}: PrintBagStickersOptions): void {
+  companyName,
+}: PrintBagStickersOptions): Promise<void> {
   const weighedEntries = entries.filter(
     (e): e is { rowNumber: number; weightActual: number } =>
       e.weightActual !== null && Number.isFinite(e.weightActual)
@@ -61,6 +64,9 @@ export function printBagStickers({
     void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
     return;
   }
+
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const resolvedCompany = companyName || comp?.companyName || "";
 
   const targetLabel = Number.isInteger(packageSize)
     ? String(packageSize)
@@ -81,7 +87,7 @@ export function printBagStickers({
       return `
         <div class="sticker ${isFullWeight ? "sticker-warn" : ""}">
           <div class="st-top">
-            <span class="st-company">CV MANNA ANUGRAH SEJAHTERA</span>
+            <span class="st-company">${esc(resolvedCompany)}</span>
             <span class="st-doc">${esc(receiptNo)}</span>
           </div>
           <div class="st-meta">

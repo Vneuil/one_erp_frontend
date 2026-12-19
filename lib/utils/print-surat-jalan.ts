@@ -1,6 +1,7 @@
 import { DeliveryItem } from "@/lib/api/sales";
 import { ProductItem } from "@/lib/api/products";
 import { alertModal } from "@/components/shared/global-modal";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 function esc(val: unknown): string {
   return String(val ?? "")
@@ -11,17 +12,21 @@ function esc(val: unknown): string {
 }
 
 /**
- * Cetak Surat Jalan / Delivery Order (DO) resmi CV MANNA ANUGRAH SEJAHTERA.
+ * Cetak Surat Jalan / Delivery Order (DO) resmi perusahaan.
  */
-export function printSuratJalan(
+export async function printSuratJalan(
   delivery: DeliveryItem,
   productMap?: Map<string, ProductItem>
-): void {
+): Promise<void> {
   const win = window.open("", "_blank");
   if (!win) {
-    void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup browser Anda.");
     return;
   }
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const compName = comp?.companyName || "";
+  const compAddress = comp?.address || "";
+  const logoDataUrl = comp?.logoDataUrl || "";
 
   const lines = delivery.lines || [];
   const rowsHtml =
@@ -116,10 +121,13 @@ export function printSuratJalan(
 </head>
 <body>
   <div class="header">
-    <div>
-      <div class="company-name">CV MANNA ANUGRAH SEJAHTERA</div>
-      <div class="company-sub">Kawasan Industri Candi Jl. Gatot Subroto Blok 23/6A, Semarang</div>
-      <div class="company-sub">Dokumen Pengiriman Barang Resmi</div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      ${logoDataUrl ? `<img src="${logoDataUrl}" alt="" style="max-height: 44px; max-width: 110px; object-fit: contain; flex-shrink: 0;" />` : ""}
+      <div>
+        ${compName ? `<div class="company-name">${esc(compName)}</div>` : ""}
+        ${compAddress ? `<div class="company-sub">${esc(compAddress)}</div>` : ""}
+        <div class="company-sub">Dokumen Pengiriman Barang Resmi</div>
+      </div>
     </div>
     <div class="doc-box">
       <div class="doc-title">SURAT JALAN / DELIVERY ORDER</div>

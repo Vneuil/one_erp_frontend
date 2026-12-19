@@ -19,8 +19,11 @@ import {
   User,
   Car,
   Search,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { exportCASExcel } from "@/lib/utils/export-qc-excel";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -47,7 +50,6 @@ const CAS_ROWS = [
   { key: "wallRight", label: "Dinding Kanan", def: "Bebas debu tebal / serangga / kontaminasi" },
   { key: "wallLeft", label: "Dinding Kiri", def: "Kering dan layak angkut pangan" },
   { key: "ceiling", label: "Atap (Plafon)", def: "Rapat, tidak bocor, tidak ada kotoran" },
-  { key: "tarp", label: "Terpal", def: "Bersih, tidak bocor, tidak ada kotoran" },
   { key: "door", label: "Pintu Kendaraan", def: "Dapat menutup rapat dan tersegel" },
 ] as const;
 
@@ -69,10 +71,6 @@ const parseRemarks = (raw?: string): RowRemarks => {
 
 const escHtml = (v: unknown) =>
   String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-type TarpState = "clean" | "dirty" | "na";
-// Records saved before the tarp field existed have no value → N/A.
-const tarpStateOf = (v?: string): TarpState => (v === "clean" || v === "dirty" ? v : "na");
 
 export default function SupplierArmadaPage() {
   const alert = useAlert();
@@ -136,6 +134,7 @@ export default function SupplierArmadaPage() {
     lbmNo: initialLbmNo,
     checkDate: new Date().toISOString().slice(0, 10),
     driverName: "",
+    idType: "KTP",
     idNumber: "",
     birthPlace: "",
     birthDate: "",
@@ -155,10 +154,9 @@ export default function SupplierArmadaPage() {
     wallRightClean: true,
     wallLeftClean: true,
     ceilingClean: true,
-    tarpCondition: "clean",
     doorClean: true,
-    qcName: "Adin (QC Inspector)",
-    qaName: "Mario (QA Spv)",
+    qcName: "",
+    qaName: "",
     notes: "",
   });
 
@@ -169,9 +167,10 @@ export default function SupplierArmadaPage() {
       lbmNo: filterLbm || "",
       checkDate: new Date().toISOString().slice(0, 10),
       driverName: "",
+      idType: "KTP",
       idNumber: "",
-      birthPlace: "Banyumas",
-      birthDate: "1988-05-12",
+      birthPlace: "",
+      birthDate: "",
       gender: "Laki-laki",
       address: "",
       religion: "Islam",
@@ -188,10 +187,9 @@ export default function SupplierArmadaPage() {
       wallRightClean: true,
       wallLeftClean: true,
       ceilingClean: true,
-      tarpCondition: "clean",
       doorClean: true,
-      qcName: "Adin (QC Inspector)",
-      qaName: "Mario (QA Spv)",
+      qcName: "",
+      qaName: "",
       notes: "",
     });
     setRemarks(defaultRemarks());
@@ -206,6 +204,7 @@ export default function SupplierArmadaPage() {
       lbmNo: item.lbmNo || "",
       checkDate: item.checkDate,
       driverName: item.driverName,
+      idType: item.idType || "KTP",
       idNumber: item.idNumber || "",
       birthPlace: item.birthPlace || "",
       birthDate: item.birthDate || "",
@@ -225,7 +224,6 @@ export default function SupplierArmadaPage() {
       wallRightClean: item.wallRightClean,
       wallLeftClean: item.wallLeftClean,
       ceilingClean: item.ceilingClean,
-      tarpCondition: tarpStateOf(item.tarpCondition),
       doorClean: item.doorClean,
       qcName: item.qcName || "",
       qaName: item.qaName || "",
@@ -293,27 +291,30 @@ export default function SupplierArmadaPage() {
     }
   };
 
-  // Cetak Dokumen Resmi QC-007-CAS Rev 02 Per-Armada (header/footer mengikuti QC-002-PBD)
-  const handlePrintSingleCheck = (item: ArmadaCheckItem) => {
+  // Cetak Dokumen Resmi QC-007-CAS Rev 02 Per-Armada
+  const handlePrintSingleCheck = async (item: ArmadaCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       void alert("Gagal membuka jendela cetak. Izinkan popup browser.");
       return;
     }
+    const comp = await getDocumentCompanyHeader().catch(() => null);
+    const certHtml = (comp?.certificationCodes || "")
+      .split(/\r?\n|•|\//)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((c) => `<div>${escHtml(c)}</div>`)
+      .join("");
 
     const rm = parseRemarks(item.rowRemarks);
-    const tarpState = tarpStateOf(item.tarpCondition);
     const safeCell = (ok: boolean) => ({
       cls: ok ? "check-ok" : "check-bad",
       txt: ok ? "✓ Aman" : "✗ Ada Barang Mencurigakan",
     });
-    const cleanCell = (key: string, ok: boolean) => {
-      if (key === "tarp") {
-        if (tarpState === "na") return { cls: "check-na", txt: "N/A" };
-        return { cls: tarpState === "clean" ? "check-ok" : "check-bad", txt: tarpState === "clean" ? "✓ Bersih" : "✗ Kotor" };
-      }
-      return { cls: ok ? "check-ok" : "check-bad", txt: ok ? "✓ Bersih" : "✗ Kotor" };
-    };
+    const cleanCell = (ok: boolean) => ({
+      cls: ok ? "check-ok" : "check-bad",
+      txt: ok ? "✓ Bersih" : "✗ Kotor",
+    });
     const row = (no: number, key: string, cell: { cls: string; txt: string }) => {
       const meta = CAS_ROWS.find((r) => r.key === key)!;
       return `
@@ -355,14 +356,15 @@ export default function SupplierArmadaPage() {
       </head>
       <body>
         <div class="top-row">
-          <div>
-            <div style="font-weight: bold;">CV Manna Anugrah Sejahtera</div>
-            <div>CU 820674 D-11</div>
-            <div>104464OC</div>
-            <div>FLO-ID 43683</div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            ${comp?.logoDataUrl ? `<img src="${comp.logoDataUrl}" alt="" style="max-height: 38px; max-width: 100px; object-fit: contain; flex-shrink: 0;" />` : ""}
+            <div>
+              ${comp?.companyName ? `<div style="font-weight: bold;">${escHtml(comp.companyName)}</div>` : ""}
+              ${certHtml}
+            </div>
           </div>
           <div style="text-align: right; font-weight: bold;">
-            <div>QC-007-CAS</div>
+            <div>${escHtml(item.documentCode || "QC-007-CAS")}</div>
           </div>
         </div>
 
@@ -370,7 +372,8 @@ export default function SupplierArmadaPage() {
 
         <div class="section-title">1. IDENTITAS PENGEMUDI</div>
         <table class="data-table">
-          <tr><td class="label">KTP / SIM No.</td><td class="val">: ${escHtml(item.idNumber || "-")}</td></tr>
+          <tr><td class="label">${escHtml(item.idType || "KTP/SIM")}</td><td class="val">: ${escHtml(item.idType || "KTP/SIM")}</td></tr>
+          <tr><td class="label">No. Identitas</td><td class="val">: ${escHtml(item.idNumber || "-")}</td></tr>
           <tr><td class="label">Nama Lengkap</td><td class="val">: ${escHtml(item.driverName)}</td></tr>
           <tr><td class="label">TTL</td><td class="val">: ${escHtml(item.birthPlace || "-")}, ${escHtml(item.birthDate || "-")}</td></tr>
           <tr><td class="label">Jenis Kelamin</td><td class="val">: ${escHtml(item.gender || "-")}</td></tr>
@@ -416,39 +419,37 @@ export default function SupplierArmadaPage() {
             </tr>
           </thead>
           <tbody>
-            ${row(1, "floor", cleanCell("floor", item.floorClean))}
-            ${row(2, "wallRight", cleanCell("wallRight", item.wallRightClean))}
-            ${row(3, "wallLeft", cleanCell("wallLeft", item.wallLeftClean))}
-            ${row(4, "ceiling", cleanCell("ceiling", item.ceilingClean))}
-            ${row(5, "door", cleanCell("door", item.doorClean))}
-            ${row(6, "tarp", cleanCell("tarp", true))}
+            ${row(1, "floor", cleanCell(item.floorClean))}
+            ${row(2, "wallRight", cleanCell(item.wallRightClean))}
+            ${row(3, "wallLeft", cleanCell(item.wallLeftClean))}
+            ${row(4, "ceiling", cleanCell(item.ceilingClean))}
+            ${row(5, "door", cleanCell(item.doorClean))}
           </tbody>
         </table>
 
         <div class="catatan-box">
-          <strong>Catatan Kepatuhan:</strong><br/>
-          &bull; <strong>Barang mencurigakan:</strong> Barang/komoditas yang tidak mendukung kedatangan bahan baku (bahan kimia dan bahan yang tidak ditulis dalam surat pengantar).<br/>
-          &bull; <strong>Kebersihan:</strong> Meliputi kondisi kendaraan tidak terdapat kotoran berupa cairan atau padatan yang dapat mengontaminasi produk pangan.<br/>
-          &bull; <strong>Terpal:</strong> Pilih N/A apabila kendaraan tidak menggunakan terpal.<br/>
-          ${item.notes ? `&bull; <strong>Catatan Khusus Pemeriksa:</strong> ${escHtml(item.notes)}` : ""}
+          <strong>Catatan:</strong><br/>
+          &bull; Jika ditemukan barang/bahan mencurigakan selama pemeriksaan armada segera laporkan ke QA untuk tindakan lebih lanjut.<br/>
+          &bull; Jika kebersihan kendaraan (Lantai, Dinding Kanan, Dinding Kiri, Atap, Pintu) tidak sesuai standar, lakukan pembersihan atau penolakan armada sesuai prosedur.<br/>
+          ${item.notes ? `&bull; <strong>Catatan Tambahan:</strong> ${escHtml(item.notes)}` : ""}
         </div>
 
         <div class="signatures">
           <div class="sig-box">
             <div>Dibuat Oleh,</div>
-            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl: ${escHtml(item.checkDate)}</div>
+            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl. ${escHtml(item.checkDate)}</div>
             <div class="sig-line"></div>
-            <div style="font-weight: bold; margin-top: 4px;">QC (${escHtml(item.qcName || "Staff QC")})</div>
+            <div style="font-weight: bold; margin-top: 4px;">QC (${escHtml(item.qcName || "-")})</div>
           </div>
           <div class="sig-box">
             <div>Diverifikasi Oleh,</div>
-            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl: ${escHtml(item.checkDate)}</div>
+            <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl. ${escHtml(item.qaDate || item.checkDate)}</div>
             <div class="sig-line"></div>
-            <div style="font-weight: bold; margin-top: 4px;">QA (${escHtml(item.qaName || "Staff QA")})</div>
+            <div style="font-weight: bold; margin-top: 4px;">QA (${escHtml(item.qaName || "-")})</div>
           </div>
         </div>
 
-        <div class="rev">Rev. 02</div>
+        <div class="rev">Revisi ${escHtml(item.revisionCode || "02")}</div>
 
         <script>
           window.onload = function() { window.print(); };
@@ -627,6 +628,16 @@ export default function SupplierArmadaPage() {
         description="Dokumen QC-007-CAS. 02 — Verifikasi keamanan muatan, deteksi barang mencurigakan, dan sanitasi armada pengangkut sebelum bongkar."
       >
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 text-xs text-emerald-700 border-emerald-300"
+            onClick={() => exportCASExcel(checks)}
+            disabled={loading}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Export Excel (CAS)
+          </Button>
           <Button variant="default" size="sm" className="h-8 gap-1.5 text-xs font-semibold" onClick={handleOpenCreate}>
             <Plus className="h-3.5 w-3.5" />
             Checklist Armada Baru
@@ -780,9 +791,20 @@ export default function SupplierArmadaPage() {
                 <span>1. Identitas Pengemudi (KTP / SIM)</span>
               </h4>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 mb-1 block">No. KTP / SIM</label>
+                  <label className="text-xs font-semibold text-slate-700 mb-1 block">Jenis Identitas</label>
+                  <select
+                    className={selectCls}
+                    value={formData.idType || "KTP"}
+                    onChange={(e) => setFormData((p) => ({ ...p, idType: e.target.value }))}
+                  >
+                    <option value="KTP">KTP</option>
+                    <option value="SIM">SIM</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 mb-1 block">No. Identitas</label>
                   <Input
                     placeholder="3302xxxxxxxxxxxx"
                     value={formData.idNumber || ""}
@@ -1069,23 +1091,14 @@ export default function SupplierArmadaPage() {
                   { key: "wallLeft", field: "wallLeftClean" },
                   { key: "ceiling", field: "ceilingClean" },
                   { key: "door", field: "doorClean" },
-                  { key: "tarp", field: "tarpCondition" },
                 ] as const).map((item) => {
                   const meta = CAS_ROWS.find((r) => r.key === item.key)!;
-                  const isTarp = item.key === "tarp";
-                  const state: TarpState = isTarp
-                    ? tarpStateOf(formData.tarpCondition)
-                    : (formData[item.field as Exclude<typeof item.field, "tarpCondition">] as boolean)
-                      ? "clean"
-                      : "dirty";
-                  const setState = (next: TarpState) =>
-                    setFormData((p) =>
-                      isTarp ? { ...p, tarpCondition: next } : { ...p, [item.field]: next === "clean" }
-                    );
-                  const opts: { v: TarpState; label: string; on: string }[] = [
+                  const state = (formData[item.field] as boolean) ? "clean" : "dirty";
+                  const setState = (next: "clean" | "dirty") =>
+                    setFormData((p) => ({ ...p, [item.field]: next === "clean" }));
+                  const opts: { v: "clean" | "dirty"; label: string; on: string }[] = [
                     { v: "clean", label: "✓ Bersih", on: "bg-emerald-100 text-emerald-800 border-emerald-300" },
                     { v: "dirty", label: "✗ Kotor", on: "bg-rose-100 text-rose-800 border-rose-300" },
-                    ...(isTarp ? [{ v: "na" as TarpState, label: "N/A", on: "bg-slate-200 text-slate-800 border-slate-400" }] : []),
                   ];
                   return (
                     <div key={item.key} className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
@@ -1240,9 +1253,6 @@ export default function SupplierArmadaPage() {
                   </div>
                   <div className={`p-1 rounded border ${viewItem.doorClean ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
                     Pintu
-                  </div>
-                  <div className={`p-1 rounded border ${tarpStateOf(viewItem.tarpCondition) === "na" ? "bg-slate-100 text-slate-700 border-slate-300" : tarpStateOf(viewItem.tarpCondition) === "clean" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
-                    Terpal{tarpStateOf(viewItem.tarpCondition) === "na" ? " (N/A)" : ""}
                   </div>
                 </div>
               </div>

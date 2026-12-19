@@ -13,6 +13,7 @@ export interface CompanyProfile {
   country?: string;
   postalCode?: string;
   taxId?: string;
+  certificationCodes?: string;
   currency: string;
   logoKey?: string;
   signatureKey?: string;
@@ -34,6 +35,7 @@ export interface UpdateCompanyInput {
   country?: string;
   postalCode?: string;
   taxId?: string;
+  certificationCodes?: string;
   currency?: string;
   signerName?: string;
   signerTitle?: string;
@@ -49,6 +51,23 @@ async function fetchImageBlobUrl(endpoint: string): Promise<string | null> {
       return URL.createObjectURL(res.blob);
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchImageDataUrl(endpoint: string): Promise<string | null> {
+  try {
+    const res = await apiClientDownload(endpoint);
+    if (!("blob" in res)) {
+      return null;
+    }
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(res.blob);
+    });
   } catch {
     return null;
   }
@@ -94,6 +113,10 @@ export const companiesApi = {
 
   fetchLogoBlobUrl: async (): Promise<string | null> => {
     return fetchImageBlobUrl("/companies/current/logo");
+  },
+
+  fetchLogoDataUrl: async (): Promise<string | null> => {
+    return fetchImageDataUrl("/companies/current/logo");
   },
 
   uploadSignature: async (file: File): Promise<ApiResponse<CompanyProfile>> => {

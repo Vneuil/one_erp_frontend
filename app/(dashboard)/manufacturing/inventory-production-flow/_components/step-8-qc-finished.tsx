@@ -28,7 +28,7 @@ export function Step8QCFinished({
   const [qcAroma, setQcAroma] = useState(batch.qcAroma || "Wangi Karamel Bebas Apek");
   const [qcColor, setQcColor] = useState(batch.qcColor || "Coklat Keemasan");
   const [qcFinalMoisture, setQcFinalMoisture] = useState(batch.qcFinalMoisture || 1.6);
-  const [qcOfficer, setQcOfficer] = useState(batch.verifiedByQc || "QC Release Officer");
+  const [qcOfficer, setQcOfficer] = useState(batch.verifiedByQc || "");
   const [labelCheckPassed, setLabelCheckPassed] = useState(
     batch.labelCheckPassed !== undefined ? batch.labelCheckPassed : true
   );
@@ -45,18 +45,21 @@ export function Step8QCFinished({
     if (!isStep8Valid) return;
     setIsSaving(true);
     try {
+      const apiDecision = qcDecision === "PASSED" ? "lolos" : "ditolak";
       await qcApi.createFinishedGoodsLog({
+        revisionCode: "04",
         checkDate: batch.date || new Date().toISOString().slice(0, 10),
         productName: batch.productName,
         batchNo: batch.batchNo,
         netWeight: realFgKg,
         grossWeight: realFgKg + (realFgPcs * 0.15),
-        colorScore: 92,
+        colorScore: 2,
+        colorDescription: "Normal",
         taste: qcTaste,
         aroma: qcAroma,
         moistureContent: qcFinalMoisture,
-        inspectionDecision: qcDecision,
-        qcPersonnelName: qcOfficer,
+        inspectionDecision: apiDecision,
+        qcPersonnelName: qcOfficer || "QC",
         notes: `Inspeksi PJD produk jadi batch ${batch.batchNo}.`,
       }).catch(() => {});
 
@@ -64,8 +67,8 @@ export function Step8QCFinished({
         await qcApi.createPackagingLabelCheck({
           checkDate: batch.date || new Date().toISOString().slice(0, 10),
           batchNo: batch.batchNo,
-          qcInspectorName: qcOfficer,
-          overallDecision: "PASSED",
+          qcInspectorName: qcOfficer || "QC",
+          overallDecision: "lolos",
           notes: `Inspeksi label PLK batch ${batch.batchNo} - Compliant.`,
           items: [
             {
@@ -81,7 +84,7 @@ export function Step8QCFinished({
               inspectedQty: realFgPcs,
               passedQty: realFgPcs,
               rejectedQty: 0,
-              itemDecision: "PASSED",
+              itemDecision: "lolos",
             },
           ],
         }).catch(() => {});

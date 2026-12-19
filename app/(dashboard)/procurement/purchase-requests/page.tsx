@@ -2065,7 +2065,7 @@ export default function PurchaseRequestsPage() {
                 <div className="header border-b-2 border-slate-900 pb-3 flex justify-between items-start">
                   <div>
                     <h2 className="company-name text-lg font-black tracking-wider uppercase text-slate-950">
-                      {currentCompany?.name || "CV MANNA ANUGRAH SEJAHTERA"}
+                      {currentCompany?.name || ""}
                     </h2>
                     <p className="company-sub text-[11px] text-slate-500 font-medium">
                       One ERP Requisition & Procurement System • Dokumen Resmi

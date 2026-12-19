@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { useAppStore } from "@/stores/app-store";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { companiesApi, CompanyProfile } from "@/lib/api/companies";
+import { invalidateDocumentCompanyHeaderCache } from "@/lib/utils/document-company-header";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
 import { validateNpwpInput, formatNpwp } from "@/lib/utils/tax-id";
 
@@ -40,6 +41,7 @@ export default function CompanySettingsPage() {
     name: "",
     code: "",
     taxId: "",
+    certificationCodes: "",
     email: "",
     phone: "",
     fax: "",
@@ -113,6 +115,7 @@ export default function CompanySettingsPage() {
             name: c.name || "",
             code: c.code || "",
             taxId: c.taxId || "",
+            certificationCodes: c.certificationCodes || "",
             email: c.email || "",
             phone: c.phone || "",
             fax: c.fax || "",
@@ -158,6 +161,7 @@ export default function CompanySettingsPage() {
       const res = await companiesApi.updateCurrent({
         name: form.name.trim(),
         taxId: form.taxId.trim(),
+        certificationCodes: form.certificationCodes.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         fax: form.fax.trim(),
@@ -174,6 +178,7 @@ export default function CompanySettingsPage() {
       });
       const updated = res.data;
       setProfile(updated);
+      invalidateDocumentCompanyHeaderCache();
       setCompany({
         ...currentCompany,
         id: updated.id,
@@ -200,6 +205,7 @@ export default function CompanySettingsPage() {
           ? await companiesApi.uploadLogo(file)
           : await companiesApi.uploadSignature(file);
       setProfile(res.data);
+      invalidateDocumentCompanyHeaderCache();
       await refreshAssets(res.data);
       setSavedMsg(
         kind === "logo" ? "Logo perusahaan berhasil diunggah." : "Tanda tangan digital berhasil diunggah."
@@ -221,6 +227,7 @@ export default function CompanySettingsPage() {
           ? await companiesApi.deleteLogo()
           : await companiesApi.deleteSignature();
       setProfile(res.data);
+      invalidateDocumentCompanyHeaderCache();
       await refreshAssets(res.data);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Gagal menghapus gambar.");
@@ -274,7 +281,7 @@ export default function CompanySettingsPage() {
                   <Input
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Contoh: CV. MANNA ANUGRAH SEJAHTERA"
+                    placeholder="Contoh: PT. Nama Perusahaan Anda"
                     required
                   />
                 </div>
@@ -369,6 +376,22 @@ export default function CompanySettingsPage() {
                   placeholder="Kawasan Industri / Jalan..."
                   className="flex w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Kode Sertifikasi Kop Dokumen (QC / Gudang / Produksi)
+                </label>
+                <textarea
+                  value={form.certificationCodes}
+                  onChange={(e) => setForm({ ...form, certificationCodes: e.target.value })}
+                  rows={2}
+                  placeholder="Contoh: Kode Sertifikasi Organik / Fairtrade"
+                  className="flex w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Ditampilkan di pojok kiri atas kop surat formulir QC, Gudang (LBM, BPB, LBB, LST, SBB), dan Produksi (LHP). Kosongkan untuk fallback otomatis ke Master Data Sertifikasi aktif.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

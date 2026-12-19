@@ -15,7 +15,10 @@ import {
   Sparkles,
   Droplets,
   Eye,
+  Printer,
+  ShieldCheck,
 } from "lucide-react";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
@@ -41,6 +44,7 @@ export default function QCFinishedGoodsPage() {
 
   // Data states
   const [pjdLogs, setPjdLogs] = React.useState<FinishedGoodsInspectionItem[]>([]);
+  const [moistureMaxParam, setMoistureMaxParam] = React.useState<number | undefined>(undefined);
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
@@ -49,6 +53,9 @@ export default function QCFinishedGoodsPage() {
 
   // Form state
   const [formData, setFormData] = React.useState<CreateFinishedGoodsInput>({
+    revisionCode: "04",
+    fairtradeStatus: "FAIRTRADE",
+    certifications: "",
     checkDate: new Date().toISOString().slice(0, 10),
     productName: "Gula Semut Kelapa Organik (Organic Coconut Sugar)",
     batchNo: "",
@@ -64,22 +71,29 @@ export default function QCFinishedGoodsPage() {
     taste: "Manis Khas Alami",
     isFreeForeignMatter: true,
     foreignMatterNotes: "",
-    moistureContent: 1.85,
+    moistureContent: 0,
     inspectionDecision: "lolos",
     notes: "",
-    qcPersonnelName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    qcPersonnelName: "",
+    qaVerifiedBy: "",
   });
 
   // Fetch data
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await qcApi.listFinishedGoodsLogs({
-        month,
-        decision: decisionFilter || undefined,
-      });
-      setPjdLogs(res.data || []);
+      const [res, paramsRes] = await Promise.allSettled([
+        qcApi.listFinishedGoodsLogs({
+          month,
+          decision: decisionFilter || undefined,
+        }),
+        qcApi.listParameters(),
+      ]);
+      if (res.status === "fulfilled") setPjdLogs(res.value.data || []);
+      if (paramsRes.status === "fulfilled" && Array.isArray(paramsRes.value.data)) {
+        const mParam = paramsRes.value.data.find((p) => p.processCode === "PJD_MOISTURE");
+        setMoistureMaxParam(mParam ? (mParam.maxValue ?? mParam.targetValue) : undefined);
+      }
     } catch (err) {
       console.error("Error fetching finished goods QC logs:", err);
     } finally {
@@ -94,6 +108,9 @@ export default function QCFinishedGoodsPage() {
   const handleOpenCreate = () => {
     setEditTarget(null);
     setFormData({
+      revisionCode: "04",
+      fairtradeStatus: "FAIRTRADE",
+      certifications: "",
       checkDate: new Date().toISOString().slice(0, 10),
       productName: "Gula Semut Kelapa Organik (Organic Coconut Sugar)",
       batchNo: "",
@@ -109,11 +126,11 @@ export default function QCFinishedGoodsPage() {
       taste: "Manis Khas Alami",
       isFreeForeignMatter: true,
       foreignMatterNotes: "",
-      moistureContent: 1.85,
+      moistureContent: 0,
       inspectionDecision: "lolos",
       notes: "",
-      qcPersonnelName: "Staff QC",
-      qaVerifiedBy: "Supervisor QA",
+      qcPersonnelName: "",
+      qaVerifiedBy: "",
     });
     setIsOpen(true);
   };
@@ -121,6 +138,9 @@ export default function QCFinishedGoodsPage() {
   const handleOpenEdit = (log: FinishedGoodsInspectionItem) => {
     setEditTarget(log);
     setFormData({
+      revisionCode: log.revisionCode || "04",
+      fairtradeStatus: log.fairtradeStatus || "FAIRTRADE",
+      certifications: log.certifications || "",
       checkDate: log.checkDate,
       productName: log.productName,
       batchNo: log.batchNo,
@@ -201,7 +221,7 @@ export default function QCFinishedGoodsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Pemeriksaan Kualitas Produk Jadi (PJD)"
-        description="Pemeriksaan organoleptik, kemasan, batas kadar air ekspor (≤ 2.0%), dan penentuan kelulusan produk akhir (Form QC-004-PJD.05)"
+        description={`Pemeriksaan organoleptik, kemasan, batas kadar air ekspor${moistureMaxParam !== undefined ? ` (≤ ${moistureMaxParam}%)` : ""}, dan penentuan kelulusan produk akhir (Form QC-004-PJD Rev. 04)`}
       >
         <div className="flex items-center gap-2">
           <Button
@@ -379,13 +399,43 @@ export default function QCFinishedGoodsPage() {
                           />
                         </td>
                         <td className="py-2.5 px-3 text-right">
-                          <DocumentRowActions
-                            status={log.documentStatus}
-                            posting={postingId === log.id}
-                            onPost={() => handlePost(log.id)}
-                            onEdit={() => handleOpenEdit(log)}
-                            onDelete={() => handleDelete(log.id)}
-                          />
+                          <div className="inline-flex items-center gap-1">
+                            <DocumentRowActions
+                              status={log.documentStatus}
+                              posting={postingId === log.id}
+                              onPost={() => handlePost(log.id)}
+                              onEdit={() => handleOpenEdit(log)}
+                              onPrint={() =>
+                                printQcRecord({
+                                  title: "Pemeriksaan Kualitas Produk Jadi (QC-004-PJD)",
+                                  docCode: "QC-004-PJD",
+                                  revision: log.revisionCode || "04",
+                                  fairtradeStatus: log.fairtradeStatus,
+                                  certifications: log.certifications,
+                                  record: log,
+                                })
+                              }
+                              onDelete={() => handleDelete(log.id)}
+                            />
+                            {!log.qaVerifiedBy && (
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-7 w-7 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                title="Verifikasi QA (PJD)"
+                                onClick={async () => {
+                                  try {
+                                    await qcApi.verifyQADocument("pjd", log.id);
+                                    fetchData();
+                                  } catch (err) {
+                                    await alert(formatActionError("Gagal verifikasi QA PJD", err));
+                                  }
+                                }}
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -406,7 +456,7 @@ export default function QCFinishedGoodsPage() {
         title={<span className="flex items-center gap-2 text-base"><PackageCheck className="h-5 w-5 text-primary" />
               {editTarget
                 ? `Edit Pemeriksaan Produk Jadi (${editTarget.documentNo})`
-                : "Catat Pemeriksaan Kualitas Produk Jadi (Form QC-004-PJD.05 Rev 05)"}</span>}
+                : "Catat Pemeriksaan Kualitas Produk Jadi (Form QC-004-PJD Rev. 04)"}</span>}
       >
 
           <div className="grid grid-cols-2 gap-3 text-xs py-2">
@@ -424,6 +474,26 @@ export default function QCFinishedGoodsPage() {
               <Input
                 value={formData.productName}
                 onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
+                className="text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Status Fairtrade</label>
+              <select
+                value={formData.fairtradeStatus || "FAIRTRADE"}
+                onChange={(e) => setFormData({ ...formData, fairtradeStatus: e.target.value })}
+                className="w-full text-xs h-8 border rounded-md px-2 bg-background"
+              >
+                <option value="FAIRTRADE">FAIRTRADE</option>
+                <option value="NON FAIRTRADE">NON FAIRTRADE</option>
+              </select>
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Sertifikasi Organik</label>
+              <Input
+                value={formData.certifications || ""}
+                onChange={(e) => setFormData({ ...formData, certifications: e.target.value })}
+                placeholder="NATURAL, ORGANIC EU, ORGANIC USDA, ORGANIC JAS"
                 className="text-xs h-8"
               />
             </div>
@@ -549,7 +619,9 @@ export default function QCFinishedGoodsPage() {
               </span>
             </div>
             <div>
-              <label className="font-semibold block mb-1">Kadar Air (% - Target &le; 2.0%)</label>
+              <label className="font-semibold block mb-1">
+                Kadar Air (%){moistureMaxParam !== undefined ? ` — Target ≤ ${moistureMaxParam}%` : ""}
+              </label>
               <Input
                 type="number"
                 step="0.01"

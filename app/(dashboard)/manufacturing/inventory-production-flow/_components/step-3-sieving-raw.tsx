@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, ArrowLeft, CheckCircle2, Filter, Lock } from "lucide-react";
 import { ProductionBatchRecord } from "../_lib/production-flow-types";
-import { qcApi } from "@/lib/api/qc";
+import { qcApi, QCParameterItem } from "@/lib/api/qc";
 
 interface Step3SievingRawProps {
   batch: ProductionBatchRecord;
@@ -36,8 +36,26 @@ export function Step3SievingRaw({
   const [magnetTrapChecked, setMagnetTrapChecked] = useState(
     Boolean(batch.magnetTrapChecked)
   );
-  const [operatorPic, setOperatorPic] = useState(batch.handedOverBy || "Operator Ayak");
+  const [operatorPic, setOperatorPic] = useState(batch.handedOverBy || "");
+  const [cmtMinGauss, setCmtMinGauss] = useState<number | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    qcApi
+      .listParameters()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data)) return;
+        const param = (res.data as QCParameterItem[]).find((p) => p.processCode === "CMT_GAUSS");
+        if (param) {
+          setCmtMinGauss(param.minValue ?? param.targetValue);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const totalSusut = rawBrontolReject + rawDustLoss;
 
@@ -82,12 +100,14 @@ export function Step3SievingRaw({
       if (magnetTrapChecked) {
         await qcApi.createMagnetTrapLog({
           checkDate: batch.date || new Date().toISOString().slice(0, 10),
+          room: "Ruang Ayak Mentah",
           machineNo: "Mesin Ayak #1",
           picResponsible: "Produksi",
-          picName: operatorPic,
+          picName: operatorPic || "Produksi",
           batchNo: batch.batchNo,
           isClean: true,
-          notes: `Inspeksi magnet trap batch ${batch.batchNo} - Bersih bebas partikel logam (10.000 Gauss).`,
+          gaussPoints: cmtMinGauss ? [cmtMinGauss] : undefined,
+          notes: `Inspeksi magnet trap batch ${batch.batchNo} - Bersih bebas partikel logam${cmtMinGauss ? ` (>= ${cmtMinGauss.toLocaleString("id-ID")} Gauss)` : ""}.`,
         }).catch(() => {});
       }
     } finally {
@@ -112,7 +132,7 @@ export function Step3SievingRaw({
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-blue-600" />
               <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Form QC-009-MNA.01 (Ayak Mentah)
+                Form QC-009-MNA (Ayak Mentah)
               </CardTitle>
             </div>
             <Badge variant="outline" className="text-xs">
@@ -158,7 +178,7 @@ export function Step3SievingRaw({
 
           <CardContent className="p-4 space-y-3">
             <p className="text-xs text-muted-foreground">
-              Magnet trap 10.000 Gauss dipasang pada corong jatuh untuk menangkap serpihan besi sebelum proses lanjut ke oven.
+              Magnet trap{cmtMinGauss ? ` (min. ${cmtMinGauss.toLocaleString("id-ID")} Gauss)` : ""} dipasang pada corong jatuh untuk menangkap serpihan besi sebelum proses lanjut ke oven.
             </p>
             <div className="flex items-center gap-3 pt-2">
               <input
@@ -169,7 +189,7 @@ export function Step3SievingRaw({
                 className="h-4 w-4 rounded text-blue-600 cursor-pointer"
               />
               <label htmlFor="magnet" className="text-xs font-medium text-foreground cursor-pointer">
-                Magnet Trap telah dibersihkan &amp; bebas partikel besi (10.000 Gauss)
+                Magnet Trap telah dibersihkan &amp; bebas partikel besi{cmtMinGauss ? ` (≥ ${cmtMinGauss.toLocaleString("id-ID")} Gauss)` : ""}
               </label>
             </div>
             <div className="pt-2">

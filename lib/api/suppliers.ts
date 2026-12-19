@@ -1,4 +1,4 @@
-import { apiClient, ApiResponse } from "./client";
+import { apiClient, apiClientDownload, ApiResponse } from "./client";
 
 export interface SupplierItem {
   id: string;
@@ -84,7 +84,7 @@ export interface CreateSupplierInput {
 }
 
 export const suppliersApi = {
-  list: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<SupplierItem[]>> => {
+  list: async (params?: { page?: number; perPage?: number; search?: string; certScheme?: string }): Promise<ApiResponse<SupplierItem[]>> => {
     return apiClient<SupplierItem[]>("/suppliers", { params });
   },
 
@@ -197,5 +197,12 @@ export const supplierCertificatesApi = {
     apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   setStatus: async (id: string, action: "suspend" | "resume" | "revoke", reason?: string): Promise<ApiResponse<SupplierCertificateItem>> =>
     apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}/status`, { method: "PATCH", body: JSON.stringify({ action, reason }) }),
+  uploadFile: async (id: string, file: File): Promise<ApiResponse<SupplierCertificateItem>> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}/file`, { method: "POST", body: formData });
+  },
+  downloadFile: async (id: string): Promise<{ blob: Blob; filename: string | null } | ApiResponse<unknown>> =>
+    apiClientDownload(`/supplier-certificates/${id}/file`),
   delete: async (id: string): Promise<ApiResponse<null>> => apiClient<null>(`/supplier-certificates/${id}`, { method: "DELETE" }),
 };

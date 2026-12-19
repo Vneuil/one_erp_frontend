@@ -1,147 +1,172 @@
 import { MaterialRequisitionItem, LBBReportItem } from "../api/manufacturing";
+import { formatHtmlHeaderLeft, getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
-export function printBPBDocument(req: MaterialRequisitionItem) {
+const esc = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+export async function printBPBDocument(req: MaterialRequisitionItem): Promise<void> {
   const win = window.open("", "_blank");
   if (!win) return;
 
-  const isFairtrade = (req.fairtradeStatus || "Fairtrade").toLowerCase().includes("fairtrade") &&
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const kopLeftHtml = comp ? formatHtmlHeaderLeft(comp) : "";
+  const docCode = req.documentCode || "GDG-011-BPB";
+  const revCode = req.revisionCode || "00";
+  const lines = req.lines || [];
+
+  const isFairtrade =
+    (req.fairtradeStatus || "Fairtrade").toLowerCase().includes("fairtrade") &&
     !req.fairtradeStatus?.toLowerCase().includes("non");
 
-  const linesHtml = (req.lines || []).map((l, idx) => {
-    const qty = l.quantityIssued > 0 ? l.quantityIssued : l.quantityRequested;
-    const pkgs = (l.packageCountIssued && l.packageCountIssued > 0) ? l.packageCountIssued : l.packageCountRequested;
-    const qtyDisplay = `${qty.toLocaleString("id-ID", { maximumFractionDigits: 3 })} ${l.uom || "KG"}${pkgs ? ` (${pkgs} ${l.packageUnit || "Sak"})` : ""}`;
-    const ketParts: string[] = [];
-    if (l.arrivalDateRef) ketParts.push(l.arrivalDateRef);
-    if (l.rackLocation || l.palletNo) ketParts.push(`Rak/Pallet: ${l.rackLocation || "-"}/${l.palletNo || "-"}`);
-    if (l.moistureContent != null) ketParts.push(`KA: ${l.moistureContent}%`);
-    if (l.notes) ketParts.push(l.notes);
+  const isLiquid =
+    (req.materialCategory || "").toUpperCase().includes("VCO") ||
+    (req.materialCategory || "").toUpperCase().includes("CAIR") ||
+    lines.some((l) => ["l", "liter", "ltr"].includes((l.uom || "").toLowerCase()));
+  const qtyColHeader = isLiquid ? "Jumlah (Liter)" : "Jumlah (KG)";
 
-    return `
+  let totalPcs = 0;
+  let totalQty = 0;
+
+  const linesHtml = lines
+    .map((l, idx) => {
+      const qty = l.quantityIssued > 0 ? l.quantityIssued : l.quantityRequested;
+      const pkgs =
+        l.packageCountIssued && l.packageCountIssued > 0
+          ? l.packageCountIssued
+          : l.packageCountRequested || 0;
+      const code = l.materialCode || l.batchNo || l.productSku || "-";
+
+      totalPcs += Number(pkgs) || 0;
+      totalQty += Number(qty) || 0;
+
+      return `
       <tr>
         <td style="text-align: center; border: 1px solid #000; padding: 6px;">${idx + 1}</td>
-        <td style="border: 1px solid #000; padding: 6px; font-weight: bold;">
-          ${l.productName} ${l.batchNo ? `(${l.batchNo})` : ""}
-        </td>
-        <td style="text-align: right; border: 1px solid #000; padding: 6px;">${qtyDisplay}</td>
-        <td style="text-align: center; border: 1px solid #000; padding: 6px; font-family: monospace;">${l.batchNo || "-"}</td>
-        <td style="border: 1px solid #000; padding: 6px; font-size: 11px;">${ketParts.join(" • ") || "-"}</td>
+        <td style="border: 1px solid #000; padding: 6px; font-weight: bold;">${esc(l.productName)}</td>
+        <td style="text-align: center; border: 1px solid #000; padding: 6px; font-family: monospace;">${esc(code)}</td>
+        <td style="text-align: right; border: 1px solid #000; padding: 6px;">${pkgs ? pkgs.toLocaleString("id-ID") : "-"}</td>
+        <td style="text-align: right; border: 1px solid #000; padding: 6px;">${qty.toLocaleString("id-ID", { maximumFractionDigits: 3 })}</td>
       </tr>
     `;
-  }).join("");
+    })
+    .join("");
 
-  const approvedDateStr = req.warehouseApprovedAt ? new Date(req.warehouseApprovedAt).toLocaleDateString("id-ID") : "..................";
-  const issuedDateStr = req.issuedAt ? new Date(req.issuedAt).toLocaleDateString("id-ID") : "..................";
+  const approvedDateStr = req.warehouseApprovedAt
+    ? new Date(req.warehouseApprovedAt).toLocaleDateString("id-ID")
+    : "..................";
 
   const html = `
     <!DOCTYPE html>
     <html>
     <head>
-      <title>BPB - ${req.requestNo}</title>
+      <title>BPB - ${esc(req.requestNo)}</title>
       <style>
         @page { size: A4 portrait; margin: 15mm 12mm 15mm 12mm; }
         body { font-family: Arial, sans-serif; font-size: 12px; color: #000; margin: 0; padding: 10px; }
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
         .header-table td { vertical-align: top; }
-        .company-title { font-size: 14px; font-weight: bold; margin-bottom: 2px; }
-        .company-sub { font-size: 10px; color: #333; margin-bottom: 6px; }
-        .doc-title { font-size: 16px; font-weight: bold; text-align: center; margin: 8px 0; text-transform: uppercase; text-decoration: underline; }
-        .doc-meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px; }
+        .kop-left strong { font-size: 14px; display: block; margin-bottom: 2px; }
+        .kop-left span { font-size: 10px; color: #333; display: block; margin-bottom: 6px; }
+        .doc-title { font-size: 15px; font-weight: bold; text-align: center; margin: 8px 0 2px; }
+        .doc-sub { font-size: 12px; font-weight: bold; text-align: center; margin-bottom: 10px; }
+        .doc-meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11px; }
         .doc-meta td { padding: 3px 0; }
-        .cert-badge { font-weight: bold; font-size: 12px; }
+        .cert-badge { font-weight: bold; font-size: 11px; }
         .strikethrough { text-decoration: line-through; color: #777; }
-        .main-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px; }
+        .main-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11px; }
         .main-table th { border: 1px solid #000; background: #f0f0f0; padding: 6px; font-weight: bold; text-align: center; }
-        .notes-section { font-size: 10px; margin-bottom: 20px; line-height: 1.4; }
-        .signatures-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 11px; text-align: center; }
-        .signatures-table td { width: 33.33%; padding: 4px; vertical-align: top; }
-        .sig-box { border: 1px solid #000; min-height: 90px; display: flex; flex-direction: column; justify-content: space-between; padding: 6px; }
-        .sig-name { font-weight: bold; text-decoration: underline; margin-top: 55px; }
+        .notes-section { font-size: 10px; margin-bottom: 18px; line-height: 1.5; }
+        .signatures-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 11px; text-align: center; }
+        .signatures-table td { width: 50%; padding: 6px; vertical-align: top; }
+        .sig-box { border: 1px solid #000; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; padding: 6px; }
+        .sig-name { font-weight: bold; text-decoration: underline; margin-top: 46px; }
+        .footer-rev { font-size: 9px; font-style: italic; margin-top: 12px; color: #475569; }
       </style>
     </head>
     <body>
       <table class="header-table">
         <tr>
-          <td style="width: 65%;">
-            <div class="company-title">CV Manna Anugrah Sejahtera</div>
-            <div class="company-sub">CU 820674 D-11 • 104464OC • FLO-ID 43683</div>
-            <div class="cert-badge">
-              Klasifikasi: 
-              <span class="${isFairtrade ? "" : "strikethrough"}">FAIRTRADE</span> / 
-              <span class="${!isFairtrade ? "" : "strikethrough"}">NON FAIRTRADE*</span>
-              &nbsp;|&nbsp; Kategori: <strong>${req.materialCategory || "GSKN & GCKN"}</strong>
-            </div>
+          <td style="width: 65%;" class="kop-left">
+            ${kopLeftHtml}
+            <div style="font-size: 10px; margin-top: 4px;">No: <strong>${esc(req.requestNo)}</strong> &nbsp;|&nbsp; Kategori: <strong>${esc(req.materialCategory || "-")}</strong></div>
           </td>
           <td style="width: 35%; text-align: right; font-size: 11px;">
-            <div>Kode Form: <strong>${req.documentCode || "GDG-011-BPB"}</strong></div>
-            <div>Revisi : <strong>00</strong></div>
-            <div style="margin-top: 4px;">No: <strong>${req.requestNo}</strong></div>
+            <div><strong>${esc(docCode)}</strong></div>
+            <div class="cert-badge" style="margin-top: 2px;">
+              <span class="${isFairtrade ? "" : "strikethrough"}">FAIRTRADE</span> /
+              <span class="${!isFairtrade ? "" : "strikethrough"}">NON FAIRTRADE*</span>
+            </div>
           </td>
         </tr>
       </table>
 
-      <div class="doc-title">Bon Permintaan Bahan Baku (BPB)</div>
+      <div class="doc-title">Bon Permintaan Bahan Baku</div>
+      <div class="doc-sub">(BPB)</div>
 
       <table class="doc-meta">
         <tr>
           <td style="width: 15%;"><strong>Tanggal</strong></td>
-          <td style="width: 35%;">: ${req.requestDate}</td>
+          <td style="width: 35%;">: ${esc(req.requestDate)}</td>
           <td style="width: 18%;"><strong>Order / SPK</strong></td>
-          <td style="width: 32%;">: ${req.orderNumber || "-"}</td>
+          <td style="width: 32%;">: ${esc(req.orderNumber || "-")}</td>
         </tr>
         <tr>
           <td><strong>Departemen</strong></td>
-          <td>: ${req.department}</td>
+          <td>: ${esc(req.department)}</td>
           <td><strong>Status</strong></td>
-          <td>: ${req.status.toUpperCase()}</td>
+          <td>: ${esc((req.status || "").toUpperCase())}</td>
         </tr>
       </table>
 
       <table class="main-table">
         <thead>
           <tr>
-            <th style="width: 5%;">No</th>
-            <th style="width: 35%;">Nama Barang</th>
-            <th style="width: 20%;">Jumlah</th>
-            <th style="width: 18%;">No. Batch</th>
-            <th style="width: 22%;">Keterangan</th>
+            <th style="width: 6%;">No</th>
+            <th style="width: 36%;">Nama barang</th>
+            <th style="width: 24%;">Kode Bahan</th>
+            <th style="width: 16%;">Jumlah (Pcs)</th>
+            <th style="width: 18%;">${esc(qtyColHeader)}</th>
           </tr>
         </thead>
         <tbody>
           ${linesHtml || "<tr><td colspan='5' style='text-align:center; padding:12px; border:1px solid #000;'>Tidak ada rincian barang</td></tr>"}
+          <tr style="background: #f8fafc; font-weight: bold;">
+            <td colspan="3" style="text-align: center; border: 1px solid #000; padding: 6px;">Total</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 6px;">${totalPcs.toLocaleString("id-ID")}</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 6px;">${totalQty.toLocaleString("id-ID", { maximumFractionDigits: 3 })}</td>
+          </tr>
         </tbody>
       </table>
 
       <div class="notes-section">
-        <strong>Catatan Distribusi:</strong> Dibuat 2 rangkap: <em>Gudang (Asli)</em> • <em>Produksi (Copy 1)</em><br/>
-        <em>* Coret yang tidak sesuai</em>
+        Dibuat 2 rangkap: 1. Gudang Asli, 2. Produksi Copy 1<br/>
+        <em>*pilih salah satu yang sesuai</em>
       </div>
 
       <table class="signatures-table">
         <tr>
           <td>
             <div class="sig-box">
-              <div><strong>Dibuat oleh :</strong><br/><small>Produksi</small></div>
-              <div class="sig-name">${req.requestedBy || "..........................."}</div>
-              <div style="font-size: 10px;">Tgl. ${req.requestDate}</div>
+              <div><strong>Diketahui Oleh</strong><br/><span style="font-size: 10px;">Tgl. ${esc(approvedDateStr)}</span></div>
+              <div class="sig-name">${esc(req.warehouseApprovedBy || "...........................")}</div>
+              <div style="font-size: 10px;"><strong>Admin Gudang</strong></div>
             </div>
           </td>
           <td>
             <div class="sig-box">
-              <div><strong>Diserahkan oleh :</strong><br/><small>Gudang</small></div>
-              <div class="sig-name">${req.issuedBy || "..........................."}</div>
-              <div style="font-size: 10px;">Tgl. ${issuedDateStr}</div>
-            </div>
-          </td>
-          <td>
-            <div class="sig-box">
-              <div><strong>Manager Gudang :</strong><br/><small>ACC Gudang</small></div>
-              <div class="sig-name">${req.warehouseApprovedBy || "..........................."}</div>
-              <div style="font-size: 10px;">Tgl. ${approvedDateStr}</div>
+              <div><strong>Dibuat Oleh</strong><br/><span style="font-size: 10px;">Tgl. ${esc(req.requestDate || "..................")}</span></div>
+              <div class="sig-name">${esc(req.requestedBy || "...........................")}</div>
+              <div style="font-size: 10px;"><strong>Produksi</strong></div>
             </div>
           </td>
         </tr>
       </table>
+
+      <div class="footer-rev">Revisi : ${esc(revCode)}</div>
 
       <script>
         window.onload = function() {
@@ -157,22 +182,33 @@ export function printBPBDocument(req: MaterialRequisitionItem) {
   win.document.close();
 }
 
-export function printLBBDocument(lbb: LBBReportItem) {
+export async function printLBBDocument(lbb: LBBReportItem): Promise<void> {
   const win = window.open("", "_blank");
   if (!win) return;
 
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const kopLeftHtml = comp ? formatHtmlHeaderLeft(comp) : "";
+  const docCode = lbb.documentCode === "GDG-013-LBB" || !lbb.documentCode ? "GDG-007-LBB" : lbb.documentCode;
+  const revCode = lbb.revisionCode || "00";
+
   const isVCO = (lbb.variantType || "").toUpperCase() === "VCO";
   const uomLabel = lbb.uom || (isVCO ? "L" : "kg");
+  const isFairtrade =
+    (lbb.fairtradeStatus || "Fairtrade").toLowerCase().includes("fairtrade") &&
+    !lbb.fairtradeStatus?.toLowerCase().includes("non");
 
-  // Create dictionary of 1..300 bag weights
   const entryMap = new Map<number, number>();
-  (lbb.bagEntries || []).forEach(e => {
+  const groupLotCode = new Map<number, string>();
+  (lbb.bagEntries || []).forEach((e) => {
+    const grpIdx = e.columnGroup && e.columnGroup >= 1 ? e.columnGroup - 1 : Math.floor((e.rowNumber - 1) / 50);
+    if (e.lotCode && !groupLotCode.has(grpIdx)) {
+      groupLotCode.set(grpIdx, e.lotCode);
+    }
     if (e.weightValue != null && e.weightValue > 0) {
       entryMap.set(e.rowNumber, e.weightValue);
     }
   });
 
-  // Build 6 parallel column groups of 50 rows each
   const colGroups = [
     { start: 1, end: 50 },
     { start: 51, end: 100 },
@@ -182,7 +218,7 @@ export function printLBBDocument(lbb: LBBReportItem) {
     { start: 251, end: 300 },
   ];
 
-  const colTotals = colGroups.map(grp => {
+  const colTotals = colGroups.map((grp) => {
     let tot = 0;
     for (let r = grp.start; r <= grp.end; r++) {
       tot += entryMap.get(r) || 0;
@@ -205,10 +241,18 @@ export function printLBBDocument(lbb: LBBReportItem) {
     gridRowsHtml += "</tr>";
   }
 
-  const totalsHtml = colTotals.map(tot => `
-    <td style="border: 1px solid #000; text-align: center; font-size: 9px; font-weight: bold; background: #eee;">Tot</td>
+  const totalsHtml = colTotals
+    .map(
+      (tot) => `
+    <td style="border: 1px solid #000; text-align: center; font-size: 9px; font-weight: bold; background: #eee;">Total</td>
     <td style="border: 1px solid #000; text-align: right; font-size: 9px; font-weight: bold; background: #eee; padding: 1px 3px; font-family: monospace;">${tot > 0 ? tot.toFixed(2) : "-"}</td>
-  `).join("");
+  `
+    )
+    .join("");
+
+  const kodeHeadersHtml = colGroups
+    .map((_, idx) => `<th colspan="2">Kode : ${esc(groupLotCode.get(idx) || lbb.materialCode)}</th>`)
+    .join("");
 
   const opRole = lbb.operatorRole || (isVCO ? "Operator Filling" : "Operator Ayak");
 
@@ -216,12 +260,15 @@ export function printLBBDocument(lbb: LBBReportItem) {
     <!DOCTYPE html>
     <html>
     <head>
-      <title>LBB - ${lbb.reportNo}</title>
+      <title>LBB - ${esc(lbb.reportNo)}</title>
       <style>
         @page { size: A4 landscape; margin: 8mm 8mm 8mm 8mm; }
         body { font-family: Arial, sans-serif; font-size: 10px; color: #000; margin: 0; padding: 4px; }
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-        .doc-title { font-size: 14px; font-weight: bold; text-align: center; margin: 4px 0 6px 0; text-transform: uppercase; text-decoration: underline; }
+        .kop-left strong { font-size: 12px; display: block; }
+        .kop-left span { font-size: 9px; color: #333; display: block; }
+        .doc-title { font-size: 13px; font-weight: bold; text-align: center; margin: 2px 0; }
+        .doc-sub { font-size: 11px; font-weight: bold; text-align: center; margin-bottom: 4px; }
         .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 10px; }
         .meta-table td { padding: 2px 4px; vertical-align: top; }
         .grid-table { width: 100%; border-collapse: collapse; font-size: 9px; }
@@ -229,66 +276,63 @@ export function printLBBDocument(lbb: LBBReportItem) {
         .footer-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10px; }
         .footer-table td { vertical-align: top; }
         .summary-box { border: 1px solid #000; padding: 6px; line-height: 1.5; font-size: 10px; }
-        .sig-box { border: 1px solid #000; padding: 4px; text-align: center; min-height: 65px; display: flex; flex-direction: column; justify-content: space-between; }
-        .sig-name { font-weight: bold; text-decoration: underline; margin-top: 35px; }
+        .sig-box { border: 1px solid #000; padding: 4px; text-align: center; min-height: 68px; display: flex; flex-direction: column; justify-content: space-between; }
+        .sig-name { font-weight: bold; text-decoration: underline; margin-top: 28px; }
+        .strikethrough { text-decoration: line-through; color: #777; }
       </style>
     </head>
     <body>
       <table class="header-table">
         <tr>
-          <td style="width: 50%;">
-            <div style="font-weight: bold; font-size: 12px;">CV Manna Anugrah Sejahtera</div>
-            <div style="font-size: 9px; color: #333;">CU 820674 D-11 • 104464OC • FLO-ID 43683</div>
+          <td style="width: 55%;" class="kop-left">
+            ${kopLeftHtml}
           </td>
-          <td style="width: 50%; text-align: right; font-size: 9px;">
-            <div>Kode Form: <strong>${lbb.documentCode || "GDG-013-LBB"}</strong> • Revisi : <strong>00</strong></div>
-            <div>No. LBB: <strong>${lbb.reportNo}</strong> ${lbb.bpbNo ? `(Ref BPB: ${lbb.bpbNo})` : ""}</div>
+          <td style="width: 45%; text-align: right; font-size: 9px;">
+            <div><strong>${esc(docCode)}</strong></div>
+            <div>
+              <span class="${isFairtrade ? "" : "strikethrough"}">FAIRTRADE</span>/<span class="${!isFairtrade ? "" : "strikethrough"}">NON FAIRTRADE*</span>
+            </div>
+            <div>No. LBB: <strong>${esc(lbb.reportNo)}</strong> ${lbb.bpbNo ? `(Ref BPB: ${esc(lbb.bpbNo)})` : ""}</div>
           </td>
         </tr>
       </table>
 
-      <div class="doc-title">Laporan Permintaan Bahan Baku (LBB) — ${lbb.variantType || "GSKN"}</div>
+      <div class="doc-title">Laporan Permintaan Bahan Baku</div>
+      <div class="doc-sub">(LBB) — ${esc(lbb.variantType || "GSKN")}</div>
 
       <table class="meta-table">
         <tr>
-          <td style="width: 10%;">Tanggal</td>
-          <td style="width: 23%;">: <strong>${lbb.reportDate}</strong></td>
-          <td style="width: 12%;">No. Mesin / Mesh</td>
-          <td style="width: 22%;">: ${lbb.machineNo || "-"} / ${lbb.meshSize || "-"}</td>
-          <td style="width: 10%;">Customer</td>
-          <td style="width: 23%;">: ${lbb.customerName || "-"}</td>
+          <td style="width: 11%;">Tanggal</td>
+          <td style="width: 39%;">: <strong>${esc(lbb.reportDate)}</strong></td>
+          <td style="width: 13%;">No.Mesin / Mesh</td>
+          <td style="width: 37%;">: ${esc(lbb.machineNo || "-")} &nbsp;|&nbsp; Mesh : ${esc(lbb.meshSize || "-")}</td>
         </tr>
         <tr>
           <td>Kode Bahan</td>
-          <td>: <strong style="font-family: monospace;">${lbb.materialCode}</strong></td>
-          <td>Suplier</td>
-          <td>: ${lbb.supplierName || "-"}</td>
-          <td>Sertifikasi</td>
-          <td>: <strong>${lbb.fairtradeStatus || "Fairtrade"}</strong></td>
+          <td>: <strong style="font-family: monospace;">${esc(lbb.materialCode)}</strong></td>
+          <td>Customer</td>
+          <td>: ${esc(lbb.customerName || "-")}</td>
         </tr>
         <tr>
           <td>Nama Barang</td>
-          <td colspan="5">: <strong>${lbb.productName}</strong></td>
+          <td>: <strong>${esc(lbb.productName)}</strong></td>
+          <td>Suplier</td>
+          <td>: ${esc(lbb.supplierName || "-")}</td>
         </tr>
       </table>
 
       <table class="grid-table">
         <thead>
           <tr class="grid-header">
-            <th colspan="2">Kode : ${lbb.materialCode}</th>
-            <th colspan="2">Kode : ${lbb.materialCode}</th>
-            <th colspan="2">Kode : ${lbb.materialCode}</th>
-            <th colspan="2">Kode : ${lbb.materialCode}</th>
-            <th colspan="2">Kode : ${lbb.materialCode}</th>
-            <th colspan="2">Kode : ${lbb.materialCode}</th>
+            ${kodeHeadersHtml}
           </tr>
           <tr class="grid-header">
-            <th>No</th><th>Berat (${uomLabel})</th>
-            <th>No</th><th>Berat (${uomLabel})</th>
-            <th>No</th><th>Berat (${uomLabel})</th>
-            <th>No</th><th>Berat (${uomLabel})</th>
-            <th>No</th><th>Berat (${uomLabel})</th>
-            <th>No</th><th>Berat (${uomLabel})</th>
+            <th>No</th><th>Berat ( ${esc(uomLabel)} )</th>
+            <th>No</th><th>Berat ( ${esc(uomLabel)} )</th>
+            <th>No</th><th>Berat ( ${esc(uomLabel)} )</th>
+            <th>No</th><th>Berat ( ${esc(uomLabel)} )</th>
+            <th>No</th><th>Berat ( ${esc(uomLabel)} )</th>
+            <th>No</th><th>Berat ( ${esc(uomLabel)} )</th>
           </tr>
         </thead>
         <tbody>
@@ -303,15 +347,9 @@ export function printLBBDocument(lbb: LBBReportItem) {
         <tr>
           <td style="width: 50%;">
             <div class="summary-box">
-              <div><strong>Total Kemasan Terisi:</strong> ${lbb.totalBags} Kemasan</div>
-              <div><strong>∑ Total Bruto:</strong> ${lbb.totalGrossWeight.toFixed(2)} ${uomLabel}</div>
-              ${!isVCO ? `
-                <div><strong>Berat Plastik per Kemasan:</strong> ${lbb.plasticTarePerBag.toFixed(3)} kg &nbsp;|&nbsp; <strong>Total Tara Plastik:</strong> ${lbb.totalPlasticTare.toFixed(3)} kg</div>
-                <div><strong>∑ = Total Netto:</strong> <span style="font-size: 13px; font-weight: bold; background: #fffae6; padding: 1px 4px;">${lbb.totalNetWeight.toFixed(2)} ${uomLabel}</span></div>
-              ` : `
-                <div><strong>∑ = Total Netto:</strong> <span style="font-size: 13px; font-weight: bold; background: #fffae6; padding: 1px 4px;">${lbb.totalNetWeight.toFixed(2)} ${uomLabel}</span></div>
-              `}
-              <div style="font-size: 9px; color: #555; margin-top: 4px;">* Pilih salah satu yang sesuai &nbsp;|&nbsp; Revisi 00</div>
+              ${!isVCO ? `<div><strong>Berat Plastik :</strong> ${lbb.plasticTarePerBag.toFixed(3)} kg/kemasan (Total Tara: ${lbb.totalPlasticTare.toFixed(3)} kg)</div>` : ""}
+              <div><strong>∑ =</strong> <span style="font-size: 13px; font-weight: bold; background: #fffae6; padding: 1px 4px;">${lbb.totalNetWeight.toFixed(2)} ${esc(uomLabel)}</span> (${lbb.totalBags} Kemasan | Bruto: ${lbb.totalGrossWeight.toFixed(2)} ${esc(uomLabel)})</div>
+              <div style="font-size: 9px; color: #555; margin-top: 4px;">*Pilih salah satu yang sesuai &nbsp;|&nbsp; Revisi ${esc(revCode)}</div>
             </div>
           </td>
           <td style="width: 50%; padding-left: 20px;">
@@ -319,16 +357,16 @@ export function printLBBDocument(lbb: LBBReportItem) {
               <tr>
                 <td style="width: 50%; padding-right: 6px;">
                   <div class="sig-box">
-                    <div><strong>Dibuat Oleh</strong><br/><small>${opRole}</small></div>
-                    <div class="sig-name">${lbb.preparedBy || "..........................."}</div>
-                    <div style="font-size: 9px;">Tgl. ${lbb.preparedDate || lbb.reportDate}</div>
+                    <div><strong>Dibuat Oleh</strong><br/><span style="font-size: 9px;">Tgl. ${esc(lbb.preparedDate || lbb.reportDate)}</span></div>
+                    <div class="sig-name">${esc(lbb.preparedBy || "........................... ")}</div>
+                    <div style="font-size: 9px;"><strong>${esc(opRole)}</strong></div>
                   </div>
                 </td>
                 <td style="width: 50%; padding-left: 6px;">
                   <div class="sig-box">
-                    <div><strong>Diketahui oleh</strong><br/><small>Admin Produksi</small></div>
-                    <div class="sig-name">${lbb.acknowledgedBy || "..........................."}</div>
-                    <div style="font-size: 9px;">Tgl. ${lbb.acknowledgedDate || "................"}</div>
+                    <div><strong>Diketahui oleh</strong><br/><span style="font-size: 9px;">Tgl. ${esc(lbb.acknowledgedDate || "................")}</span></div>
+                    <div class="sig-name">${esc(lbb.acknowledgedBy || "........................... ")}</div>
+                    <div style="font-size: 9px;"><strong>Admin Produksi</strong></div>
                   </div>
                 </td>
               </tr>

@@ -11,6 +11,7 @@ import { inventoryApi, WarehouseItem, MovementItem, isWarehouseActive } from "@/
 import { productsApi, ProductItem, isProductActive, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 interface StockMovementRow {
   id: string;
@@ -231,7 +232,7 @@ export default function StockMovementsPage() {
   };
 
   // Cetak Dokumen Resmi Kartu Stok (KSB PDF View)
-  const handlePrintKSB = () => {
+  const handlePrintKSB = async () => {
     if (!selectedProduct) {
       void alert("Pilih produk terlebih dahulu untuk mencetak Kartu Stok.");
       return;
@@ -242,6 +243,7 @@ export default function StockMovementsPage() {
       void alert("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
       return;
     }
+    const companyHeader = await getDocumentCompanyHeader();
 
     const rowsHtml = ksbRows.map((r, idx) => `
       <tr>
@@ -288,7 +290,7 @@ export default function StockMovementsPage() {
         <body>
           <table class="header-table">
             <tr>
-              <td style="width: 25%; font-weight: bold; font-size: 13px;">CV MANNA ANUGRAH SEJAHTERA</td>
+              <td style="width: 25%; font-weight: bold; font-size: 13px;">${companyHeader.companyName || ""}</td>
               <td class="ksb-title">${docTitle}</td>
               <td class="doc-code" style="width: 25%;">KODE DOKUMEN: ${docCode}</td>
             </tr>
@@ -341,11 +343,11 @@ export default function StockMovementsPage() {
           <div class="signatures">
             <div>
               <div style="font-size: 11px; color: #475569;">Dibuat Oleh (Admin Gudang)</div>
-              <div class="sig-box">( Mbak Sari )</div>
+              <div class="sig-box">( ......................... )</div>
             </div>
             <div>
               <div style="font-size: 11px; color: #475569;">Diverifikasi Oleh (Spv Gudang / QC)</div>
-              <div class="sig-box">( Mas Mario / Pak Adin )</div>
+              <div class="sig-box">( ......................... )</div>
             </div>
           </div>
           <script>

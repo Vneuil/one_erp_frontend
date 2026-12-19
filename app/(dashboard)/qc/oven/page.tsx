@@ -12,16 +12,16 @@ import {
   Clock,
   Thermometer,
   Droplets,
+  Printer,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
-import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { qcApi, OvenMonitoringItem, CreateOvenMonitoringInput } from "@/lib/api/qc";
-import { exportMNOExcel, resolveMnoPicAndQc } from "@/lib/utils/export-qc-excel";
+import { exportMNOExcel, printMNODocument, resolveMnoPicAndQc } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAppStore } from "@/stores/app-store";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -216,6 +216,16 @@ export default function QCOvenPage() {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => void printMNODocument(filteredLogs)}
+            disabled={filteredLogs.length === 0}
+            className="flex items-center gap-1.5"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak Form MNO
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => exportMNOExcel(ovenLogs)}
             className="flex items-center gap-1.5"
           >
@@ -388,7 +398,7 @@ export default function QCOvenPage() {
                           onPost={() => handlePost(item.id)}
                           onEdit={() => handleOpenEdit(item)}
                           onCopy={() => { handleOpenEdit(item); setEditTarget(null); setFormData((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Oven (MNO)", record: item })}
+                          onPrint={() => void printMNODocument(item)}
                           onDelete={() => handleDelete(item.id)}
                         />
                       </td>

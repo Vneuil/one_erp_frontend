@@ -49,13 +49,18 @@ import {
   BrontolBladeMonitoringItem,
   CreateBrontolBladeInput,
 } from "@/lib/api/qc";
-import { exportMBBExcel, exportMPBExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { exportMBBExcel, exportMPBExcel, exportAllQC011MasterSuite, exportBrontolExcel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+
+const MPB_CONDITIONS = ["Baik", "Tumpul", "Gompal", "Retak", "Patah"] as const;
+const isMpbAbnormal = (cond?: string) => !!cond && cond !== "Baik";
 
 export default function BrontolAndReturnPage() {
   const alert = useAlert();
   const confirm = useConfirm();
+  const { header: companyHeader } = useDocumentCompanyHeader();
   const [activeTab, setActiveTab] = React.useState<string>("brontol");
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [stageFilter, setStageFilter] = React.useState<string>("");
@@ -108,56 +113,58 @@ export default function BrontolAndReturnPage() {
     actionDisposition: "return_to_supplier",
     supplierName: "",
     operatorName: "",
-    qcInspectorName: "Staff QC",
+    qcInspectorName: "",
     notes: "",
   });
 
   const [mbbForm, setMbbForm] = React.useState<CreateMeshBoltInput>({
-    documentCode: "QC-011-MBB. 01",
+    documentCode: "QC-054-MBB",
     formType: "MBB",
     stageCategory: "brontol",
     room: "Ruang Brontol",
     machineNo: "Mesin Brontol 01",
+    boltLocationNotes: "",
     checkDate: new Date().toISOString().slice(0, 10),
-    picResponsible: "Sajiman",
+    picResponsible: "",
     initialBoltCount: 12,
     initialIsComplete: true,
     initialIsTight: true,
     initialCondition: "Lengkap & Kencang",
     initialFindings: "",
     initialAction: "",
-    initialPicName: "Sajiman",
-    initialQcName: "Staff QC",
+    initialPicName: "",
+    initialQcName: "",
     finalBoltCount: 12,
     finalIsComplete: true,
     finalIsTight: true,
     finalCondition: "Lengkap & Kencang",
     finalFindings: "",
     finalAction: "",
-    finalPicName: "Sajiman",
-    finalQcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    finalPicName: "",
+    finalQcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
   const [mpbForm, setMpbForm] = React.useState<CreateBrontolBladeInput>({
-    documentCode: "QC-011-MPB. 01",
+    documentCode: "QC-055-MPB",
+    location: "Ruang ayak matang",
     machineNo: "Mesin Brontol 01",
+    productName: "",
+    productCode: "",
     checkDate: new Date().toISOString().slice(0, 10),
-    picResponsible: "Sajiman",
-    initialBladeCondition: "Tajam & Utuh",
-    initialHasCrack: false,
+    picResponsible: "",
+    initialCondition: "Baik",
     initialFindings: "",
     initialAction: "",
-    initialPicName: "Sajiman",
-    initialQcName: "Staff QC",
-    finalBladeCondition: "Tajam & Utuh",
-    finalHasCrack: false,
+    initialPicName: "",
+    initialQcName: "",
+    finalCondition: "Baik",
     finalFindings: "",
     finalAction: "",
-    finalPicName: "Sajiman",
-    finalQcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    finalPicName: "",
+    finalQcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -173,7 +180,7 @@ export default function BrontolAndReturnPage() {
     courierName: "",
     vehicleNumber: "",
     driverName: "",
-    preparedBy: "Staff QC / Logistik",
+    preparedBy: "",
     notes: "",
   });
 
@@ -249,7 +256,7 @@ export default function BrontolAndReturnPage() {
       actionDisposition: "return_to_supplier",
       supplierName: "",
       operatorName: "",
-      qcInspectorName: "Staff QC",
+      qcInspectorName: "",
       notes: "",
     });
     setIsCreateOpen(true);
@@ -272,7 +279,7 @@ export default function BrontolAndReturnPage() {
       actionDisposition: r.actionDisposition,
       supplierName: r.supplierName || "",
       operatorName: r.operatorName || "",
-      qcInspectorName: r.qcInspectorName || "Staff QC",
+      qcInspectorName: r.qcInspectorName || "",
       notes: r.notes || "",
     });
     setIsCreateOpen(true);
@@ -324,30 +331,31 @@ export default function BrontolAndReturnPage() {
   const handleOpenCreateMbb = () => {
     setEditMbb(null);
     setMbbForm({
-      documentCode: "QC-011-MBB. 01",
+      documentCode: "QC-054-MBB",
       formType: "MBB",
       stageCategory: "brontol",
       room: "Ruang Brontol",
       machineNo: "Mesin Brontol 01",
+      boltLocationNotes: "",
       checkDate: new Date().toISOString().slice(0, 10),
-      picResponsible: "Sajiman",
+      picResponsible: "",
       initialBoltCount: 12,
       initialIsComplete: true,
       initialIsTight: true,
       initialCondition: "Lengkap & Kencang",
       initialFindings: "",
       initialAction: "",
-      initialPicName: "Sajiman",
-      initialQcName: "Staff QC",
+      initialPicName: "",
+      initialQcName: "",
       finalBoltCount: 12,
       finalIsComplete: true,
       finalIsTight: true,
       finalCondition: "Lengkap & Kencang",
       finalFindings: "",
       finalAction: "",
-      finalPicName: "Sajiman",
-      finalQcName: "Staff QC",
-      qaVerifiedBy: "Supervisor QA",
+      finalPicName: "",
+      finalQcName: "",
+      qaVerifiedBy: "",
       notes: "",
     });
     setIsMbbOpen(true);
@@ -356,11 +364,12 @@ export default function BrontolAndReturnPage() {
   const handleOpenEditMbb = (item: MeshBoltMonitoringItem) => {
     setEditMbb(item);
     setMbbForm({
-      documentCode: item.documentCode || "QC-011-MBB. 01",
+      documentCode: item.documentCode || "QC-054-MBB",
       formType: item.formType || "MBB",
       stageCategory: item.stageCategory || "brontol",
       room: item.room || "Ruang Brontol",
       machineNo: item.machineNo,
+      boltLocationNotes: item.boltLocationNotes || "",
       checkDate: item.checkDate,
       picResponsible: item.picResponsible,
       initialBoltCount: item.initialBoltCount,
@@ -370,7 +379,7 @@ export default function BrontolAndReturnPage() {
       initialFindings: item.initialFindings || "",
       initialAction: item.initialAction || "",
       initialPicName: item.initialPicName,
-      initialQcName: item.initialQcName || "Staff QC",
+      initialQcName: item.initialQcName || "",
       finalBoltCount: item.finalBoltCount,
       finalIsComplete: item.finalIsComplete,
       finalIsTight: item.finalIsTight,
@@ -378,7 +387,7 @@ export default function BrontolAndReturnPage() {
       finalFindings: item.finalFindings || "",
       finalAction: item.finalAction || "",
       finalPicName: item.finalPicName,
-      finalQcName: item.finalQcName || "Staff QC",
+      finalQcName: item.finalQcName || "",
       qaVerifiedBy: item.qaVerifiedBy || "",
       notes: item.notes || "",
     });
@@ -431,23 +440,24 @@ export default function BrontolAndReturnPage() {
   const handleOpenCreateMpb = () => {
     setEditMpb(null);
     setMpbForm({
-      documentCode: "QC-011-MPB. 01",
+      documentCode: "QC-055-MPB",
+      location: "Ruang ayak matang",
       machineNo: "Mesin Brontol 01",
+      productName: "",
+      productCode: "",
       checkDate: new Date().toISOString().slice(0, 10),
-      picResponsible: "Sajiman",
-      initialBladeCondition: "Tajam & Utuh",
-      initialHasCrack: false,
+      picResponsible: "",
+      initialCondition: "Baik",
       initialFindings: "",
       initialAction: "",
-      initialPicName: "Sajiman",
-      initialQcName: "Staff QC",
-      finalBladeCondition: "Tajam & Utuh",
-      finalHasCrack: false,
+      initialPicName: "",
+      initialQcName: "",
+      finalCondition: "Baik",
       finalFindings: "",
       finalAction: "",
-      finalPicName: "Sajiman",
-      finalQcName: "Staff QC",
-      qaVerifiedBy: "Supervisor QA",
+      finalPicName: "",
+      finalQcName: "",
+      qaVerifiedBy: "",
       notes: "",
     });
     setIsMpbOpen(true);
@@ -456,22 +466,23 @@ export default function BrontolAndReturnPage() {
   const handleOpenEditMpb = (item: BrontolBladeMonitoringItem) => {
     setEditMpb(item);
     setMpbForm({
-      documentCode: item.documentCode || "QC-011-MPB. 01",
-      machineNo: item.machineNo,
+      documentCode: item.documentCode || "QC-055-MPB",
+      location: item.location || "Ruang ayak matang",
+      machineNo: item.machineNo || "",
+      productName: item.productName || "",
+      productCode: item.productCode || "",
       checkDate: item.checkDate,
       picResponsible: item.picResponsible,
-      initialBladeCondition: item.initialBladeCondition,
-      initialHasCrack: item.initialHasCrack,
+      initialCondition: item.initialCondition || item.initialBladeCondition || "Baik",
       initialFindings: item.initialFindings || "",
       initialAction: item.initialAction || "",
       initialPicName: item.initialPicName,
-      initialQcName: item.initialQcName || "Staff QC",
-      finalBladeCondition: item.finalBladeCondition,
-      finalHasCrack: item.finalHasCrack,
+      initialQcName: item.initialQcName || "",
+      finalCondition: item.finalCondition || item.finalBladeCondition || "Baik",
       finalFindings: item.finalFindings || "",
       finalAction: item.finalAction || "",
       finalPicName: item.finalPicName,
-      finalQcName: item.finalQcName || "Staff QC",
+      finalQcName: item.finalQcName || "",
       qaVerifiedBy: item.qaVerifiedBy || "",
       notes: item.notes || "",
     });
@@ -479,11 +490,26 @@ export default function BrontolAndReturnPage() {
   };
 
   const handleSaveMpb = async () => {
+    if (!mpbForm.productName?.trim()) {
+      await alert({
+        title: "Nama Produk Wajib Diisi",
+        message: "Masukkan Nama Produk / Barang sesuai form QC-055-MPB.",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
+      const payload: CreateBrontolBladeInput = {
+        ...mpbForm,
+        initialBladeCondition: mpbForm.initialCondition,
+        finalBladeCondition: mpbForm.finalCondition,
+        initialHasCrack: mpbForm.initialCondition === "Retak" || mpbForm.initialCondition === "Gompal" || mpbForm.initialCondition === "Patah",
+        finalHasCrack: mpbForm.finalCondition === "Retak" || mpbForm.finalCondition === "Gompal" || mpbForm.finalCondition === "Patah",
+      };
       if (editMpb) {
-        await qcApi.updateBrontolBladeLog(editMpb.id, mpbForm);
+        await qcApi.updateBrontolBladeLog(editMpb.id, payload);
       } else {
-        await qcApi.createBrontolBladeLog(mpbForm);
+        await qcApi.createBrontolBladeLog(payload);
       }
       setIsMpbOpen(false);
       setEditMpb(null);
@@ -564,7 +590,7 @@ export default function BrontolAndReturnPage() {
       courierName: "",
       vehicleNumber: "",
       driverName: "",
-      preparedBy: report.qcInspectorName || "Staff QC",
+      preparedBy: report.qcInspectorName || "",
       notes: "",
     });
     setIsReturnModalOpen(true);
@@ -686,24 +712,34 @@ export default function BrontolAndReturnPage() {
           <Badge variant="default" className="bg-rose-600 hidden sm:inline-flex">
             Auto-Trigger on QC Fail
           </Badge>
-          {(activeTab === "mbb" || activeTab === "mpb") && (
+          {(activeTab === "mbb" || activeTab === "mpb") ? (
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
-                if (activeTab === "mbb") exportMBBExcel(mbbList);
-                else if (activeTab === "mpb") exportMPBExcel(mpbList);
+                if (activeTab === "mbb") exportMBBExcel(mbbList, month);
+                else if (activeTab === "mpb") exportMPBExcel(mpbList, month);
               }}
               className="flex items-center gap-1.5 text-emerald-700 border-emerald-300"
             >
               <Download className="h-4 w-4" />
               Export {activeTab.toUpperCase()} Excel
             </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => exportBrontolExcel(reports, returns, month)}
+              className="flex items-center gap-1.5 text-emerald-700 border-emerald-300"
+            >
+              <Download className="h-4 w-4" />
+              Export Brontol & Retur Excel
+            </Button>
           )}
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportMasterQC011Excel()}
+            onClick={() => exportAllQC011MasterSuite(month)}
             className="flex items-center gap-1.5 text-emerald-700 border-emerald-500 hover:bg-emerald-50"
             title="Download Master Workbook 9 Sheet (MNJ, MNG, MNP, MNB, MNM Mentah/Matang, MMV, MBB, MPB)"
           >
@@ -1179,12 +1215,16 @@ export default function BrontolAndReturnPage() {
               <div className="border-b pb-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-lg font-bold tracking-tight text-gray-900">
-                      CV MANNA ANUGRAH SEJAHTERA
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      CU 820674 D-11 | 104464OC | FLO-ID 43683 | Sertifikasi: FAIRTRADE / ORGANIC
-                    </p>
+                    {companyHeader.companyName && (
+                      <h2 className="text-lg font-bold tracking-tight text-gray-900">
+                        {companyHeader.companyName}
+                      </h2>
+                    )}
+                    {companyHeader.certificationCodes && (
+                      <p className="text-xs text-muted-foreground">
+                        {companyHeader.certificationCodes}
+                      </p>
+                    )}
                   </div>
                   <div className="text-right">
                     <Badge variant="outline" className="text-sm font-mono border-gray-400">
@@ -1352,10 +1392,10 @@ export default function BrontolAndReturnPage() {
                             )}
                           </td>
                           <td className="p-3 font-medium text-gray-800">
-                            {item.picResponsible || item.finalPicName || "Sajiman"}
+                            {item.picResponsible || item.finalPicName || "-"}
                           </td>
                           <td className="p-3">
-                            <div>QC: {item.finalQcName || "Staff QC"}</div>
+                            <div>QC: {item.finalQcName || "-"}</div>
                             <div className="text-[11px] text-muted-foreground">QA: {item.qaVerifiedBy || "-"}</div>
                           </td>
                           <td className="p-3 text-center">
@@ -1414,7 +1454,7 @@ export default function BrontolAndReturnPage() {
                     <tr className="bg-muted/60 border-b text-muted-foreground font-semibold">
                       <th className="p-3">No. Dokumen</th>
                       <th className="p-3">Tanggal</th>
-                      <th className="p-3">Mesin Brontol</th>
+                      <th className="p-3">Lokasi &amp; Produk</th>
                       <th className="p-3">Kondisi Pisau Awal</th>
                       <th className="p-3">Kondisi Pisau Akhir</th>
                       <th className="p-3">Temuan & Tindakan</th>
@@ -1434,36 +1474,49 @@ export default function BrontolAndReturnPage() {
                         </td>
                       </tr>
                     ) : (
-                      mpbList.map((item) => (
+                      mpbList.map((item) => {
+                        const initCond = item.initialCondition || item.initialBladeCondition || "Baik";
+                        const finalCond = item.finalCondition || item.finalBladeCondition || "Baik";
+                        const initBad = isMpbAbnormal(initCond) || !!item.initialHasCrack;
+                        const finalBad = isMpbAbnormal(finalCond) || !!item.finalHasCrack;
+                        return (
                         <tr key={item.id} className="hover:bg-muted/30">
                           <td className="p-3 font-mono font-medium text-primary">{item.documentNo}</td>
                           <td className="p-3 whitespace-nowrap">{item.checkDate}</td>
-                          <td className="p-3 font-medium">{item.machineNo}</td>
                           <td className="p-3">
-                            <div>{item.initialBladeCondition}</div>
+                            <div className="font-medium">{item.productName || item.machineNo || "-"}</div>
                             <div className="text-[11px] text-muted-foreground">
-                              {item.initialHasCrack ? "⚠️ Ada Retak/Gompal" : "Bebas Cacat"}
+                              {item.location || "Ruang ayak matang"}
+                              {item.productCode ? ` (${item.productCode})` : ""}
                             </div>
                           </td>
                           <td className="p-3">
-                            <div className={item.finalHasCrack ? "text-rose-600 font-bold" : ""}>
-                              {item.finalBladeCondition}
-                            </div>
+                            <div>{initCond}</div>
                             <div className="text-[11px] text-muted-foreground">
-                              {item.finalHasCrack ? "⚠️ Ada Retak/Gompal" : "Bebas Cacat"}
+                              {initBad ? "⚠️ Perlu Perhatian" : "Bebas Cacat"}
                             </div>
                           </td>
                           <td className="p-3">
-                            <div>{item.finalFindings || "-"}</div>
-                            {item.finalAction && (
-                              <div className="text-[11px] text-muted-foreground">Aksi: {item.finalAction}</div>
+                            <div className={finalBad ? "text-rose-600 font-bold" : ""}>
+                              {finalCond}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">
+                              {finalBad ? "⚠️ Perlu Perhatian" : "Bebas Cacat"}
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            <div>{item.finalFindings || item.initialFindings || "-"}</div>
+                            {(item.finalAction || item.initialAction) && (
+                              <div className="text-[11px] text-muted-foreground">
+                                Aksi: {item.finalAction || item.initialAction}
+                              </div>
                             )}
                           </td>
                           <td className="p-3 font-medium text-gray-800">
-                            {item.picResponsible || item.finalPicName || "Sajiman"}
+                            {item.picResponsible || item.finalPicName || "-"}
                           </td>
                           <td className="p-3">
-                            <div>QC: {item.finalQcName || "Staff QC"}</div>
+                            <div>QC: {item.finalQcName || "-"}</div>
                             <div className="text-[11px] text-muted-foreground">QA: {item.qaVerifiedBy || "-"}</div>
                           </td>
                           <td className="p-3 text-center">
@@ -1503,7 +1556,8 @@ export default function BrontolAndReturnPage() {
                             />
                           </td>
                         </tr>
-                      ))
+                      );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -1938,9 +1992,11 @@ export default function BrontolAndReturnPage() {
             <div className="space-y-4 p-2">
               {/* Header printable */}
               <div className="border-b pb-3 text-center">
-                <div className="text-xs text-muted-foreground uppercase font-semibold">
-                  CV MANNA ANUGRAH SEJAHTERA
-                </div>
+                {companyHeader.companyName && (
+                  <div className="text-xs text-muted-foreground uppercase font-semibold">
+                    {companyHeader.companyName}
+                  </div>
+                )}
                 <h2 className="text-lg font-bold text-gray-900 mt-0.5">
                   LAPORAN BRONTOL & KETIDAKSESUAIAN MUTU (REP-013-KSB)
                 </h2>
@@ -2060,7 +2116,7 @@ export default function BrontolAndReturnPage() {
                   <div className="h-12 flex items-center justify-center font-serif text-sm">
                     ( Disetujui )
                   </div>
-                  <p className="font-medium">Supervisor QA</p>
+                  <p className="font-medium">QA / Kepala Produksi</p>
                 </div>
               </div>
 
@@ -2091,7 +2147,7 @@ export default function BrontolAndReturnPage() {
         size="xl"
         bodyClassName="space-y-4"
         title={<span className="flex items-center gap-2"><Nut className="h-5 w-5 text-amber-600" />
-              {editMbb ? `Edit Form QC-011-MBB. 01 (${editMbb.documentNo})` : "Form QC-011-MBB. 01: Monitoring Mur & Baut Mesin Brontol"}</span>}
+              {editMbb ? `Edit Form QC-054-MBB (${editMbb.documentNo})` : "Form QC-054-MBB: Monitoring Mur & Baut Mesin Brontol"}</span>}
       >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -2108,6 +2164,15 @@ export default function BrontolAndReturnPage() {
               <Input
                 value={mbbForm.machineNo}
                 onChange={(e) => setMbbForm({ ...mbbForm, machineNo: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="font-semibold">Keterangan Lokasi Baut</label>
+              <Input
+                placeholder="Contoh: Hopper atas, casing kiri, penutup rotor..."
+                value={mbbForm.boltLocationNotes || ""}
+                onChange={(e) => setMbbForm({ ...mbbForm, boltLocationNotes: e.target.value })}
                 className="mt-1"
               />
             </div>
@@ -2208,7 +2273,7 @@ export default function BrontolAndReturnPage() {
         size="xl"
         bodyClassName="space-y-4"
         title={<span className="flex items-center gap-2"><Scissors className="h-5 w-5 text-rose-600" />
-              {editMpb ? `Edit Form QC-011-MPB. 01 (${editMpb.documentNo})` : "Form QC-011-MPB. 01: Monitoring Bilah Pisau Mesin Brontol"}</span>}
+              {editMpb ? `Edit Form QC-055-MPB (${editMpb.documentNo})` : "Form QC-055-MPB: Monitoring Bilah Pisau Mesin Brontol"}</span>}
       >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -2221,10 +2286,29 @@ export default function BrontolAndReturnPage() {
               />
             </div>
             <div>
-              <label className="font-semibold">Nomor Mesin Brontol *</label>
+              <label className="font-semibold">Lokasi *</label>
               <Input
-                value={mpbForm.machineNo}
-                onChange={(e) => setMpbForm({ ...mpbForm, machineNo: e.target.value })}
+                value={mpbForm.location || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, location: e.target.value })}
+                placeholder="Ruang ayak matang"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-semibold">Nama Produk *</label>
+              <Input
+                value={mpbForm.productName || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, productName: e.target.value })}
+                placeholder="Nama produk / barang"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-semibold">Kode Produk</label>
+              <Input
+                value={mpbForm.productCode || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, productCode: e.target.value })}
+                placeholder="SKU / Kode produk"
                 className="mt-1"
               />
             </div>
@@ -2246,73 +2330,87 @@ export default function BrontolAndReturnPage() {
             <div>
               <label className="font-semibold">Verifikasi QA</label>
               <Input
-                value={mpbForm.qaVerifiedBy}
+                value={mpbForm.qaVerifiedBy || ""}
                 onChange={(e) => setMpbForm({ ...mpbForm, qaVerifiedBy: e.target.value })}
                 className="mt-1"
               />
             </div>
 
             <div className="col-span-2 border-t pt-2 font-semibold text-primary">
-              Integritas Bilah Pisau Mesin Brontol
+              Kondisi Bilah Pisau Mesin Brontol
             </div>
             <div>
-              <label className="font-medium">Kondisi Pisau Awal</label>
-              <Input
-                value={mpbForm.initialBladeCondition}
-                onChange={(e) => setMpbForm({ ...mpbForm, initialBladeCondition: e.target.value })}
-                className="mt-1"
-              />
+              <label className="font-medium">Kondisi Pisau Awal *</label>
+              <select
+                value={mpbForm.initialCondition || "Baik"}
+                onChange={(e) => setMpbForm({ ...mpbForm, initialCondition: e.target.value })}
+                className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs"
+              >
+                {MPB_CONDITIONS.map((cond) => (
+                  <option key={cond} value={cond}>
+                    {cond}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
-              <label className="font-medium">Kondisi Pisau Akhir</label>
-              <Input
-                value={mpbForm.finalBladeCondition}
-                onChange={(e) => setMpbForm({ ...mpbForm, finalBladeCondition: e.target.value })}
-                className="mt-1"
-              />
+              <label className="font-medium">Kondisi Pisau Akhir *</label>
+              <select
+                value={mpbForm.finalCondition || "Baik"}
+                onChange={(e) => setMpbForm({ ...mpbForm, finalCondition: e.target.value })}
+                className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs"
+              >
+                {MPB_CONDITIONS.map((cond) => (
+                  <option key={cond} value={cond}>
+                    {cond}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="initialHasCrack"
-                checked={mpbForm.initialHasCrack}
-                onChange={(e) => setMpbForm({ ...mpbForm, initialHasCrack: e.target.checked })}
-                className="rounded border-gray-300"
-              />
-              <label htmlFor="initialHasCrack" className="text-xs">
-                Ada Retak / Gompal di Awal
-              </label>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="finalHasCrack"
-                checked={mpbForm.finalHasCrack}
-                onChange={(e) => setMpbForm({ ...mpbForm, finalHasCrack: e.target.checked })}
-                className="rounded border-gray-300 text-rose-600"
-              />
-              <label htmlFor="finalHasCrack" className="text-xs font-semibold text-rose-700">
-                Ada Retak / Gompal di Akhir (Bahaya)
-              </label>
-            </div>
-
-            {mpbForm.finalHasCrack && (
+            {(isMpbAbnormal(mpbForm.initialCondition) || isMpbAbnormal(mpbForm.finalCondition)) && (
               <div className="col-span-2 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>
-                  <strong>AUTO-TRIGGER BRONTOL REPORT:</strong> Bilah pisau mesin brontol terdeteksi gompal atau retak!
-                  Sistem otomatis mencatat laporan kegagalan mutu dan produk harus disaring metal detector ulang.
+                  <strong>PERINGATAN INTEGRITAS PISAU:</strong> Kondisi bilah pisau bukan Baik ({mpbForm.finalCondition}).
+                  Catat temuan &amp; tindakan korektif serta pastikan produk diperiksa metal detector ulang.
                 </span>
               </div>
             )}
 
-            <div className="col-span-2">
-              <label className="font-medium">Temuan / Tindakan Korektif</label>
+            <div>
+              <label className="font-medium">Temuan Awal</label>
               <Input
-                placeholder="Tuliskan jika ada pengasahan, pergantian bilah pisau..."
-                value={mpbForm.finalFindings}
+                placeholder="Temuan pemeriksaan awal..."
+                value={mpbForm.initialFindings || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, initialFindings: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-medium">Tindakan Awal</label>
+              <Input
+                placeholder="Tindakan perbaikan awal..."
+                value={mpbForm.initialAction || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, initialAction: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-medium">Temuan Akhir</label>
+              <Input
+                placeholder="Tuliskan jika ada ketidaksesuaian..."
+                value={mpbForm.finalFindings || ""}
                 onChange={(e) => setMpbForm({ ...mpbForm, finalFindings: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-medium">Tindakan Korektif Akhir</label>
+              <Input
+                placeholder="Pengasahan, penggantian bilah pisau..."
+                value={mpbForm.finalAction || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, finalAction: e.target.value })}
                 className="mt-1"
               />
             </div>

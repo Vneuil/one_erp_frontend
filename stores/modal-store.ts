@@ -3,7 +3,7 @@ import * as React from "react";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 
 export type ModalVariant = "default" | "destructive" | "warning" | "info" | "success";
-export type GlobalModalSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
+export type GlobalModalSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "full";
 
 export interface CustomModalOptions {
   title?: React.ReactNode;
@@ -14,6 +14,11 @@ export interface CustomModalOptions {
   footer?: React.ReactNode;
   dismissible?: boolean;
   contentClassName?: string;
+  resizable?: boolean;
+  defaultMaximized?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  persistSizeKey?: string;
 }
 
 export interface ConfirmModalOptions {
@@ -75,6 +80,11 @@ interface ModalState {
   customFooter?: React.ReactNode;
   customDismissible: boolean;
   customContentClassName?: string;
+  customResizable: boolean;
+  customDefaultMaximized: boolean;
+  customMinWidth?: number;
+  customMinHeight?: number;
+  customPersistSizeKey?: string;
   setPromptValue: (val: string) => void;
   onConfirmAction?: () => Promise<void> | void;
   _resolve?: (confirmed: boolean) => void;
@@ -234,6 +244,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
   customFooter: undefined,
   customDismissible: true,
   customContentClassName: undefined,
+  customResizable: true,
+  customDefaultMaximized: false,
+  customMinWidth: undefined,
+  customMinHeight: undefined,
+  customPersistSizeKey: undefined,
   setPromptValue: (val) => set({ promptValue: val }),
   onConfirmAction: undefined,
   _resolve: undefined,
@@ -269,6 +284,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
         customFooter: undefined,
         customDismissible: true,
         customContentClassName: undefined,
+        customResizable: true,
+        customDefaultMaximized: false,
+        customMinWidth: undefined,
+        customMinHeight: undefined,
+        customPersistSizeKey: undefined,
         _resolve: resolve,
         _resolvePrompt: undefined,
       });
@@ -305,6 +325,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
         customFooter: undefined,
         customDismissible: true,
         customContentClassName: undefined,
+        customResizable: true,
+        customDefaultMaximized: false,
+        customMinWidth: undefined,
+        customMinHeight: undefined,
+        customPersistSizeKey: undefined,
         _resolve: () => resolve(),
         _resolvePrompt: undefined,
       });
@@ -344,6 +369,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
         customFooter: undefined,
         customDismissible: true,
         customContentClassName: undefined,
+        customResizable: true,
+        customDefaultMaximized: false,
+        customMinWidth: undefined,
+        customMinHeight: undefined,
+        customPersistSizeKey: undefined,
         _resolve: undefined,
         _resolvePrompt: resolve,
       });
@@ -377,6 +407,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
       customFooter: options.footer,
       customDismissible: options.dismissible ?? true,
       customContentClassName: options.contentClassName,
+      customResizable: options.resizable ?? true,
+      customDefaultMaximized: options.defaultMaximized ?? false,
+      customMinWidth: options.minWidth,
+      customMinHeight: options.minHeight,
+      customPersistSizeKey: options.persistSizeKey,
       onConfirmAction: undefined,
       _resolve: undefined,
       _resolvePrompt: undefined,
@@ -407,6 +442,11 @@ export const useModalStore = create<ModalState>((set, get) => ({
           customContent: undefined,
           customFooter: undefined,
           customContentClassName: undefined,
+          customResizable: true,
+          customDefaultMaximized: false,
+          customMinWidth: undefined,
+          customMinHeight: undefined,
+          customPersistSizeKey: undefined,
         });
       }
     }, 200);

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarFinishedGoodsItem, CreateLiquidSugarFinishedGoodsInput } from "@/lib/api/qc";
 import { exportPJCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
@@ -47,8 +48,8 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
     brixValue: 75.5,
     inspectionDecision: "LOLOS",
     notes: "",
-    qcPersonnelName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    qcPersonnelName: "",
+    qaVerifiedBy: "",
     qaVerifiedDate: new Date().toISOString().slice(0, 10),
   });
 
@@ -206,6 +207,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
                         });
                         setIsOpen(true);
                       }}
+                      onPrint={() => printQcRecord({ title: "Pemeriksaan Produk Jadi Gula Cair (QC-048-PJC)", docCode: "QC-048-PJC", revision: it.revisionCode || "00", record: it })}
                       onDelete={() => handleDelete(it.id)}
                     />
                   </td>

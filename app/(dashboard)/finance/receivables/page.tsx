@@ -238,7 +238,7 @@ export default function ReceivablesPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="font-semibold">Nominal (IDR) *</label>
-                  <Input type="number" min={1} max={payTarget.outstanding} value={payAmount} onChange={(e) => setPayAmount(Number(e.target.value))} required />
+                  <Input type="number" step="any" min={0.01} max={payTarget.outstanding} value={payAmount} onChange={(e) => setPayAmount(Number(e.target.value))} required className="tabular-nums" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">

@@ -183,7 +183,7 @@ export function Step9LHPSerials({
           <div>
             <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
               <QrCode className="h-4 w-4 text-blue-600" />
-              Algoritma Barcode Traceability Massal (Manna Coding Standard)
+              Algoritma Barcode Traceability Massal (Standar Pengkodean Batch)
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Format: <code>26N48{batch.supplierCode}001</code> s/d{" "}
@@ -218,7 +218,7 @@ export function Step9LHPSerials({
             </div>
           ) : (
             <div className="text-center py-6 text-xs text-muted-foreground">
-              Klik tombol &quot;Generate Barcode Serial&quot; di atas untuk membuat nomor serial unik sak sesuai standar Manna.
+              Klik tombol &quot;Generate Barcode Serial&quot; di atas untuk membuat nomor serial unik sak sesuai standar kode batch produksi.
             </div>
           )}
         </CardContent>

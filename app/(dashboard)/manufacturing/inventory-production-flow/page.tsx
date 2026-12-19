@@ -445,7 +445,7 @@ export default function InventoryProductionFlowPage() {
       {/* ─── HEADER UTAMA & TABS MODE ──────────────────────────────────────── */}
       <PageHeader
         title="Inventory & Production End to End"
-        description="Alur operasional terpadu: Dari Penerimaan Bahan Masuk Gudang (GD-007-LBM) hingga Serah Terima Barang Jadi (GDG-009-LST)"
+        description="Alur operasional terpadu: Dari Penerimaan Bahan Masuk Gudang (GDG-001-LBM) hingga Serah Terima Barang Jadi (GDG-009-LST)"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Tabs

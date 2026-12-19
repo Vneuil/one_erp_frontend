@@ -15,6 +15,7 @@ import {
   Sparkles,
   Trash2,
   FileSpreadsheet,
+  Printer,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ import {
   CreateLHPInput,
   CreateLHPItemInput,
 } from "@/lib/api/manufacturing";
-import { exportLHPExcel } from "@/lib/utils/export-wip-excel";
+import { exportLHPExcel, printLHPDocument } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
@@ -52,9 +53,10 @@ export default function ManufacturingLHPPage() {
   const [packingDate, setPackingDate] = React.useState<string>(new Date().toISOString().slice(0, 10));
   const [packingStartTime, setPackingStartTime] = React.useState<string>("08:00");
   const [packingEndTime, setPackingEndTime] = React.useState<string>("16:30");
-  const [productionPic, setProductionPic] = React.useState<string>("Tim Produksi");
-  const [adminPic, setAdminPic] = React.useState<string>("Sari Dwi A.");
+  const [productionPic, setProductionPic] = React.useState<string>("");
+  const [adminPic, setAdminPic] = React.useState<string>("");
   const [evaluationNotes, setEvaluationNotes] = React.useState<string>("");
+  const [notes, setNotes] = React.useState<string>("");
 
   const [items, setItems] = React.useState<CreateLHPItemInput[]>([
     {
@@ -104,9 +106,10 @@ export default function ManufacturingLHPPage() {
     setPackingDate(new Date().toISOString().slice(0, 10));
     setPackingStartTime("08:00");
     setPackingEndTime("16:30");
-    setProductionPic("Tim Produksi");
-    setAdminPic("Sari Dwi A.");
+    setProductionPic("");
+    setAdminPic("");
     setEvaluationNotes("");
+    setNotes("");
     setItems([
       {
         itemNo: 1,
@@ -136,9 +139,10 @@ export default function ManufacturingLHPPage() {
     setPackingDate(r.packingDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
     setPackingStartTime(r.packingStartTime || "");
     setPackingEndTime(r.packingEndTime || "");
-    setProductionPic(r.productionPic || "Tim Produksi");
+    setProductionPic(r.productionPic || "");
     setAdminPic(r.adminPic || "");
     setEvaluationNotes(r.evaluationNotes || "");
+    setNotes(r.notes || "");
     const mappedItems: CreateLHPItemInput[] = (r.items || []).map((it, idx) => ({
       itemNo: it.itemNo || idx + 1,
       rawMaterialCode: it.rawMaterialCode || "",
@@ -278,6 +282,7 @@ export default function ManufacturingLHPPage() {
         productionPic,
         adminPic,
         evaluationNotes,
+        notes,
         items: sanitizedItems,
       };
       if (editTarget) {
@@ -542,6 +547,15 @@ export default function ManufacturingLHPPage() {
                             <Download className="h-3.5 w-3.5" />
                             Excel
                           </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 text-xs"
+                            onClick={() => void printLHPDocument(r)}
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Print
+                          </Button>
                           {r.status !== "transferred" && (
                             <Button
                               size="sm"
@@ -794,13 +808,23 @@ export default function ManufacturingLHPPage() {
               </div>
             </div>
 
-            <div>
-              <label className="text-xs font-medium">Evaluasi Realisasi Packing</label>
-              <Input
-                placeholder="Bila hasil realisasi kurang dari batas minimal maka catat evaluasinya..."
-                value={evaluationNotes}
-                onChange={(e) => setEvaluationNotes(e.target.value)}
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium">Evaluasi Realisasi Packing</label>
+                <Input
+                  placeholder="Bila hasil realisasi kurang dari batas minimal maka catat evaluasinya..."
+                  value={evaluationNotes}
+                  onChange={(e) => setEvaluationNotes(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium">Catatan Tambahan</label>
+                <Input
+                  placeholder="Catatan tambahan LHP..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
             </div>
 
             <GlobalModalFooter>

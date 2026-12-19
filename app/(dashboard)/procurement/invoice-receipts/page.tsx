@@ -177,7 +177,7 @@ export default function InvoiceReceiptsPage() {
           if (!isSubmitting) setIsNewOpen(open);
         }}
         dismissible={!isSubmitting}
-        size="2xl"
+        size="3xl"
         contentClassName="sm:overflow-visible"
         title={
           <span className="flex items-center gap-2">
@@ -215,70 +215,113 @@ export default function InvoiceReceiptsPage() {
             </div>
 
             <div className="border rounded-md p-3 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-foreground">Daftar Tagihan (Invoices)</label>
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-7 text-xs"
-                  onClick={() => setLines([...lines, { invoiceNo: "", amount: 0, remarks: "" }])}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs shrink-0"
+                  onClick={() => setLines((prev) => [...prev, { invoiceNo: "", amount: 0, remarks: "" }])}
                 >
                   <Plus className="h-3 w-3 mr-1" /> Tambah Baris
                 </Button>
               </div>
-              
-              {lines.map((line, i) => (
-                <div key={i} className="flex gap-2 items-center">
-                  <Input 
-                    placeholder="No. Invoice" 
-                    value={line.invoiceNo} 
-                    onChange={(e) => {
-                      const newLines = [...lines];
-                      newLines[i].invoiceNo = e.target.value;
-                      setLines(newLines);
-                    }} 
-                    required 
-                    className="text-xs"
-                  />
-                  <Input 
-                    type="number" 
-                    placeholder="Nominal" 
-                    value={line.amount || ""} 
-                    onChange={(e) => {
-                      const newLines = [...lines];
-                      newLines[i].amount = Number(e.target.value);
-                      setLines(newLines);
-                    }} 
-                    required 
-                    className="text-xs w-32"
-                  />
-                  <Input 
-                    placeholder="Keterangan (opsional)" 
-                    value={line.remarks} 
-                    onChange={(e) => {
-                      const newLines = [...lines];
-                      newLines[i].remarks = e.target.value;
-                      setLines(newLines);
-                    }} 
-                    className="text-xs"
-                  />
-                  {lines.length > 1 && (
-                    <Button 
-                      type="button" 
-                      variant="ghost" 
-                      className="text-rose-500 h-8 px-2"
-                      onClick={() => {
-                        const newLines = [...lines];
-                        newLines.splice(i, 1);
-                        setLines(newLines);
-                      }}
-                    >
-                      X
-                    </Button>
-                  )}
-                </div>
-              ))}
+
+              <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.15fr)_minmax(190px,1.25fr)_minmax(0,1.25fr)_2rem] gap-2 text-[11px] font-medium text-muted-foreground px-0.5">
+                <span>No. Invoice *</span>
+                <span>Nominal (Rp) *</span>
+                <span>Keterangan (opsional)</span>
+                <span aria-hidden="true" />
+              </div>
+
+              <div className="space-y-2.5 sm:space-y-2">
+                {lines.map((line, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.15fr)_minmax(190px,1.25fr)_minmax(0,1.25fr)_2rem] gap-2 items-center rounded-md border border-border/70 p-2.5 sm:border-0 sm:p-0"
+                  >
+                    <div className="space-y-1 sm:space-y-0">
+                      <label className="block sm:hidden text-[11px] font-medium text-muted-foreground">
+                        No. Invoice *
+                      </label>
+                      <Input
+                        placeholder="No. Invoice"
+                        value={line.invoiceNo}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setLines((prev) =>
+                            prev.map((item, idx) => (idx === i ? { ...item, invoiceNo: value } : item))
+                          );
+                        }}
+                        required
+                        className="w-full text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1 sm:space-y-0">
+                      <label className="block sm:hidden text-[11px] font-medium text-muted-foreground">
+                        Nominal (Rp) *
+                      </label>
+                      <Input
+                        type="number"
+                        min={0}
+                        step="any"
+                        placeholder="Nominal (Rp)"
+                        value={line.amount || ""}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          setLines((prev) =>
+                            prev.map((item, idx) => (idx === i ? { ...item, amount: value } : item))
+                          );
+                        }}
+                        required
+                        className="w-full text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1 sm:space-y-0">
+                      <label className="block sm:hidden text-[11px] font-medium text-muted-foreground">
+                        Keterangan (opsional)
+                      </label>
+                      <Input
+                        placeholder="Keterangan (opsional)"
+                        value={line.remarks}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setLines((prev) =>
+                            prev.map((item, idx) => (idx === i ? { ...item, remarks: value } : item))
+                          );
+                        }}
+                        className="w-full text-xs"
+                      />
+                    </div>
+                    <div className="flex justify-end sm:justify-center">
+                      {lines.length > 1 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="text-rose-500 h-8 w-8 px-0 text-xs"
+                          aria-label={`Hapus baris ${i + 1}`}
+                          onClick={() => {
+                            setLines((prev) => prev.filter((_, idx) => idx !== i));
+                          }}
+                        >
+                          X
+                        </Button>
+                      ) : (
+                        <span className="hidden sm:block w-8" aria-hidden="true" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border/70 text-xs">
+                <span className="font-medium text-muted-foreground">Total Nominal</span>
+                <MoneyDisplay
+                  amount={lines.reduce((sum, l) => sum + (Number(l.amount) || 0), 0)}
+                  className="text-sm font-bold text-emerald-700"
+                />
+              </div>
             </div>
 
             <GlobalModalFooter>

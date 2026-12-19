@@ -12,8 +12,11 @@ import {
   AlertTriangle,
   Eye,
   Info,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { exportPBKExcel } from "@/lib/utils/export-qc-excel";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -152,8 +155,8 @@ export default function PackagingQualityPage() {
     passedSpec: "Sesuai",
     failedQty: 0,
     failedCondition: "",
-    qcName: "Staff QC",
-    qaName: "Mario (QA/QC Spv)",
+    qcName: "",
+    qaName: "",
     notes: "",
   });
 
@@ -177,8 +180,8 @@ export default function PackagingQualityPage() {
       passedSpec: "Sesuai",
       failedQty: 0,
       failedCondition: "",
-      qcName: "Adin (QC Inspector)",
-      qaName: "Mario (QA Spv)",
+      qcName: "",
+      qaName: "",
       notes: "",
     });
     setFormError(null);
@@ -288,12 +291,19 @@ export default function PackagingQualityPage() {
   };
 
   // Export PDF sesuai format form-QC-003-PBK. 02 (Pemeriksaan Barang Kemas).docx (Revisi 03)
-  const handleExportPdf = (singleItem?: PackagingCheckItem) => {
+  const handleExportPdf = async (singleItem?: PackagingCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       void alert("Gagal membuka jendela export PDF. Izinkan popup browser.");
       return;
     }
+    const comp = await getDocumentCompanyHeader().catch(() => null);
+    const certHtml = (comp?.certificationCodes || "")
+      .split(/\r?\n|•|\//)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((c) => `<div>${escHtml(c)}</div>`)
+      .join("");
 
     const itemsToPrint = singleItem ? [singleItem] : filteredChecks;
     const sample = itemsToPrint[0];
@@ -549,7 +559,12 @@ export default function PackagingQualityPage() {
               <col style="width: 12.26%;" />
             </colgroup>
             <tr>
-              <td class="hdr-left">CV Manna Anugrah Sejahtera</td>
+              <td class="hdr-left">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  ${comp?.logoDataUrl ? `<img src="${comp.logoDataUrl}" alt="" style="max-height: 34px; max-width: 90px; object-fit: contain; flex-shrink: 0;" />` : ""}
+                  <span>${escHtml(comp?.companyName || "")}</span>
+                </div>
+              </td>
               <td class="hdr-mid"></td>
               <td class="hdr-right">QC-003-PBK</td>
             </tr>
@@ -557,9 +572,7 @@ export default function PackagingQualityPage() {
 
           <div class="hdr-sub">
             <div>
-              <div>CU 820674 D-1</div>
-              <div>104464OC</div>
-              <div>FLO-ID 43683</div>
+              ${certHtml}
             </div>
             <div class="hdr-ft">${ftHeader}</div>
           </div>
@@ -599,7 +612,7 @@ export default function PackagingQualityPage() {
                 <th rowspan="2">Nama Barang</th>
                 <th rowspan="2">Kode Bahan Kemas</th>
                 <th rowspan="2">Bahan</th>
-                <th rowspan="2">Warnadasar</th>
+                <th rowspan="2">Warna Dasar</th>
                 <th rowspan="2">Dimensi</th>
                 <th colspan="2">Jumlah</th>
                 <th colspan="3">Lolos</th>
@@ -837,6 +850,16 @@ export default function PackagingQualityPage() {
         description="Form QC-003-PBK (Revisi 03) — Verifikasi fisik, warna dasar, dimensi, kondisi, dan kepatuhan spek bahan kemas yang masuk."
       >
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 text-xs text-emerald-700 border-emerald-300"
+            onClick={() => exportPBKExcel(checks)}
+            disabled={loading}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Export Excel (PBK)
+          </Button>
           <Button
             variant="outline"
             size="sm"

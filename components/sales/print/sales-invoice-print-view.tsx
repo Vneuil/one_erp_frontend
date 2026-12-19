@@ -24,6 +24,7 @@ interface SalesInvoicePrintViewProps {
   salesOrder?: SalesOrderItem | null;
   products: ProductItem[];
   bankAccount: ResolvedBankAccount | null;
+  shippingCourier?: string;
   showSignature?: boolean;
 }
 
@@ -36,6 +37,7 @@ export function SalesInvoicePrintView({
   salesOrder,
   products,
   bankAccount,
+  shippingCourier,
   showSignature = true,
 }: SalesInvoicePrintViewProps) {
   const currency = (invoice.currency || company?.currency || "IDR").toUpperCase();
@@ -71,6 +73,12 @@ export function SalesInvoicePrintView({
       : numberToWordsCurrencyEnglish(invoice.totalAmount, currency);
 
   const noteDisplay = invoice.notes || company?.defaultInvoiceNote || "";
+  const resolvedCourier = (
+    shippingCourier ||
+    invoice.shippingCourier ||
+    salesOrder?.shippingCourier ||
+    ""
+  ).trim();
 
   return (
     <div className="bg-white text-black font-sans text-[11px] leading-snug">
@@ -134,6 +142,13 @@ export function SalesInvoicePrintView({
                   <td className="font-semibold pr-2 py-0.5">Ref. PO Customer</td>
                   <td className="pr-1.5 py-0.5">:</td>
                   <td className="py-0.5">{salesOrder.customerPoNumber}</td>
+                </tr>
+              )}
+              {resolvedCourier && (
+                <tr>
+                  <td className="font-semibold pr-2 py-0.5">Jasa Kirim</td>
+                  <td className="pr-1.5 py-0.5">:</td>
+                  <td className="py-0.5">{resolvedCourier}</td>
                 </tr>
               )}
               <tr>

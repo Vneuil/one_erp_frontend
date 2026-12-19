@@ -176,7 +176,7 @@ export default function RequisitionsPage() {
 
   // Dialog state: ACC Gudang
   const [accTarget, setAccTarget] = React.useState<MaterialRequisitionItem | null>(null);
-  const [accApprover, setAccApprover] = React.useState<string>("Manager Gudang (Abel)");
+  const [accApprover, setAccApprover] = React.useState<string>("");
   const [accNotes, setAccNotes] = React.useState<string>("");
   const [isSubmittingAcc, setIsSubmittingAcc] = React.useState<boolean>(false);
 
@@ -213,6 +213,7 @@ export default function RequisitionsPage() {
           sbbEntryNo: preselectedLot.entryNo,
           productId: preselectedLot.productId,
           productSku: preselectedLot.productSku,
+          materialCode: preselectedLot.batchNo || preselectedLot.productSku || "",
           productName: preselectedLot.productName,
           batchNo: preselectedLot.batchNo,
           supplierName: preselectedLot.supplierName,
@@ -241,6 +242,7 @@ export default function RequisitionsPage() {
           sbbEntryNo: firstLot.entryNo,
           productId: firstLot.productId,
           productSku: firstLot.productSku,
+          materialCode: firstLot.batchNo || firstLot.productSku || "",
           productName: firstLot.productName,
           batchNo: firstLot.batchNo,
           supplierName: firstLot.supplierName,
@@ -879,7 +881,7 @@ export default function RequisitionsPage() {
               size="sm"
               onClick={() => handleOpenLBBForBPB(r)}
               className="h-7 text-[11px] gap-1 border-purple-300 text-purple-700 hover:bg-purple-50"
-              title="Isi / Edit Rincian Timbangan LBB (GDG-013-LBB)"
+              title="Isi / Edit Rincian Timbangan LBB (GDG-007-LBB)"
             >
               <Scale className="w-3.5 h-3.5" />
               {r.status === "lbb_recorded" ? "Edit LBB" : "Isi LBB"}
@@ -893,7 +895,7 @@ export default function RequisitionsPage() {
               size="sm"
               onClick={() => {
                 setAccTarget(r);
-                setAccApprover("Manager Gudang (Abel)");
+                setAccApprover("");
                 setAccNotes("");
               }}
               className="h-7 text-[11px] gap-1 bg-emerald-700 hover:bg-emerald-800 text-white"
@@ -1067,7 +1069,7 @@ export default function RequisitionsPage() {
             size="sm"
             onClick={() => printLBBDocument(l)}
             className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-100"
-            title="Cetak Formulir LBB (GDG-013-LBB)"
+            title="Cetak Formulir LBB (GDG-007-LBB)"
           >
             <Printer className="w-3.5 h-3.5" />
           </Button>
@@ -1098,7 +1100,7 @@ export default function RequisitionsPage() {
     <div className="space-y-6 pb-12">
       <PageHeader
         title="Permintaan & Pengeluaran Bahan Baku (BPB & LBB)"
-        description="Ambil Lot Siap Produksi dari SBB (FEFO) → Buat Form BPB (GDG-011-BPB) → Isi Rincian Timbangan Sak/Jerigen LBB (GDG-013-LBB) → ACC Gudang (Potong Stok Lot SBB & Gudang) → Masuk ke Produksi (SPK & Evaluasi Oven BRL-01)."
+        description="Ambil Lot Siap Produksi dari SBB (FEFO) → Buat Form BPB (GDG-011-BPB) → Isi Rincian Timbangan Sak/Jerigen LBB (GDG-007-LBB) → ACC Gudang (Potong Stok Lot SBB & Gudang) → Masuk ke Produksi (SPK & Evaluasi Oven BRL-01)."
       >
         <div className="flex flex-wrap items-center gap-2">
           {activeTab === "lbb" ? (
@@ -1176,7 +1178,7 @@ export default function RequisitionsPage() {
           }`}
         >
           <Scale className="h-4 w-4" />
-          LBB: Laporan Timbangan 1–300 Sak/Jerigen (GDG-013-LBB)
+          LBB: Laporan Timbangan 1–300 Sak/Jerigen (GDG-007-LBB)
           <span className="text-[10px] ml-1 bg-white/20 px-1.5 py-0.2 rounded-full">
             {lbbReports.length}
           </span>
@@ -1531,7 +1533,7 @@ export default function RequisitionsPage() {
         title={
           <span className="flex items-center gap-2 text-base font-bold">
             <Scale className="h-5 w-5 text-purple-700" />
-            Formulir Penimbangan LBB (GDG-013-LBB) — Kapasitas 1 s/d 300 Kemasan
+            Formulir Penimbangan LBB (GDG-007-LBB) — Kapasitas 1 s/d 300 Kemasan
           </span>
         }
       >

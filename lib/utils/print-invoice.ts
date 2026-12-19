@@ -20,12 +20,16 @@ export async function printInvoice(inv: InvoiceItem): Promise<void> {
     new Intl.NumberFormat("id-ID", { minimumFractionDigits: cur === "IDR" ? 0 : 2, maximumFractionDigits: 2 }).format(n || 0);
 
   let lineRows = "";
+  let shippingCourier = inv.shippingCourier || "";
   if (inv.salesOrderId) {
     try {
       const [so, products] = await Promise.all([
         salesApi.getOrder(inv.salesOrderId),
         productsApi.list({ perPage: 100 }).catch(() => ({ data: [] })),
       ]);
+      if (!shippingCourier && so.data.shippingCourier) {
+        shippingCourier = so.data.shippingCourier;
+      }
       const byId = new Map((products.data || []).map((p) => [p.id, p]));
       lineRows = (so.data.lines || [])
         .map((l, i) => {
@@ -62,7 +66,7 @@ export async function printInvoice(inv: InvoiceItem): Promise<void> {
 <h1>INVOICE</h1>
 <div class="meta">
   <div><b>Kepada:</b><br>${esc(inv.customerName)}</div>
-  <div><b>No. Invoice:</b> ${esc(inv.invoiceNumber)}<br><b>Tanggal:</b> ${esc(inv.invoiceDate)}<br><b>Jatuh Tempo:</b> ${esc(inv.dueDate || "-")}<br><b>Termin:</b> ${esc(inv.paymentTerm || "-")}<br><b>Mata Uang:</b> ${esc(cur)}</div>
+  <div><b>No. Invoice:</b> ${esc(inv.invoiceNumber)}<br><b>Tanggal:</b> ${esc(inv.invoiceDate)}<br><b>Jatuh Tempo:</b> ${esc(inv.dueDate || "-")}<br><b>Termin:</b> ${esc(inv.paymentTerm || "-")}${shippingCourier ? `<br><b>Jasa Kirim:</b> ${esc(shippingCourier)}` : ""}<br><b>Mata Uang:</b> ${esc(cur)}</div>
 </div>
 ${lineRows ? `<table><thead><tr><th>No</th><th>Deskripsi</th><th>Qty</th><th>Harga</th><th>Jumlah</th></tr></thead><tbody>${lineRows}</tbody></table>` : ""}
 <table class="sum"><tbody>${sumRows.map(([l, v, b]) => `<tr class="${b ? "b" : ""}"><td>${esc(l)}</td><td class="r">${esc(cur)} ${money(v)}</td></tr>`).join("")}</tbody></table>

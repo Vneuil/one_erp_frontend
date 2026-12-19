@@ -128,12 +128,17 @@ export interface QCStats {
 
 export interface PersonalHygieneCheckItem {
   id: string;
+  documentNo?: string;
+  documentCode?: string;
+  revisionCode?: string;
   checkDate: string;
   shift: string;
   line: string;
   employeeName: string;
   workWearClean: boolean;
   hairNet: boolean;
+  maskClean?: boolean;
+  glovesClean?: boolean;
   nailsClean: boolean;
   noJewelry: boolean;
   workShoesClean: boolean;
@@ -142,6 +147,10 @@ export interface PersonalHygieneCheckItem {
   isPassed: boolean;
   actionTaken?: string;
   inspectorName: string;
+  picResponsible?: string;
+  monitorName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
   notes?: string;
   createdAt: string;
   createdBy?: string;
@@ -153,12 +162,16 @@ export interface PersonalHygieneCheckItem {
 }
 
 export interface CreateHygieneCheckInput {
+  documentCode?: string;
+  revisionCode?: string;
   checkDate: string;
   shift: string;
   line: string;
   employeeName: string;
   workWearClean: boolean;
   hairNet: boolean;
+  maskClean?: boolean;
+  glovesClean?: boolean;
   nailsClean: boolean;
   noJewelry: boolean;
   workShoesClean: boolean;
@@ -167,6 +180,10 @@ export interface CreateHygieneCheckInput {
   isPassed?: boolean;
   actionTaken?: string;
   inspectorName?: string;
+  picResponsible?: string;
+  monitorName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
   notes?: string;
 }
 
@@ -174,6 +191,10 @@ export interface UpdateHygieneCheckInput extends Partial<CreateHygieneCheckInput
 
 export interface PreOpSanitationCheckItem {
   id: string;
+  documentNo?: string;
+  documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   checkDate: string;
   checkTime: string;
   shift: string;
@@ -184,12 +205,15 @@ export interface PreOpSanitationCheckItem {
   trashBinClosed: boolean;
   lightingProtected: boolean;
   pestControlIntact: boolean;
+  checklistItems?: string;
   gaussReading?: number;
   metalTrapClean?: boolean;
   status: "approved" | "hold" | "action_required";
   notes?: string;
   inspectorName: string;
   supervisorName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
   createdAt: string;
   createdBy?: string;
   updatedAt?: string;
@@ -200,6 +224,9 @@ export interface PreOpSanitationCheckItem {
 }
 
 export interface CreatePreOpCheckInput {
+  documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   checkDate: string;
   checkTime: string;
   shift: string;
@@ -210,12 +237,15 @@ export interface CreatePreOpCheckInput {
   trashBinClosed: boolean;
   lightingProtected: boolean;
   pestControlIntact: boolean;
+  checklistItems?: string;
   gaussReading?: number;
   metalTrapClean?: boolean;
   status?: string;
   notes?: string;
   inspectorName?: string;
   supervisorName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
 }
 
 export interface UpdatePreOpCheckInput extends Partial<CreatePreOpCheckInput> {}
@@ -521,7 +551,7 @@ export const qcApi = {
     return apiClient<{ id: string }>(`/qc/sieving/mnm/${id}`, { method: "DELETE" });
   },
 
-  // ─── Filter Mesh Monitoring (MNP - Gula Cair & MMV - VCO — Form QC-011-MNP / MMV) ─
+  // ─── Filter Mesh Monitoring (MNP - Gula Cair & MMV - VCO — Form QC-045-MNP / QC-045-MMV) ─
   listFilterMeshLogs: async (params?: { month?: string; category?: string; location?: string; formType?: string }): Promise<ApiResponse<FilterMeshMonitoringItem[]>> => {
     return apiClient<FilterMeshMonitoringItem[]>("/qc/filter-mesh", { params });
   },
@@ -541,7 +571,7 @@ export const qcApi = {
     return apiClient<{ id: string }>(`/qc/filter-mesh/${id}`, { method: "DELETE" });
   },
 
-  // ─── Brontol Blade Monitoring (MPB — Form QC-011-MPB.01) ───────────────────
+  // ─── Brontol Blade Monitoring (MPB — Form QC-055-MPB) ─────────────────────────
   listBrontolBladeLogs: async (params?: { month?: string; productCode?: string }): Promise<ApiResponse<BrontolBladeMonitoringItem[]>> => {
     return apiClient<BrontolBladeMonitoringItem[]>("/qc/brontol/mpb", { params });
   },
@@ -601,7 +631,7 @@ export const qcApi = {
     return apiClient<{ id: string }>(`/qc/packing/mnj/${id}`, { method: "DELETE" });
   },
 
-  // ─── Scissor Monitoring (MNG — Form QC-011-MNJ.01 Sheet MNG) ────────────────
+  // ─── Scissor Monitoring (MNG — Form QC-039-MNG) ─────────────────────────────
   listScissorLogs: async (params?: { month?: string; location?: string }): Promise<ApiResponse<ScissorMonitoringItem[]>> => {
     return apiClient<ScissorMonitoringItem[]>("/qc/packing/mng", { params });
   },
@@ -870,6 +900,72 @@ export const qcApi = {
   deleteLiquidSugarWashVerification: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/liquid-sugar/vhc/${id}`, { method: "DELETE" });
   },
+
+  // MPN: Liquid Sugar Cooling (QC-051-MPN)
+  listCoolingLogs: async (params?: { month?: string; batchNo?: string }): Promise<ApiResponse<LiquidSugarCoolingItem[]>> => {
+    return apiClient<LiquidSugarCoolingItem[]>("/qc/liquid-sugar/mpn", { params });
+  },
+  createCoolingLog: async (input: CreateCoolingInput): Promise<ApiResponse<LiquidSugarCoolingItem>> => {
+    return apiClient<LiquidSugarCoolingItem>("/qc/liquid-sugar/mpn", { method: "POST", body: JSON.stringify(input) });
+  },
+  updateCoolingLog: async (id: string, input: UpdateCoolingInput): Promise<ApiResponse<LiquidSugarCoolingItem>> => {
+    return apiClient<LiquidSugarCoolingItem>(`/qc/liquid-sugar/mpn/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postCoolingLog: async (id: string): Promise<ApiResponse<LiquidSugarCoolingItem>> => {
+    return apiClient<LiquidSugarCoolingItem>(`/qc/liquid-sugar/mpn/${id}/post`, { method: "POST" });
+  },
+  deleteCoolingLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
+    return apiClient<{ id: string }>(`/qc/liquid-sugar/mpn/${id}`, { method: "DELETE" });
+  },
+
+  // Drum Closure Monitoring (QC-052-MPD)
+  listDrumClosureLogs: async (params?: { month?: string; batchNo?: string }): Promise<ApiResponse<DrumClosureMonitoringItem[]>> => {
+    return apiClient<DrumClosureMonitoringItem[]>("/qc/liquid-sugar/drum-closure", { params });
+  },
+  createDrumClosureLog: async (input: CreateDrumClosureInput): Promise<ApiResponse<DrumClosureMonitoringItem>> => {
+    return apiClient<DrumClosureMonitoringItem>("/qc/liquid-sugar/drum-closure", { method: "POST", body: JSON.stringify(input) });
+  },
+  updateDrumClosureLog: async (id: string, input: UpdateDrumClosureInput): Promise<ApiResponse<DrumClosureMonitoringItem>> => {
+    return apiClient<DrumClosureMonitoringItem>(`/qc/liquid-sugar/drum-closure/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postDrumClosureLog: async (id: string): Promise<ApiResponse<DrumClosureMonitoringItem>> => {
+    return apiClient<DrumClosureMonitoringItem>(`/qc/liquid-sugar/drum-closure/${id}/post`, { method: "POST" });
+  },
+  deleteDrumClosureLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
+    return apiClient<{ id: string }>(`/qc/liquid-sugar/drum-closure/${id}`, { method: "DELETE" });
+  },
+
+  // CPA: Equipment Cleaning (PRO-008-CPA)
+  listEquipmentCleaningLogs: async (params?: { month?: string; room?: string; equipmentName?: string }): Promise<ApiResponse<EquipmentCleaningItem[]>> => {
+    return apiClient<EquipmentCleaningItem[]>("/qc/equipment-cleaning", { params });
+  },
+  createEquipmentCleaningLog: async (input: CreateEquipmentCleaningInput): Promise<ApiResponse<EquipmentCleaningItem>> => {
+    return apiClient<EquipmentCleaningItem>("/qc/equipment-cleaning", { method: "POST", body: JSON.stringify(input) });
+  },
+  updateEquipmentCleaningLog: async (id: string, input: UpdateEquipmentCleaningInput): Promise<ApiResponse<EquipmentCleaningItem>> => {
+    return apiClient<EquipmentCleaningItem>(`/qc/equipment-cleaning/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  },
+  postEquipmentCleaningLog: async (id: string): Promise<ApiResponse<EquipmentCleaningItem>> => {
+    return apiClient<EquipmentCleaningItem>(`/qc/equipment-cleaning/${id}/post`, { method: "POST" });
+  },
+  deleteEquipmentCleaningLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
+    return apiClient<{ id: string }>(`/qc/equipment-cleaning/${id}`, { method: "DELETE" });
+  },
+
+  getReportSummary: async (params?: { fromDate?: string; toDate?: string }): Promise<ApiResponse<QCReportSummary>> => {
+    return apiClient<QCReportSummary>("/qc/reports/summary", { params });
+  },
+
+  verifyQADocument: async (
+    docType: "cas" | "pbk" | "mna" | "cmt" | "mno" | "mnm" | "mnb" | "mbb" | "mnp" | "mmv" | "mpb" | "mnj" | "mng" | "cpp" | "vmd" | "pjd" | "plk" | "mss" | "pvk" | string,
+    id: string,
+    qaVerifiedBy?: string
+  ): Promise<ApiResponse<Record<string, unknown>>> => {
+    return apiClient<Record<string, unknown>>(`/qc/${docType}/${id}/verify-qa`, {
+      method: "POST",
+      body: JSON.stringify(qaVerifiedBy ? { qaVerifiedBy } : {}),
+    });
+  },
 };
 
 export const qcFormsApi = qcApi;
@@ -879,6 +975,8 @@ export const qcFormsApi = qcApi;
 export interface PackagingCheckItem {
   id: string;
   documentNo?: string;
+  documentCode?: string;
+  revisionCode?: string;
   fairtradeStatus?: string;
   checkMonth: string; // YYYY-MM
   goodsReceiptId?: string;
@@ -967,9 +1065,13 @@ export interface UpdatePackagingCheckInput {
 
 export interface ArmadaCheckItem {
   id: string;
+  documentNo?: string;
+  documentCode?: string;
+  revisionCode?: string;
   goodsReceiptId?: string;
   lbmNo?: string;
   checkDate: string; // YYYY-MM-DD
+  idType?: "KTP" | "SIM" | string;
   idNumber?: string;
   driverName: string;
   birthPlace?: string;
@@ -1012,6 +1114,7 @@ export interface CreateArmadaCheckInput {
   goodsReceiptId?: string;
   lbmNo?: string;
   checkDate: string;
+  idType?: "KTP" | "SIM" | string;
   idNumber?: string;
   driverName: string;
   birthPlace?: string;
@@ -1044,6 +1147,7 @@ export interface UpdateArmadaCheckInput {
   goodsReceiptId?: string;
   lbmNo?: string;
   checkDate?: string;
+  idType?: "KTP" | "SIM" | string;
   idNumber?: string;
   driverName?: string;
   birthPlace?: string;
@@ -1185,6 +1289,8 @@ export interface SievingMonitoringItem {
   id: string;
   documentNo: string;
   revisionCode: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   machineNo: string;
   checkMonth: string;
   checkDate: string;
@@ -1221,6 +1327,9 @@ export interface SievingMonitoringItem {
 }
 
 export interface CreateSievingInput {
+  revisionCode?: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   machineNo: string;
   checkMonth?: string;
   checkDate: string;
@@ -1249,6 +1358,9 @@ export interface CreateSievingInput {
 }
 
 export interface UpdateSievingInput {
+  revisionCode?: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   machineNo?: string;
   checkMonth?: string;
   checkDate?: string;
@@ -1282,8 +1394,11 @@ export interface UpdateSievingInput {
 export interface MagnetTrapItem {
   id: string;
   documentNo: string;
+  documentCode?: string;
+  revisionCode?: string;
   checkMonth: string;
   checkDate: string;
+  materialType?: string;
   room: string;
   machineNo: string;
   picResponsible: string;
@@ -1297,6 +1412,7 @@ export interface MagnetTrapItem {
   gaussPoints?: number[];
   gaussAverage: number;
   minGaussThreshold?: number;
+  unitOfMeasure?: string;
   isPowerSufficient: boolean;
   foreignMatterFound?: string;
   issues?: string;
@@ -1476,6 +1592,8 @@ export interface MeshBoltMonitoringItem {
   id: string;
   documentNo: string;
   documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   formType?: string; // MNM, MNB, MBB
   stageCategory?: string; // mentah, matang, gula_cair, brontol
   checkMonth: string;
@@ -1483,6 +1601,7 @@ export interface MeshBoltMonitoringItem {
   room: string;
   machineNo: string;
   meshSize?: string;
+  boltLocationNotes?: string;
   picResponsible: string;
   productionOrderId?: string;
   productionStepId?: string;
@@ -1518,6 +1637,8 @@ export interface MeshBoltMonitoringItem {
 
 export interface CreateMeshBoltInput {
   documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   formType?: string;
   stageCategory?: string;
   checkMonth?: string;
@@ -1525,6 +1646,7 @@ export interface CreateMeshBoltInput {
   room?: string;
   machineNo?: string;
   meshSize?: string;
+  boltLocationNotes?: string;
   picResponsible: string;
   productionOrderId?: string;
   productionStepId?: string;
@@ -1551,6 +1673,8 @@ export interface CreateMeshBoltInput {
 
 export interface UpdateMeshBoltInput {
   documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   formType?: string;
   stageCategory?: string;
   checkMonth?: string;
@@ -1558,6 +1682,7 @@ export interface UpdateMeshBoltInput {
   room?: string;
   machineNo?: string;
   meshSize?: string;
+  boltLocationNotes?: string;
   picResponsible?: string;
   productionOrderId?: string;
   productionStepId?: string;
@@ -1588,7 +1713,9 @@ export interface UpdateMeshBoltInput {
 export interface FilterMeshMonitoringItem {
   id: string;
   documentNo: string;
-  documentCode: string; // QC-011-MNP, QC-011-MMV
+  documentCode: string; // QC-045-MNP, QC-045-MMV
+  revisionCode?: string;
+  fairtradeStatus?: string;
   formType?: string;
   category: string; // gula_cair, vco
   location: string; // Ruang Gula Cair, Ruang VCO
@@ -1627,6 +1754,8 @@ export interface FilterMeshMonitoringItem {
 
 export interface CreateFilterMeshInput {
   documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   formType?: string;
   category?: string;
   location?: string;
@@ -1692,7 +1821,9 @@ export interface UpdateFilterMeshInput {
 export interface BrontolBladeMonitoringItem {
   id: string;
   documentNo: string;
-  documentCode: string; // QC-011-MPB
+  documentCode: string; // QC-055-MPB
+  revisionCode?: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   dayOfWeek?: string;
@@ -1791,6 +1922,8 @@ export interface OvenMonitoringItem {
   id: string;
   documentNo: string;
   revisionCode: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   checkMonth: string;
   checkDate: string;
   ovenNo: string;
@@ -1828,6 +1961,9 @@ export interface OvenMonitoringItem {
 }
 
 export interface CreateOvenMonitoringInput {
+  revisionCode?: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   checkMonth?: string;
   checkDate: string;
   ovenNo: string;
@@ -1856,6 +1992,9 @@ export interface CreateOvenMonitoringInput {
 }
 
 export interface UpdateOvenMonitoringInput {
+  revisionCode?: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   checkMonth?: string;
   checkDate?: string;
   ovenNo?: string;
@@ -1889,7 +2028,9 @@ export interface UpdateOvenMonitoringInput {
 export interface NeedleMonitoringItem {
   id: string;
   documentNo: string;
+  documentCode?: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   sewingMachineNo: string;
@@ -1917,6 +2058,9 @@ export interface NeedleMonitoringItem {
 }
 
 export interface CreateNeedleInput {
+  documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   checkMonth?: string;
   checkDate: string;
   sewingMachineNo: string;
@@ -1960,7 +2104,9 @@ export interface UpdateNeedleInput {
 export interface ScissorMonitoringItem {
   id: string;
   documentNo: string;
+  documentCode?: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   location: string;
@@ -1988,6 +2134,9 @@ export interface ScissorMonitoringItem {
 }
 
 export interface CreateScissorInput {
+  documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   checkMonth?: string;
   checkDate: string;
   location?: string;
@@ -2065,12 +2214,15 @@ export interface MetalCleaningItem {
   correctiveAction?: string;
   cleaningStartTime?: string;
   cleaningEndTime?: string;
+  fairtradeStatus?: string;
+  qaVerifiedBy?: string;
   qaVerifiedDate?: string;
 }
 
 /** Field tambahan Form PRO-007-CPP Revisi 01 */
 export interface CPPFormFields {
   equipmentName?: string;
+  fairtradeStatus?: string;
   productName?: string;
   batchNo?: string;
   customerName?: string;
@@ -2080,6 +2232,7 @@ export interface CPPFormFields {
   correctiveAction?: string;
   cleaningStartTime?: string;
   cleaningEndTime?: string;
+  qaVerifiedBy?: string;
   qaVerifiedDate?: string;
 }
 
@@ -2125,7 +2278,9 @@ export interface UpdateMetalCleaningInput extends CPPFormFields {
 export interface MetalVerificationItem {
   id: string;
   documentNo: string;
+  documentCode?: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   productType: "gula_semut" | "gula_cair" | string;
@@ -2154,6 +2309,8 @@ export interface MetalVerificationItem {
   correctiveAction?: string;
   picName: string;
   qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
   overallStatus: "passed" | "failed" | string;
   notes?: string;
   createdAt: string;
@@ -2166,6 +2323,7 @@ export interface MetalVerificationItem {
 }
 
 export interface CreateMetalVerificationInput {
+  fairtradeStatus?: string;
   checkMonth?: string;
   checkDate: string;
   productType?: string;
@@ -2227,7 +2385,10 @@ export interface UpdateMetalVerificationInput {
 export interface FinishedGoodsInspectionItem {
   id: string;
   documentNo: string;
+  documentCode?: string;
   revisionCode: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   checkMonth: string;
   checkDate: string;
   productName: string;
@@ -2255,6 +2416,7 @@ export interface FinishedGoodsInspectionItem {
   notes?: string;
   qcPersonnelName: string;
   qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
   createdAt: string;
   createdBy?: string;
   updatedAt?: string;
@@ -2265,6 +2427,9 @@ export interface FinishedGoodsInspectionItem {
 }
 
 export interface CreateFinishedGoodsInput {
+  revisionCode?: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   checkMonth?: string;
   checkDate: string;
   productName: string;
@@ -2294,6 +2459,9 @@ export interface CreateFinishedGoodsInput {
 }
 
 export interface UpdateFinishedGoodsInput {
+  revisionCode?: string;
+  fairtradeStatus?: string;
+  certifications?: string;
   checkMonth?: string;
   checkDate?: string;
   productName?: string;
@@ -2843,6 +3011,8 @@ export interface SterilizationTempItem {
   id: string;
   documentNo: string;
   documentCode: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   stage: "tahap_1" | "tahap_2" | string;
   checkMonth: string;
   checkDate: string;
@@ -2855,6 +3025,8 @@ export interface SterilizationTempItem {
   finalTime: string;
   finalTemp: number;
   durationMinutes: number;
+  minTempThreshold?: number;
+  minDurationThreshold?: number;
   isStandardMet: boolean;
   issues?: string;
   actionTaken?: string;
@@ -2872,6 +3044,9 @@ export interface SterilizationTempItem {
 }
 
 export interface CreateSterilizationTempInput {
+  documentCode?: string;
+  revisionCode?: string;
+  fairtradeStatus?: string;
   stage?: "tahap_1" | "tahap_2" | string;
   checkMonth?: string;
   checkDate: string;
@@ -2883,6 +3058,8 @@ export interface CreateSterilizationTempInput {
   heatingTemp: number;
   finalTime: string;
   finalTemp: number;
+  minTempThreshold?: number;
+  minDurationThreshold?: number;
   issues?: string;
   actionTaken?: string;
   qcName?: string;
@@ -2897,6 +3074,7 @@ export interface LiquidPackagingVisualItem {
   documentNo: string;
   documentCode: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   batchNo?: string;
@@ -2953,6 +3131,7 @@ export interface LiquidSugarProcessingItem {
   documentNo: string;
   documentCode: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   batchNo?: string;
@@ -3021,6 +3200,7 @@ export interface LiquidSugarFinishedGoodsItem {
   documentNo: string;
   documentCode: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   productName: string;
@@ -3086,6 +3266,7 @@ export interface LiquidSugarWashVerificationItem {
   documentNo: string;
   documentCode: string;
   revisionCode: string;
+  fairtradeStatus?: string;
   checkMonth: string;
   checkDate: string;
   batchNo?: string;
@@ -3134,4 +3315,192 @@ export interface CreateLiquidSugarWashVerificationInput {
 }
 
 export type UpdateLiquidSugarWashVerificationInput = Partial<CreateLiquidSugarWashVerificationInput> & { overallStatus?: string };
+
+export interface LiquidSugarCoolingItem {
+  id: string;
+  documentNo: string;
+  documentCode: string;
+  revisionCode: string;
+  fairtradeStatus?: string;
+  checkMonth: string;
+  checkDate: string;
+  batchNo: string;
+  productionOrderId?: string;
+  productName: string;
+  coolingStartTime: string;
+  coolingEndTime: string;
+  initialTemp: number;
+  finalTemp: number;
+  ambientTemp: number;
+  targetTempMax: number;
+  isTempStandardMet: boolean;
+  picName: string;
+  qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
+  overallStatus: "passed" | "action_required" | string;
+  notes?: string;
+  createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
+}
+
+export interface CreateCoolingInput {
+  checkMonth?: string;
+  checkDate: string;
+  batchNo: string;
+  productionOrderId?: string;
+  productName?: string;
+  coolingStartTime: string;
+  coolingEndTime: string;
+  initialTemp: number;
+  finalTemp: number;
+  ambientTemp: number;
+  targetTempMax?: number;
+  picName: string;
+  qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  notes?: string;
+}
+
+export type UpdateCoolingInput = Partial<CreateCoolingInput> & { overallStatus?: string };
+
+export interface DrumClosureMonitoringItem {
+  id: string;
+  documentNo: string;
+  documentCode: string;
+  revisionCode: string;
+  fairtradeStatus?: string;
+  checkMonth: string;
+  checkDate: string;
+  batchNo: string;
+  productionOrderId?: string;
+  productName: string;
+  drumNo: string;
+  packagingType: string;
+  closureTime: string;
+  sealNo?: string;
+  tempAtClosure: number;
+  isSealIntact: boolean;
+  isCleanDry: boolean;
+  isLabelMatched: boolean;
+  picName: string;
+  qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
+  overallStatus: "passed" | "action_required" | string;
+  notes?: string;
+  createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
+}
+
+export interface CreateDrumClosureInput {
+  checkMonth?: string;
+  checkDate: string;
+  batchNo: string;
+  productionOrderId?: string;
+  productName?: string;
+  drumNo: string;
+  packagingType?: string;
+  closureTime: string;
+  sealNo?: string;
+  tempAtClosure: number;
+  isSealIntact?: boolean;
+  isCleanDry?: boolean;
+  isLabelMatched?: boolean;
+  picName: string;
+  qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  notes?: string;
+}
+
+export type UpdateDrumClosureInput = Partial<CreateDrumClosureInput> & { overallStatus?: string };
+
+export interface EquipmentCleaningItem {
+  id: string;
+  documentNo: string;
+  documentCode: string;
+  revisionCode: string;
+  fairtradeStatus?: string;
+  checkMonth: string;
+  checkDate: string;
+  room: string;
+  equipmentName: string;
+  machineNo?: string;
+  cleaningType: string;
+  cleaningMethod?: string;
+  sanitizerUsed?: string;
+  startTime: string;
+  endTime: string;
+  preCleanCondition?: string;
+  postCleanCondition?: string;
+  isCleanVerified: boolean;
+  operatorName: string;
+  qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedDate?: string;
+  overallStatus: "passed" | "re_clean" | string;
+  notes?: string;
+  createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  documentStatus?: "draft" | "posted" | string;
+  postedAt?: string;
+  postedBy?: string;
+}
+
+export interface CreateEquipmentCleaningInput {
+  checkMonth?: string;
+  checkDate: string;
+  room: string;
+  equipmentName: string;
+  machineNo?: string;
+  cleaningType?: string;
+  cleaningMethod?: string;
+  sanitizerUsed?: string;
+  startTime: string;
+  endTime: string;
+  preCleanCondition?: string;
+  postCleanCondition?: string;
+  isCleanVerified?: boolean;
+  operatorName: string;
+  qcVerifierName?: string;
+  qaVerifiedBy?: string;
+  notes?: string;
+}
+
+export type UpdateEquipmentCleaningInput = Partial<CreateEquipmentCleaningInput> & { overallStatus?: string };
+
+export interface QCFormSummaryRow {
+  formCode: string;
+  formName: string;
+  category: string;
+  totalCount: number;
+  passedCount: number;
+  failedCount: number;
+  postedCount: number;
+  passRatePercent: number;
+}
+
+export interface QCReportSummary {
+  periodFrom: string;
+  periodTo: string;
+  totalRecords: number;
+  totalPassed: number;
+  totalFailed: number;
+  overallPassRate: number;
+  brontolTotal: number;
+  brontolOpen: number;
+  forms: QCFormSummaryRow[];
+}
 

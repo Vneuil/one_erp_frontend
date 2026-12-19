@@ -122,8 +122,8 @@ export default function TaxSettingsPage() {
               <p className="text-[11px] text-muted-foreground">Nomor diambil berurutan dari rentang aktif saat Faktur diterbitkan. Tanpa rentang aktif, nomor resmi diisi manual setelah Faktur diterbitkan (mis. nomor dari DJP).</p>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
                 <label className="space-y-1 text-xs font-semibold">Awalan<Input value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="040-26." /></label>
-                <label className="space-y-1 text-xs font-semibold">Dari<Input type="number" min={0} value={start || ""} onChange={(e) => setStart(Number(e.target.value))} /></label>
-                <label className="space-y-1 text-xs font-semibold">Sampai<Input type="number" min={0} value={end || ""} onChange={(e) => setEnd(Number(e.target.value))} /></label>
+                <label className="space-y-1 text-xs font-semibold">Dari<Input type="number" groupDigits={false} min={0} value={start || ""} onChange={(e) => setStart(Number(e.target.value))} /></label>
+                <label className="space-y-1 text-xs font-semibold">Sampai<Input type="number" groupDigits={false} min={0} value={end || ""} onChange={(e) => setEnd(Number(e.target.value))} /></label>
                 <label className="space-y-1 text-xs font-semibold">Lebar digit<Input type="number" min={1} max={20} value={width} onChange={(e) => setWidth(Number(e.target.value))} /></label>
                 <Button size="sm" className="h-9 text-xs font-bold" disabled={busy || readOnly || end < start || end === 0}
                   onClick={() => run(async () => { await taxApi.createSerialRange({ prefix, start, end, width }); await reloadRanges(); setStart(0); setEnd(0); }, "Rentang nomor ditambahkan.")}>Tambah</Button>

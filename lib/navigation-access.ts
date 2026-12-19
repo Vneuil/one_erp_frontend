@@ -24,9 +24,11 @@ const routeModules: Record<string, string[]> = {
   "/settings/approval-workflows": ["rbac"], "/settings/currencies": ["finance"],
   "/settings/integration": ["integration"],
   "/settings/roles": ["rbac"], "/settings/permissions": ["rbac"],
+  "/qc/parameters": ["qa"], "/qc/lot-trace": ["qa"], "/qc/reports": ["qa"],
 };
 const moduleParentFallback: Record<string, string> = {
   bom: "manufacturing",
+  qa: "qc",
 };
 
 function findPermission(permissions: PermissionItem[] | null | undefined, module: string): PermissionItem | undefined {

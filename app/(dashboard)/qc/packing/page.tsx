@@ -43,10 +43,13 @@ import {
 import { exportNeedleToExcel, exportScissorToExcel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { useAppStore } from "@/stores/app-store";
 
 export default function QCPackingPage() {
   const alert = useAlert();
   const confirm = useConfirm();
+  const currentUser = useAppStore((s) => s.currentUser);
+  const defaultUserName = (currentUser?.name || currentUser?.email || "").trim();
   const [activeTab, setActiveTab] = React.useState<"mnj" | "mng">("mnj");
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -67,7 +70,7 @@ export default function QCPackingPage() {
   const [needleForm, setNeedleForm] = React.useState<CreateNeedleInput>({
     checkDate: new Date().toISOString().slice(0, 10),
     sewingMachineNo: "",
-    picResponsible: "Roji",
+    picResponsible: "",
     initialIsPresent: true,
     initialCondition: "Baik",
     initialAnalysis: "",
@@ -77,15 +80,15 @@ export default function QCPackingPage() {
     finalAnalysis: "",
     finalAction: "",
     needleStockInRoom: 12,
-    picName: "Roji",
-    qcVerifierName: "Staff QC",
+    picName: "",
+    qcVerifierName: "",
     notes: "",
   });
 
   const [scissorForm, setScissorForm] = React.useState<CreateScissorInput>({
     checkDate: new Date().toISOString().slice(0, 10),
     location: "Ruang Packing",
-    picResponsible: "Roji",
+    picResponsible: "",
     initialCount: 2,
     initialCondition: "Baik",
     initialAnalysis: "",
@@ -94,8 +97,8 @@ export default function QCPackingPage() {
     finalCondition: "Baik",
     finalAnalysis: "",
     finalAction: "",
-    picName: "Roji",
-    qcVerifierName: "Staff QC",
+    picName: "",
+    qcVerifierName: "",
     notes: "",
   });
 
@@ -127,7 +130,7 @@ export default function QCPackingPage() {
     setNeedleForm({
       checkDate: new Date().toISOString().slice(0, 10),
       sewingMachineNo: "",
-      picResponsible: "Roji",
+      picResponsible: defaultUserName,
       initialIsPresent: true,
       initialCondition: "Baik",
       initialAnalysis: "",
@@ -137,8 +140,8 @@ export default function QCPackingPage() {
       finalAnalysis: "",
       finalAction: "",
       needleStockInRoom: 12,
-      picName: "Roji",
-      qcVerifierName: "Staff QC",
+      picName: defaultUserName,
+      qcVerifierName: "",
       notes: "",
     });
     setIsNeedleOpen(true);
@@ -160,7 +163,7 @@ export default function QCPackingPage() {
       finalAction: item.finalAction || "",
       needleStockInRoom: item.needleStockInRoom,
       picName: item.picName,
-      qcVerifierName: item.qcVerifierName || "Staff QC",
+      qcVerifierName: item.qcVerifierName || "",
       notes: item.notes || "",
     });
     setIsNeedleOpen(true);
@@ -168,10 +171,13 @@ export default function QCPackingPage() {
 
   const handleSaveNeedle = async () => {
     try {
+      const picName = (needleForm.picName || needleForm.picResponsible || "").trim();
+      const picResponsible = (needleForm.picResponsible || needleForm.picName || "").trim();
+      const payload = { ...needleForm, picName, picResponsible };
       if (editNeedle) {
-        await qcApi.updateNeedleLog(editNeedle.id, needleForm);
+        await qcApi.updateNeedleLog(editNeedle.id, payload);
       } else {
-        await qcApi.createNeedleLog(needleForm);
+        await qcApi.createNeedleLog(payload);
       }
       setIsNeedleOpen(false);
       setEditNeedle(null);
@@ -214,7 +220,7 @@ export default function QCPackingPage() {
     setScissorForm({
       checkDate: new Date().toISOString().slice(0, 10),
       location: "Ruang Packing",
-      picResponsible: "Roji",
+      picResponsible: defaultUserName,
       initialCount: 2,
       initialCondition: "Baik",
       initialAnalysis: "",
@@ -223,8 +229,8 @@ export default function QCPackingPage() {
       finalCondition: "Baik",
       finalAnalysis: "",
       finalAction: "",
-      picName: "Roji",
-      qcVerifierName: "Staff QC",
+      picName: defaultUserName,
+      qcVerifierName: "",
       notes: "",
     });
     setIsScissorOpen(true);
@@ -245,7 +251,7 @@ export default function QCPackingPage() {
       finalAnalysis: item.finalAnalysis || "",
       finalAction: item.finalAction || "",
       picName: item.picName,
-      qcVerifierName: item.qcVerifierName || "Staff QC",
+      qcVerifierName: item.qcVerifierName || "",
       notes: item.notes || "",
     });
     setIsScissorOpen(true);
@@ -253,10 +259,13 @@ export default function QCPackingPage() {
 
   const handleSaveScissor = async () => {
     try {
+      const picName = (scissorForm.picName || scissorForm.picResponsible || "").trim();
+      const picResponsible = (scissorForm.picResponsible || scissorForm.picName || "").trim();
+      const payload = { ...scissorForm, picName, picResponsible };
       if (editScissor) {
-        await qcApi.updateScissorLog(editScissor.id, scissorForm);
+        await qcApi.updateScissorLog(editScissor.id, payload);
       } else {
-        await qcApi.createScissorLog(scissorForm);
+        await qcApi.createScissorLog(payload);
       }
       setIsScissorOpen(false);
       setEditScissor(null);
@@ -298,7 +307,7 @@ export default function QCPackingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Kontrol Benda Tajam Ruang Packing"
-        description="Monitoring kondisi jarum mesin jahit (MNJ) dan gunting (MNG) untuk mencegah kontaminasi fisik pada kemasan"
+        description="Monitoring kondisi jarum mesin jahit (QC-011-MNJ) dan gunting (QC-039-MNG Rev. 00) untuk mencegah kontaminasi fisik pada kemasan"
       >
         <div className="flex items-center gap-2">
           <Button
@@ -466,7 +475,7 @@ export default function QCPackingPage() {
                               onPost={() => handlePostNeedle(log.id)}
                               onEdit={() => handleOpenEditNeedle(log)}
                           onCopy={() => { handleOpenEditNeedle(log); setEditNeedle(null); setNeedleForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Jarum Mesin Jahit (MNJ)", record: log })}
+                          onPrint={() => printQcRecord({ title: "Monitoring Jarum Mesin Jahit (MNJ)", docCode: "QC-011-MNJ", revision: log.revisionCode || "01", record: log })}
                               onDelete={() => handleDeleteNeedle(log.id)}
                             />
                           </td>
@@ -570,7 +579,7 @@ export default function QCPackingPage() {
                               onPost={() => handlePostScissor(log.id)}
                               onEdit={() => handleOpenEditScissor(log)}
                           onCopy={() => { handleOpenEditScissor(log); setEditScissor(null); setScissorForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Pemeriksaan Gunting (MNG)", record: log })}
+                          onPrint={() => printQcRecord({ title: "Pemeriksaan Gunting (MNG)", docCode: "QC-039-MNG", revision: log.revisionCode || "00", record: log })}
                               onDelete={() => handleDeleteScissor(log.id)}
                             />
                           </td>
@@ -667,7 +676,7 @@ export default function QCPackingPage() {
             <div className="col-span-2 border-t pt-2 mt-1">
               <span className="font-bold text-muted-foreground uppercase text-[10px]">Stok & PIC</span>
             </div>
-            <div>
+            <div className="col-span-2">
               <label className="font-semibold block mb-1">Jumlah Jarum di R. Packing (Pcs)</label>
               <Input
                 type="number"
@@ -681,6 +690,14 @@ export default function QCPackingPage() {
               <Input
                 value={needleForm.picName}
                 onChange={(e) => setNeedleForm({ ...needleForm, picName: e.target.value })}
+                className="text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Penanggung Jawab</label>
+              <Input
+                value={needleForm.picResponsible}
+                onChange={(e) => setNeedleForm({ ...needleForm, picResponsible: e.target.value })}
                 className="text-xs h-8"
               />
             </div>
@@ -716,7 +733,7 @@ export default function QCPackingPage() {
         size="lg"
         bodyClassName="space-y-4"
         title={<span className="flex items-center gap-2 text-base"><Scissors className="h-5 w-5 text-primary" />
-              {editScissor ? `Edit Monitoring Gunting (${editScissor.documentNo})` : "Catat Monitoring Gunting Ruang Packing (Form MNG)"}</span>}
+              {editScissor ? `Edit Monitoring Gunting (${editScissor.documentNo})` : "Catat Monitoring Gunting Ruang Packing (QC-039-MNG)"}</span>}
       >
 
           <div className="grid grid-cols-2 gap-3 text-xs py-2">
@@ -763,6 +780,24 @@ export default function QCPackingPage() {
                 <option value="Patah">Patah</option>
               </select>
             </div>
+            <div>
+              <label className="font-semibold block mb-1">Hasil Analisa (Awal)</label>
+              <Input
+                value={scissorForm.initialAnalysis || ""}
+                onChange={(e) => setScissorForm({ ...scissorForm, initialAnalysis: e.target.value })}
+                placeholder="Bila rusak/patah"
+                className="text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Tindakan Perbaikan (Awal)</label>
+              <Input
+                value={scissorForm.initialAction || ""}
+                onChange={(e) => setScissorForm({ ...scissorForm, initialAction: e.target.value })}
+                placeholder="Misal: Ganti gunting baru"
+                className="text-xs h-8"
+              />
+            </div>
 
             <div className="col-span-2 border-t pt-2 mt-1">
               <span className="font-bold text-muted-foreground uppercase text-[10px]">Pengecekan Akhir</span>
@@ -787,6 +822,24 @@ export default function QCPackingPage() {
                 <option value="Rusak">Rusak</option>
                 <option value="Patah">Patah (Hazard Alert!)</option>
               </select>
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Hasil Analisa (Akhir)</label>
+              <Input
+                value={scissorForm.finalAnalysis || ""}
+                onChange={(e) => setScissorForm({ ...scissorForm, finalAnalysis: e.target.value })}
+                placeholder="Bila rusak/patah"
+                className="text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Tindakan Perbaikan (Akhir)</label>
+              <Input
+                value={scissorForm.finalAction || ""}
+                onChange={(e) => setScissorForm({ ...scissorForm, finalAction: e.target.value })}
+                placeholder="Isolasi & temukan pecahan"
+                className="text-xs h-8"
+              />
             </div>
 
             <div className="col-span-2 border-t pt-2 mt-1">

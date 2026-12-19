@@ -28,6 +28,7 @@ export default function SalesInvoicePrintPage() {
   const [invoice, setInvoice] = React.useState<InvoiceItem | null>(null);
   const [customer, setCustomer] = React.useState<CustomerItem | null>(null);
   const [salesOrder, setSalesOrder] = React.useState<SalesOrderItem | null>(null);
+  const [deliveryCourier, setDeliveryCourier] = React.useState<string>("");
   const [products, setProducts] = React.useState<ProductItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -67,8 +68,29 @@ export default function SalesInvoicePrintPage() {
             setCustomer(custRes.value.data || null);
           }
         }
+        let loadedSo: SalesOrderItem | null = null;
         if (soRes.status === "fulfilled" && soRes.value && "data" in soRes.value) {
-          setSalesOrder(soRes.value.data || null);
+          loadedSo = soRes.value.data || null;
+          setSalesOrder(loadedSo);
+        }
+        if (
+          !inv.shippingCourier &&
+          !loadedSo?.shippingCourier &&
+          inv.salesOrderId
+        ) {
+          try {
+            const delRes = await salesApi.listDeliveries({ perPage: 100 });
+            if (mounted) {
+              const matched = (delRes.data || []).find(
+                (d) => d.salesOrderId === inv.salesOrderId && d.carrier
+              );
+              setDeliveryCourier(matched?.carrier?.trim() || "");
+            }
+          } catch {
+            if (mounted) setDeliveryCourier("");
+          }
+        } else {
+          setDeliveryCourier("");
         }
         if (prodRes.status === "fulfilled") {
           setProducts(prodRes.value.data || []);
@@ -91,6 +113,13 @@ export default function SalesInvoicePrintPage() {
     selectedBankId || invoice?.bankAccountId,
     invoice?.currency
   );
+
+  const resolvedCourier = (
+    invoice?.shippingCourier ||
+    salesOrder?.shippingCourier ||
+    deliveryCourier ||
+    ""
+  ).trim();
 
   if (loading || assetsLoading) {
     return (
@@ -177,6 +206,7 @@ export default function SalesInvoicePrintPage() {
             salesOrder={salesOrder}
             products={products}
             bankAccount={resolvedBank}
+            shippingCourier={resolvedCourier}
             showSignature={showSignature}
           />
         </div>

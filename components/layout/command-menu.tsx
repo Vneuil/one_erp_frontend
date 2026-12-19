@@ -74,6 +74,7 @@ export function CommandMenu() {
       hideHeader
       title={isIndonesian ? "Pencarian Menu" : "Command Menu"}
       hideCloseButton
+      resizable={false}
       contentClassName="p-0 gap-0 overflow-hidden top-[10%] bottom-auto sm:top-[50%] w-[calc(100%-1.5rem)] mx-auto sm:mx-0"
     >
       <div className="flex items-center px-4 py-3 border-b border-border bg-white">

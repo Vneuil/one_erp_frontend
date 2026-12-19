@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban } from "lucide-react";
+import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban, Upload, Download, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +44,8 @@ export default function SupplierCertificatesPage() {
   const [form, setForm] = React.useState<FormState>(EMPTY);
   const [saving, setSaving] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [uploadingId, setUploadingId] = React.useState<string | null>(null);
 
   const fetchItems = React.useCallback(
     () =>
@@ -76,12 +78,14 @@ export default function SupplierCertificatesPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY);
+    setSelectedFile(null);
     setFormError(null);
     setOpen(true);
   };
   const openEdit = (c: SupplierCertificateItem) => {
     setEditingId(c.id);
     setForm({ supplierId: c.supplierId, scheme: c.scheme, number: c.number, issuer: c.issuer || "", validFrom: c.validFrom || "", validUntil: c.validUntil || "", notes: c.notes || "" });
+    setSelectedFile(null);
     setFormError(null);
     setOpen(true);
   };
@@ -94,12 +98,18 @@ export default function SupplierCertificatesPage() {
     setSaving(true);
     setFormError(null);
     try {
+      let savedId = editingId;
       if (editingId) {
         const { supplierId: _ignored, ...rest } = form;
         void _ignored;
-        await supplierCertificatesApi.update(editingId, rest);
+        const res = await supplierCertificatesApi.update(editingId, rest);
+        savedId = res.data?.id ?? editingId;
       } else {
-        await supplierCertificatesApi.create(form);
+        const res = await supplierCertificatesApi.create(form);
+        savedId = res.data?.id ?? null;
+      }
+      if (selectedFile && savedId) {
+        await supplierCertificatesApi.uploadFile(savedId, selectedFile);
       }
       setOpen(false);
       await load();
@@ -107,6 +117,39 @@ export default function SupplierCertificatesPage() {
       setFormError(getUserFriendlyErrorMessage(err, "Gagal menyimpan sertifikat."));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRowFileUpload = async (cert: SupplierCertificateItem, file: File | undefined) => {
+    if (!file) return;
+    setUploadingId(cert.id);
+    try {
+      await supplierCertificatesApi.uploadFile(cert.id, file);
+      await load();
+    } catch (err) {
+      await alert({ title: "Gagal mengunggah berkas", message: getUserFriendlyErrorMessage(err, "Kesalahan server"), variant: "destructive" });
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const handleDownloadFile = async (cert: SupplierCertificateItem) => {
+    try {
+      const res = await supplierCertificatesApi.downloadFile(cert.id);
+      if (!("blob" in res)) {
+        await alert({ title: "Gagal mengunduh berkas", message: "Berkas sertifikat tidak tersedia.", variant: "destructive" });
+        return;
+      }
+      const url = URL.createObjectURL(res.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename || cert.attachmentName || `${cert.scheme}-${cert.number}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      await alert({ title: "Gagal mengunduh berkas", message: getUserFriendlyErrorMessage(err, "Kesalahan server"), variant: "destructive" });
     }
   };
 
@@ -175,7 +218,7 @@ export default function SupplierCertificatesPage() {
       {rows.length > 0 && (
         <Card><CardContent className="p-0 erp-table-scroll">
           <table className="erp-table erp-table-cards">
-            <thead><tr><th className={th}>Vendor</th><th className={th}>Jenis</th><th className={th}>No. Sertifikat</th><th className={th}>Penerbit</th><th className={th}>Berlaku</th><th className={th}>Status</th><th className={th}>Aksi</th></tr></thead>
+            <thead><tr><th className={th}>Vendor</th><th className={th}>Jenis</th><th className={th}>No. Sertifikat</th><th className={th}>Penerbit</th><th className={th}>Berlaku</th><th className={th}>Lampiran</th><th className={th}>Status</th><th className={th}>Aksi</th></tr></thead>
             <tbody>{rows.map((c) => (
               <tr key={c.id} className="border-t border-border">
                 <td data-label="Vendor" className={td}>{c.supplierName || "-"}{c.supplierCode && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{c.supplierCode}</span>}</td>
@@ -183,6 +226,33 @@ export default function SupplierCertificatesPage() {
                 <td data-label="No." className={`${td} font-mono`}>{c.number}</td>
                 <td data-label="Penerbit" className={td}>{c.issuer || "-"}</td>
                 <td data-label="Berlaku" className={td}>{formatCertDate(c.validFrom)} – {formatCertDate(c.validUntil)}<div className="text-[10px] text-muted-foreground">{formatDaysLeft(c.daysLeft)}</div></td>
+                <td data-label="Lampiran" className={td}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {c.attachment && (
+                      <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1" onClick={() => handleDownloadFile(c)}>
+                        <Download className="h-3 w-3" /> {c.attachmentName || "Unduh"}
+                      </Button>
+                    )}
+                    {canManageMasterData && (
+                      <label className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium rounded-md border border-input bg-background hover:bg-accent cursor-pointer">
+                        <Upload className="h-3 w-3" />
+                        <span>{uploadingId === c.id ? "Mengunggah..." : c.attachment ? "Ganti" : "Unggah"}</span>
+                        <input
+                          type="file"
+                          className="sr-only"
+                          accept=".pdf,.png,.jpg,.jpeg,.webp"
+                          disabled={uploadingId === c.id}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.currentTarget.value = "";
+                            void handleRowFileUpload(c, f);
+                          }}
+                        />
+                      </label>
+                    )}
+                    {!c.attachment && !canManageMasterData && <span className="text-xs text-muted-foreground">-</span>}
+                  </div>
+                </td>
                 <td data-label="Status" className={td}>
                   <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${CERT_STATUS_CLASS[c.effectiveStatus]}`}>{CERT_STATUS_LABEL[c.effectiveStatus]}</span>
                   {c.statusReason && <div className="text-[10px] text-muted-foreground">{c.statusReason}</div>}
@@ -228,6 +298,13 @@ export default function SupplierCertificatesPage() {
             <label className="space-y-1 text-xs font-semibold">Berlaku Mulai<Input type="date" value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
             <label className="space-y-1 text-xs font-semibold">Berlaku Sampai<Input type="date" value={form.validUntil} min={form.validFrom || undefined} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} /></label>
           </div>
+          <label className="block space-y-1 text-xs font-semibold">
+            <span>Lampiran Sertifikat (PDF/Gambar)</span>
+            <div className="flex items-center gap-2">
+              <Input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
+              {selectedFile && <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap"><Paperclip className="h-3 w-3" /> {selectedFile.name}</span>}
+            </div>
+          </label>
           <p className="text-[11px] text-muted-foreground">Kosongkan tanggal berakhir bila sertifikat tanpa batas waktu.</p>
           <GlobalModalFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} disabled={saving}>Batal</Button>

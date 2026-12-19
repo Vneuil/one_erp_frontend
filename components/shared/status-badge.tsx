@@ -23,24 +23,35 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, label }: StatusBadgeProps) {
-  const norm = status.toLowerCase().replace(/[\s-]/g, "_");
-  const displayLabel = label || status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const raw = (status || "").trim();
+  const norm = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  const displayLabel = label || (raw ? raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "-");
 
   switch (norm) {
     case "final":
     case "approved":
+    case "confirmed":
+    case "shipped":
+    case "delivered":
     case "completed":
+    case "invoiced":
+    case "posted":
     case "paid":
     case "active":
     case "in_stock":
       return <Badge variant="success">{displayLabel}</Badge>;
 
     case "pending":
+    case "pending_approval":
     case "processing":
+    case "partial":
     case "low_stock":
       return <Badge variant="warning">{displayLabel}</Badge>;
 
+    case "rejected":
     case "cancelled":
+    case "void":
+    case "voided":
     case "overdue":
     case "inactive":
     case "out_of_stock":

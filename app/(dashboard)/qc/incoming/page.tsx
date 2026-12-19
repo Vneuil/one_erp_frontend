@@ -35,6 +35,7 @@ import {
 import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
 import { SupplierSelect, ProductSelect } from "@/components/qc/master-pickers";
 import { exportPBDExcel } from "@/lib/utils/export-qc-excel";
+import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -147,8 +148,8 @@ function defaultFormData(
     packagingCondition: lbmCtx?.packageCondition || "Kemasan & Label Baik",
     meshSize: "",
     recommendedAction: "",
-    qcName: "Adin (QC)",
-    qaName: "Mario (QA)",
+    qcName: "",
+    qaName: "",
     notes: "",
   };
 }
@@ -358,12 +359,14 @@ export default function IncomingGoodsQualityPage() {
   };
 
   // Cetak Formulir Resmi QC-002-PBD Rev. 05
-  const handlePrintDocument = (item?: IncomingCheckItem) => {
+  const handlePrintDocument = async (item?: IncomingCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       void alert("Gagal membuka jendela cetak. Izinkan popup browser.");
       return;
     }
+    const companyHeader = await getDocumentCompanyHeader();
+    const headerLeftHtml = formatHtmlHeaderLeft(companyHeader);
 
     const itemsToPrint = item ? [item] : filteredChecks;
     const sample = itemsToPrint[0];
@@ -443,10 +446,7 @@ export default function IncomingGoodsQualityPage() {
       <body>
         <div class="top-row">
           <div style="line-height: 1.35;">
-            <div style="font-weight: bold;">CV Manna Anugrah Sejahtera</div>
-            <div>CU 820674 D-11</div>
-            <div>104464OC</div>
-            <div>FLO-ID 43683</div>
+            ${headerLeftHtml}
           </div>
           <div style="text-align: right; line-height: 1.35; font-weight: bold;">
             <div>QC-002-PBD</div>

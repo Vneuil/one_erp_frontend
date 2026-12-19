@@ -29,12 +29,14 @@ import {
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
 export default function OvenProductionPage() {
   const alert = useAlert();
   const confirm = useConfirm();
+  const { header: companyHeader } = useDocumentCompanyHeader();
   const [reload, setReload] = React.useState(0);
   const [filterDate, setFilterDate] = React.useState("");
   const [filterOven, setFilterOven] = React.useState("");
@@ -471,8 +473,10 @@ export default function OvenProductionPage() {
       {printLog && (
         <div className="hidden print:block font-serif text-black p-4 text-xs">
           <div className="border-b-2 border-black pb-2 mb-3 text-center">
-            <h1 className="text-lg font-bold tracking-wider uppercase">CV MANNA ANUGRAH SEJAHTERA</h1>
-            <p className="text-[11px] text-gray-700">Kulon Progo, D.I. Yogyakarta — Standard Operasional Pengeringan Gula Semut</p>
+            {companyHeader.companyName && (
+              <h1 className="text-lg font-bold tracking-wider uppercase">{companyHeader.companyName}</h1>
+            )}
+            <p className="text-[11px] text-gray-700">Standard Operasional Pengeringan Gula Semut</p>
             <div className="mt-2 inline-block border border-black px-4 py-1 font-bold text-sm bg-gray-100">
               LAPORAN HARIAN PRODUKSI OVEN (LHO)
             </div>
@@ -558,7 +562,7 @@ export default function OvenProductionPage() {
             <div>
               <p>Verifikasi Mutu & Produksi:</p>
               <div className="h-16 flex items-end justify-center font-bold underline">
-                ( Adin / Spv Produksi )
+                ( Spv Produksi / QC )
               </div>
               <p className="text-[10px] text-gray-600">QC & Supervisor Produksi</p>
             </div>

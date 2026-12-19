@@ -22,7 +22,7 @@ export const LIQUID_SUGAR_STAGES: LiquidSugarStageDef[] = [
     id: 2,
     title: "Tahap 2: Sterilisasi Lanjutan & Pra-Masak",
     subtitle: "2 Form QC setelah 4 form Tahap 1 selesai",
-    forms: ["QC-057-MSS (Tahap 2)", "QC-011-MNP & QC-011-MNB"],
+    forms: ["QC-057-MSS (Tahap 2)", "QC-045-MNP & QC-044-MNB"],
   },
   {
     id: 3,

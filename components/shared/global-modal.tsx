@@ -50,6 +50,7 @@ const SIZE_CLASSES: Record<GlobalModalSize, string> = {
   "3xl": "sm:max-w-3xl",
   "4xl": "sm:max-w-4xl",
   "5xl": "sm:max-w-5xl",
+  full: "sm:max-w-[calc(100vw-2rem)]",
 };
 
 export interface GlobalModalProps {
@@ -64,6 +65,12 @@ export interface GlobalModalProps {
   dismissible?: boolean;
   hideCloseButton?: boolean;
   hideHeader?: boolean;
+  resizable?: boolean;
+  showMaximizeButton?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  defaultMaximized?: boolean;
+  persistSizeKey?: string;
   contentClassName?: string;
   bodyClassName?: string;
   overlayClassName?: string;
@@ -72,7 +79,8 @@ export interface GlobalModalProps {
 
 /**
  * Unified declarative modal popup wrapper built on top of the global Dialog primitive.
- * Provides consistent sizing, overlay, header/footer layout, and dismissible controls.
+ * Provides consistent sizing, overlay, header/footer layout, interactive resizing,
+ * maximize/restore controls, and dismissible controls.
  */
 export function GlobalModal({
   open,
@@ -86,6 +94,12 @@ export function GlobalModal({
   dismissible = true,
   hideCloseButton,
   hideHeader = false,
+  resizable = true,
+  showMaximizeButton,
+  minWidth,
+  minHeight,
+  defaultMaximized = false,
+  persistSizeKey,
   contentClassName,
   bodyClassName,
   overlayClassName,
@@ -96,11 +110,21 @@ export function GlobalModal({
     onOpenChange?.(nextOpen);
   };
 
+  const effectiveHideClose = hideCloseButton ?? !dismissible;
+  const effectiveShowMaximize =
+    showMaximizeButton ?? (resizable && !hideHeader && !effectiveHideClose);
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         overlayClassName={overlayClassName}
-        hideCloseButton={hideCloseButton ?? !dismissible}
+        hideCloseButton={effectiveHideClose}
+        resizable={resizable}
+        showMaximizeButton={effectiveShowMaximize}
+        minWidth={minWidth}
+        minHeight={minHeight}
+        defaultMaximized={defaultMaximized}
+        persistSizeKey={persistSizeKey}
         onEscapeKeyDown={(e) => {
           if (!dismissible) e.preventDefault();
         }}
@@ -277,6 +301,11 @@ export function GlobalModalHost() {
     customFooter,
     customDismissible,
     customContentClassName,
+    customResizable,
+    customDefaultMaximized,
+    customMinWidth,
+    customMinHeight,
+    customPersistSizeKey,
     setPromptValue,
     onConfirmAction,
     close,
@@ -324,6 +353,11 @@ export function GlobalModalHost() {
         footer={customFooter}
         size={customSize}
         dismissible={customDismissible}
+        resizable={customResizable}
+        defaultMaximized={customDefaultMaximized}
+        minWidth={customMinWidth}
+        minHeight={customMinHeight}
+        persistSizeKey={customPersistSizeKey}
         overlayClassName="z-[60]"
         contentClassName={cn("z-[60]", customContentClassName)}
       >
@@ -338,6 +372,7 @@ export function GlobalModalHost() {
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent
         overlayClassName="z-[60]"
+        resizable={false}
         className="z-[60] sm:max-w-md p-5 sm:p-6 sm:rounded-2xl border border-border shadow-2xl gap-5"
         onEscapeKeyDown={(e) => {
           if (isLoading) e.preventDefault();
@@ -520,7 +555,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-5 sm:p-6 sm:rounded-2xl border border-border shadow-2xl gap-5">
+      <DialogContent resizable={false} className="sm:max-w-md p-5 sm:p-6 sm:rounded-2xl border border-border shadow-2xl gap-5">
         <div className="flex items-start gap-4">
           <div
             className={cn(

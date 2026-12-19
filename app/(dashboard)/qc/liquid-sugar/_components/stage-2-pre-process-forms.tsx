@@ -18,6 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import {
   qcApi,
   LiquidSugarFlowStatusItem,
@@ -49,6 +50,8 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
   const [mssList, setMssList] = React.useState<SterilizationTempItem[]>([]);
   const [mnpList, setMnpList] = React.useState<FilterMeshMonitoringItem[]>([]);
   const [mnbList, setMnbList] = React.useState<MeshBoltMonitoringItem[]>([]);
+  const [mssMinTempParam, setMssMinTempParam] = React.useState<number | undefined>(undefined);
+  const [mssMinDurationParam, setMssMinDurationParam] = React.useState<number | undefined>(undefined);
 
   // Dialogs
   const [isMssOpen, setIsMssOpen] = React.useState(false);
@@ -67,15 +70,15 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
     finalTemp: 74,
     issues: "",
     actionTaken: "",
-    qcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    qcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
   const [isMnpOpen, setIsMnpOpen] = React.useState(false);
   const [editingMnpItem, setEditingMnpItem] = React.useState<FilterMeshMonitoringItem | null>(null);
   const [mnpForm, setMnpForm] = React.useState<CreateFilterMeshInput>({
-    documentCode: "QC-011-MNP",
+    documentCode: "QC-045-MNP",
     category: "gula_cair",
     location: "Ruang Gula Cair",
     checkDate: new Date().toISOString().slice(0, 10),
@@ -83,17 +86,17 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
     productCode: "GC-ORG-01",
     batchNo: batchNo || "",
     meshSize: "Mesh 150",
-    picResponsible: "Sajiman",
+    picResponsible: "",
     initialCondition: "Baik",
     initialFindings: "",
     initialAction: "",
-    initialPicName: "Sajiman",
-    initialQcName: "Staff QC",
+    initialPicName: "",
+    initialQcName: "",
     finalCondition: "Baik",
     finalFindings: "",
     finalAction: "",
-    finalPicName: "Sajiman",
-    finalQcName: "Staff QC",
+    finalPicName: "",
+    finalQcName: "",
     notes: "",
   });
 
@@ -101,30 +104,31 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
   const [editingMnbItem, setEditingMnbItem] = React.useState<MeshBoltMonitoringItem | null>(null);
   const [postingId, setPostingId] = React.useState<string | null>(null);
   const [mnbForm, setMnbForm] = React.useState<CreateMeshBoltInput>({
-    documentCode: "QC-011-MNB",
+    documentCode: "QC-044-MNB",
     formType: "MNB",
     stageCategory: "gula_cair",
     room: "Tangki Gula Cair",
     machineNo: "Tangki Masak 01",
+    boltLocationNotes: "",
     checkDate: new Date().toISOString().slice(0, 10),
     batchNo: batchNo || "",
-    picResponsible: "Sajiman",
+    picResponsible: "",
     initialBoltCount: 8,
     initialIsComplete: true,
     initialIsTight: true,
     initialCondition: "Lengkap & Kencang",
     initialFindings: "",
     initialAction: "",
-    initialPicName: "Sajiman",
-    initialQcName: "Staff QC",
+    initialPicName: "",
+    initialQcName: "",
     finalBoltCount: 8,
     finalIsComplete: true,
     finalIsTight: true,
     finalFindings: "",
     finalAction: "",
-    finalPicName: "Sajiman",
-    finalQcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    finalPicName: "",
+    finalQcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -137,11 +141,19 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
   }, [batchNo]);
 
   const fetchTabData = React.useCallback(async () => {
-    const [mssRes, mnpRes, mnbRes] = await Promise.allSettled([
+    const [mssRes, mnpRes, mnbRes, paramsRes] = await Promise.allSettled([
       qcApi.listSterilizationTempLogs({ month, stage: "tahap_2", batchNo: batchNo || undefined }),
       qcApi.listFilterMeshLogs({ month, category: "gula_cair" }),
       qcApi.listMeshBoltLogs({ month, formType: "MNB" }),
+      qcApi.listParameters(),
     ]);
+    if (paramsRes.status === "fulfilled" && Array.isArray(paramsRes.value.data)) {
+      const params = paramsRes.value.data;
+      const tempParam = params.find((p) => p.processCode === "MSS_TEMP");
+      const durParam = params.find((p) => p.processCode === "MSS_DURATION");
+      setMssMinTempParam(tempParam ? (tempParam.minValue ?? tempParam.targetValue) : undefined);
+      setMssMinDurationParam(durParam ? (durParam.minValue ?? durParam.targetValue) : undefined);
+    }
     if (mssRes.status === "fulfilled") setMssList(mssRes.value.data || []);
     if (mnpRes.status === "fulfilled") {
       const list = mnpRes.value.data || [];
@@ -159,10 +171,16 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
 
   const handleSaveMss = async () => {
     try {
+      const payload: CreateSterilizationTempInput = {
+        ...mssForm,
+        stage: "tahap_2",
+        minTempThreshold: mssForm.minTempThreshold ?? mssMinTempParam,
+        minDurationThreshold: mssForm.minDurationThreshold ?? mssMinDurationParam,
+      };
       if (editingMssId) {
-        await qcApi.updateSterilizationTempLog(editingMssId, { ...mssForm, stage: "tahap_2" });
+        await qcApi.updateSterilizationTempLog(editingMssId, payload);
       } else {
-        await qcApi.createSterilizationTempLog({ ...mssForm, stage: "tahap_2" });
+        await qcApi.createSterilizationTempLog(payload);
       }
       setIsMssOpen(false);
       setEditingMssId(null);
@@ -207,7 +225,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
   const openEditMnp = (it: FilterMeshMonitoringItem) => {
     setEditingMnpItem(it);
     setMnpForm({
-      documentCode: it.documentCode || "QC-011-MNP",
+      documentCode: it.documentCode || "QC-045-MNP",
       category: it.category || "gula_cair",
       location: it.location || "Ruang Gula Cair",
       checkDate: it.checkDate,
@@ -220,12 +238,12 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       initialFindings: it.initialFindings || "",
       initialAction: it.initialAction || "",
       initialPicName: it.initialPicName,
-      initialQcName: it.initialQcName || "Staff QC",
+      initialQcName: it.initialQcName || "",
       finalCondition: it.finalCondition,
       finalFindings: it.finalFindings || "",
       finalAction: it.finalAction || "",
       finalPicName: it.finalPicName,
-      finalQcName: it.finalQcName || "Staff QC",
+      finalQcName: it.finalQcName || "",
       notes: it.notes || "",
     });
     setIsMnpOpen(true);
@@ -280,11 +298,12 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
   const openEditMnb = (it: MeshBoltMonitoringItem) => {
     setEditingMnbItem(it);
     setMnbForm({
-      documentCode: it.documentCode || "QC-011-MNB",
+      documentCode: it.documentCode || "QC-044-MNB",
       formType: it.formType || "MNB",
       stageCategory: it.stageCategory || "gula_cair",
       room: it.room || "Tangki Gula Cair",
       machineNo: it.machineNo,
+      boltLocationNotes: it.boltLocationNotes || "",
       checkDate: it.checkDate,
       batchNo: it.batchNo || "",
       picResponsible: it.picResponsible,
@@ -295,14 +314,14 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       initialFindings: it.initialFindings || "",
       initialAction: it.initialAction || "",
       initialPicName: it.initialPicName,
-      initialQcName: it.initialQcName || "Staff QC",
+      initialQcName: it.initialQcName || "",
       finalBoltCount: it.finalBoltCount,
       finalIsComplete: it.finalIsComplete,
       finalIsTight: it.finalIsTight,
       finalFindings: it.finalFindings || "",
       finalAction: it.finalAction || "",
       finalPicName: it.finalPicName,
-      finalQcName: it.finalQcName || "Staff QC",
+      finalQcName: it.finalQcName || "",
       qaVerifiedBy: it.qaVerifiedBy || "",
       notes: it.notes || "",
     });
@@ -391,7 +410,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
             }`}
           >
             <Filter className="h-3.5 w-3.5" />
-            2a. QC-011-MNP: Saringan Mesh
+            2a. QC-045-MNP: Saringan Mesh
             <Badge variant="outline" className={`text-[10px] font-mono ${subTab === "mnp" ? "border-white/40 text-white" : ""}`}>{mnpCount}</Badge>
           </button>
 
@@ -407,7 +426,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
             }`}
           >
             <Nut className="h-3.5 w-3.5" />
-            2b. QC-011-MNB: Mur Baut & Ring Tangki
+            2b. QC-044-MNB: Mur Baut & Ring Tangki
             <Badge variant="outline" className={`text-[10px] font-mono ${subTab === "mnb" ? "border-white/40 text-white" : ""}`}>{mnbCount}</Badge>
           </button>
         </div>
@@ -463,8 +482,12 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
                   <th className="p-2.5">Tanggal & Batch</th>
                   <th className="p-2.5">Kemasan</th>
                   <th className="p-2.5">Awal</th>
-                  <th className="p-2.5">Heating (≥70°C)</th>
-                  <th className="p-2.5">Akhir (≥45 mnt)</th>
+                  <th className="p-2.5">
+                    Heating{mssMinTempParam !== undefined ? ` (≥${mssMinTempParam}°C)` : ""}
+                  </th>
+                  <th className="p-2.5">
+                    Akhir{mssMinDurationParam !== undefined ? ` (≥${mssMinDurationParam} mnt)` : ""}
+                  </th>
                   <th className="p-2.5">Durasi</th>
                   <th className="p-2.5 text-center">Status</th>
                   <th className="p-2.5">Status Dok</th>
@@ -515,6 +538,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
                           });
                           setIsMssOpen(true);
                         }}
+                        onPrint={() => printQcRecord({ title: "Monitoring Suhu Sterilisasi Tahap 2 (QC-057-MSS)", docCode: "QC-057-MSS", revision: "00", record: it })}
                         onDelete={() => handleDeleteMss(it.id)}
                       />
                     </td>
@@ -548,7 +572,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
               </thead>
               <tbody className="divide-y divide-border">
                 {mnpList.length === 0 ? (
-                  <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada data Monitoring Proses Penyaringan (QC-011-MNP).</td></tr>
+                  <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada data Monitoring Proses Penyaringan (QC-045-MNP).</td></tr>
                 ) : mnpList.map((it) => (
                   <tr key={it.id} className="hover:bg-muted/30">
                     <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -581,6 +605,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
                         posting={postingId === it.id}
                         onPost={() => handlePostMnp(it.id)}
                         onEdit={() => openEditMnp(it)}
+                        onPrint={() => printQcRecord({ title: "Monitoring Filter Mesh Gula Cair (QC-045-MNP)", docCode: "QC-045-MNP", revision: "00", record: it })}
                         onDelete={() => handleDeleteMnp(it.id)}
                       />
                     </td>
@@ -614,7 +639,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
               </thead>
               <tbody className="divide-y divide-border">
                 {mnbList.length === 0 ? (
-                  <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada data Monitoring Mur Baut & Ring Tangki (QC-011-MNB).</td></tr>
+                  <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">Belum ada data Monitoring Mur Baut & Ring Tangki (QC-044-MNB).</td></tr>
                 ) : mnbList.map((it) => (
                   <tr key={it.id} className="hover:bg-muted/30">
                     <td className="p-2.5 font-mono font-semibold text-primary">{it.documentNo}</td>
@@ -644,6 +669,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
                         posting={postingId === it.id}
                         onPost={() => handlePostMnb(it.id)}
                         onEdit={() => openEditMnb(it)}
+                        onPrint={() => printQcRecord({ title: "Monitoring Mur & Baut Tangki Gula Cair (QC-044-MNB)", docCode: "QC-044-MNB", revision: "00", record: it })}
                         onDelete={() => handleDeleteMnb(it.id)}
                       />
                     </td>
@@ -702,7 +728,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
         onOpenChange={setIsMnpOpen}
         size="xl"
         bodyClassName="space-y-4"
-        title={<span className="text-base">{editingMnpItem ? `Edit Form QC-011-MNP (${editingMnpItem.documentNo})` : "Form QC-011-MNP: Monitoring Proses Penyaringan Gula Cair"}</span>}
+        title={<span className="text-base">{editingMnpItem ? `Edit Form QC-045-MNP (${editingMnpItem.documentNo})` : "Form QC-045-MNP: Monitoring Proses Penyaringan Gula Cair"}</span>}
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mnpForm.checkDate} onChange={(e) => setMnpForm({ ...mnpForm, checkDate: e.target.value })} className="mt-1" /></div>
@@ -742,13 +768,14 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
         onOpenChange={setIsMnbOpen}
         size="xl"
         bodyClassName="space-y-4"
-        title={<span className="text-base">{editingMnbItem ? `Edit Form QC-011-MNB (${editingMnbItem.documentNo})` : "Form QC-011-MNB: Monitoring Mur Baut & Ring Tangki Gula Cair"}</span>}
+        title={<span className="text-base">{editingMnbItem ? `Edit Form QC-044-MNB (${editingMnbItem.documentNo})` : "Form QC-044-MNB: Monitoring Mur Baut & Ring Tangki Gula Cair"}</span>}
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mnbForm.checkDate} onChange={(e) => setMnbForm({ ...mnbForm, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Batch Number</label><Input value={mnbForm.batchNo} onChange={(e) => setMnbForm({ ...mnbForm, batchNo: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Tangki Gula Cair *</label><Input value={mnbForm.machineNo} onChange={(e) => setMnbForm({ ...mnbForm, machineNo: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">PIC *</label><Input value={mnbForm.picResponsible} onChange={(e) => setMnbForm({ ...mnbForm, picResponsible: e.target.value, initialPicName: e.target.value, finalPicName: e.target.value })} className="mt-1" /></div>
+            <div className="col-span-2"><label className="font-medium">Keterangan Lokasi Baut</label><Input placeholder="Contoh: Tutup manhole atas, sambungan pipa keluar, flange pompa..." value={mnbForm.boltLocationNotes || ""} onChange={(e) => setMnbForm({ ...mnbForm, boltLocationNotes: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Jumlah Baut Awal</label><Input type="number" value={mnbForm.initialBoltCount} onChange={(e) => setMnbForm({ ...mnbForm, initialBoltCount: parseInt(e.target.value) || 0 })} className="mt-1" /></div>
             <div><label className="font-medium">Jumlah Baut Akhir</label><Input type="number" value={mnbForm.finalBoltCount} onChange={(e) => setMnbForm({ ...mnbForm, finalBoltCount: parseInt(e.target.value) || 0 })} className="mt-1" /></div>
             <div className="col-span-2"><label className="font-medium">Temuan / Catatan</label><Input value={mnbForm.finalFindings} onChange={(e) => setMnbForm({ ...mnbForm, finalFindings: e.target.value })} className="mt-1" /></div>

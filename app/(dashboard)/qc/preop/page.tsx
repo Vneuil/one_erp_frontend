@@ -13,9 +13,11 @@ import {
   Trash2,
   Activity,
   Sparkles,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
+import { exportSSOExcel } from "@/lib/utils/export-qc-excel";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -25,12 +27,48 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { errText, useReport } from "@/components/reports/report-ui";
 import { qcApi, PreOpSanitationCheckItem, CreatePreOpCheckInput } from "@/lib/api/qc";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
+
+const SSO_ROOM_CHECKLISTS: Record<string, { code: string; label: string }[]> = {
+  "Packing": [
+    { code: "meja_packing", label: "Meja & area packing bersih dan kering" },
+    { code: "timbangan_kalibrasi", label: "Timbangan terkalibrasi / bersih" },
+    { code: "sealer_gunting", label: "Mesin sealer, mesin jahit & gunting aman (utuh)" },
+    { code: "metal_detector", label: "Metal Detector siap uji (Fe/Non-Fe/SS)" },
+  ],
+  "Ayak Mentah": [
+    { code: "ayakan_utuh", label: "Kawat mesh ayakan utuh, tidak sobek / patah" },
+    { code: "mur_baut", label: "Mur & baut mesin ayak kencang" },
+    { code: "magnet_trap", label: "Magnet trap bersih & daya tarik >= 7000 Gauss (700 mT)" },
+  ],
+  "Oven": [
+    { code: "rak_loyang", label: "Rak & loyang oven bersih, bebas kerak gula" },
+    { code: "termometer_sensor", label: "Thermocouple / sensor suhu berfungsi normal" },
+    { code: "sirkulasi_udara", label: "Ventilasi & kebersihan area oven terjaga" },
+  ],
+  "Ayak Matang": [
+    { code: "ayakan_matang", label: "Mesh ayakan matang & brontol utuh/bersih" },
+    { code: "pisau_brontol", label: "Bilah pisau brontol & mur baut aman" },
+    { code: "magnet_trap_matang", label: "Magnet trap bersih & >= 7000 Gauss (700 mT)" },
+  ],
+  "Gula Cair": [
+    { code: "tangki_boiler", label: "Tangki pemasakan & boiler sudah dibilas bersih" },
+    { code: "pipa_sirkulasi", label: "Pipa & pompa sirkulasi lolos verifikasi cuci" },
+    { code: "filter_tangki", label: "Filter mesh & mur baut tangki gula cair lengkap" },
+  ],
+};
+
+function getRoomChecklistDefaults(room: string) {
+  const key = Object.keys(SSO_ROOM_CHECKLISTS).find((k) => room.toLowerCase().includes(k.toLowerCase())) || "Packing";
+  return SSO_ROOM_CHECKLISTS[key].map((item) => ({ ...item, passed: true, notes: "" }));
+}
 
 export default function PreOpSanitationPage() {
   const alert = useAlert();
   const confirm = useConfirm();
+  const { header: companyHeader } = useDocumentCompanyHeader();
   const [reload, setReload] = React.useState(0);
   const [filterDate, setFilterDate] = React.useState("");
   const [filterRoom, setFilterRoom] = React.useState("");
@@ -48,11 +86,18 @@ export default function PreOpSanitationPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
+  const [roomItems, setRoomItems] = React.useState<{ code: string; label: string; passed: boolean; notes?: string }[]>(
+    () => getRoomChecklistDefaults("Packing")
+  );
+
   const [formData, setFormData] = React.useState<CreatePreOpCheckInput>({
+    documentCode: "PRO-006-SSO",
+    revisionCode: "00",
+    fairtradeStatus: "FAIRTRADE",
     checkDate: new Date().toISOString().slice(0, 10),
     checkTime: "07:30",
     shift: "Shift 1 (Pagi)",
-    room: "Ruang Packing",
+    room: "Packing",
     floorClean: true,
     wallCeilingClean: true,
     equipmentSanitized: true,
@@ -63,17 +108,22 @@ export default function PreOpSanitationPage() {
     metalTrapClean: true,
     status: "approved",
     notes: "",
-    inspectorName: "Adin (QC)",
-    supervisorName: "Abel (Spv Produksi)",
+    inspectorName: "",
+    supervisorName: "",
+    qaVerifiedBy: "",
   });
 
   const handleOpenDialog = () => {
     setEditTarget(null);
+    setRoomItems(getRoomChecklistDefaults("Packing"));
     setFormData({
+      documentCode: "PRO-006-SSO",
+      revisionCode: "00",
+      fairtradeStatus: "FAIRTRADE",
       checkDate: new Date().toISOString().slice(0, 10),
       checkTime: new Date().toTimeString().slice(0, 5),
       shift: "Shift 1 (Pagi)",
-      room: "Ruang Packing",
+      room: "Packing",
       floorClean: true,
       wallCeilingClean: true,
       equipmentSanitized: true,
@@ -84,8 +134,9 @@ export default function PreOpSanitationPage() {
       metalTrapClean: true,
       status: "approved",
       notes: "",
-      inspectorName: "Adin (QC)",
-      supervisorName: "Abel (Spv Produksi)",
+      inspectorName: "",
+      supervisorName: "",
+      qaVerifiedBy: "",
     });
     setFormError(null);
     setIsOpen(true);
@@ -93,7 +144,16 @@ export default function PreOpSanitationPage() {
 
   const handleOpenEdit = (item: PreOpSanitationCheckItem) => {
     setEditTarget(item);
+    try {
+      const parsed = item.checklistItems ? JSON.parse(item.checklistItems) : null;
+      setRoomItems(Array.isArray(parsed) && parsed.length > 0 ? parsed : getRoomChecklistDefaults(item.room));
+    } catch {
+      setRoomItems(getRoomChecklistDefaults(item.room));
+    }
     setFormData({
+      documentCode: item.documentCode || "PRO-006-SSO",
+      revisionCode: item.revisionCode || "00",
+      fairtradeStatus: item.fairtradeStatus || "FAIRTRADE",
       checkDate: item.checkDate,
       checkTime: item.checkTime,
       shift: item.shift,
@@ -110,12 +170,13 @@ export default function PreOpSanitationPage() {
       notes: item.notes || "",
       inspectorName: item.inspectorName || "",
       supervisorName: item.supervisorName || "",
+      qaVerifiedBy: item.qaVerifiedBy || "",
     });
     setFormError(null);
     setIsOpen(true);
   };
 
-  const isAyakOrPacking = formData.room === "Ruang Packing" || formData.room === "Ruang Ayak";
+  const isAyakOrPacking = /packing|ayak/i.test(formData.room);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,6 +185,7 @@ export default function PreOpSanitationPage() {
     try {
       const payload: CreatePreOpCheckInput = {
         ...formData,
+        checklistItems: JSON.stringify(roomItems),
         gaussReading: isAyakOrPacking ? Number(formData.gaussReading) || 0 : undefined,
         metalTrapClean: isAyakOrPacking ? formData.metalTrapClean : undefined,
       };
@@ -297,7 +359,7 @@ export default function PreOpSanitationPage() {
           onPost={() => handlePost(r.id)}
           onEdit={() => handleOpenEdit(r)}
                           onCopy={() => { handleOpenEdit(r); setEditTarget(null); setFormData((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Sarana Pra-Operasi (SSO)", record: r })}
+                          onPrint={() => printQcRecord({ title: "Sarana Produksi Sebelum Operasional (PRO-006-SSO)", docCode: "PRO-006-SSO", revision: "00", fairtradeStatus: r.fairtradeStatus, record: r, omit: ["checklistItems"] })}
           onDelete={() => handleDelete(r.id)}
         />
       ),
@@ -309,10 +371,14 @@ export default function PreOpSanitationPage() {
       {/* Screen Header */}
       <div className="print:hidden">
         <PageHeader
-          title="Sarana Produksi Sebelum Operasional (SSO)"
-          description="Pemeriksaan sanitasi, higienitas ruangan, kesiapan mesin, dan uji kekuatan Gauss Meter magnet trap sebelum lini produksi dimulai (Doc: SSO)."
+          title="Sarana Produksi Sebelum Operasional (PRO-006-SSO)"
+          description="Pemeriksaan sanitasi 5 area produksi & verifikasi Magnet Trap (>= 7000 Gauss / 700 mT) sesuai Form PRO-006-SSO Revisi 00."
         >
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => exportSSOExcel(checks, filterDate?.slice(0, 7))} className="gap-1.5 text-xs">
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              Export Excel
+            </Button>
             <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5 text-xs">
               <Printer className="w-4 h-4" />
               Cetak Dokumen SSO
@@ -413,25 +479,36 @@ export default function PreOpSanitationPage() {
         />
       </div>
 
-      {/* Print View: Official SARANA PRODUKSI SEBELUM OPERASIONAL (SSO) */}
+      {/* Print View: Official SARANA PRODUKSI SEBELUM OPERASIONAL (PRO-006-SSO Rev 00) */}
       <div className="hidden print:block font-serif text-black p-4 text-xs">
-        <div className="border-b-2 border-black pb-3 mb-4 text-center">
-          <h1 className="text-lg font-bold tracking-wider uppercase">CV MANNA ANUGRAH SEJAHTERA</h1>
-          <p className="text-[11px] text-gray-700">Kulon Progo, D.I. Yogyakarta — Standard Operasional Food Safety & GMP</p>
-          <div className="mt-2 inline-block border border-black px-4 py-1 font-bold text-sm bg-gray-100">
-            SARANA PRODUKSI SEBELUM OPERASIONAL (SSO)
+        <div className="border border-black p-2.5 mb-3 flex justify-between items-start">
+          <div>
+            {companyHeader.companyName && (
+              <h1 className="text-base font-bold tracking-wider uppercase">{companyHeader.companyName}</h1>
+            )}
+            {companyHeader.certificationCodes && (
+              <p className="text-[10px]">{companyHeader.certificationCodes}</p>
+            )}
+            <div className="mt-1 font-bold text-sm">SARANA PRODUKSI SEBELUM OPERASIONAL (SSO)</div>
           </div>
-          <div className="text-right text-[10px] mt-1 font-sans">No. Dokumen: QA-002-SSO / Rev 01</div>
+          <div className="text-right text-[10px] font-sans">
+            <div><strong>Kode Dokumen:</strong> PRO-006-SSO</div>
+            <div><strong>Revisi:</strong> 00</div>
+            <div><strong>Status:</strong> {checks[0]?.fairtradeStatus || "FAIRTRADE / NON FAIRTRADE*"}</div>
+          </div>
         </div>
 
         <div className="flex justify-between items-center mb-3 text-[11px]">
           <div>
             <div><strong>Tanggal Pemeriksaan:</strong> {filterDate || new Date().toISOString().slice(0, 10)}</div>
-            <div><strong>Fasilitas:</strong> CV Manna Production Plant</div>
+            <div><strong>Fasilitas:</strong> {companyHeader.companyName || "Fasilitas Produksi"}</div>
           </div>
           <div className="text-right">
             <div><strong>Waktu Inspeksi:</strong> Sebelum Operasional Shift Dimulai</div>
-            <div><strong>Spv Bertugas:</strong> Adin (QC) / Abel (Produksi)</div>
+            <div>
+              <strong>Spv Bertugas:</strong>{" "}
+              {checks[0]?.inspectorName || "QC"} / {checks[0]?.supervisorName || "Supervisor Produksi"}
+            </div>
           </div>
         </div>
 
@@ -498,14 +575,14 @@ export default function PreOpSanitationPage() {
           <div>
             <p>Diperiksa Oleh (QC Inspector):</p>
             <div className="h-16 flex items-end justify-center font-bold underline">
-              ( Adin / Tim QC )
+              ( {checks[0]?.inspectorName || "Tim QC"} )
             </div>
             <p className="text-[10px] text-gray-600">QC & Food Safety Supervisor</p>
           </div>
           <div>
             <div>Disetujui Oleh (Kepala Bagian Produksi):</div>
             <div className="h-16 flex items-end justify-center font-bold underline">
-              ( Mas Abel / Supervisor )
+              ( {checks[0]?.supervisorName || "Supervisor Produksi"} )
             </div>
             <p className="text-[10px] text-gray-600">Kepala Bagian Produksi</p>
           </div>
@@ -563,21 +640,36 @@ export default function PreOpSanitationPage() {
               </div>
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-foreground">Ruangan / Fasilitas Produksi</label>
-              <select
-                value={formData.room}
-                onChange={(e) => setFormData({ ...formData, room: e.target.value })}
-                className={`mt-1 ${selectCls}`}
-              >
-                <option value="Ruang Packing">Ruang Packing</option>
-                <option value="Ruang Ayak">Ruang Ayak</option>
-                <option value="Ruang Oven">Ruang Oven</option>
-                <option value="Ruang Gula Cair">Ruang Gula Cair</option>
-                <option value="Ruang VCO">Ruang VCO</option>
-                <option value="Gudang Bahan Baku">Gudang Bahan Baku</option>
-                <option value="Gudang Bahan Kemas">Gudang Bahan Kemas</option>
-              </select>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-foreground">Ruangan / Fasilitas Produksi (5 Area Resmi)</label>
+                <select
+                  value={formData.room}
+                  onChange={(e) => {
+                    const nextRoom = e.target.value;
+                    setFormData({ ...formData, room: nextRoom });
+                    setRoomItems(getRoomChecklistDefaults(nextRoom));
+                  }}
+                  className={`mt-1 ${selectCls}`}
+                >
+                  <option value="Packing">Packing</option>
+                  <option value="Ayak Mentah">Ayak Mentah</option>
+                  <option value="Oven">Oven</option>
+                  <option value="Ayak Matang">Ayak Matang</option>
+                  <option value="Gula Cair">Gula Cair</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-foreground">Status Fairtrade</label>
+                <select
+                  value={formData.fairtradeStatus || "FAIRTRADE"}
+                  onChange={(e) => setFormData({ ...formData, fairtradeStatus: e.target.value })}
+                  className={`mt-1 ${selectCls}`}
+                >
+                  <option value="FAIRTRADE">FAIRTRADE</option>
+                  <option value="NON FAIRTRADE">NON FAIRTRADE</option>
+                </select>
+              </div>
             </div>
 
             {/* Checklist Sanitasi 6 Parameter */}
@@ -649,6 +741,30 @@ export default function PreOpSanitationPage() {
               </div>
             </div>
 
+            {/* Checklist Khusus Ruangan (PRO-006-SSO) */}
+            <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
+              <div className="text-xs font-semibold text-blue-900">
+                Checklist Khusus Ruangan: {formData.room}
+              </div>
+              <div className="space-y-1.5 text-xs">
+                {roomItems.map((it, idx) => (
+                  <label key={it.code} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={it.passed}
+                      onChange={(e) => {
+                        const next = [...roomItems];
+                        next[idx] = { ...next[idx], passed: e.target.checked };
+                        setRoomItems(next);
+                      }}
+                      className="rounded text-primary focus:ring-primary w-4 h-4"
+                    />
+                    <span>{it.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
             {/* Khusus Ruang Ayak & Ruang Packing: Gauss Meter & Magnet Trap */}
             {isAyakOrPacking && (
               <div className="border border-amber-300 bg-amber-50/50 rounded-lg p-3 space-y-2.5">
@@ -667,7 +783,9 @@ export default function PreOpSanitationPage() {
                       onChange={(e) => setFormData({ ...formData, gaussReading: Number(e.target.value) })}
                       className="mt-1 h-9 text-xs bg-white"
                     />
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Standar minimal: &ge; 10.000 Gauss</p>
+                    <p className={`text-[10px] mt-0.5 ${(formData.gaussReading ?? 0) > 0 && (formData.gaussReading ?? 0) < 7000 ? "text-red-600 font-semibold" : "text-muted-foreground"}`}>
+                      Standar minimal resmi: &ge; 7.000 Gauss (700 mT) — di bawah 7.000 otomatis berstatus Perlu Tindakan
+                    </p>
                   </div>
                   <div className="flex flex-col justify-center">
                     <label className="flex items-center gap-2 cursor-pointer mt-3">
@@ -708,7 +826,7 @@ export default function PreOpSanitationPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Petugas QC (Inspector)</label>
                 <Input
@@ -722,6 +840,15 @@ export default function PreOpSanitationPage() {
                 <Input
                   value={formData.supervisorName || ""}
                   onChange={(e) => setFormData({ ...formData, supervisorName: e.target.value })}
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-foreground">Verifikator QA</label>
+                <Input
+                  value={formData.qaVerifiedBy || ""}
+                  onChange={(e) => setFormData({ ...formData, qaVerifiedBy: e.target.value })}
+                  placeholder="Nama QA"
                   className="mt-1 h-9 text-xs"
                 />
               </div>

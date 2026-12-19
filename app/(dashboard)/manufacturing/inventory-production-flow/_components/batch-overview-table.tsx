@@ -424,7 +424,7 @@ export function BatchOverviewTable({
         onOpenChange={setIsCreateModalOpen}
         size="lg"
         title={<span className="text-base font-bold">Inisiasi Batch Produksi Baru</span>}
-        description={<span className="text-xs">Buat batch baru yang terhubung ke dokumen penerimaan bahan LBM (GD-007-LBM).</span>}
+        description={<span className="text-xs">Buat batch baru yang terhubung ke dokumen penerimaan bahan LBM (GDG-001-LBM).</span>}
       >
 
           <form onSubmit={handleCreateSubmit} className="space-y-4 py-2 text-xs">
@@ -507,7 +507,7 @@ export function BatchOverviewTable({
             {initiationMode === "lbm" && (
               <div className="bg-slate-50 border border-slate-200 p-3 rounded-lg space-y-2">
                 <label className="font-bold text-foreground block text-xs">
-                  Pilih Dokumen LBM Inbound Gudang (GD-007-LBM)
+                  Pilih Dokumen LBM Inbound Gudang (GDG-001-LBM)
                 </label>
                 {goodsReceipts.length > 0 ? (
                   <select

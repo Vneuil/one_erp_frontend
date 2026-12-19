@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Download, Wallet, History, Ban, Printer } from "lucide-react";
+import { Plus, Download, Wallet, History, Ban, Printer, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -21,6 +21,16 @@ import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/util
 import { salesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem } from "@/lib/api/sales";
 import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
+import { shippingMethodsApi, ShippingMethodItem } from "@/lib/api/shipping-methods";
+
+function formatShippingMethodLabel(sm: ShippingMethodItem): string {
+  const name = (sm.name || "").trim();
+  const carrier = (sm.carrier || "").trim();
+  if (carrier && carrier.toLowerCase() !== name.toLowerCase()) {
+    return `${name} (${carrier})`;
+  }
+  return name || carrier;
+}
 
 function parseDaysFromTerm(term: string): number {
   if (!term) return 0;
@@ -51,6 +61,9 @@ export default function InvoicesPage() {
   const [salesOrderId, setSalesOrderId] = React.useState("");
   const [invoiceBankAccountId, setInvoiceBankAccountId] = React.useState("");
   const [invoiceNotes, setInvoiceNotes] = React.useState("");
+  const [shippingMethods, setShippingMethods] = React.useState<ShippingMethodItem[]>([]);
+  const [shippingCourier, setShippingCourier] = React.useState("");
+  const [customCourierMode, setCustomCourierMode] = React.useState(false);
   const [bankAccounts, setBankAccounts] = React.useState<BankAccountItem[]>([]);
   const [printTarget, setPrintTarget] = React.useState<InvoiceItem | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -101,18 +114,32 @@ export default function InvoicesPage() {
       .listBankAccounts({ perPage: 100 })
       .then((res) => setBankAccounts((res.data || []).filter((b) => b.type === "bank" && b.isActive !== false)))
       .catch(() => undefined);
+    shippingMethodsApi
+      .list({ perPage: 200 })
+      .then((res) =>
+        setShippingMethods(
+          (res.data || []).filter((m) => m.status?.toLowerCase() !== "inactive")
+        )
+      )
+      .catch(() => undefined);
   }, [fetchInvoices]);
+
+  const shippingMethodValues = React.useMemo(
+    () => shippingMethods.map((sm) => formatShippingMethodLabel(sm)).filter(Boolean),
+    [shippingMethods]
+  );
 
   const handleExport = () => {
     downloadCsv(
       "sales-invoices.csv",
-      ["Invoice No.", "Customer", "Invoice Date", "Termin (TOP)", "Due Date", "Total", "Paid", "Status"],
+      ["Invoice No.", "Customer", "Invoice Date", "Termin (TOP)", "Due Date", "Jasa Kirim", "Total", "Paid", "Status"],
       invoices.map((inv) => [
         inv.invoiceNumber,
         inv.customerName,
         inv.invoiceDate,
         inv.paymentTerm || "-",
         inv.dueDate,
+        inv.shippingCourier || "-",
         inv.totalAmount,
         inv.paidAmount,
         inv.status,
@@ -141,6 +168,7 @@ export default function InvoicesPage() {
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
         bankAccountId: invoiceBankAccountId || undefined,
+        shippingCourier: shippingCourier.trim() || undefined,
         notes: invoiceNotes.trim() || undefined,
       });
       fetchInvoices();
@@ -154,6 +182,8 @@ export default function InvoicesPage() {
       setAdjust(noAdjustments);
       setSalesOrderId("");
       setInvoiceBankAccountId("");
+      setShippingCourier("");
+      setCustomCourierMode(false);
       setInvoiceNotes("");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menerbitkan invoice");
@@ -281,6 +311,19 @@ export default function InvoicesPage() {
       render: (inv) => <span className="text-xs font-medium text-foreground">{inv.dueDate}</span>,
     },
     {
+      key: "shippingCourier",
+      header: "Jasa Kirim",
+      render: (inv) =>
+        inv.shippingCourier ? (
+          <span className="inline-flex items-center gap-1 text-xs text-foreground">
+            <Truck className="h-3 w-3 text-muted-foreground shrink-0" />
+            <span>{inv.shippingCourier}</span>
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">-</span>
+        ),
+    },
+    {
       key: "totalAmount",
       header: "Invoice Total",
       align: "right",
@@ -382,7 +425,7 @@ export default function InvoicesPage() {
         searchPlaceholder="Search invoice number or customer..."
       />
 
-      <GlobalModal open={isIssueOpen} onOpenChange={setIsIssueOpen} size="lg" title="Issue Invoice">
+      <GlobalModal open={isIssueOpen} onOpenChange={setIsIssueOpen} size="xl" title="Issue Invoice">
           <form onSubmit={handleIssueInvoice} className="space-y-4">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -400,6 +443,11 @@ export default function InvoicesPage() {
                     setCustomerName(so.customerName);
                     setCustomerId(so.customerId || "");
                     setTotalAmount(String(so.totalAmount));
+                    const courier = (so.shippingCourier || "").trim();
+                    setShippingCourier(courier);
+                    setCustomCourierMode(
+                      Boolean(courier && !shippingMethodValues.includes(courier))
+                    );
                     if (so.paymentTerm) {
                       setPaymentTerm(so.paymentTerm);
                       const matched = paymentTerms.find((t) => t.name === so.paymentTerm || t.id === so.paymentTermId);
@@ -479,6 +527,45 @@ export default function InvoicesPage() {
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Jasa Kirim / Ekspedisi (opsional)</label>
+              {shippingMethods.length > 0 && (
+                <select
+                  value={
+                    customCourierMode
+                      ? "__custom__"
+                      : shippingMethodValues.includes(shippingCourier)
+                        ? shippingCourier
+                        : ""
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "__custom__") {
+                      setCustomCourierMode(true);
+                    } else {
+                      setCustomCourierMode(false);
+                      setShippingCourier(val);
+                    }
+                  }}
+                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs text-foreground shadow-xs"
+                >
+                  <option value="">Pilih Jasa Kirim (opsional)...</option>
+                  {shippingMethodValues.map((val) => (
+                    <option key={val} value={val}>
+                      {val}
+                    </option>
+                  ))}
+                  <option value="__custom__">Lainnya (ketik manual)...</option>
+                </select>
+              )}
+              {(customCourierMode || shippingMethods.length === 0) && (
+                <Input
+                  value={shippingCourier}
+                  onChange={(e) => setShippingCourier(e.target.value)}
+                  placeholder="Contoh: JNE / Truk Pabrik / Ambil Sendiri"
+                />
+              )}
+            </div>
+            <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Rekening Bank Pembayaran (opsional)</label>
               <select
                 value={invoiceBankAccountId}
@@ -515,7 +602,7 @@ export default function InvoicesPage() {
       <GlobalModal
         open={!!payTarget}
         onOpenChange={(open) => !open && setPayTarget(null)}
-        size="md"
+        size="lg"
         title="Catat Pembayaran Penjualan"
       >
           {payTarget && (
@@ -559,12 +646,13 @@ export default function InvoicesPage() {
                   <label className="font-semibold text-foreground">Jumlah ({payTarget.currency || "IDR"}) *</label>
                   <Input
                     type="number"
-                    step={(payTarget.currency || "IDR") === "IDR" ? "1" : "0.01"}
+                    step="any"
                     value={payAmount}
                     onChange={(e) => setPayAmount(Number(e.target.value))}
                     max={payTarget.outstanding}
                     min={0.01}
                     required
+                    className="tabular-nums"
                   />
                 </div>
               </div>
@@ -587,7 +675,7 @@ export default function InvoicesPage() {
                   <select
                     value={payMethod}
                     onChange={(e) => setPayMethod(e.target.value)}
-                    className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
+                    className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs text-foreground shadow-xs"
                   >
                     <option value="Transfer">Transfer</option>
                     <option value="Tunai">Tunai</option>

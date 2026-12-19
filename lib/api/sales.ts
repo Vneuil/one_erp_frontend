@@ -329,6 +329,7 @@ export interface InvoiceItem {
   status: string;
   salesOrderId?: string | null;
   bankAccountId?: string | null;
+  shippingCourier?: string;
   notes?: string;
   createdAt?: string;
 }
@@ -400,6 +401,7 @@ export interface CreateInvoiceInput {
   dueDate?: string;
   salesOrderId?: string;
   bankAccountId?: string;
+  shippingCourier?: string;
   notes?: string;
 }
 

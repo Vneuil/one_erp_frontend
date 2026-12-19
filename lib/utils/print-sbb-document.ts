@@ -1,5 +1,6 @@
 import { RawMaterialStockItem } from "@/lib/api/raw-material-stock";
 import { alertModal } from "@/components/shared/global-modal";
+import { formatHtmlHeaderLeft, getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 const STATUS_ID: Record<string, { label: string; bg: string; color: string }> = {
   draft: { label: "DRAFT", bg: "#e2e8f0", color: "#334155" },
@@ -44,12 +45,14 @@ function esc(val: unknown): string {
 /**
  * Cetak Dokumen Resmi GDG-002-SBB — Form Stok Gudang Bahan Baku (A4).
  */
-export function printSBBForm(item: RawMaterialStockItem): void {
+export async function printSBBForm(item: RawMaterialStockItem): Promise<void> {
   const win = window.open("", "_blank");
   if (!win) {
     void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
     return;
   }
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const kopLeftHtml = comp ? formatHtmlHeaderLeft(comp) : "";
 
   const st = STATUS_ID[item.status] || { label: item.status.toUpperCase(), bg: "#f1f5f9", color: "#334155" };
   const logs = item.logs || [];
@@ -103,8 +106,7 @@ export function printSBBForm(item: RawMaterialStockItem): void {
 <body>
   <div class="kop">
     <div class="kop-left">
-      <strong>CV MANNA ANUGRAH SEJAHTERA</strong>
-      <span>CU 820674 D-11 &bull; 104464OC &bull; FLO-ID 43683</span>
+      ${kopLeftHtml}
     </div>
     <div class="kop-right">
       ${esc(item.documentCode || "GDG-002-SBB")}<br/>
@@ -226,12 +228,14 @@ export function printSBBForm(item: RawMaterialStockItem): void {
 /**
  * Cetak Label Identitas Pallet / Karung Lot (siap tempel di tumpukan bahan baku gudang).
  */
-export function printPalletTag(item: RawMaterialStockItem): void {
+export async function printPalletTag(item: RawMaterialStockItem): Promise<void> {
   const win = window.open("", "_blank");
   if (!win) {
     void alertModal("Gagal membuka jendela cetak. Izinkan popup pada browser Anda.");
     return;
   }
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const companyBanner = comp?.companyName ? `${esc(comp.companyName)} &bull; ` : "";
 
   const st = STATUS_ID[item.status] || { label: item.status.toUpperCase(), bg: "#f1f5f9", color: "#334155" };
 
@@ -258,7 +262,7 @@ export function printPalletTag(item: RawMaterialStockItem): void {
 <body>
   <div class="card">
     <div style="display:flex; justify-content:space-between; font-size:8.5pt; font-weight:bold; margin-bottom:6px;">
-      <span>CV MANNA ANUGRAH SEJAHTERA &bull; LABEL IDENTITAS BAHAN BAKU</span>
+      <span>${companyBanner}LABEL IDENTITAS BAHAN BAKU</span>
       <span>${esc(item.entryNo)} (${esc(item.documentCode)})</span>
     </div>
     <div class="banner">${esc(st.label)}</div>

@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, ArrowRight, ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import { ProductionBatchRecord } from "../_lib/production-flow-types";
-import { qcApi } from "@/lib/api/qc";
+import { qcApi, QCParameterItem } from "@/lib/api/qc";
 
 interface Step7MetalDetectorProps {
   batch: ProductionBatchRecord;
@@ -35,8 +35,41 @@ export function Step7MetalDetector({
   const [metalCleaningOk, setMetalCleaningOk] = useState(
     batch.metalCleaningOk !== undefined ? batch.metalCleaningOk : true
   );
-  const [qaInspector, setQaInspector] = useState(batch.verifiedByQc || "QA/QC Lead");
+  const [qaInspector, setQaInspector] = useState(batch.verifiedByQc || "");
+  const [vmdParams, setVmdParams] = useState<QCParameterItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    qcApi
+      .listParameters()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data)) return;
+        setVmdParams(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isLargePack = (batch.weightPerBag || 25) > 12.5;
+  const packageCategory = isLargePack ? "> 12.5 kg" : "<= 12.5 kg";
+  const resolveVmdSize = (code: string, fallback: string) => {
+    const p = vmdParams.find((x) => x.processCode === code);
+    if (!p) return fallback;
+    const val = p.targetValue ?? p.minValue;
+    return val !== undefined ? `${val} ${p.unitOfMeasure || "mm"}`.trim() : fallback;
+  };
+  const feTestSize = isLargePack
+    ? resolveVmdSize("VMD_GS_GT12_FE", "2,5 mm")
+    : resolveVmdSize("VMD_GS_LE12_FE", "2 mm");
+  const nonFeTestSize = isLargePack
+    ? resolveVmdSize("VMD_GS_GT12_NONFE", "3 mm")
+    : resolveVmdSize("VMD_GS_LE12_NONFE", "2 mm");
+  const ssTestSize = isLargePack
+    ? resolveVmdSize("VMD_GS_GT12_SS", "3,5 mm")
+    : resolveVmdSize("VMD_GS_LE12_SS", "3,5 mm");
 
   const allPassed = metalFePassed && metalNonFePassed && metalSsPassed && metalCleaningOk;
 
@@ -46,17 +79,20 @@ export function Step7MetalDetector({
       await qcApi.createMetalVerificationLog({
         checkDate: batch.date || new Date().toISOString().slice(0, 10),
         checkTime: "09:00",
-        location: "Ruang Packing Line 1",
-        feTestPieceSize: "1.5mm",
+        productType: "gula_semut",
+        location: "Ruang Packing",
+        packageCategory,
+        batchNo: batch.batchNo,
+        feTestPieceSize: feTestSize,
         feAlarmTriggered: metalFePassed,
         feConveyorStopped: metalFePassed,
-        nonFeTestPieceSize: "2.0mm",
+        nonFeTestPieceSize: nonFeTestSize,
         nonFeAlarmTriggered: metalNonFePassed,
         nonFeConveyorStopped: metalNonFePassed,
-        ssTestPieceSize: "2.5mm",
+        ssTestPieceSize: ssTestSize,
         ssAlarmTriggered: metalSsPassed,
         ssConveyorStopped: metalSsPassed,
-        picName: qaInspector,
+        picName: qaInspector || "QC",
         notes: `Verifikasi CCP 1 batch ${batch.batchNo}.`,
       }).catch(() => {});
 
@@ -120,8 +156,8 @@ export function Step7MetalDetector({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-lg border border-border bg-slate-50/70 p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold block text-foreground">Fe (Besi) 1.5mm</span>
-              <span className="text-[11px] text-muted-foreground">Certified Test Piece</span>
+              <span className="text-xs font-bold block text-foreground">Fe (Besi) {feTestSize}</span>
+              <span className="text-[11px] text-muted-foreground">Certified Test Piece ({packageCategory})</span>
             </div>
             <button
               type="button"
@@ -136,8 +172,8 @@ export function Step7MetalDetector({
 
           <div className="rounded-lg border border-border bg-slate-50/70 p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold block text-foreground">Non-Fe 2.0mm</span>
-              <span className="text-[11px] text-muted-foreground">Certified Test Piece</span>
+              <span className="text-xs font-bold block text-foreground">Non-Fe {nonFeTestSize}</span>
+              <span className="text-[11px] text-muted-foreground">Certified Test Piece ({packageCategory})</span>
             </div>
             <button
               type="button"
@@ -152,8 +188,8 @@ export function Step7MetalDetector({
 
           <div className="rounded-lg border border-border bg-slate-50/70 p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold block text-foreground">SS 316 2.5mm</span>
-              <span className="text-[11px] text-muted-foreground">Certified Test Piece</span>
+              <span className="text-xs font-bold block text-foreground">SS 316 {ssTestSize}</span>
+              <span className="text-[11px] text-muted-foreground">Certified Test Piece ({packageCategory})</span>
             </div>
             <button
               type="button"

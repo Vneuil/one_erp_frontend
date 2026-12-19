@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { RawMaterialStockItem } from "@/lib/api/raw-material-stock";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -11,8 +12,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<void> {
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const companyPrefix = comp?.companyName ? `${comp.companyName} — ` : "";
+  const certPrefix = comp?.certificationLine ? `${comp.certificationLine} | ` : "";
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
+  workbook.creator = comp?.companyName || "One ERP";
   workbook.created = new Date();
 
   const ws = workbook.addWorksheet("Stok Gudang Bahan Baku", {
@@ -28,14 +32,14 @@ export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<v
   // Title Header
   ws.mergeCells("A1:R1");
   const titleCell = ws.getCell("A1");
-  titleCell.value = "CV MANNA ANUGRAH SEJAHTERA — FORM STOK GUDANG BAHAN BAKU (GDG-002-SBB)";
+  titleCell.value = `${companyPrefix}FORM STOK GUDANG BAHAN BAKU (GDG-002-SBB)`;
   titleCell.font = { name: "Arial", size: 12, bold: true, color: { argb: "FF0F172A" } };
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
   ws.getRow(1).height = 24;
 
   ws.mergeCells("A2:R2");
   const subCell = ws.getCell("A2");
-  subCell.value = `CU 820674 D-11 • 104464OC • FLO-ID 43683 | Dicetak: ${new Date().toLocaleString("id-ID")}`;
+  subCell.value = `${certPrefix}Dicetak: ${new Date().toLocaleString("id-ID")}`;
   subCell.font = { name: "Arial", size: 9, italic: true, color: { argb: "FF475569" } };
   ws.getRow(2).height = 16;
 

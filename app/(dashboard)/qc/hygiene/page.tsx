@@ -12,9 +12,11 @@ import {
   AlertTriangle,
   Trash2,
   Filter,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
+import { exportCPHExcel } from "@/lib/utils/export-qc-excel";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -24,12 +26,14 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { errText, useReport } from "@/components/reports/report-ui";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { qcApi, PersonalHygieneCheckItem, CreateHygieneCheckInput } from "@/lib/api/qc";
+import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
 export default function PersonalHygienePage() {
   const alert = useAlert();
   const confirm = useConfirm();
+  const { header: companyHeader } = useDocumentCompanyHeader();
   const [reload, setReload] = React.useState(0);
   const [filterDate, setFilterDate] = React.useState("");
   const [filterLine, setFilterLine] = React.useState("");
@@ -48,38 +52,52 @@ export default function PersonalHygienePage() {
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const [formData, setFormData] = React.useState<CreateHygieneCheckInput>({
+    documentCode: "QC-027-CPH",
+    revisionCode: "01",
     checkDate: new Date().toISOString().slice(0, 10),
     shift: "Shift 1 (Pagi)",
-    line: "Gula Semut (Granulated)",
+    line: "Packing",
     employeeName: "",
     workWearClean: true,
     hairNet: true,
+    maskClean: true,
+    glovesClean: true,
     nailsClean: true,
     noJewelry: true,
     workShoesClean: true,
     handWashing: true,
     healthFit: true,
     actionTaken: "",
-    inspectorName: "Adin (QC Inspector)",
+    inspectorName: "",
+    picResponsible: "",
+    monitorName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
   const handleOpenDialog = () => {
     setEditTarget(null);
     setFormData({
+      documentCode: "QC-027-CPH",
+      revisionCode: "01",
       checkDate: new Date().toISOString().slice(0, 10),
       shift: "Shift 1 (Pagi)",
-      line: "Gula Semut (Granulated)",
+      line: "Packing",
       employeeName: "",
       workWearClean: true,
       hairNet: true,
+      maskClean: true,
+      glovesClean: true,
       nailsClean: true,
       noJewelry: true,
       workShoesClean: true,
       handWashing: true,
       healthFit: true,
       actionTaken: "",
-      inspectorName: "Adin (QC Inspector)",
+      inspectorName: "",
+      picResponsible: "",
+      monitorName: "",
+      qaVerifiedBy: "",
       notes: "",
     });
     setFormError(null);
@@ -89,12 +107,16 @@ export default function PersonalHygienePage() {
   const handleOpenEdit = (item: PersonalHygieneCheckItem) => {
     setEditTarget(item);
     setFormData({
+      documentCode: item.documentCode || "QC-027-CPH",
+      revisionCode: item.revisionCode || "01",
       checkDate: item.checkDate,
       shift: item.shift,
       line: item.line,
       employeeName: item.employeeName,
       workWearClean: item.workWearClean,
       hairNet: item.hairNet,
+      maskClean: item.maskClean ?? true,
+      glovesClean: item.glovesClean ?? true,
       nailsClean: item.nailsClean,
       noJewelry: item.noJewelry,
       workShoesClean: item.workShoesClean,
@@ -102,6 +124,9 @@ export default function PersonalHygienePage() {
       healthFit: item.healthFit,
       actionTaken: item.actionTaken || "",
       inspectorName: item.inspectorName || "",
+      picResponsible: item.picResponsible || "",
+      monitorName: item.monitorName || item.inspectorName || "",
+      qaVerifiedBy: item.qaVerifiedBy || "",
       notes: item.notes || "",
     });
     setFormError(null);
@@ -109,13 +134,14 @@ export default function PersonalHygienePage() {
   };
 
   const isFormCompliant =
+    formData.healthFit &&
     formData.workWearClean &&
-    formData.hairNet &&
-    formData.nailsClean &&
-    formData.noJewelry &&
     formData.workShoesClean &&
-    formData.handWashing &&
-    formData.healthFit;
+    formData.hairNet &&
+    (formData.maskClean ?? true) &&
+    formData.nailsClean &&
+    (formData.glovesClean ?? true) &&
+    formData.noJewelry;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,29 +227,32 @@ export default function PersonalHygienePage() {
     },
     {
       key: "checklist",
-      header: "Checklist GMP (7 Indikator)",
+      header: "Checklist 8 Indikator CPH",
       render: (r: PersonalHygieneCheckItem) => (
         <div className="flex flex-wrap gap-1 text-[10px]">
-          <span className={`px-1.5 py-0.5 rounded ${r.workWearClean ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Pakaian Bersih">
-            Pakaian: {r.workWearClean ? "✓" : "✗"}
+          <span className={`px-1.5 py-0.5 rounded ${r.healthFit ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Kesehatan Karyawan">
+            Sehat: {r.healthFit ? "✓" : "✗"}
           </span>
-          <span className={`px-1.5 py-0.5 rounded ${r.hairNet ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Hairnet/Tutup Kepala">
-            Hairnet: {r.hairNet ? "✓" : "✗"}
+          <span className={`px-1.5 py-0.5 rounded ${r.workWearClean ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Kebersihan Baju">
+            Baju: {r.workWearClean ? "✓" : "✗"}
           </span>
-          <span className={`px-1.5 py-0.5 rounded ${r.nailsClean ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Kuku Pendek & Bersih">
+          <span className={`px-1.5 py-0.5 rounded ${r.workShoesClean ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Kebersihan Sepatu Kerja">
+            Sepatu: {r.workShoesClean ? "✓" : "✗"}
+          </span>
+          <span className={`px-1.5 py-0.5 rounded ${r.hairNet ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Rambut Tertutup Rapi">
+            Rambut: {r.hairNet ? "✓" : "✗"}
+          </span>
+          <span className={`px-1.5 py-0.5 rounded ${(r.maskClean ?? true) ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Penggunaan Masker">
+            Masker: {(r.maskClean ?? true) ? "✓" : "✗"}
+          </span>
+          <span className={`px-1.5 py-0.5 rounded ${r.nailsClean ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Kebersihan Tangan / Kuku">
             Kuku: {r.nailsClean ? "✓" : "✗"}
           </span>
-          <span className={`px-1.5 py-0.5 rounded ${r.noJewelry ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Bebas Aksesoris">
+          <span className={`px-1.5 py-0.5 rounded ${(r.glovesClean ?? true) ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Penggunaan Sarung Tangan">
+            Sarung Tangan: {(r.glovesClean ?? true) ? "✓" : "✗"}
+          </span>
+          <span className={`px-1.5 py-0.5 rounded ${r.noJewelry ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Tidak Memakai Aksesoris">
             Aksesoris: {r.noJewelry ? "✓" : "✗"}
-          </span>
-          <span className={`px-1.5 py-0.5 rounded ${r.workShoesClean ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Sandal Produksi Bersih">
-            Sandal: {r.workShoesClean ? "✓" : "✗"}
-          </span>
-          <span className={`px-1.5 py-0.5 rounded ${r.handWashing ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Cuci Tangan">
-            Cuci Tangan: {r.handWashing ? "✓" : "✗"}
-          </span>
-          <span className={`px-1.5 py-0.5 rounded ${r.healthFit ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`} title="Sehat/Fit">
-            Fit: {r.healthFit ? "✓" : "✗"}
           </span>
         </div>
       ),
@@ -286,7 +315,7 @@ export default function PersonalHygienePage() {
           onPost={() => handlePost(r.id)}
           onEdit={() => handleOpenEdit(r)}
                           onCopy={() => { handleOpenEdit(r); setEditTarget(null); setFormData((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Catatan Personal Hygiene (CPH)", record: r })}
+                          onPrint={() => printQcRecord({ title: "Catatan Personal Hygiene (QC-027-CPH)", docCode: "QC-027-CPH", revision: "01", record: r })}
           onDelete={() => handleDelete(r.id)}
         />
       ),
@@ -298,10 +327,14 @@ export default function PersonalHygienePage() {
       {/* Screen Header */}
       <div className="print:hidden">
         <PageHeader
-          title="Catatan Personal Hygiene (CPH)"
-          description="Pemeriksaan kebersihan personal harian karyawan lantai produksi sesuai kaidah Good Manufacturing Practices (GMP) & Sertifikasi Organik/Halal (Doc: CPH)."
+          title="Catatan Personal Hygiene (QC-027-CPH)"
+          description="Pemeriksaan 8 indikator kebersihan personal karyawan produksi sesuai Form QC-027-CPH Revisi 01."
         >
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => exportCPHExcel(checks, filterDate?.slice(0, 7))} className="gap-1.5 text-xs">
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              Export Excel
+            </Button>
             <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5 text-xs">
               <Printer className="w-4 h-4" />
               Cetak Dokumen CPH
@@ -400,25 +433,33 @@ export default function PersonalHygienePage() {
         />
       </div>
 
-      {/* Print View: Official CATATAN PERSONAL HYGIENE (CPH) */}
+      {/* Print View: Official CATATAN PERSONAL HYGIENE (QC-027-CPH Rev 01) */}
       <div className="hidden print:block font-serif text-black p-4 text-xs">
-        <div className="border-b-2 border-black pb-3 mb-4 text-center">
-          <h1 className="text-lg font-bold tracking-wider uppercase">CV MANNA ANUGRAH SEJAHTERA</h1>
-          <p className="text-[11px] text-gray-700">Kulon Progo, D.I. Yogyakarta — Standard Operasional Food Safety & GMP</p>
-          <div className="mt-2 inline-block border border-black px-4 py-1 font-bold text-sm bg-gray-100">
-            CATATAN PERSONAL HYGIENE (CPH)
+        <div className="border border-black p-2.5 mb-3 flex justify-between items-start">
+          <div>
+            {companyHeader.companyName && (
+              <h1 className="text-base font-bold tracking-wider uppercase">{companyHeader.companyName}</h1>
+            )}
+            {companyHeader.certificationCodes && (
+              <p className="text-[10px]">{companyHeader.certificationCodes}</p>
+            )}
+            <div className="mt-1 font-bold text-sm">CATATAN PERSONAL HYGIENE (CPH)</div>
           </div>
-          <div className="text-right text-[10px] mt-1 font-sans">No. Dokumen: QA-001-CPH / Rev 01</div>
+          <div className="text-right text-[10px] font-sans">
+            <div><strong>Kode Form:</strong> QC-027-CPH</div>
+            <div><strong>Revisi:</strong> 01</div>
+            <div><strong>Kolom Hari Mingguan:</strong> M | S | S | R | K | J | S</div>
+          </div>
         </div>
 
         <div className="flex justify-between items-center mb-3 text-[11px]">
           <div>
             <div><strong>Tanggal Pemeriksaan:</strong> {filterDate || new Date().toISOString().slice(0, 10)}</div>
-            <div><strong>Lini Produksi:</strong> {filterLine || "Seluruh Area Produksi"}</div>
+            <div><strong>Lini Produksi / Ruang:</strong> {filterLine || "Seluruh Area Produksi"}</div>
           </div>
           <div className="text-right">
-            <div><strong>Verifikator:</strong> Tim QA / Pak Adin</div>
-            <div><strong>Frekuensi:</strong> Harian (Sebelum Masuk Shift)</div>
+            <div><strong>Penanggung Jawab:</strong> {checks[0]?.picResponsible || "-"}</div>
+            <div><strong>Monitoring QC:</strong> {checks[0]?.monitorName || checks[0]?.inspectorName || "Tim QC"}</div>
           </div>
         </div>
 
@@ -428,26 +469,27 @@ export default function PersonalHygienePage() {
             <tr className="bg-gray-200 text-center">
               <th className="border border-black p-1.5 w-7" rowSpan={2}>No</th>
               <th className="border border-black p-1.5" rowSpan={2}>Nama Karyawan</th>
-              <th className="border border-black p-1.5 w-16" rowSpan={2}>Shift / Lini</th>
-              <th className="border border-black p-1" colSpan={7}>Pemeriksaan Fisik & Kebersihan (✓ / ✗)</th>
+              <th className="border border-black p-1.5 w-16" rowSpan={2}>Lini / Hari (M-S-S-R-K-J-S)</th>
+              <th className="border border-black p-1" colSpan={8}>8 Indikator Kebersihan Personal (✓ / ✗)</th>
               <th className="border border-black p-1.5 w-14" rowSpan={2}>Status</th>
               <th className="border border-black p-1.5" rowSpan={2}>Tindakan Perbaikan</th>
-              <th className="border border-black p-1.5 w-16" rowSpan={2}>Paraf QC</th>
+              <th className="border border-black p-1.5 w-16" rowSpan={2}>Paraf Monitoring</th>
             </tr>
             <tr className="bg-gray-100 text-center text-[9px]">
-              <th className="border border-black p-1 w-11">Pakaian Kerja</th>
-              <th className="border border-black p-1 w-11">Tutup Rambut</th>
-              <th className="border border-black p-1 w-11">Kuku Bersih</th>
-              <th className="border border-black p-1 w-11">Bebas Aksesori</th>
-              <th className="border border-black p-1 w-11">Sandal Kerja</th>
-              <th className="border border-black p-1 w-11">Cuci Tangan</th>
-              <th className="border border-black p-1 w-11">Kondisi Sehat</th>
+              <th className="border border-black p-1 w-10">Sehat</th>
+              <th className="border border-black p-1 w-10">Baju Kerja</th>
+              <th className="border border-black p-1 w-10">Sepatu Kerja</th>
+              <th className="border border-black p-1 w-10">Tutup Rambut</th>
+              <th className="border border-black p-1 w-10">Masker</th>
+              <th className="border border-black p-1 w-10">Kuku/Tangan</th>
+              <th className="border border-black p-1 w-10">Sarung Tangan</th>
+              <th className="border border-black p-1 w-10">Tanpa Aksesoris</th>
             </tr>
           </thead>
           <tbody>
             {checks.length === 0 ? (
               <tr>
-                <td colSpan={13} className="border border-black p-4 text-center italic">
+                <td colSpan={14} className="border border-black p-4 text-center italic">
                   Nihil data pemeriksaan pada tanggal terpilih
                 </td>
               </tr>
@@ -456,19 +498,20 @@ export default function PersonalHygienePage() {
                 <tr key={c.id} className="text-center">
                   <td className="border border-black p-1">{idx + 1}</td>
                   <td className="border border-black p-1 text-left font-medium">{c.employeeName}</td>
-                  <td className="border border-black p-1 text-[9px]">{c.line}</td>
-                  <td className="border border-black p-1">{c.workWearClean ? "✓" : "✗"}</td>
-                  <td className="border border-black p-1">{c.hairNet ? "✓" : "✗"}</td>
-                  <td className="border border-black p-1">{c.nailsClean ? "✓" : "✗"}</td>
-                  <td className="border border-black p-1">{c.noJewelry ? "✓" : "✗"}</td>
-                  <td className="border border-black p-1">{c.workShoesClean ? "✓" : "✗"}</td>
-                  <td className="border border-black p-1">{c.handWashing ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1 text-[9px]">{c.line} ({c.checkDate})</td>
                   <td className="border border-black p-1">{c.healthFit ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{c.workWearClean ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{c.workShoesClean ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{c.hairNet ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{(c.maskClean ?? true) ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{c.nailsClean ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{(c.glovesClean ?? true) ? "✓" : "✗"}</td>
+                  <td className="border border-black p-1">{c.noJewelry ? "✓" : "✗"}</td>
                   <td className="border border-black p-1 font-bold">
-                    {c.isPassed ? "OK" : "REJECT"}
+                    {c.isPassed ? "OK" : "TINDAKAN"}
                   </td>
                   <td className="border border-black p-1 text-left text-[9px]">{c.actionTaken || "-"}</td>
-                  <td className="border border-black p-1 text-[9px]">✓ {c.inspectorName.split(" ")[0]}</td>
+                  <td className="border border-black p-1 text-[9px]">✓ {(c.monitorName || c.inspectorName).split(" ")[0]}</td>
                 </tr>
               ))
             )}
@@ -476,20 +519,27 @@ export default function PersonalHygienePage() {
         </table>
         </div>
 
-        <div className="grid grid-cols-2 mt-8 pt-4 text-center text-xs">
+        <div className="grid grid-cols-3 mt-8 pt-4 text-center text-xs gap-4">
           <div>
-            <p>Diperiksa Oleh (QC Inspector):</p>
-            <div className="h-16 flex items-end justify-center font-bold underline">
-              ( Adin / Tim QC )
+            <p>Paraf Pelaksana:</p>
+            <div className="h-14 flex items-end justify-center font-bold underline">
+              ( {checks[0]?.picResponsible || "....................."} )
             </div>
-            <p className="text-[10px] text-gray-600">QC & Food Safety Supervisor</p>
+            <p className="text-[10px] text-gray-600">Penanggung Jawab Area</p>
           </div>
           <div>
-            <div>Mengetahui (Kepala Produksi):</div>
-            <div className="h-16 flex items-end justify-center font-bold underline">
-              ( Mas Abel / Supervisor )
+            <p>Paraf Monitoring (QC):</p>
+            <div className="h-14 flex items-end justify-center font-bold underline">
+              ( {checks[0]?.monitorName || checks[0]?.inspectorName || "Tim QC"} )
             </div>
-            <p className="text-[10px] text-gray-600">Kepala Bagian Produksi</p>
+            <p className="text-[10px] text-gray-600">QC Inspector</p>
+          </div>
+          <div>
+            <div>Diketahui Oleh (QA):</div>
+            <div className="h-14 flex items-end justify-center font-bold underline">
+              ( {checks[0]?.qaVerifiedBy || "QA"} )
+            </div>
+            <p className="text-[10px] text-gray-600">Quality Assurance</p>
           </div>
         </div>
       </div>
@@ -564,10 +614,10 @@ export default function PersonalHygienePage() {
               </div>
             </div>
 
-            {/* Checklist GMP */}
+            {/* Checklist GMP 8 Indikator CPH */}
             <div className="border border-border rounded-lg p-3 bg-muted/20 space-y-2.5">
               <div className="text-xs font-semibold text-foreground mb-1 flex items-center justify-between">
-                <span>7 Kriteria Standar GMP & Hygiene:</span>
+                <span>8 Indikator Resmi QC-027-CPH Rev. 01:</span>
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded ${isFormCompliant ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
                   {isFormCompliant ? "✓ MEMENUHI STANDAR" : "⚠ ADA PENYIMPANGAN"}
                 </span>
@@ -577,41 +627,21 @@ export default function PersonalHygienePage() {
                 <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
                   <input
                     type="checkbox"
+                    checked={formData.healthFit}
+                    onChange={(e) => setFormData({ ...formData, healthFit: e.target.checked })}
+                    className="rounded text-primary focus:ring-primary w-4 h-4"
+                  />
+                  <span>1. Kesehatan Karyawan (Sehat / Fit)</span>
+                </label>
+
+                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
+                  <input
+                    type="checkbox"
                     checked={formData.workWearClean}
                     onChange={(e) => setFormData({ ...formData, workWearClean: e.target.checked })}
                     className="rounded text-primary focus:ring-primary w-4 h-4"
                   />
-                  <span>1. Pakaian Kerja Bersih & Rapi</span>
-                </label>
-
-                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.hairNet}
-                    onChange={(e) => setFormData({ ...formData, hairNet: e.target.checked })}
-                    className="rounded text-primary focus:ring-primary w-4 h-4"
-                  />
-                  <span>2. Rambut Tertutup (Hairnet)</span>
-                </label>
-
-                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.nailsClean}
-                    onChange={(e) => setFormData({ ...formData, nailsClean: e.target.checked })}
-                    className="rounded text-primary focus:ring-primary w-4 h-4"
-                  />
-                  <span>3. Kuku Pendek & Bersih</span>
-                </label>
-
-                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.noJewelry}
-                    onChange={(e) => setFormData({ ...formData, noJewelry: e.target.checked })}
-                    className="rounded text-primary focus:ring-primary w-4 h-4"
-                  />
-                  <span>4. Bebas Cincin / Perhiasan</span>
+                  <span>2. Kebersihan Baju Kerja</span>
                 </label>
 
                 <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
@@ -621,27 +651,57 @@ export default function PersonalHygienePage() {
                     onChange={(e) => setFormData({ ...formData, workShoesClean: e.target.checked })}
                     className="rounded text-primary focus:ring-primary w-4 h-4"
                   />
-                  <span>5. Sandal Produksi Bersih</span>
+                  <span>3. Kebersihan Sepatu Kerja</span>
                 </label>
 
                 <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={formData.handWashing}
-                    onChange={(e) => setFormData({ ...formData, handWashing: e.target.checked })}
+                    checked={formData.hairNet}
+                    onChange={(e) => setFormData({ ...formData, hairNet: e.target.checked })}
                     className="rounded text-primary focus:ring-primary w-4 h-4"
                   />
-                  <span>6. Cuci Tangan dg Sabun</span>
+                  <span>4. Rambut Tertutup Rapi (Hairnet)</span>
                 </label>
 
-                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer col-span-2">
+                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={formData.healthFit}
-                    onChange={(e) => setFormData({ ...formData, healthFit: e.target.checked })}
+                    checked={formData.maskClean ?? true}
+                    onChange={(e) => setFormData({ ...formData, maskClean: e.target.checked })}
                     className="rounded text-primary focus:ring-primary w-4 h-4"
                   />
-                  <span>7. Kondisi Sehat (Tidak Batuk/Flu, Tidak Ada Luka Terbuka)</span>
+                  <span>5. Penggunaan Masker Bersih</span>
+                </label>
+
+                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.nailsClean}
+                    onChange={(e) => setFormData({ ...formData, nailsClean: e.target.checked })}
+                    className="rounded text-primary focus:ring-primary w-4 h-4"
+                  />
+                  <span>6. Kebersihan Tangan & Kuku</span>
+                </label>
+
+                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.glovesClean ?? true}
+                    onChange={(e) => setFormData({ ...formData, glovesClean: e.target.checked })}
+                    className="rounded text-primary focus:ring-primary w-4 h-4"
+                  />
+                  <span>7. Penggunaan Sarung Tangan</span>
+                </label>
+
+                <label className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/40 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.noJewelry}
+                    onChange={(e) => setFormData({ ...formData, noJewelry: e.target.checked })}
+                    className="rounded text-primary focus:ring-primary w-4 h-4"
+                  />
+                  <span>8. Tidak Memakai Aksesoris</span>
                 </label>
               </div>
             </div>
@@ -660,13 +720,33 @@ export default function PersonalHygienePage() {
               </div>
             )}
 
-            <div>
-              <label className="text-xs font-semibold text-foreground">Nama Petugas Pemeriksa (QC)</label>
-              <Input
-                value={formData.inspectorName}
-                onChange={(e) => setFormData({ ...formData, inspectorName: e.target.value })}
-                className="mt-1 h-9 text-xs"
-              />
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-foreground">Penanggung Jawab / Pelaksana</label>
+                <Input
+                  value={formData.picResponsible || ""}
+                  onChange={(e) => setFormData({ ...formData, picResponsible: e.target.value })}
+                  placeholder="Nama PJ Area"
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-foreground">Petugas Monitoring (QC)</label>
+                <Input
+                  value={formData.inspectorName}
+                  onChange={(e) => setFormData({ ...formData, inspectorName: e.target.value, monitorName: e.target.value })}
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-foreground">Diverifikasi QA</label>
+                <Input
+                  value={formData.qaVerifiedBy || ""}
+                  onChange={(e) => setFormData({ ...formData, qaVerifiedBy: e.target.value })}
+                  placeholder="Nama QA (opsional)"
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
             </div>
 
             {editTarget && (

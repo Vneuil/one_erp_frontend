@@ -27,6 +27,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { errText } from "@/components/reports/report-ui";
 import { manufacturingApi, BatchGenealogyItem } from "@/lib/api/manufacturing";
 import { qcApi, QCInspectionItem } from "@/lib/api/qc";
+import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 // Lightweight authentic-looking 2D Matrix/QR SVG renderer
 function QRCodeSVG({ value, size = 80 }: { value: string; size?: number }) {
@@ -96,6 +97,7 @@ function QRCodeSVG({ value, size = 80 }: { value: string; size?: number }) {
 }
 
 export default function TraceabilityPage() {
+  const { header: companyHeader } = useDocumentCompanyHeader();
   const [activeTab, setActiveTab] = React.useState<"genealogy" | "generator">("genealogy");
 
   // Traceability State
@@ -107,7 +109,7 @@ export default function TraceabilityPage() {
   const [qcResults, setQcResults] = React.useState<QCInspectionItem[]>([]);
   const [searchedBatch, setSearchedBatch] = React.useState("");
 
-  // Generator State (Manna Traceability Rules)
+  // Generator State (Standar Pengkodean Batch)
   const [genProduct, setGenProduct] = React.useState("Gula Kelapa Semut Organik");
   const [genYear, setGenYear] = React.useState(26); // 2026
   const [genType, setGenType] = React.useState<"N" | "O">("N"); // Natural / Organic
@@ -181,7 +183,7 @@ export default function TraceabilityPage() {
       <div className="print:hidden">
         <PageHeader
           title="Ketertelusuran Batch & Label QR"
-          description="Sistem ketertelusuran end-to-end Manna (26N48PW###): audit silsilah mutu dan generator massal stiker barcode karung 25kg."
+          description="Sistem ketertelusuran end-to-end (26N48PW###): audit silsilah mutu dan generator massal stiker barcode karung 25kg."
         >
           {activeTab === "genealogy" && searchedBatch && genealogy.length > 0 && (
             <Button variant="outline" onClick={handlePrint} className="gap-2 text-xs">
@@ -427,7 +429,7 @@ export default function TraceabilityPage() {
                 Konfigurasi Kode Batch & Estimasi Output Karung
               </CardTitle>
               <CardDescription className="text-xs">
-                Formula Manna: Output Sak = Ceiling([Total Netto * (1 - Susut%)] / Ukuran Kemasan).
+                Formula Standar: Output Sak = Ceiling([Total Netto * (1 - Susut%)] / Ukuran Kemasan).
                 Format Kode: [Tahun 2 digit][Tipe N/O][Batch/Pekan][Supplier 2 huruf][Seq 3 digit].
               </CardDescription>
             </CardHeader>
@@ -464,6 +466,7 @@ export default function TraceabilityPage() {
                   <div className="flex gap-2 mt-1">
                     <Input
                       type="number"
+                      groupDigits={false}
                       value={genYear}
                       onChange={(e) => setGenYear(Number(e.target.value))}
                       className="h-9 text-xs w-20"
@@ -471,6 +474,7 @@ export default function TraceabilityPage() {
                     />
                     <Input
                       type="number"
+                      groupDigits={false}
                       value={genWeek}
                       onChange={(e) => setGenWeek(Number(e.target.value))}
                       className="h-9 text-xs flex-1"
@@ -524,6 +528,7 @@ export default function TraceabilityPage() {
                   <label className="font-semibold text-foreground">Nomor Seri Awal</label>
                   <Input
                     type="number"
+                    groupDigits={false}
                     value={genStartSeq}
                     onChange={(e) => setGenStartSeq(Number(e.target.value))}
                     className="mt-1 h-9 text-xs"
@@ -573,7 +578,7 @@ export default function TraceabilityPage() {
                   <div className="flex items-start justify-between border-b border-gray-300 pb-2 mb-2">
                     <div>
                       <div className="font-bold text-[11px] uppercase tracking-wider text-gray-900">
-                        CV MANNA ANUGRAH SEJAHTERA
+                        {companyHeader.companyName}
                       </div>
                       <div className="text-[10px] text-gray-600">Kulon Progo - D.I. Yogyakarta</div>
                     </div>
@@ -621,7 +626,7 @@ export default function TraceabilityPage() {
                   <div className="flex items-start justify-between border-b border-black pb-1 mb-2">
                     <div>
                       <div className="font-bold text-xs uppercase tracking-wider">
-                        CV MANNA ANUGRAH SEJAHTERA
+                        {companyHeader.companyName}
                       </div>
                       <div className="text-[9px] text-gray-700">Kulon Progo - D.I. Yogyakarta, Indonesia</div>
                     </div>

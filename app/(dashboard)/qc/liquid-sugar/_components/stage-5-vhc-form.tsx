@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarWashVerificationItem, CreateLiquidSugarWashVerificationInput } from "@/lib/api/qc";
 import { exportVHCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
@@ -31,15 +32,15 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
     checkDate: new Date().toISOString().slice(0, 10),
     batchNo: batchNo || "",
     location: "Gula Cair",
-    picResponsible: "QC (Andin)",
+    picResponsible: "",
     waterTempActual: 78.0,
     circulationStartTime: "15:00",
     circulationEndTime: "15:15",
     rinseColor: "Bening",
     rinseAroma: "Normal",
     rinseDirt: "Bebas kotoran",
-    qcVerifierName: "Andin",
-    qaVerifiedBy: "Supervisor QA",
+    qcVerifierName: "",
+    qaVerifiedBy: "",
     qaVerifiedDate: new Date().toISOString().slice(0, 10),
     notes: "",
   });
@@ -192,6 +193,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
                         });
                         setIsOpen(true);
                       }}
+                      onPrint={() => printQcRecord({ title: "Verifikasi Hasil Cuci Ruang Gula Cair (QC-055-VHC1)", docCode: "QC-055-VHC1", revision: it.revisionCode || "00", record: it })}
                       onDelete={() => handleDelete(it.id)}
                     />
                   </td>

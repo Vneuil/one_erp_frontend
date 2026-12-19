@@ -46,6 +46,7 @@ const PAGE_SIZE = 25;
 interface LineUIState {
   lineId: string;
   productId: string;
+  productCode?: string;
   productName: string;
   lotNumber?: string;
   quantityOrderedRef: number;
@@ -120,6 +121,7 @@ export default function GoodsReceiptDetailPage() {
         return {
           lineId: l.id,
           productId: l.productId,
+          productCode: prod?.sku || l.productCode,
           productName: prod?.name || `Produk #${l.productId.slice(0, 8)}`,
           lotNumber: l.lotNumber,
           quantityOrderedRef: l.quantityOrderedReference || net,
@@ -489,6 +491,17 @@ export default function GoodsReceiptDetailPage() {
         <div>
           <span className="text-[11px] text-muted-foreground block">Surat Jalan Supplier:</span>
           <span className="font-semibold text-slate-900">{receipt.deliveryNoteNo || "-"}</span>
+          {receipt.suratJalanMatch && (
+            <span
+              className={`ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                receipt.suratJalanMatch === "SESUAI"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-rose-100 text-rose-800"
+              }`}
+            >
+              {receipt.suratJalanMatch}
+            </span>
+          )}
           <span className="text-[11px] text-muted-foreground block mt-1">Tgl Kedatangan:</span>
           <span className="font-semibold text-slate-900">{receipt.receivedDate || "-"}</span>
         </div>
@@ -616,9 +629,11 @@ export default function GoodsReceiptDetailPage() {
             (line.currentPage - 1) * PAGE_SIZE,
             line.currentPage * PAGE_SIZE
           );
-          const filledCount = line.entries.filter((e) => e.weightActual !== null).length;
+          const filledCount = line.entries.filter((e) => e.weightActual !== null && e.weightActual > 0).length;
           const sumWeighed = line.entries.reduce((sum, e) => sum + (e.weightActual ?? 0), 0);
-          const diffTarget = sumWeighed > 0 ? sumWeighed - line.weightNet : 0;
+          const tareWeighed = filledCount * (receipt.plasticTare ?? 0.03);
+          const nettoWeighed = Math.max(0, sumWeighed - tareWeighed);
+          const diffTarget = sumWeighed > 0 ? nettoWeighed - line.weightNet : 0;
 
           return (
             <div
@@ -663,10 +678,10 @@ export default function GoodsReceiptDetailPage() {
                     </div>
                     <div className="text-right pl-3 border-l">
                       <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                        Subtotal Netto
+                        Subtotal Bruto / Est. Netto
                       </div>
                       <div className="font-mono text-xs font-bold text-slate-800">
-                        {sumWeighed.toFixed(2)} kg
+                        {sumWeighed.toFixed(2)} kg / {nettoWeighed.toFixed(2)} kg
                       </div>
                     </div>
                   </div>

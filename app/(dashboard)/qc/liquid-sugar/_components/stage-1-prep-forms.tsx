@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   Pencil,
   Trash2,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import {
   qcApi,
   LiquidSugarFlowStatusItem,
@@ -59,6 +61,8 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   const [pvkList, setPvkList] = React.useState<LiquidPackagingVisualItem[]>([]);
   const [vmdList, setVmdList] = React.useState<MetalVerificationItem[]>([]);
   const [cppList, setCppList] = React.useState<MetalCleaningItem[]>([]);
+  const [mssMinTempParam, setMssMinTempParam] = React.useState<number | undefined>(undefined);
+  const [mssMinDurationParam, setMssMinDurationParam] = React.useState<number | undefined>(undefined);
 
   // MSS Dialog
   const [isMssOpen, setIsMssOpen] = React.useState(false);
@@ -77,8 +81,8 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     finalTemp: 74,
     issues: "",
     actionTaken: "",
-    qcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    qcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -89,7 +93,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   const [pvkForm, setPvkForm] = React.useState<CreateLiquidPackagingVisualInput>({
     checkDate: new Date().toISOString().slice(0, 10),
     batchNo: batchNo || "",
-    picResponsible: "Sajiman",
+    picResponsible: "",
     packagingType: "Jerigen 25 Kg",
     quantity: 40,
     buyerName: "",
@@ -97,10 +101,10 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     packagingCondition: "B",
     findings: "",
     actionTaken: "",
-    picName: "Sajiman",
-    qcName: "Staff QC",
-    qcKnownBy: "QC",
-    qaVerifiedBy: "Supervisor QA",
+    picName: "",
+    qcName: "",
+    qcKnownBy: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -125,8 +129,8 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     ssAlarmTriggered: true,
     ssConveyorStopped: true,
     correctiveAction: "",
-    picName: "Sajiman",
-    qcVerifierName: "Staff QC",
+    picName: "",
+    qcVerifierName: "",
     notes: "",
   });
 
@@ -152,8 +156,8 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
     correctiveAction: "",
     cleaningStartTime: "16:00",
     cleaningEndTime: "16:15",
-    operatorName: "Sajiman",
-    qcInspectorName: "Supervisor QA",
+    operatorName: "",
+    qcInspectorName: "",
     qaVerifiedDate: new Date().toISOString().slice(0, 10),
     notes: "",
   });
@@ -170,12 +174,20 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   const fetchTabData = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [mssRes, pvkRes, vmdRes, cppRes] = await Promise.allSettled([
+      const [mssRes, pvkRes, vmdRes, cppRes, paramsRes] = await Promise.allSettled([
         qcApi.listSterilizationTempLogs({ month, stage: "tahap_1", batchNo: batchNo || undefined }),
         qcApi.listLiquidPackagingVisualChecks({ month, batchNo: batchNo || undefined }),
         qcApi.listMetalVerificationLogs({ month, productType: "gula_cair" }),
         qcApi.listMetalCleaningLogs({ month, location: "R. Gula Cair" }),
+        qcApi.listParameters(),
       ]);
+      if (paramsRes.status === "fulfilled" && Array.isArray(paramsRes.value.data)) {
+        const params = paramsRes.value.data;
+        const tempParam = params.find((p) => p.processCode === "MSS_TEMP");
+        const durParam = params.find((p) => p.processCode === "MSS_DURATION");
+        setMssMinTempParam(tempParam ? (tempParam.minValue ?? tempParam.targetValue) : undefined);
+        setMssMinDurationParam(durParam ? (durParam.minValue ?? durParam.targetValue) : undefined);
+      }
       if (mssRes.status === "fulfilled") setMssList(mssRes.value.data || []);
       if (pvkRes.status === "fulfilled") setPvkList(pvkRes.value.data || []);
       if (vmdRes.status === "fulfilled") {
@@ -198,10 +210,16 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
   // MSS handlers
   const handleSaveMss = async () => {
     try {
+      const payload: CreateSterilizationTempInput = {
+        ...mssForm,
+        stage: "tahap_1",
+        minTempThreshold: mssForm.minTempThreshold ?? mssMinTempParam,
+        minDurationThreshold: mssForm.minDurationThreshold ?? mssMinDurationParam,
+      };
       if (editingMssId) {
-        await qcApi.updateSterilizationTempLog(editingMssId, { ...mssForm, stage: "tahap_1" });
+        await qcApi.updateSterilizationTempLog(editingMssId, payload);
       } else {
-        await qcApi.createSterilizationTempLog({ ...mssForm, stage: "tahap_1" });
+        await qcApi.createSterilizationTempLog(payload);
       }
       setIsMssOpen(false);
       setEditingMssId(null);
@@ -313,7 +331,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
       ssConveyorStopped: it.ssConveyorStopped,
       correctiveAction: it.correctiveAction || "",
       picName: it.picName,
-      qcVerifierName: it.qcVerifierName || "Staff QC",
+      qcVerifierName: it.qcVerifierName || "",
       notes: it.notes || "",
     });
     setIsVmdOpen(true);
@@ -510,8 +528,12 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                   <th className="p-2.5">Tanggal & Batch</th>
                   <th className="p-2.5">Kemasan</th>
                   <th className="p-2.5">Awal (WIB / °C)</th>
-                  <th className="p-2.5">Heating (≥70°C)</th>
-                  <th className="p-2.5">Akhir (≥45 mnt)</th>
+                  <th className="p-2.5">
+                    Heating{mssMinTempParam !== undefined ? ` (≥${mssMinTempParam}°C)` : ""}
+                  </th>
+                  <th className="p-2.5">
+                    Akhir{mssMinDurationParam !== undefined ? ` (≥${mssMinDurationParam} mnt)` : ""}
+                  </th>
                   <th className="p-2.5">Durasi</th>
                   <th className="p-2.5">QC / QA</th>
                   <th className="p-2.5 text-center">Status</th>
@@ -566,6 +588,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                           });
                           setIsMssOpen(true);
                         }}
+                        onPrint={() => printQcRecord({ title: "Monitoring Suhu Sterilisasi Tahap 1 (QC-057-MSS)", docCode: "QC-057-MSS", revision: "00", record: it })}
                         onDelete={() => handleDeleteMss(it.id)}
                       />
                     </td>
@@ -629,25 +652,47 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                       <AuditTrailCell createdAt={it.createdAt} createdBy={it.createdBy} updatedAt={it.updatedAt} updatedBy={it.updatedBy} />
                     </td>
                     <td className="p-2.5 text-center whitespace-nowrap">
-                      <DocumentRowActions
-                        status={it.documentStatus}
-                        posting={postingId === it.id}
-                        onPost={() => handlePostPvk(it.id)}
-                        onEdit={() => {
-                          setEditingPvkId(it.id);
-                          setEditingPvkItem(it);
-                          setPvkForm({
-                            checkDate: it.checkDate, batchNo: it.batchNo || "", picResponsible: it.picResponsible,
-                            packagingType: it.packagingType, quantity: it.quantity, buyerName: it.buyerName || "",
-                            sterilizationInfo: it.sterilizationInfo || "", packagingCondition: it.packagingCondition,
-                            findings: it.findings || "", actionTaken: it.actionTaken || "",
-                            picName: it.picName, qcName: it.qcName || "", qcKnownBy: it.qcKnownBy || "",
-                            qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
-                          });
-                          setIsPvkOpen(true);
-                        }}
-                        onDelete={() => handleDeletePvk(it.id)}
-                      />
+                      <div className="inline-flex items-center gap-1">
+                        <DocumentRowActions
+                          status={it.documentStatus}
+                          posting={postingId === it.id}
+                          onPost={() => handlePostPvk(it.id)}
+                          onEdit={() => {
+                            setEditingPvkId(it.id);
+                            setEditingPvkItem(it);
+                            setPvkForm({
+                              checkDate: it.checkDate, batchNo: it.batchNo || "", picResponsible: it.picResponsible,
+                              packagingType: it.packagingType, quantity: it.quantity, buyerName: it.buyerName || "",
+                              sterilizationInfo: it.sterilizationInfo || "", packagingCondition: it.packagingCondition,
+                              findings: it.findings || "", actionTaken: it.actionTaken || "",
+                              picName: it.picName, qcName: it.qcName || "", qcKnownBy: it.qcKnownBy || "",
+                              qaVerifiedBy: it.qaVerifiedBy || "", notes: it.notes || "",
+                            });
+                            setIsPvkOpen(true);
+                          }}
+                          onPrint={() => printQcRecord({ title: "Visual Kemasan Gula Cair (QC-041-PVK)", docCode: "QC-041-PVK", revision: it.revisionCode || "01", record: it })}
+                          onDelete={() => handleDeletePvk(it.id)}
+                        />
+                        {!it.qaVerifiedBy && (
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                            title="Verifikasi QA"
+                            onClick={async () => {
+                              try {
+                                await qcApi.verifyQADocument("pvk", it.id);
+                                await fetchTabData();
+                                onDataChanged();
+                              } catch (err) {
+                                await alert(formatActionError("Gagal verifikasi QA PVK", err));
+                              }
+                            }}
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -720,6 +765,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                         posting={postingId === it.id}
                         onPost={() => handlePostVmd(it.id)}
                         onEdit={() => openEditVmd(it)}
+                        onPrint={() => printQcRecord({ title: "Verifikasi Metal Detector Gula Cair (QC-017-VMD)", docCode: "QC-017-VMD", revision: it.revisionCode || "01", isCcp: true, record: it })}
                         onDelete={() => handleDeleteVmd(it.id)}
                       />
                     </td>
@@ -795,6 +841,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                           });
                           setIsCppOpen(true);
                         }}
+                        onPrint={() => printQcRecord({ title: "Pemakaian & Pembersihan Alat Gula Cair (PRO-007-CPP)", docCode: "PRO-007-CPP", revision: it.revisionCode || "01", record: it })}
                         onDelete={() => handleDeleteCpp(it.id)}
                       />
                     </td>
@@ -841,11 +888,15 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input type="time" value={mssForm.heatingTime} onChange={(e) => setMssForm({ ...mssForm, heatingTime: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <label className="font-medium">Heating Suhu (°C) — Min 70°C</label>
+              <label className="font-medium">
+                Heating Suhu (°C){mssMinTempParam !== undefined ? ` — Min ${mssMinTempParam}°C` : ""}
+              </label>
               <Input type="number" step="0.1" value={mssForm.heatingTemp} onChange={(e) => setMssForm({ ...mssForm, heatingTemp: parseFloat(e.target.value) || 0 })} className="mt-1" />
             </div>
             <div>
-              <label className="font-medium">Akhir Waktu (WIB) — Min +45 mnt</label>
+              <label className="font-medium">
+                Akhir Waktu (WIB){mssMinDurationParam !== undefined ? ` — Min +${mssMinDurationParam} mnt` : ""}
+              </label>
               <Input type="time" value={mssForm.finalTime} onChange={(e) => setMssForm({ ...mssForm, finalTime: e.target.value })} className="mt-1" />
             </div>
             <div>

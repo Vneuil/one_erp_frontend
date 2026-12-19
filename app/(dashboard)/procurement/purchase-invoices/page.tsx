@@ -464,7 +464,7 @@ export default function PurchaseInvoicesPage() {
       <GlobalModal
         open={!!payTarget}
         onOpenChange={(open) => !open && setPayTarget(null)}
-        size="md"
+        size="lg"
         title="Catat Pembayaran Pembelian"
       >
           {payTarget && (
@@ -508,12 +508,13 @@ export default function PurchaseInvoicesPage() {
                   <label className="font-semibold text-foreground">Jumlah ({payTarget.currency || "IDR"}) *</label>
                   <Input
                     type="number"
-                    step={(payTarget.currency || "IDR") === "IDR" ? "1" : "0.01"}
+                    step="any"
                     value={payAmount}
                     onChange={(e) => setPayAmount(Number(e.target.value))}
                     max={payTarget.outstanding}
                     min={0.01}
                     required
+                    className="tabular-nums"
                   />
                 </div>
               </div>

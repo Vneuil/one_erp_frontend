@@ -28,6 +28,7 @@ export function SalesInvoicePrintDialog({
     useCompanyPrintAssets();
   const [customer, setCustomer] = React.useState<CustomerItem | null>(null);
   const [salesOrder, setSalesOrder] = React.useState<SalesOrderItem | null>(null);
+  const [deliveryCourier, setDeliveryCourier] = React.useState<string>("");
   const [products, setProducts] = React.useState<ProductItem[]>([]);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
 
@@ -72,10 +73,32 @@ export function SalesInvoicePrintDialog({
           setCustomer(null);
         }
 
+        let loadedSo: SalesOrderItem | null = null;
         if (soRes.status === "fulfilled" && soRes.value && "data" in soRes.value) {
-          setSalesOrder(soRes.value.data || null);
+          loadedSo = soRes.value.data || null;
+          setSalesOrder(loadedSo);
         } else {
           setSalesOrder(null);
+        }
+
+        if (
+          !invoice.shippingCourier &&
+          !loadedSo?.shippingCourier &&
+          invoice.salesOrderId
+        ) {
+          try {
+            const delRes = await salesApi.listDeliveries({ perPage: 100 });
+            if (mounted) {
+              const matched = (delRes.data || []).find(
+                (d) => d.salesOrderId === invoice.salesOrderId && d.carrier
+              );
+              setDeliveryCourier(matched?.carrier?.trim() || "");
+            }
+          } catch {
+            if (mounted) setDeliveryCourier("");
+          }
+        } else {
+          setDeliveryCourier("");
         }
 
         if (prodRes.status === "fulfilled") {
@@ -99,6 +122,13 @@ export function SalesInvoicePrintDialog({
     invoice.currency
   );
 
+  const resolvedCourier = (
+    invoice.shippingCourier ||
+    salesOrder?.shippingCourier ||
+    deliveryCourier ||
+    ""
+  ).trim();
+
   const documentContent = (
     <SalesInvoicePrintView
       invoice={invoice}
@@ -109,6 +139,7 @@ export function SalesInvoicePrintDialog({
       salesOrder={salesOrder}
       products={products}
       bankAccount={resolvedBank}
+      shippingCourier={resolvedCourier}
       showSignature={showSignature}
     />
   );

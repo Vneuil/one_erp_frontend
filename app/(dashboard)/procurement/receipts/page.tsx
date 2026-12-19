@@ -14,6 +14,7 @@ import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
 import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
 import { printLBMExcelDocument } from "@/lib/utils/print-lbm-excel";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 interface GoodsReceipt {
@@ -206,13 +207,15 @@ export default function ReceiptsPage() {
   };
 
   // Cetak Nota Tanda Terima Supplier (Ringkas untuk Supir/Vendor)
-  const handlePrintSupplierSlip = (gr: GoodsReceipt) => {
+  const handlePrintSupplierSlip = async (gr: GoodsReceipt) => {
     const raw = rawReceipts?.find((r) => r.id === gr.id);
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       void alert("Gagal membuka jendela cetak. Izinkan popup untuk mencetak nota.");
       return;
     }
+    const comp = await getDocumentCompanyHeader().catch(() => null);
+    const compName = comp?.companyName || "";
 
     const linesHtml = (raw?.lines || []).map((l, idx) => {
       const prod = productMap[l.productId];
@@ -254,11 +257,11 @@ export default function ReceiptsPage() {
         <body>
           <div class="header">
             <div>
-              <div class="title">CV MANNA ANUGRAH SEJAHTERA</div>
-              <div style="font-size: 11px; color: #64748b;">Pengolahan Gula Kelapa & VCO Terpadu — Inbound Receiving Log</div>
+              ${compName ? `<div class="title">${compName}</div>` : ""}
+              <div style="font-size: 11px; color: #64748b;">Inbound Receiving Log</div>
             </div>
             <div class="kop-doc">
-              <div style="font-size: 13px;">FORM: ${gr.documentCode || "GD-007-LBM"}</div>
+              <div style="font-size: 13px;">FORM: ${gr.documentCode || "GDG-001-LBM"}</div>
               <div>NOTA PENERIMAAN & TIMBANGAN RESMI</div>
             </div>
           </div>
@@ -305,11 +308,11 @@ export default function ReceiptsPage() {
             </div>
             <div>
               <div style="font-size: 11px; color: #64748b;">Petugas Timbang & Gudang</div>
-              <div class="sig-box">( ${gr.receivedBy || "Mas Abel"} )</div>
+              <div class="sig-box">( ${gr.receivedBy || "........................."} )</div>
             </div>
             <div>
               <div style="font-size: 11px; color: #64748b;">Admin Penerimaan / QC Inbound</div>
-              <div class="sig-box">( Mbak Sari / Pak Adin )</div>
+              <div class="sig-box">( ......................... )</div>
             </div>
           </div>
           <script>
@@ -348,6 +351,7 @@ export default function ReceiptsPage() {
         return {
           lineId: l.id,
           productId: l.productId,
+          productCode: prod?.sku || l.productCode,
           productName: prod?.name || `Produk #${l.productId.slice(0, 8)}`,
           quantityOrderedRef: l.quantityOrderedReference || net,
           weightGross: l.weightGross ?? net,
@@ -399,6 +403,7 @@ export default function ReceiptsPage() {
       return {
         lineId: l.id,
         productId: l.productId,
+        productCode: prod?.sku || l.productCode,
         productName: prod?.name || `Produk #${l.productId.slice(0, 8)}`,
         quantityOrderedRef: l.quantityOrderedReference || net,
         weightGross: l.weightGross ?? net,
@@ -658,7 +663,7 @@ export default function ReceiptsPage() {
         onOpenChange={setIsNewOpen}
         size="3xl"
         title={<span className="flex items-center gap-2 text-base font-bold text-slate-800"><Scale className="h-5 w-5 text-brand-primary" />
-              Pencatatan Laporan Barang Masuk (GD-007-LBM)</span>}
+              Pencatatan Laporan Barang Masuk (GDG-001-LBM)</span>}
       >
 
           <form onSubmit={handleReceive} className="space-y-4 pt-1">
@@ -739,7 +744,7 @@ export default function ReceiptsPage() {
                   Rincian Penimbangan Bahan & Timbangan Karung
                 </h4>
                 <span className="text-[11px] text-muted-foreground">
-                  Format Dokumen Standar: <strong>GD-007-LBM</strong>
+                  Format Dokumen Standar: <strong>GDG-001-LBM</strong>
                 </span>
               </div>
 

@@ -47,7 +47,7 @@ export function Step2BPBRequisition({
   const [scannedBarcode, setScannedBarcode] = useState(
     batch.scannedBarcode || (batch.lbmNo ? `LOT-${batch.lbmNo}` : `LOT-${batch.batchNo}`)
   );
-  const [bpbDocNo, setBpbDocNo] = useState(batch.requisitionNo || "PR-09");
+  const [bpbDocNo, setBpbDocNo] = useState(batch.requisitionNo || "GDG-011-BPB");
   const [activeReqId, setActiveReqId] = useState(batch.requisitionId || "");
   const [isScanned, setIsScanned] = useState(Boolean(batch.scannedBarcode));
   const [isAccGudang, setIsAccGudang] = useState(false);
@@ -111,7 +111,7 @@ export function Step2BPBRequisition({
     try {
       const payload: CreateRequisitionInput = {
         requisitionType: "raw_material",
-        documentCode: "PR-09",
+        documentCode: "GDG-011-BPB",
         materialCategory: "Gula Kelapa Organik",
         fairtradeStatus: batch.fairtradeStatus || "NON FAIRTRADE",
         orderNumber: batch.batchNo,
@@ -204,7 +204,7 @@ export function Step2BPBRequisition({
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-blue-600" />
               <span className="text-xs font-bold uppercase tracking-wider text-blue-900">
-                Formulir Baku Auditor: PR-09 &amp; GDG-011-BPB
+                Formulir Baku: GDG-011-BPB &amp; GDG-007-LBB
               </span>
               <Badge variant="success" className="text-xs">{batch.certification}</Badge>
             </div>

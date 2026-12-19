@@ -15,6 +15,7 @@ import {
   Layers,
   ArrowRight,
   Trash2,
+  Printer,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ import {
   CreateLSTInput,
   CreateLSTItemInput,
 } from "@/lib/api/manufacturing";
-import { exportLSTExcel } from "@/lib/utils/export-wip-excel";
+import { exportLSTExcel, printLSTDocument } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
@@ -51,7 +52,7 @@ export default function InventoryLSTPage() {
   const [fromDepartment, setFromDepartment] = React.useState<string>("Produksi");
   const [toDepartment, setToDepartment] = React.useState<string>("Gudang");
   const [handoverDate, setHandoverDate] = React.useState<string>(new Date().toISOString().slice(0, 10));
-  const [handedOverBy, setHandedOverBy] = React.useState<string>("PIC Produksi");
+  const [handedOverBy, setHandedOverBy] = React.useState<string>("");
   const [notes, setNotes] = React.useState<string>("");
 
   const [items, setItems] = React.useState<CreateLSTItemInput[]>([
@@ -95,7 +96,7 @@ export default function InventoryLSTPage() {
     setFromDepartment("Produksi");
     setToDepartment("Gudang");
     setHandoverDate(new Date().toISOString().slice(0, 10));
-    setHandedOverBy("PIC Produksi");
+    setHandedOverBy("");
     setNotes("");
     setItems([
       {
@@ -119,7 +120,7 @@ export default function InventoryLSTPage() {
     setFromDepartment(r.fromDepartment || "Produksi");
     setToDepartment(r.toDepartment || "Gudang");
     setHandoverDate(r.handoverDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
-    setHandedOverBy(r.handedOverBy || "PIC Produksi");
+    setHandedOverBy(r.handedOverBy || "");
     setNotes(r.notes || "");
     const mappedItems: CreateLSTItemInput[] = (r.items || []).map((it, idx) => ({
       itemNo: it.itemNo || idx + 1,
@@ -227,6 +228,8 @@ export default function InventoryLSTPage() {
       if (editTarget) {
         await manufacturingApi.updateLST(editTarget.id, {
           fairtradeStatus,
+          fromDepartment,
+          toDepartment,
           handoverDate,
           notes,
           handedOverBy,
@@ -518,6 +521,15 @@ export default function InventoryLSTPage() {
                             <Download className="h-3.5 w-3.5" />
                             Excel
                           </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 text-xs"
+                            onClick={() => void printLSTDocument(r)}
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Print
+                          </Button>
                           {(r.status === "draft" || r.status === "posted") && (
                             <Button
                               size="sm"
@@ -599,7 +611,6 @@ export default function InventoryLSTPage() {
                   className="mt-1"
                   value={fromDepartment}
                   onChange={(e) => setFromDepartment(e.target.value)}
-                  disabled={Boolean(editTarget)}
                   required
                 />
               </div>
@@ -610,7 +621,6 @@ export default function InventoryLSTPage() {
                   className="mt-1"
                   value={toDepartment}
                   onChange={(e) => setToDepartment(e.target.value)}
-                  disabled={Boolean(editTarget)}
                   required
                 />
               </div>

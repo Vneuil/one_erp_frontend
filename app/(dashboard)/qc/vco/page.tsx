@@ -24,7 +24,7 @@ import {
   FilterMeshMonitoringItem,
   CreateFilterMeshInput,
 } from "@/lib/api/qc";
-import { exportMMVExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { exportMMVExcel, exportAllQC011MasterSuite } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
@@ -45,26 +45,30 @@ export default function QCVcoPage() {
 
   // Form state
   const [mmvForm, setMmvForm] = React.useState<CreateFilterMeshInput>({
-    documentCode: "QC-011-MMV. 01",
+    documentCode: "QC-045-MMV",
+    revisionCode: "00",
+    fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
     formType: "MMV",
     location: "Ruang VCO",
     machineNo: "Saringan Mesh VCO 01",
+    productName: "",
+    productCode: "",
     checkDate: new Date().toISOString().slice(0, 10),
     meshSize: "Mesh 200",
-    picResponsible: "Abel",
+    picResponsible: "",
     initialCondition: "Utuh & Bersih Bebas Karat",
     initialFindings: "",
     initialAction: "",
-    initialPicName: "Abel",
-    initialQcName: "Staff QC",
+    initialPicName: "",
+    initialQcName: "",
     initialQcPassed: true,
     finalCondition: "Utuh & Bersih Bebas Karat",
     finalFindings: "",
     finalAction: "",
-    finalPicName: "Abel",
-    finalQcName: "Staff QC",
+    finalPicName: "",
+    finalQcName: "",
     finalQcPassed: true,
-    qaVerifiedBy: "Supervisor QA",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -91,26 +95,30 @@ export default function QCVcoPage() {
   const handleOpenCreateMmv = () => {
     setEditMmv(null);
     setMmvForm({
-      documentCode: "QC-011-MMV. 01",
+      documentCode: "QC-045-MMV",
+      revisionCode: "00",
+      fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
       formType: "MMV",
       location: "Ruang VCO",
       machineNo: "Saringan Mesh VCO 01",
+      productName: "",
+      productCode: "",
       checkDate: new Date().toISOString().slice(0, 10),
       meshSize: "Mesh 200",
-      picResponsible: "Abel",
+      picResponsible: "",
       initialCondition: "Utuh & Bersih Bebas Karat",
       initialFindings: "",
       initialAction: "",
-      initialPicName: "Abel",
-      initialQcName: "Staff QC",
+      initialPicName: "",
+      initialQcName: "",
       initialQcPassed: true,
       finalCondition: "Utuh & Bersih Bebas Karat",
       finalFindings: "",
       finalAction: "",
-      finalPicName: "Abel",
-      finalQcName: "Staff QC",
+      finalPicName: "",
+      finalQcName: "",
       finalQcPassed: true,
-      qaVerifiedBy: "Supervisor QA",
+      qaVerifiedBy: "",
       notes: "",
     });
     setIsMmvOpen(true);
@@ -119,10 +127,14 @@ export default function QCVcoPage() {
   const handleOpenEditMmv = (item: FilterMeshMonitoringItem) => {
     setEditMmv(item);
     setMmvForm({
-      documentCode: item.documentCode || "QC-011-MMV. 01",
+      documentCode: item.documentCode || "QC-045-MMV",
+      revisionCode: item.revisionCode || "00",
+      fairtradeStatus: item.fairtradeStatus || "FAIRTRADE / NON FAIRTRADE",
       formType: item.formType || "MMV",
       location: item.location || "Ruang VCO",
       machineNo: item.machineNo,
+      productName: item.productName || "",
+      productCode: item.productCode || "",
       checkDate: item.checkDate,
       meshSize: item.meshSize,
       picResponsible: item.picResponsible,
@@ -130,13 +142,13 @@ export default function QCVcoPage() {
       initialFindings: item.initialFindings || "",
       initialAction: item.initialAction || "",
       initialPicName: item.initialPicName,
-      initialQcName: item.initialQcName || "Staff QC",
+      initialQcName: item.initialQcName || "",
       initialQcPassed: item.initialQcPassed,
       finalCondition: item.finalCondition,
       finalFindings: item.finalFindings || "",
       finalAction: item.finalAction || "",
       finalPicName: item.finalPicName,
-      finalQcName: item.finalQcName || "Staff QC",
+      finalQcName: item.finalQcName || "",
       finalQcPassed: item.finalQcPassed,
       qaVerifiedBy: item.qaVerifiedBy || "",
       notes: item.notes || "",
@@ -198,8 +210,8 @@ export default function QCVcoPage() {
   return (
     <div className="space-y-6 p-6">
       <PageHeader
-        title="Monitoring Mutu QC Virgin Coconut Oil (VCO)"
-        description="Pencatatan monitoring integritas dan kebersihan saringan mesh VCO (QC-011-MMV. 01)"
+        title="Monitoring Mutu QC VCO (MMV)"
+        description="Pencatatan monitoring integritas dan kebersihan saringan mesh VCO (QC-045-MMV Rev. 00)"
       >
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="border-cyan-400 bg-cyan-50 text-cyan-800">
@@ -209,7 +221,7 @@ export default function QCVcoPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportMMVExcel(mmvList)}
+            onClick={() => exportMMVExcel(mmvList, month)}
             className="flex items-center gap-1.5 text-emerald-700 border-emerald-300"
           >
             <Download className="h-4 w-4" />
@@ -218,7 +230,7 @@ export default function QCVcoPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportMasterQC011Excel()}
+            onClick={() => exportAllQC011MasterSuite(month)}
             className="flex items-center gap-1.5 text-emerald-700 border-emerald-500 hover:bg-emerald-50"
             title="Download Master Workbook 9 Sheet (MNJ, MNG, MNP, MNB, MNM Mentah/Matang, MMV, MBB, MPB)"
           >
@@ -240,7 +252,7 @@ export default function QCVcoPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2 font-medium text-sm text-foreground">
           <Filter className="h-4 w-4 text-cyan-600" />
-          <span>Daftar Log Saringan Mesh VCO (QC-011-MMV. 01)</span>
+          <span>Daftar Log Saringan Mesh VCO (QC-045-MMV)</span>
           <span className="text-xs text-muted-foreground ml-2">Total: {filteredMmv.length} log</span>
         </div>
 
@@ -322,10 +334,10 @@ export default function QCVcoPage() {
                         )}
                       </td>
                       <td className="p-3 font-medium text-gray-800">
-                        {item.picResponsible || item.finalPicName || "Abel"}
+                        {item.picResponsible || item.finalPicName || "-"}
                       </td>
                       <td className="p-3">
-                        <div>QC: {item.finalQcName || "Staff QC"}</div>
+                        <div>QC: {item.finalQcName || "-"}</div>
                         <div className="text-[11px] text-muted-foreground">QA: {item.qaVerifiedBy || "-"}</div>
                       </td>
                       <td className="p-3 text-center">
@@ -362,7 +374,7 @@ export default function QCVcoPage() {
                           onPost={() => handlePostMmv(item.id)}
                           onEdit={() => handleOpenEditMmv(item)}
                           onCopy={() => { handleOpenEditMmv(item); setEditMmv(null); setMmvForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Kondisi Mesh VCO (MMV)", record: item })}
+                          onPrint={() => printQcRecord({ title: "Monitoring Kondisi Mesh VCO (MMV)", docCode: item.documentCode || "QC-045-MMV", revision: item.revisionCode || "00", record: item })}
                           onDelete={() => handleDeleteMmv(item.id)}
                         />
                       </td>
@@ -382,7 +394,7 @@ export default function QCVcoPage() {
         size="xl"
         bodyClassName="space-y-4"
         title={<span className="flex items-center gap-2"><Filter className="h-5 w-5 text-cyan-600" />
-              {editMmv ? `Edit Form QC-011-MMV. 01 (${editMmv.documentNo})` : "Form QC-011-MMV. 01: Monitoring Kondisi Mesh Saringan VCO"}</span>}
+              {editMmv ? `Edit Form QC-045-MMV (${editMmv.documentNo})` : "Form QC-045-MMV: Monitoring Kondisi Mesh VCO"}</span>}
       >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -399,6 +411,24 @@ export default function QCVcoPage() {
               <Input
                 value={mmvForm.machineNo}
                 onChange={(e) => setMmvForm({ ...mmvForm, machineNo: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-semibold">Produk (Opsional)</label>
+              <Input
+                placeholder="Nama produk..."
+                value={mmvForm.productName || ""}
+                onChange={(e) => setMmvForm({ ...mmvForm, productName: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="font-semibold">Kode Produk (Opsional)</label>
+              <Input
+                placeholder="Kode produk..."
+                value={mmvForm.productCode || ""}
+                onChange={(e) => setMmvForm({ ...mmvForm, productCode: e.target.value })}
                 className="mt-1"
               />
             </div>

@@ -1,9 +1,11 @@
 import ExcelJS from "exceljs";
 import { GoodsReceiptItem, BagEntryItem } from "@/lib/api/procurement";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 export interface LineExportData {
   lineId: string;
   productId: string;
+  productCode?: string;
   productName: string;
   quantityOrderedRef: number;
   weightGross: number;
@@ -27,8 +29,19 @@ export async function exportLBMToExcel({
   vendorName,
   warehouseName,
 }: ExportLBMOptions): Promise<void> {
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const companyName = comp?.companyName || "";
+  const certLines = (comp?.certificationCodes || "")
+    .split(/\r?\n|•|\//)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join("\n");
+  const docCode = receipt.documentCode || "GDG-001-LBM";
+  const revCode = receipt.revisionCode || "00";
+  const oddHeaderLeft = [companyName, certLines].filter(Boolean).join("\n");
+
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "One ERP - CV Manna Anugrah Sejahtera";
+  workbook.creator = companyName || "One ERP";
   workbook.created = new Date();
 
   const plasticTare = receipt.plasticTare ?? 0.03;
@@ -65,8 +78,8 @@ export async function exportLBMToExcel({
           },
         },
         headerFooter: {
-          oddHeader:
-            "&LCV Manna Anugrah Sejahtera\nCU 820674 D-11\n104464OC\nFLO-ID 43683&RGDG-001-LBM",
+          oddHeader: `&L${oddHeaderLeft}&R${docCode}`,
+          oddFooter: `&LRevisi ${revCode}`,
         },
       });
 
@@ -167,7 +180,8 @@ export async function exportLBMToExcel({
       ws.getCell("D6").value = ":";
       ws.getCell("D6").font = metaBold;
       ws.mergeCells("E6:H6");
-      ws.getCell("E6").value = receipt.documentCode || "GDG-001-LBM";
+      const matchedLine = receipt.lines?.find((l) => l.id === line.lineId || l.productId === line.productId);
+      ws.getCell("E6").value = line.productCode || matchedLine?.productCode || "-";
       ws.getCell("E6").font = metaFont;
 
       ws.getCell("J6").value = "Berat Plastik";
@@ -279,8 +293,8 @@ export async function exportLBMToExcel({
       gtVal.border = thinBorder;
 
       const chunkEntries = entries.filter((e) => e.rowNumber > pageOffset && e.rowNumber <= pageOffset + 300);
-      const actualCount = chunkEntries.filter((e) => e.weightActual !== null).length;
-      const totalCountToDeduct = actualCount > 0 ? actualCount : chunkEntries.length || Math.min(300, totalCount - pageOffset);
+      const weighedEntries = chunkEntries.filter((e) => e.weightActual !== null && e.weightActual !== undefined && Number(e.weightActual) > 0);
+      const totalCountToDeduct = weighedEntries.length;
 
       ws.mergeCells("I61:K61");
       const netLabel = ws.getCell("I61");
@@ -298,19 +312,24 @@ export async function exportLBMToExcel({
       netVal.border = thinBorder;
 
       // Row 62: Comparison with Surat Jalan & Signatures
-      const sjTotal = line.weightNet || line.quantityOrderedRef || 0;
-      const sumWeighed = chunkEntries.reduce((s, e) => s + (e.weightActual ?? 0), 0);
+      const sjTotal =
+        receipt.suratJalanQty && receipt.suratJalanQty > 0
+          ? receipt.suratJalanQty
+          : line.weightNet || line.quantityOrderedRef || 0;
+      const sumWeighed = weighedEntries.reduce((s, e) => s + Number(e.weightActual ?? 0), 0);
       const netCalculated = Math.max(0, sumWeighed - plasticTare * totalCountToDeduct);
-      const isSesuai = sjTotal > 0 && Math.abs(netCalculated - sjTotal) / sjTotal <= 0.01;
+      const computedMatch = sjTotal > 0 && Math.abs(netCalculated - sjTotal) / sjTotal <= 0.01 ? "SESUAI" : "TIDAK SESUAI";
+      const matchLabel = receipt.suratJalanMatch || (sjTotal > 0 ? computedMatch : "SESUAI/ TIDAK SESUAI");
+      const isSesuai = matchLabel === "SESUAI";
 
-      ws.getCell("A62").value = `Bandingkan dengan surat jalan : ${
-        isSesuai ? "SESUAI" : "TIDAK SESUAI"
-      } (SJ: ${sjTotal.toLocaleString("id-ID")} kg)`;
+      ws.getCell("A62").value = `Bandingkan dengan surat jalan : ${matchLabel}${
+        sjTotal > 0 ? ` (SJ: ${sjTotal.toLocaleString("id-ID")} kg)` : ""
+      }`;
       ws.getCell("A62").font = {
         name: "Arial",
         size: 9,
         bold: true,
-        color: { argb: isSesuai ? "FF16A34A" : "FFDC2626" },
+        color: { argb: matchLabel === "TIDAK SESUAI" ? "FFDC2626" : isSesuai ? "FF16A34A" : "FF0F172A" },
       };
 
       ws.getCell("J62").value = `Dibuat Oleh : ${receipt.receivedBy || "........................."}`;
@@ -319,7 +338,7 @@ export async function exportLBMToExcel({
       // Row 63: Footer Revision
       ws.mergeCells("A63:N63");
       const revCell = ws.getCell("A63");
-      revCell.value = "Revisi 00";
+      revCell.value = `Revisi ${revCode}`;
       revCell.font = { name: "Arial", size: 8, italic: true };
     }
   });

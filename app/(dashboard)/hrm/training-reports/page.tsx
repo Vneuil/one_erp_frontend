@@ -96,6 +96,7 @@ export default function TrainingReportsPage() {
         <div className="flex items-center gap-2">
           <Input
             type="number"
+            groupDigits={false}
             value={year}
             onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())}
             className="w-24 h-9 text-xs font-bold"

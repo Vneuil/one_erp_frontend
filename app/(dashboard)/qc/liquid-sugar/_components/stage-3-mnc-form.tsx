@@ -7,10 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarProcessingItem, CreateLiquidSugarProcessingInput } from "@/lib/api/qc";
 import { exportMNCExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { Stage3MpnAndDrumSection } from "./stage-3-mpn-drum";
 
 interface Stage3MncFormProps {
   month: string;
@@ -21,6 +23,7 @@ interface Stage3MncFormProps {
 export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormProps) {
   const alert = useAlert();
   const confirm = useConfirm();
+  const [subTab, setSubTab] = React.useState<"mnc" | "mpn" | "drum">("mnc");
   const [list, setList] = React.useState<LiquidSugarProcessingItem[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -46,9 +49,9 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
     finalPh: 6.0,
     issues: "",
     actionTaken: "",
-    picName: "Sajiman",
-    qcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    picName: "",
+    qcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -114,6 +117,39 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2 border-b border-border pb-2">
+        <button
+          type="button"
+          onClick={() => setSubTab("mnc")}
+          className={`px-3 py-1.5 rounded-md text-xs font-semibold ${subTab === "mnc" ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+        >
+          1. Pengolahan (QC-014-MNC)
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab("mpn")}
+          className={`px-3 py-1.5 rounded-md text-xs font-semibold ${subTab === "mpn" ? "bg-sky-600 text-white" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+        >
+          2. Pendinginan Nectar (QC-051-MPN)
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab("drum")}
+          className={`px-3 py-1.5 rounded-md text-xs font-semibold ${subTab === "drum" ? "bg-indigo-600 text-white" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+        >
+          3. Penutupan Drum (QC-052-MPD)
+        </button>
+      </div>
+
+      {subTab !== "mnc" ? (
+        <Stage3MpnAndDrumSection
+          mode={subTab}
+          month={month}
+          batchNo={batchNo}
+          onDataChanged={onDataChanged}
+        />
+      ) : (
+        <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Flame className="h-4 w-4 text-amber-600" />
@@ -202,6 +238,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
                         });
                         setIsOpen(true);
                       }}
+                      onPrint={() => printQcRecord({ title: "Monitoring Pengolahan Gula Cair (QC-047-MNC)", docCode: "QC-047-MNC", revision: it.revisionCode || "00", record: it })}
                       onDelete={() => handleDelete(it.id)}
                     />
                   </td>
@@ -273,6 +310,8 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
             </Button>
           </GlobalModalFooter>
         </GlobalModal>
+        </>
+      )}
     </div>
   );
 }

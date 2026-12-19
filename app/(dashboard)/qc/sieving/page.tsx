@@ -39,7 +39,7 @@ import {
   MeshBoltMonitoringItem,
   CreateMeshBoltInput,
 } from "@/lib/api/qc";
-import { exportMNAExcel, exportCMTExcel, exportMNMExcel, exportMasterQC011Excel } from "@/lib/utils/export-qc-excel";
+import { exportMNAExcel, exportCMTExcel, exportMNMExcel, exportAllQC011MasterSuite } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAppStore } from "@/stores/app-store";
 import { useNavigationAccess } from "@/providers/navigation-access";
@@ -113,13 +113,13 @@ export default function QCSievingPage() {
     initialFindings: "",
     initialAction: "",
     initialPicName: "",
-    initialQcName: "Staff QC",
+    initialQcName: "",
     initialQcPassed: true,
     finalCondition: "Baik & Bersih",
     finalFindings: "",
     finalAction: "",
     finalPicName: "",
-    finalQcName: "Staff QC",
+    finalQcName: "",
     finalQcPassed: true,
     notes: "",
   });
@@ -142,14 +142,17 @@ export default function QCSievingPage() {
   });
 
   const [mnmForm, setMnmForm] = React.useState<CreateMeshBoltInput>({
-    documentCode: "QC-011-MNM. 01",
+    documentCode: "QC-049-MNM",
+    revisionCode: "01",
+    fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
     formType: "MNM",
     stageCategory: "mentah",
     machineNo: "",
     checkDate: new Date().toISOString().slice(0, 10),
     room: "Ayak Mentah",
     meshSize: "Mesh 18",
-    picResponsible: "Azis",
+    boltLocationNotes: "",
+    picResponsible: "",
     initialBoltCount: 16,
     initialIsComplete: true,
     initialIsTight: true,
@@ -157,15 +160,15 @@ export default function QCSievingPage() {
     initialFindings: "",
     initialAction: "",
     initialPicName: "",
-    initialQcName: "Staff QC",
+    initialQcName: "",
     finalBoltCount: 16,
     finalIsComplete: true,
     finalIsTight: true,
     finalFindings: "",
     finalAction: "",
     finalPicName: "",
-    finalQcName: "Staff QC",
-    qaVerifiedBy: "Supervisor QA",
+    finalQcName: "",
+    qaVerifiedBy: "",
     notes: "",
   });
 
@@ -294,13 +297,13 @@ export default function QCSievingPage() {
       initialFindings: "",
       initialAction: "",
       initialPicName: "",
-      initialQcName: "Staff QC",
+      initialQcName: "",
       initialQcPassed: true,
       finalCondition: "Baik & Bersih",
       finalFindings: "",
       finalAction: "",
       finalPicName: "",
-      finalQcName: "Staff QC",
+      finalQcName: "",
       finalQcPassed: true,
       notes: "",
     });
@@ -320,13 +323,13 @@ export default function QCSievingPage() {
       initialFindings: item.initialFindings || "",
       initialAction: item.initialAction || "",
       initialPicName: item.initialPicName,
-      initialQcName: item.initialQcName || "Staff QC",
+      initialQcName: item.initialQcName || "",
       initialQcPassed: item.initialQcPassed,
       finalCondition: item.finalCondition || "Baik & Bersih",
       finalFindings: item.finalFindings || "",
       finalAction: item.finalAction || "",
       finalPicName: item.finalPicName || item.initialPicName,
-      finalQcName: item.finalQcName || "Staff QC",
+      finalQcName: item.finalQcName || "",
       finalQcPassed: item.finalQcPassed,
       notes: item.notes || "",
     });
@@ -527,30 +530,33 @@ export default function QCSievingPage() {
   const handleOpenCreateMnm = () => {
     setEditMnm(null);
     setMnmForm({
-      documentCode: "QC-011-MNM. 01",
+      documentCode: "QC-049-MNM",
+      revisionCode: "01",
+      fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
       formType: "MNM",
       stageCategory: stage,
       machineNo: "",
       checkDate: new Date().toISOString().slice(0, 10),
       room: stage === "matang" ? "Ayak Matang" : "Ayak Mentah",
       meshSize: "Mesh 18",
-      picResponsible: stage === "matang" ? "Adi" : "Azis",
+      boltLocationNotes: "",
+      picResponsible: "",
       initialBoltCount: 16,
       initialIsComplete: true,
       initialIsTight: true,
       initialCondition: "SS304 Utuh & Bebas Karat",
       initialFindings: "",
       initialAction: "",
-      initialPicName: stage === "matang" ? "Adi" : "Azis",
-      initialQcName: "Staff QC",
+      initialPicName: "",
+      initialQcName: "",
       finalBoltCount: 16,
       finalIsComplete: true,
       finalIsTight: true,
       finalFindings: "",
       finalAction: "",
-      finalPicName: stage === "matang" ? "Adi" : "Azis",
-      finalQcName: "Staff QC",
-      qaVerifiedBy: "Supervisor QA",
+      finalPicName: "",
+      finalQcName: "",
+      qaVerifiedBy: "",
       notes: "",
     });
     setIsMnmOpen(true);
@@ -559,13 +565,16 @@ export default function QCSievingPage() {
   const handleOpenEditMnm = (item: MeshBoltMonitoringItem) => {
     setEditMnm(item);
     setMnmForm({
-      documentCode: item.documentCode,
+      documentCode: item.documentCode || "QC-049-MNM",
+      revisionCode: item.revisionCode || "01",
+      fairtradeStatus: item.fairtradeStatus || "FAIRTRADE / NON FAIRTRADE",
       formType: item.formType || "MNM",
       stageCategory: item.stageCategory || stage,
       machineNo: item.machineNo,
       checkDate: item.checkDate,
       room: item.room,
       meshSize: item.meshSize,
+      boltLocationNotes: item.boltLocationNotes || "",
       picResponsible: item.picResponsible,
       initialBoltCount: item.initialBoltCount,
       initialIsComplete: item.initialIsComplete,
@@ -574,14 +583,14 @@ export default function QCSievingPage() {
       initialFindings: item.initialFindings || "",
       initialAction: item.initialAction || "",
       initialPicName: item.initialPicName,
-      initialQcName: item.initialQcName || "Staff QC",
+      initialQcName: item.initialQcName || "",
       finalBoltCount: item.finalBoltCount,
       finalIsComplete: item.finalIsComplete,
       finalIsTight: item.finalIsTight,
       finalFindings: item.finalFindings || "",
       finalAction: item.finalAction || "",
       finalPicName: item.finalPicName,
-      finalQcName: item.finalQcName || "Staff QC",
+      finalQcName: item.finalQcName || "",
       qaVerifiedBy: item.qaVerifiedBy || "",
       notes: item.notes || "",
     });
@@ -654,7 +663,7 @@ export default function QCSievingPage() {
     <div className="space-y-6 p-6">
       <PageHeader
         title={stage === "matang" ? "Monitoring Pengayakan Matang (MNA/CMT/MNM)" : "Monitoring Pengayakan Mentah (MNA/CMT/MNM)"}
-        description="Pencatatan resmi proses ayak (QC-009-MNA.01), pemakaian magnet trap (QC-038-CMT), serta integritas mur & baut mesh (QC-010-MNM.01)"
+        description="Pencatatan resmi proses ayak (QC-009-MNA.01), pemakaian magnet trap (QC-038-CMT), serta integritas mur & baut mesh (QC-049-MNM.01)"
       >
         <div className="flex items-center gap-2">
           <Button
@@ -673,7 +682,7 @@ export default function QCSievingPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportMasterQC011Excel()}
+            onClick={() => exportAllQC011MasterSuite(month)}
             className="flex items-center gap-1.5 border-emerald-500 text-emerald-700 hover:bg-emerald-50"
             title="Download Master Workbook 9 Sheet (MNJ, MNG, MNP, MNB, MNM Mentah/Matang, MMV, MBB, MPB)"
           >
@@ -710,9 +719,6 @@ export default function QCSievingPage() {
                   ...prev,
                   room: "Ayak Mentah",
                   stageCategory: "mentah",
-                  picResponsible: "Azis",
-                  initialPicName: "Azis",
-                  finalPicName: "Azis",
                 }));
               }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
@@ -733,9 +739,6 @@ export default function QCSievingPage() {
                   ...prev,
                   room: "Ayak Matang",
                   stageCategory: "matang",
-                  picResponsible: "Adi",
-                  initialPicName: "Adi",
-                  finalPicName: "Adi",
                 }));
               }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
@@ -916,7 +919,7 @@ export default function QCSievingPage() {
                             onPost={() => handlePostMna(item.id)}
                             onEdit={() => handleOpenEditMna(item)}
                           onCopy={() => { handleOpenEditMna(item); setEditMna(null); setMnaForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Mesin Ayak (MNA)", record: item })}
+                          onPrint={() => printQcRecord({ title: "Monitoring Mesin Ayak (MNA)", docCode: "QC-009-MNA", revision: item.revisionCode || "01", record: item })}
                             onDelete={() => handleDeleteMna(item.id)}
                           />
                         </td>
@@ -1126,7 +1129,7 @@ export default function QCSievingPage() {
                                   hidePost
                                   onEdit={isEditableRow ? () => handleOpenEditCmt(item) : undefined}
                                   onCopy={() => { handleOpenEditCmt(item); setEditCmt(null); setCmtForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                                  onPrint={() => printQcRecord({ title: "Tes Magnet Trap (CMT)", record: item })}
+                                  onPrint={() => printQcRecord({ title: "Tes Magnet Trap (CMT)", docCode: "QC-038-CMT", revision: item.revisionCode || "00", record: item })}
                                   onDelete={isDeletableRow ? () => handleDeleteCmt(item.id) : undefined}
                                 />
                               </div>
@@ -1248,7 +1251,7 @@ export default function QCSievingPage() {
                             onPost={() => handlePostMnm(item.id)}
                             onEdit={() => handleOpenEditMnm(item)}
                           onCopy={() => { handleOpenEditMnm(item); setEditMnm(null); setMnmForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Mesh & Baut (MNM)", record: item })}
+                          onPrint={() => printQcRecord({ title: "Monitoring Mesh & Baut (MNM)", docCode: item.documentCode || "QC-049-MNM", revision: item.revisionCode || "01", record: item })}
                             onDelete={() => handleDeleteMnm(item.id)}
                           />
                         </td>
@@ -1574,7 +1577,7 @@ export default function QCSievingPage() {
         onOpenChange={setIsMnmOpen}
         size="xl"
         bodyClassName="space-y-4"
-        title={editMnm ? `Edit Form QC-011-MNM. 01 (${editMnm.documentNo})` : `Form QC-011-MNM. 01: Monitoring Mur & Baut Mesh Ayakan (${stage === "matang" ? "Matang" : "Mentah"})`}
+        title={editMnm ? `Edit Form QC-049-MNM (${editMnm.documentNo})` : `Form QC-049-MNM: Monitoring Mur & Baut Mesh Ayakan (${stage === "matang" ? "Matang" : "Mentah"})`}
       >
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
@@ -1659,6 +1662,15 @@ export default function QCSievingPage() {
               <Input
                 value={mnmForm.qaVerifiedBy}
                 onChange={(e) => setMnmForm({ ...mnmForm, qaVerifiedBy: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="font-medium">Keterangan Lokasi Baut</label>
+              <Input
+                placeholder="Lokasi pemasangan baut pada mesh ayakan..."
+                value={mnmForm.boltLocationNotes || ""}
+                onChange={(e) => setMnmForm({ ...mnmForm, boltLocationNotes: e.target.value })}
                 className="mt-1"
               />
             </div>

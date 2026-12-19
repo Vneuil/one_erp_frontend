@@ -94,7 +94,7 @@ export function Step6PackingScale({
         <Card>
           <CardHeader className="p-4 border-b border-border flex flex-row items-center justify-between">
             <CardTitle className="text-xs font-bold text-foreground">
-              QC-011-MNJ.01 (Monitoring Jarum Jahit)
+              QC-011-MNJ (Monitoring Jarum Jahit)
             </CardTitle>
             <Badge variant={needleCheckOk ? "success" : "destructive"} className="text-xs">
               {needleCheckOk ? "Utuh / Lengkap" : "Patah / Hilang"}

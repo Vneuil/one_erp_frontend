@@ -21,39 +21,55 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
   const set = (patch: Partial<InvoiceAdjustments>) => onChange({ ...value, ...patch });
   return (
     <div className="space-y-3 rounded-lg border border-border p-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">Diskon</label>
-          <div className="flex gap-1.5">
-            <select
-              value={value.discountType}
-              onChange={(e) => set({ discountType: e.target.value as InvoiceAdjustments["discountType"] })}
-              className="h-9 w-[4.5rem] shrink-0 rounded-md border border-input bg-background px-2 text-xs"
-              aria-label="Jenis diskon"
-            >
-              <option value="percent">%</option>
-              <option value="amount">Rp</option>
-            </select>
-            <Input className="min-w-0 flex-1" type="number" min={0} value={value.discountValue || ""} onChange={(e) => set({ discountValue: Number(e.target.value) })} placeholder="0" />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">{additionalLabel}</label>
-          <Input type="number" min={0} value={value.additionalCost || ""} onChange={(e) => set({ additionalCost: Number(e.target.value) })} placeholder="0" />
+      <div className="flex flex-col gap-1.5">
+        <label className="block text-xs font-medium text-foreground">Diskon</label>
+        <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 items-center">
+          <select
+            value={value.discountType}
+            onChange={(e) => set({ discountType: e.target.value as InvoiceAdjustments["discountType"] })}
+            className="h-10 w-full rounded-lg border border-border bg-white px-2.5 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
+            aria-label="Jenis diskon"
+          >
+            <option value="percent">%</option>
+            <option value="amount">Rp</option>
+          </select>
+          <Input
+            className="w-full min-w-0 tabular-nums"
+            type="number"
+            min={0}
+            step="any"
+            value={value.discountValue || ""}
+            onChange={(e) => set({ discountValue: Number(e.target.value) })}
+            placeholder="0"
+          />
         </div>
       </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-foreground">Pembulatan total</label>
-        <select
-          value={value.roundTo}
-          onChange={(e) => set({ roundTo: Number(e.target.value) })}
-          className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
-        >
-          <option value={0}>Tanpa pembulatan</option>
-          <option value={100}>Ke Rp100 terdekat</option>
-          <option value={500}>Ke Rp500 terdekat</option>
-          <option value={1000}>Ke Rp1.000 terdekat</option>
-        </select>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <label className="block text-xs font-medium text-foreground">{additionalLabel}</label>
+          <Input
+            type="number"
+            min={0}
+            step="any"
+            className="w-full min-w-0 tabular-nums"
+            value={value.additionalCost || ""}
+            onChange={(e) => set({ additionalCost: Number(e.target.value) })}
+            placeholder="0"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="block text-xs font-medium text-foreground">Pembulatan total</label>
+          <select
+            value={value.roundTo}
+            onChange={(e) => set({ roundTo: Number(e.target.value) })}
+            className="h-10 w-full rounded-lg border border-border bg-white px-2.5 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
+          >
+            <option value={0}>Tanpa pembulatan</option>
+            <option value={100}>Ke Rp100 terdekat</option>
+            <option value={500}>Ke Rp500 terdekat</option>
+            <option value={1000}>Ke Rp1.000 terdekat</option>
+          </select>
+        </div>
       </div>
       <div className="space-y-1.5 rounded-md bg-slate-50 p-2.5">
         <label className="flex items-center gap-2 text-xs font-medium text-foreground">

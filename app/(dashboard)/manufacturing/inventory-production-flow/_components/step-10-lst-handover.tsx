@@ -26,6 +26,7 @@ import {
 import { ProductionBatchRecord } from "../_lib/production-flow-types";
 import { manufacturingApi, CreateLSTInput, HandoverReportItem } from "@/lib/api/manufacturing";
 import { exportLSTExcel } from "@/lib/utils/export-wip-excel";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { CustomerItem } from "@/lib/api/customers";
 
 interface Step10LSTHandoverProps {
@@ -232,9 +233,10 @@ export function Step10LSTHandover({
   };
 
   // Cetak Dokumen LST Resmi
-  const handlePrintSlip = () => {
+  const handlePrintSlip = async () => {
     const win = window.open("", "_blank");
     if (!win) return;
+    const companyHeader = await getDocumentCompanyHeader();
     const html = `
       <!DOCTYPE html>
       <html>
@@ -257,10 +259,10 @@ export function Step10LSTHandover({
       <body>
         <div class="header">
           <div>
-            <div class="title">CV MANNA ANUGRAH SEJAHTERA</div>
-            <div class="subtitle">CU 820674 D-11 | 104464OC | FLO-ID 43683</div>
+            <div class="title">${companyHeader.companyName || ""}</div>
+            ${companyHeader.certificationCodes ? `<div class="subtitle">${companyHeader.certificationCodes}</div>` : ""}
           </div>
-          <div class="badge-box">FORM: GDG-009-LST / QA-044-LST</div>
+          <div class="badge-box">FORM: GDG-009-LST</div>
         </div>
         <h3 style="text-align: center; margin: 10px 0 20px 0; text-transform: uppercase;">LAPORAN SERAH TERIMA BARANG JADI (FG)</h3>
         <div style="font-size: 12px; margin-bottom: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">

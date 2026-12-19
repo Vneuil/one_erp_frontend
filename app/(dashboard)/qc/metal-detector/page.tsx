@@ -17,6 +17,7 @@ import {
   Pencil,
   Trash2,
   Printer,
+  ShieldCheck,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -31,6 +32,7 @@ import {
   CreateMetalCleaningInput,
   MetalVerificationItem,
   CreateMetalVerificationInput,
+  QCParameterItem,
 } from "@/lib/api/qc";
 import {
   exportCPPExcel,
@@ -39,7 +41,9 @@ import {
   cppLocationLabel,
   cppMonthLabel,
 } from "@/lib/utils/export-qc-excel";
+import { exportVMDGulaCairExcel } from "@/lib/utils/export-liquid-sugar-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 type CPPSheetKey = "MD" | "MD GC" | "X-Ray";
@@ -54,6 +58,7 @@ const emptyCleaningForm = (): CreateMetalCleaningInput => ({
   machineNo: "MD-01",
   location: "R. Packing",
   equipmentName: "Metal Detector",
+  fairtradeStatus: "",
   cleaningType: "post_operational",
   sensorCleanliness: "Bersih",
   beltCleanliness: "Bersih",
@@ -108,7 +113,11 @@ const fmtDate = (d?: string) => {
   return `${day}/${m}/${y}`;
 };
 
-function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[], month: string) {
+async function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[], month: string) {
+  const w = window.open("", "_blank");
+  if (!w) return;
+  const companyHeader = await getDocumentCompanyHeader();
+  const headerLeftHtml = formatHtmlHeaderLeft(companyHeader);
   const pages = groups
     .map(({ key, rows }) => {
       const minRows = 12;
@@ -126,10 +135,17 @@ function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[],
             <td>${escapeHtml(it.operatorName)}</td></tr>`;
         })
         .join("");
-      const lastQA = [...rows].reverse().find((x) => x.qcInspectorName);
+      const lastQA = [...rows].reverse().find((x) => x.qaVerifiedBy || x.qcInspectorName);
+      const ftVal = rows.find((x) => x.fairtradeStatus)?.fairtradeStatus;
+      const ftHtml =
+        ftVal === "FAIRTRADE"
+          ? `FAIRTRADE / <span style="text-decoration:line-through;color:#666;">NON FAIRTRADE</span>`
+          : ftVal === "NON FAIRTRADE"
+            ? `<span style="text-decoration:line-through;color:#666;">FAIRTRADE</span> / NON FAIRTRADE`
+            : `FAIRTRADE / NON FAIRTRADE`;
       return `<section class="page">
-        <div class="hdr"><div>CV Manna Anugrah Sejahtera<br/>CU 820674 D-11<br/>104464OC<br/>FLO-ID 43683</div>
-          <div class="r">PRO-007-CPP<br/>FAIRTRADE / NON FAIRTRADE</div></div>
+        <div class="hdr"><div>${headerLeftHtml}</div>
+          <div class="r">PRO-007-CPP<br/>${ftHtml}</div></div>
         <h1>Catatan Pemakaian dan Pembersihan Alat</h1><h1>(CPP)</h1>
         <table class="info">
           <tr><td>Lokasi</td><td>: ${cppLocationLabel(key)}</td></tr>
@@ -150,15 +166,13 @@ function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[],
         </table>
         <div class="foot">
           <div class="notes"><b>Catatan :</b><br/> - Isi sebelum dan sesudah penggunaan alat<br/> - Bersihkan alat setiap selesai penggunaan<br/> - Jika ada temuan, catat hasil temuan, hasil analisa, dan tindakan yang dilakukan</div>
-          <div class="sign"><div>Diketahui Oleh:</div><div class="sp">Tgl. ${escapeHtml(fmtDate(lastQA?.qaVerifiedDate))}<br/>${escapeHtml(lastQA?.qcInspectorName)}</div><div><b>QA</b></div></div>
+          <div class="sign"><div>Diketahui Oleh:</div><div class="sp">Tgl. ${escapeHtml(fmtDate(lastQA?.qaVerifiedDate))}<br/>${escapeHtml(lastQA?.qaVerifiedBy || lastQA?.qcInspectorName)}</div><div><b>QA</b></div></div>
         </div>
         <div class="rev">Revisi 01</div>
       </section>`;
     })
     .join("");
 
-  const w = window.open("", "_blank");
-  if (!w) return;
   w.document.write(`<!doctype html><html><head><title>PRO-007-CPP ${month}</title><style>
     @page { size: A4 landscape; margin: 10mm; }
     body { font-family: Arial, sans-serif; font-size: 10px; color: #000; }
@@ -194,6 +208,38 @@ export default function QCMetalDetectorPage() {
   // Data states
   const [cleaningLogs, setCleaningLogs] = React.useState<MetalCleaningItem[]>([]);
   const [verifLogs, setVerifLogs] = React.useState<MetalVerificationItem[]>([]);
+  const [vmdParams, setVmdParams] = React.useState<QCParameterItem[]>([]);
+
+  const resolveVmdTestSizes = React.useCallback(
+    (prodType: string, pkgCategory: string) => {
+      const lookup = (code: string, fallback: string) => {
+        const p = vmdParams.find((x) => x.processCode === code);
+        if (!p) return fallback;
+        const val = p.targetValue ?? p.minValue;
+        return val !== undefined ? `${val} ${p.unitOfMeasure || "mm"}`.trim() : fallback;
+      };
+      if (prodType === "gula_cair") {
+        return {
+          fe: lookup("VMD_GC_FE", "1,5 mm"),
+          nonFe: lookup("VMD_GC_NONFE", "1,5 mm"),
+          ss: lookup("VMD_GC_SS", "2,5 mm"),
+        };
+      }
+      if (pkgCategory === "> 12.5 kg") {
+        return {
+          fe: lookup("VMD_GS_GT12_FE", "2,5 mm"),
+          nonFe: lookup("VMD_GS_GT12_NONFE", "3 mm"),
+          ss: lookup("VMD_GS_GT12_SS", "3,5 mm"),
+        };
+      }
+      return {
+        fe: lookup("VMD_GS_LE12_FE", "2 mm"),
+        nonFe: lookup("VMD_GS_LE12_NONFE", "2 mm"),
+        ss: lookup("VMD_GS_LE12_SS", "3,5 mm"),
+      };
+    },
+    [vmdParams]
+  );
 
   // Dialog states
   const [isCleaningOpen, setIsCleaningOpen] = React.useState<boolean>(false);
@@ -208,24 +254,25 @@ export default function QCMetalDetectorPage() {
   const [cleaningForm, setCleaningForm] = React.useState<CreateMetalCleaningInput>(emptyCleaningForm());
 
   const [verifForm, setVerifForm] = React.useState<CreateMetalVerificationInput>({
+    fairtradeStatus: "",
     checkDate: new Date().toISOString().slice(0, 10),
     productType: "gula_semut",
     location: "Ruang Packing",
     packageCategory: "<= 12.5 kg",
     monitoringRound: 1,
     checkTime: "08:00",
-    feTestPieceSize: "2 mm",
+    feTestPieceSize: "",
     feAlarmTriggered: true,
     feConveyorStopped: true,
-    nonFeTestPieceSize: "2 mm",
+    nonFeTestPieceSize: "",
     nonFeAlarmTriggered: true,
     nonFeConveyorStopped: true,
-    ssTestPieceSize: "3,5 mm",
+    ssTestPieceSize: "",
     ssAlarmTriggered: true,
     ssConveyorStopped: true,
     correctiveAction: "",
-    picName: "Operator CCP",
-    qcVerifierName: "Staff QC",
+    picName: "",
+    qcVerifierName: "",
     notes: "",
   });
 
@@ -233,12 +280,21 @@ export default function QCMetalDetectorPage() {
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      if (activeTab === "cpp") {
-        const res = await qcApi.listMetalCleaningLogs({ month });
-        setCleaningLogs(res.data || []);
-      } else {
-        const res = await qcApi.listMetalVerificationLogs({ month, productType });
-        setVerifLogs(res.data || []);
+      const [logsRes, paramsRes] = await Promise.allSettled([
+        activeTab === "cpp"
+          ? qcApi.listMetalCleaningLogs({ month })
+          : qcApi.listMetalVerificationLogs({ month, productType }),
+        qcApi.listParameters(),
+      ]);
+      if (paramsRes.status === "fulfilled" && Array.isArray(paramsRes.value.data)) {
+        setVmdParams(paramsRes.value.data);
+      }
+      if (logsRes.status === "fulfilled") {
+        if (activeTab === "cpp") {
+          setCleaningLogs((logsRes.value.data as MetalCleaningItem[]) || []);
+        } else {
+          setVerifLogs((logsRes.value.data as MetalVerificationItem[]) || []);
+        }
       }
     } catch (err) {
       console.error("Error fetching metal detector logs:", err);
@@ -282,6 +338,7 @@ export default function QCMetalDetectorPage() {
       machineNo: log.machineNo,
       location: cppLocationLabel(cppSheetKey(log)),
       equipmentName: cppSheetKey(log) === "X-Ray" ? "X-Ray" : "Metal Detector",
+      fairtradeStatus: log.fairtradeStatus || "",
       cleaningType: log.cleaningType,
       sensorCleanliness: log.sensorCleanliness,
       beltCleanliness: log.beltCleanliness,
@@ -359,7 +416,7 @@ export default function QCMetalDetectorPage() {
     const groups = keys
       .map((key) => ({ key, rows: filteredCleaningLogs.filter((l) => cppSheetKey(l) === key) }))
       .filter((g) => g.rows.length > 0 || cppSheet !== "all");
-    printCPPForm(groups.length ? groups : [{ key: "MD", rows: [] }], month);
+    void printCPPForm(groups.length ? groups : [{ key: "MD", rows: [] }], month);
   };
 
   const cppStatusBadge = (status: string) => {
@@ -380,25 +437,28 @@ export default function QCMetalDetectorPage() {
 
   const openCreateVerif = () => {
     setEditVerif(null);
+    const pkgCat = productType === "gula_cair" ? "Gula Cair" : "<= 12.5 kg";
+    const defaults = resolveVmdTestSizes(productType, pkgCat);
     setVerifForm({
+      fairtradeStatus: "",
       checkDate: new Date().toISOString().slice(0, 10),
       productType,
       location: productType === "gula_cair" ? "Gula Cair" : "Ruang Packing",
-      packageCategory: productType === "gula_cair" ? "Gula Cair" : "<= 12.5 kg",
+      packageCategory: pkgCat,
       monitoringRound: 1,
       checkTime: "08:00",
-      feTestPieceSize: productType === "gula_cair" ? "1,5 mm" : "2 mm",
+      feTestPieceSize: defaults.fe,
       feAlarmTriggered: true,
       feConveyorStopped: true,
-      nonFeTestPieceSize: productType === "gula_cair" ? "1,5 mm" : "2 mm",
+      nonFeTestPieceSize: defaults.nonFe,
       nonFeAlarmTriggered: true,
       nonFeConveyorStopped: true,
-      ssTestPieceSize: productType === "gula_cair" ? "2,5 mm" : "3,5 mm",
+      ssTestPieceSize: defaults.ss,
       ssAlarmTriggered: true,
       ssConveyorStopped: true,
       correctiveAction: "",
-      picName: "Operator CCP",
-      qcVerifierName: "Staff QC",
+      picName: "",
+      qcVerifierName: "",
       notes: "",
     });
     setIsVerifOpen(true);
@@ -407,6 +467,7 @@ export default function QCMetalDetectorPage() {
   const openEditVerif = (log: MetalVerificationItem) => {
     setEditVerif(log);
     setVerifForm({
+      fairtradeStatus: log.fairtradeStatus || "",
       checkDate: log.checkDate,
       productType: log.productType || productType,
       location: log.location,
@@ -424,7 +485,7 @@ export default function QCMetalDetectorPage() {
       ssConveyorStopped: log.ssConveyorStopped,
       correctiveAction: log.correctiveAction || "",
       picName: log.picName,
-      qcVerifierName: log.qcVerifierName || "Staff QC",
+      qcVerifierName: log.qcVerifierName || "",
       notes: log.notes || "",
     });
     setIsVerifOpen(true);
@@ -483,10 +544,31 @@ export default function QCMetalDetectorPage() {
         description="Catatan pemakaian & pembersihan alat (PRO-007-CPP) & verifikasi rutin test piece sensor (VMD) untuk Critical Control Point keamanan pangan"
       >
         <div className="flex items-center gap-2">
-          {activeTab === "cpp" && (
+          {activeTab === "cpp" ? (
             <Button variant="outline" size="sm" onClick={handlePrintCPP} className="flex items-center gap-1.5">
               <Printer className="h-4 w-4" />
               Cetak Form
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (verifLogs.length > 0) {
+                  printQcRecord({
+                    title: "Verifikasi Metal Detector (QC-017-VMD)",
+                    docCode: "QC-017-VMD",
+                    revision: verifLogs[0].revisionCode || (verifLogs[0].productType === "gula_cair" ? "01" : "03"),
+                    isCcp: true,
+                    record: verifLogs[0],
+                  });
+                }
+              }}
+              disabled={verifLogs.length === 0}
+              className="flex items-center gap-1.5"
+            >
+              <Printer className="h-4 w-4" />
+              Cetak PDF VMD
             </Button>
           )}
           <Button
@@ -494,13 +576,38 @@ export default function QCMetalDetectorPage() {
             size="sm"
             onClick={() => {
               if (activeTab === "cpp") exportCPPExcel(filteredCleaningLogs, month);
-              else exportVMDExcel(verifLogs);
+              else {
+                const gcLogs = verifLogs.filter(
+                  (v) => v.productType === "gula_cair" || (v.location || "").toLowerCase().includes("gula cair")
+                );
+                if (gcLogs.length > 0 && gcLogs.length === verifLogs.length) {
+                  exportVMDGulaCairExcel(gcLogs, month);
+                } else {
+                  exportVMDExcel(verifLogs);
+                }
+              }
             }}
             className="flex items-center gap-1.5"
           >
             <Download className="h-4 w-4 text-emerald-600" />
             Export Excel
           </Button>
+          {activeTab === "vmd" && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const gcLogs = verifLogs.filter(
+                  (v) => v.productType === "gula_cair" || (v.location || "").toLowerCase().includes("gula cair")
+                );
+                exportVMDGulaCairExcel(gcLogs.length > 0 ? gcLogs : verifLogs, month);
+              }}
+              className="flex items-center gap-1.5"
+            >
+              <Download className="h-4 w-4 text-amber-600" />
+              Excel VMD Gula Cair
+            </Button>
+          )}
           <Button
             size="sm"
             onClick={() => {
@@ -571,14 +678,15 @@ export default function QCMetalDetectorPage() {
               <button
                 onClick={() => {
                   setProductType("gula_semut");
+                  const d = resolveVmdTestSizes("gula_semut", "<= 12.5 kg");
                   setVerifForm((f) => ({
                     ...f,
                     productType: "gula_semut",
                     location: "Ruang Packing",
                     packageCategory: "<= 12.5 kg",
-                    feTestPieceSize: "2 mm",
-                    nonFeTestPieceSize: "2 mm",
-                    ssTestPieceSize: "3,5 mm",
+                    feTestPieceSize: d.fe,
+                    nonFeTestPieceSize: d.nonFe,
+                    ssTestPieceSize: d.ss,
                   }));
                 }}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
@@ -592,14 +700,15 @@ export default function QCMetalDetectorPage() {
               <button
                 onClick={() => {
                   setProductType("gula_cair");
+                  const d = resolveVmdTestSizes("gula_cair", "Gula Cair");
                   setVerifForm((f) => ({
                     ...f,
                     productType: "gula_cair",
                     location: "Gula Cair",
                     packageCategory: "Gula Cair",
-                    feTestPieceSize: "1,5 mm",
-                    nonFeTestPieceSize: "1,5 mm",
-                    ssTestPieceSize: "2,5 mm",
+                    feTestPieceSize: d.fe,
+                    nonFeTestPieceSize: d.nonFe,
+                    ssTestPieceSize: d.ss,
                   }));
                 }}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
@@ -700,7 +809,10 @@ export default function QCMetalDetectorPage() {
                           </td>
 
                           <td className="py-3 px-3">
-                            {log.picName} <span className="text-muted-foreground">/ {log.qcVerifierName || "QC"}</span>
+                            {log.picName || "-"} <span className="text-muted-foreground">/ {log.qcVerifierName || "-"}</span>
+                            {log.qaVerifiedBy && (
+                              <span className="block text-[10px] text-emerald-700">QA: {log.qaVerifiedBy}</span>
+                            )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {isFail ? (
@@ -727,15 +839,43 @@ export default function QCMetalDetectorPage() {
                             />
                           </td>
                           <td className="py-2.5 px-3 text-right">
-                            <DocumentRowActions
-                              status={log.documentStatus}
-                              posting={postingId === log.id}
-                              onPost={() => handlePostVerif(log.id)}
-                              onEdit={() => openEditVerif(log)}
-                          onCopy={() => { openEditVerif(log); setEditVerif(null); setVerifForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Verifikasi Metal Detector", record: log })}
-                              onDelete={() => handleDeleteVerif(log)}
-                            />
+                            <div className="inline-flex items-center gap-1">
+                              <DocumentRowActions
+                                status={log.documentStatus}
+                                posting={postingId === log.id}
+                                onPost={() => handlePostVerif(log.id)}
+                                onEdit={() => openEditVerif(log)}
+                                onCopy={() => { openEditVerif(log); setEditVerif(null); setVerifForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                                onPrint={() =>
+                                  printQcRecord({
+                                    title: "Verifikasi Metal Detector (QC-017-VMD)",
+                                    docCode: "QC-017-VMD",
+                                    revision: log.revisionCode || (log.productType === "gula_cair" ? "01" : "03"),
+                                    isCcp: true,
+                                    record: log,
+                                  })
+                                }
+                                onDelete={() => handleDeleteVerif(log)}
+                              />
+                              {!log.qaVerifiedBy && (
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-7 w-7 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                  title="Verifikasi QA (VMD)"
+                                  onClick={async () => {
+                                    try {
+                                      await qcApi.verifyQADocument("vmd", log.id);
+                                      fetchData();
+                                    } catch (err) {
+                                      await alert(formatActionError("Gagal verifikasi QA VMD", err));
+                                    }
+                                  }}
+                                >
+                                  <ShieldCheck className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -838,15 +978,42 @@ export default function QCMetalDetectorPage() {
                             />
                           </td>
                           <td className="py-2 px-2 text-center whitespace-nowrap">
-                            <DocumentRowActions
-                              status={log.documentStatus}
-                              posting={postingId === log.id}
-                              onPost={() => handlePostCleaning(log.id)}
-                              onEdit={() => openEditCleaning(log)}
-                          onCopy={() => { openEditCleaning(log); setEditingCleaningId(null); setEditingCleaningItem(null); setCleaningForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Pembersihan Metal Detector", record: log })}
-                              onDelete={() => handleDeleteCleaning(log)}
-                            />
+                            <div className="inline-flex items-center gap-1">
+                              <DocumentRowActions
+                                status={log.documentStatus}
+                                posting={postingId === log.id}
+                                onPost={() => handlePostCleaning(log.id)}
+                                onEdit={() => openEditCleaning(log)}
+                                onCopy={() => { openEditCleaning(log); setEditingCleaningId(null); setEditingCleaningItem(null); setCleaningForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
+                                onPrint={() =>
+                                  printQcRecord({
+                                    title: "Pembersihan Metal Detector (PRO-007-CPP)",
+                                    docCode: "PRO-007-CPP",
+                                    revision: log.revisionCode || "01",
+                                    record: log,
+                                  })
+                                }
+                                onDelete={() => handleDeleteCleaning(log)}
+                              />
+                              {!log.qaVerifiedBy && (
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-7 w-7 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                  title="Verifikasi QA (CPP)"
+                                  onClick={async () => {
+                                    try {
+                                      await qcApi.verifyQADocument("cpp", log.id);
+                                      fetchData();
+                                    } catch (err) {
+                                      await alert(formatActionError("Gagal verifikasi QA CPP", err));
+                                    }
+                                  }}
+                                >
+                                  <ShieldCheck className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -898,32 +1065,60 @@ export default function QCMetalDetectorPage() {
               />
             </div>
 
-            <div className="sm:col-span-3">
+            <div>
+              <label className="font-semibold block mb-1">Status Fairtrade</label>
+              <select
+                value={verifForm.fairtradeStatus || ""}
+                onChange={(e) => setVerifForm({ ...verifForm, fairtradeStatus: e.target.value })}
+                className="w-full text-xs h-8 border rounded-md px-2 bg-background"
+              >
+                <option value="">FAIRTRADE / NON FAIRTRADE</option>
+                <option value="FAIRTRADE">FAIRTRADE</option>
+                <option value="NON FAIRTRADE">NON FAIRTRADE</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2">
               {productType === "gula_cair" ? (
-                <div className="p-2 rounded-md bg-blue-50 border border-blue-200 text-xs text-blue-900">
-                  Test Piece Gula Cair (QC-017 Rev 01): <strong>Fe ≥ 1.5 mm</strong>, <strong>Non-Fe ≥ 1.5 mm</strong>, <strong>SS ≥ 2.5 mm</strong> (Lokasi: Gula Cair).
-                </div>
+                (() => {
+                  const gcSizes = resolveVmdTestSizes("gula_cair", "Gula Cair");
+                  return (
+                    <div className="p-2 rounded-md bg-blue-50 border border-blue-200 text-xs text-blue-900">
+                      Test Piece Gula Cair (QC-017 Rev 01): <strong>Fe ≥ {gcSizes.fe}</strong>, <strong>Non-Fe ≥ {gcSizes.nonFe}</strong>, <strong>SS ≥ {gcSizes.ss}</strong> (Lokasi: Gula Cair).
+                    </div>
+                  );
+                })()
               ) : (
-                <>
-                  <label className="font-semibold block mb-1">Ukuran Kemasan</label>
-                  <select
-                    value={verifForm.packageCategory}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setVerifForm({
-                        ...verifForm,
-                        packageCategory: val,
-                        feTestPieceSize: val === "> 12.5 kg" ? "2,5 mm" : "2 mm",
-                        nonFeTestPieceSize: val === "> 12.5 kg" ? "3 mm" : "2 mm",
-                        ssTestPieceSize: "3,5 mm",
-                      });
-                    }}
-                    className="w-full text-xs h-8 border rounded-md px-2 bg-background"
-                  >
-                    <option value="<= 12.5 kg">Kemasan &le; 12.5 kg (Fe &ge;2mm, Non-Fe &ge;2mm, SS &ge;3.5mm)</option>
-                    <option value="> 12.5 kg">Kemasan &gt; 12.5 kg (Fe &ge;2.5mm, Non-Fe &ge;3mm, SS &ge;3.5mm)</option>
-                  </select>
-                </>
+                (() => {
+                  const leSizes = resolveVmdTestSizes("gula_semut", "<= 12.5 kg");
+                  const gtSizes = resolveVmdTestSizes("gula_semut", "> 12.5 kg");
+                  return (
+                    <>
+                      <label className="font-semibold block mb-1">Ukuran Kemasan</label>
+                      <select
+                        value={verifForm.packageCategory}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const d = resolveVmdTestSizes("gula_semut", val);
+                          setVerifForm({
+                            ...verifForm,
+                            packageCategory: val,
+                            feTestPieceSize: d.fe,
+                            nonFeTestPieceSize: d.nonFe,
+                            ssTestPieceSize: d.ss,
+                          });
+                        }}
+                        className="w-full text-xs h-8 border rounded-md px-2 bg-background"
+                      >
+                        <option value="<= 12.5 kg">
+                          Kemasan &le; 12.5 kg (Fe &ge;{leSizes.fe}, Non-Fe &ge;{leSizes.nonFe}, SS &ge;{leSizes.ss})
+                        </option>
+                        <option value="> 12.5 kg">
+                          Kemasan &gt; 12.5 kg (Fe &ge;{gtSizes.fe}, Non-Fe &ge;{gtSizes.nonFe}, SS &ge;{gtSizes.ss})
+                        </option>
+                      </select>
+                    </>
+                  );
+                })()
               )}
             </div>
 
@@ -1148,6 +1343,18 @@ export default function QCMetalDetectorPage() {
                 onChange={(e) => setCleaningForm({ ...cleaningForm, checkDate: e.target.value })}
                 className="text-xs h-8"
               />
+            </div>
+            <div>
+              <label className="font-semibold block mb-1">Status Fairtrade</label>
+              <select
+                value={cleaningForm.fairtradeStatus || ""}
+                onChange={(e) => setCleaningForm({ ...cleaningForm, fairtradeStatus: e.target.value })}
+                className="w-full text-xs h-8 border rounded-md px-2 bg-background"
+              >
+                <option value="">FAIRTRADE / NON FAIRTRADE</option>
+                <option value="FAIRTRADE">FAIRTRADE</option>
+                <option value="NON FAIRTRADE">NON FAIRTRADE</option>
+              </select>
             </div>
 
             {/* Produk */}

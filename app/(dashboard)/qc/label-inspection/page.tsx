@@ -29,6 +29,7 @@ import {
 } from "@/lib/api/qc";
 import { exportPLKExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
+import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
 import {
   useAlert,
   useConfirm,
@@ -135,11 +136,11 @@ export default function QCLabelInspectionPage() {
   const [checkDate, setCheckDate] = React.useState<string>(today);
   const [fairtradeStatus, setFairtradeStatus] = React.useState<string>("NON FAIRTRADE");
   const [certification, setCertification] = React.useState<string>("NATURAL");
-  const [qcInspectorName, setQcInspectorName] = React.useState<string>("Adin (QC)");
-  const [qcSupervisorName, setQcSupervisorName] = React.useState<string>("Mario (QA)");
+  const [qcInspectorName, setQcInspectorName] = React.useState<string>("");
+  const [qcSupervisorName, setQcSupervisorName] = React.useState<string>("");
   const [notes, setNotes] = React.useState<string>("");
   const [items, setItems] = React.useState<PackagingLabelCheckLineItem[]>([
-    createEmptyItem(1, today, "Adin (QC)"),
+    createEmptyItem(1, today, ""),
   ]);
 
   const loadData = React.useCallback(async () => {
@@ -189,10 +190,10 @@ export default function QCLabelInspectionPage() {
     setCheckDate(d);
     setFairtradeStatus("NON FAIRTRADE");
     setCertification("NATURAL");
-    setQcInspectorName("Adin (QC)");
-    setQcSupervisorName("Mario (QA)");
+    setQcInspectorName("");
+    setQcSupervisorName("");
     setNotes("");
-    setItems([createEmptyItem(1, d, "Adin (QC)")]);
+    setItems([createEmptyItem(1, d, "")]);
     setIsOpen(true);
   };
 
@@ -201,13 +202,13 @@ export default function QCLabelInspectionPage() {
     setCheckDate(rep.checkDate);
     setFairtradeStatus(rep.fairtradeStatus || "NON FAIRTRADE");
     setCertification(rep.certification || "NATURAL");
-    setQcInspectorName(rep.qcInspectorName || "Adin (QC)");
+    setQcInspectorName(rep.qcInspectorName || "");
     setQcSupervisorName(rep.qcSupervisorName || "");
     setNotes(rep.notes || "");
     const mappedItems =
       rep.items && rep.items.length > 0
         ? rep.items.map((it, idx) => ({
-            ...createEmptyItem(idx + 1, rep.checkDate, rep.qcInspectorName || "Adin (QC)"),
+            ...createEmptyItem(idx + 1, rep.checkDate, rep.qcInspectorName || ""),
             ...it,
             itemCheckDate: it.itemCheckDate || rep.checkDate,
             isProductNameMatch: it.isProductNameMatch ?? true,
@@ -220,7 +221,7 @@ export default function QCLabelInspectionPage() {
             isLineCheckPassed: it.isLineCheckPassed ?? true,
             qcPicName: it.qcPicName || rep.qcInspectorName || "",
           }))
-        : [createEmptyItem(1, rep.checkDate, rep.qcInspectorName || "Adin (QC)")];
+        : [createEmptyItem(1, rep.checkDate, rep.qcInspectorName || "")];
     setItems(mappedItems);
     setIsOpen(true);
   };
@@ -324,12 +325,14 @@ export default function QCLabelInspectionPage() {
   };
 
   // Cetak Formulir Resmi QC-016-PLK. 01 (Revisi 01 — Penambahan Line Check)
-  const handlePrintDocument = (singleReport?: PackagingLabelCheckItem) => {
+  const handlePrintDocument = async (singleReport?: PackagingLabelCheckItem) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       void alert("Gagal membuka jendela cetak. Izinkan popup browser.");
       return;
     }
+    const companyHeader = await getDocumentCompanyHeader();
+    const headerLeftHtml = formatHtmlHeaderLeft(companyHeader);
 
     const listToPrint = singleReport ? [singleReport] : filteredReports;
     const sample = listToPrint[0];
@@ -405,10 +408,7 @@ export default function QCLabelInspectionPage() {
       <body>
         <div class="top-row">
           <div style="line-height: 1.35;">
-            <div style="font-weight: bold;">CV Manna Anugrah Sejahtera</div>
-            <div>CU 820674 D-11</div>
-            <div>104464OC</div>
-            <div>FLO-ID 43683</div>
+            ${headerLeftHtml}
           </div>
           <div style="text-align: right; line-height: 1.35; font-weight: bold;">
             <div>QC-016-PLK</div>

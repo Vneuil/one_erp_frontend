@@ -461,7 +461,7 @@ export default function QCContainerPage() {
                             size="sm"
                             className="h-7 gap-1 text-xs"
                             title="Cetak / simpan sebagai PDF"
-                            onClick={() => printQcRecord({ title: "Checklist Container (QC-008-CCO. 02)", record: r })}
+                            onClick={() => printQcRecord({ title: "Checklist Container (QC-008-CCO)", docCode: "QC-008-CCO", revision: "02", record: r })}
                           >
                             <Printer className="h-3.5 w-3.5" />
                             PDF

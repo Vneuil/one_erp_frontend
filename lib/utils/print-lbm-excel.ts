@@ -1,17 +1,37 @@
-import { ExportLBMOptions, LineExportData } from "./export-lbm-excel";
+import { ExportLBMOptions } from "./export-lbm-excel";
 import { alertModal } from "@/components/shared/global-modal";
+import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
-export function printLBMExcelDocument({
+const esc = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+export async function printLBMExcelDocument({
   receipt,
   lines,
   vendorName,
   warehouseName,
-}: ExportLBMOptions): void {
+}: ExportLBMOptions): Promise<void> {
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
     void alertModal("Gagal membuka jendela cetak. Izinkan popup browser untuk mencetak laporan.");
     return;
   }
+
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const companyName = comp?.companyName || "";
+  const logoDataUrl = comp?.logoDataUrl || "";
+  const certHtml = (comp?.certificationCodes || "")
+    .split(/\r?\n|•|\//)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map(esc)
+    .join("<br/>");
+  const docCode = receipt.documentCode || "GDG-001-LBM";
+  const revCode = receipt.revisionCode || "00";
 
   const plasticTare = receipt.plasticTare ?? 0.03;
   const COLS = 6;
@@ -99,14 +119,23 @@ export function printLBMExcelDocument({
       // Calculation summary
       const grandTotal = colTotals.reduce((a, b) => a + b, 0);
       const chunkEntries = entries.filter((e) => e.rowNumber > pageOffset && e.rowNumber <= pageOffset + SACKS_PER_SHEET);
-      const filledSacks = chunkEntries.filter((e) => e.weightActual !== null).length;
-      const sacksToDeduct = filledSacks > 0 ? filledSacks : chunkEntries.length;
+      const weighedEntries = chunkEntries.filter(
+        (e) => e.weightActual !== null && e.weightActual !== undefined && Number(e.weightActual) > 0
+      );
+      const sacksToDeduct = weighedEntries.length;
       const plasticDeduction = plasticTare * sacksToDeduct;
       const netActual = Math.max(0, grandTotal - plasticDeduction);
 
-      const sjWeight = line.weightNet || line.quantityOrderedRef || 0;
+      const sjWeight =
+        receipt.suratJalanQty && receipt.suratJalanQty > 0
+          ? receipt.suratJalanQty
+          : line.weightNet || line.quantityOrderedRef || 0;
       const diffSj = Math.abs(netActual - sjWeight);
-      const isSesuai = sjWeight > 0 && diffSj / sjWeight <= 0.01;
+      const computedMatch = sjWeight > 0 && diffSj / sjWeight <= 0.01 ? "SESUAI" : "TIDAK SESUAI";
+      const matchLabel = receipt.suratJalanMatch || (sjWeight > 0 ? computedMatch : "SESUAI / TIDAK SESUAI");
+      const isSesuai = matchLabel === "SESUAI";
+      const matchedLine = receipt.lines?.find((l) => l.id === line.lineId || l.productId === line.productId);
+      const skuCode = line.productCode || matchedLine?.productCode || "-";
 
       const pageTitleExtra = totalChunks > 1 ? ` (Hal ${chunkIdx + 1}/${totalChunks})` : "";
 
@@ -115,16 +144,15 @@ export function printLBMExcelDocument({
           <!-- Kop Surat Resmi Dokumen -->
           <div class="kop-header">
             <div class="kop-left">
-              <div style="font-weight: bold; font-size: 9.5pt;">CV Manna Anugrah Sejahtera</div>
-              <div style="font-size: 7.5pt; color: #334155; line-height: 1.2;">
-                CU 820674 D-11<br/>
-                104464OC<br/>
-                FLO-ID 43683
+              ${logoDataUrl ? `<img src="${logoDataUrl}" alt="" style="max-height: 36px; max-width: 96px; object-fit: contain; flex-shrink: 0;" />` : ""}
+              <div>
+                ${companyName ? `<div style="font-weight: bold; font-size: 9.5pt;">${esc(companyName)}</div>` : ""}
+                ${certHtml ? `<div style="font-size: 7.5pt; color: #334155; line-height: 1.2;">${certHtml}</div>` : ""}
               </div>
             </div>
             <div class="kop-right">
-              <div style="font-weight: bold; font-size: 9pt;">GDG-001-LBM</div>
-              <div style="font-size: 7.5pt; font-style: italic;">Revisi 00</div>
+              <div style="font-weight: bold; font-size: 9pt;">${esc(docCode)}</div>
+              <div style="font-size: 7.5pt; font-style: italic;">Revisi ${esc(revCode)}</div>
             </div>
           </div>
 
@@ -139,34 +167,34 @@ export function printLBMExcelDocument({
             <tr>
               <td class="lbl">Asal Bahan Baku</td>
               <td class="sep">:</td>
-              <td class="val">${vendorName || "-"}</td>
+              <td class="val">${esc(vendorName || "-")}</td>
               <td class="spacer"></td>
               <td class="lbl">Jenis Gula</td>
               <td class="sep">:</td>
-              <td class="val"><strong>${line.productName}</strong></td>
+              <td class="val"><strong>${esc(line.productName)}</strong></td>
             </tr>
             <tr>
               <td class="lbl">Kondisi Gula</td>
               <td class="sep">:</td>
-              <td class="val">${receipt.sugarCondition || "Baik / Kering"}</td>
+              <td class="val">${esc(receipt.sugarCondition || "Baik / Kering")}</td>
               <td class="spacer"></td>
               <td class="lbl">Kondisi Kemasan</td>
               <td class="sep">:</td>
-              <td class="val">${receipt.packageCondition || "Utuh / Bersih"}</td>
+              <td class="val">${esc(receipt.packageCondition || "Utuh / Bersih")}</td>
             </tr>
             <tr>
               <td class="lbl">Tanggal</td>
               <td class="sep">:</td>
-              <td class="val">${receipt.receivedDate || "-"}</td>
+              <td class="val">${esc(receipt.receivedDate || "-")}</td>
               <td class="spacer"></td>
               <td class="lbl">No. Surat Jalan</td>
               <td class="sep">:</td>
-              <td class="val"><strong>${receipt.deliveryNoteNo || "-"}</strong></td>
+              <td class="val"><strong>${esc(receipt.deliveryNoteNo || "-")}</strong></td>
             </tr>
             <tr>
               <td class="lbl">Kode Barang</td>
               <td class="sep">:</td>
-              <td class="val font-mono">${receipt.documentCode || "GDG-001-LBM"}</td>
+              <td class="val font-mono">${esc(skuCode)}</td>
               <td class="spacer"></td>
               <td class="lbl">Berat Plastik</td>
               <td class="sep">:</td>
@@ -195,7 +223,7 @@ export function printLBMExcelDocument({
                 ${grandTotal.toFixed(2)} kg
               </td>
               <td style="width: 35%; text-align: center; font-weight: bold; background: #f8fafc; border: 1px solid #000;">
-                Netto setelah dikurangi plastik (${plasticTare} x ${sacksToDeduct})
+                Netto (- plastik ${plasticTare} x ${sacksToDeduct})
               </td>
               <td style="width: 35%; text-align: right; font-weight: bold; font-family: monospace; color: #0f766e; border: 1px solid #000;">
                 ${netActual.toFixed(2)} kg
@@ -203,40 +231,24 @@ export function printLBMExcelDocument({
             </tr>
           </table>
 
-          <!-- Komparasi Surat Jalan -->
-          <table style="width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 8.5pt;">
+          <!-- Komparasi Surat Jalan & Dibuat Oleh -->
+          <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 8.5pt;">
             <tr>
               <td style="padding: 3px 0;">
                 <strong>Bandingkan dengan surat jalan : </strong>
-                <span style="font-weight: bold; color: ${isSesuai ? "#16a34a" : "#dc2626"};">
-                  ${isSesuai ? "SESUAI ✓" : "TIDAK SESUAI ✗"}
+                <span style="font-weight: bold; color: ${matchLabel === "TIDAK SESUAI" ? "#dc2626" : isSesuai ? "#16a34a" : "#0f172a"};">
+                  ${esc(matchLabel)}
                 </span>
-                <span style="color: #475569; font-size: 8pt;"> (Kuantitas SJ: ${sjWeight.toLocaleString("id-ID")} kg, Selisih: ${diffSj.toFixed(2)} kg)</span>
+                ${sjWeight > 0 ? `<span style="color: #475569; font-size: 8pt;"> (Kuantitas SJ: ${sjWeight.toLocaleString("id-ID")} kg, Selisih: ${diffSj.toFixed(2)} kg)</span>` : ""}
               </td>
               <td style="text-align: right; padding: 3px 0; font-size: 8.5pt;">
-                Dibuat Oleh : <strong>${receipt.receivedBy || "Admin Gudang"}</strong>
+                Dibuat Oleh : <strong>${esc(receipt.receivedBy || ".........................")}</strong>
               </td>
             </tr>
           </table>
 
-          <!-- Tanda Tangan Resmi Dokumen -->
-          <div class="sig-container">
-            <div class="sig-col">
-              <div style="font-size: 8pt; color: #475569;">Diserahkan Oleh (Supir / Vendor)</div>
-              <div class="sig-line">( ${vendorName || "Supir Vendor"} )</div>
-            </div>
-            <div class="sig-col">
-              <div style="font-size: 8pt; color: #475569;">Diperiksa Oleh (QC Inbound)</div>
-              <div class="sig-line">( Petugas QC )</div>
-            </div>
-            <div class="sig-col">
-              <div style="font-size: 8pt; color: #475569;">Dibuat Oleh (Admin Gudang)</div>
-              <div class="sig-line">( ${receipt.receivedBy || "Admin Gudang"} )</div>
-            </div>
-          </div>
-
           <div style="font-size: 7.5pt; font-style: italic; color: #64748b; margin-top: 6px;">
-            Revisi 00
+            Revisi ${esc(revCode)}
           </div>
         </div>
       `);
@@ -301,6 +313,11 @@ export function printLBMExcelDocument({
           border-bottom: 2px solid #000;
           padding-bottom: 4px;
           margin-bottom: 6px;
+        }
+        .kop-left {
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
         .kop-right {
           text-align: right;
