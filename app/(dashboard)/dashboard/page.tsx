@@ -51,6 +51,8 @@ import { useAppStore } from "@/stores/app-store";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { useTranslation } from "@/lib/i18n/translations";
+import { CertificationExpiryReminder } from "@/components/shared/certification-expiry-reminder";
+import { DashboardAppsHub } from "@/components/layout/apps-launcher";
 
 const dashboardCopy = {
   "id": {
@@ -629,6 +631,10 @@ export default function DashboardPage() {
           </Link>
         </Button>}
       </PageHeader>
+
+      <CertificationExpiryReminder scope="all" dismissible />
+
+      <DashboardAppsHub />
 
       {/* 4 Key Metric KPI Cards */}
       <div className="erp-kpi-grid">

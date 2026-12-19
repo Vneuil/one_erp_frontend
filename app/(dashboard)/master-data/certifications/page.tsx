@@ -29,6 +29,8 @@ import {
   CertificationEffectiveStatus,
   CertificationItem,
 } from "@/lib/api/products";
+import { CertificationExpiryReminder } from "@/components/shared/certification-expiry-reminder";
+import { addMonthsIso, CERT_REMINDER_MONTHS, getTodayJakartaIso } from "@/lib/utils/certificate-status";
 
 type FilterStatus = "all" | "active" | "expiring_soon" | "expired" | "inactive";
 
@@ -59,11 +61,11 @@ function formatValidityLabel(validFrom?: string, validUntil?: string): string {
 function getEffectiveStatus(cert: CertificationItem): CertificationEffectiveStatus {
   if (cert.effectiveStatus) return cert.effectiveStatus;
   if (cert.isActive === false) return "inactive";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayJakartaIso();
   if (cert.validUntil && cert.validUntil < today) return "expired";
   if (cert.validFrom && cert.validFrom > today) return "not_yet_valid";
   if (cert.validUntil) {
-    const threshold = new Date(Date.now() + 30 * 86400 * 1000).toISOString().slice(0, 10);
+    const threshold = addMonthsIso(today, CERT_REMINDER_MONTHS);
     if (cert.validUntil <= threshold) return "expiring_soon";
   }
   return "active";
@@ -395,6 +397,8 @@ export default function CertificationsPage() {
         title="Master Sertifikasi"
         description="Kelola standar sertifikasi produk (EU, USDA, COR, SNI, Fairtrade, Halal, Kosher, dll.) lengkap dengan status aktif/nonaktif, masa berlaku, dan dokumen buktinya."
       />
+
+      <CertificationExpiryReminder scope="company" companyCerts={certifications} />
 
       {loadError && (
         <p role="alert" className="text-sm text-rose-700">

@@ -9,6 +9,9 @@ import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { JobDescriptionPopup } from "@/components/layout/job-description-popup";
 import { FirstLoginJobdescGate } from "@/components/hris/first-login-jobdesc-gate";
 import { TeladanCongratsPopup } from "@/components/hris/teladan-congrats-popup";
+import { ThemeSync } from "@/components/layout/theme-sync";
+import { ThemePersonalizerModal } from "@/components/layout/theme-personalizer";
+import { AppsLauncherModal } from "@/components/layout/apps-launcher";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
 import { QueryProvider } from "@/providers/query-provider";
 import { useSidebarStore } from "@/stores/sidebar-store";
@@ -54,7 +57,11 @@ export default function DashboardLayout({
   return (
     <QueryProvider>
       <NavigationAccessProvider>
-      <div className="min-h-screen bg-[#fafafc] text-foreground flex">
+      <div data-app-shell className="min-h-screen bg-[#fafafc] text-foreground flex">
+        <ThemeSync />
+        <ThemePersonalizerModal />
+        <AppsLauncherModal />
+
         {/* Navigation Sidebar */}
         <Sidebar />
 

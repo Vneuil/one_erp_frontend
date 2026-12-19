@@ -27,6 +27,43 @@ export function formatCertDate(d?: string): string {
   return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/** Hardcoded lead time before certificate expiry to trigger reminders (in calendar months). */
+export const CERT_REMINDER_MONTHS = 1;
+
+export function getTodayJakartaIso(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+}
+
+/** Adds calendar months to a YYYY-MM-DD date string, clamping end-of-month safely. */
+export function addMonthsIso(baseIso: string, months: number): string {
+  const parts = baseIso.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return baseIso;
+  const [y, m, d] = parts;
+  const totalMonths = y * 12 + (m - 1) + months;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = totalMonths % 12; // 0-indexed
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(d, lastDay);
+  return `${String(targetYear).padStart(4, "0")}-${String(targetMonth + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+}
+
+export function computeCertDaysLeft(validUntil?: string, todayIso?: string): number | undefined {
+  if (!validUntil) return undefined;
+  const base = todayIso || getTodayJakartaIso();
+  const end = new Date(`${validUntil}T00:00:00Z`);
+  const now = new Date(`${base}T00:00:00Z`);
+  if (Number.isNaN(end.getTime()) || Number.isNaN(now.getTime())) return undefined;
+  return Math.round((end.getTime() - now.getTime()) / 86400000);
+}
+
+/** True when a certificate expires within the hardcoded 1-month window (or is already expired). */
+export function isWithinCertReminderWindow(validUntil?: string, todayIso?: string): boolean {
+  if (!validUntil) return false;
+  const base = todayIso || getTodayJakartaIso();
+  const threshold = addMonthsIso(base, CERT_REMINDER_MONTHS);
+  return validUntil <= threshold;
+}
+
 /** "Sisa 45 hari" / "Lewat 3 hari" / "Tanpa batas". */
 export function formatDaysLeft(daysLeft?: number): string {
   if (daysLeft === undefined || daysLeft === null) return "Tanpa batas";

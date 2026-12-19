@@ -15,6 +15,7 @@ import { fetchAllPages } from "@/lib/api/pagination";
 import { useRole } from "@/lib/hooks/use-role";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 import { CERT_SCHEME_SUGGESTIONS, CERT_STATUS_CLASS, CERT_STATUS_LABEL, formatCertDate, formatDaysLeft } from "@/lib/utils/certificate-status";
+import { CertificationExpiryReminder } from "@/components/shared/certification-expiry-reminder";
 
 interface FormState {
   supplierId: string;
@@ -201,6 +202,8 @@ export default function SupplierCertificatesPage() {
       <PageHeader title="Sertifikat Vendor" description="Sertifikat yang dimiliki tiap vendor (Halal, Organik, FSSC, dll.) beserta masa berlakunya. Laporan sertifikat valid per vendor ada di Pusat Laporan.">
         <Button size="sm" className="h-9 gap-1.5 text-xs" onClick={openCreate}><Plus className="h-3.5 w-3.5" /> Tambah Sertifikat</Button>
       </PageHeader>
+
+      <CertificationExpiryReminder scope="supplier" supplierCerts={items} />
 
       <Card className="border-border shadow-2xs">
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">

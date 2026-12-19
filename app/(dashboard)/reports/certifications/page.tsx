@@ -63,7 +63,7 @@ export default function ManualCertificationReportPage() {
       <ReportState loading={all.loading} error={all.error} empty={!all.loading && rows.length === 0 && (view === "valid" ? "Belum ada sertifikat yang valid." : "Belum ada sertifikat.")} />
       {rows.length > 0 && (
         <>
-          <div className="grid grid-cols-2 gap-4"><Stat label="Sertifikat valid">{validCount}</Stat><Stat label="Segera berakhir (≤ 30 hari)">{expiring}</Stat></div>
+          <div className="grid grid-cols-2 gap-4"><Stat label="Sertifikat valid">{validCount}</Stat><Stat label="Segera berakhir (≤ 1 bulan)">{expiring}</Stat></div>
           <p className="hidden print:block text-xs">Per tanggal {formatCertDate(today())}</p>
           <Card><CardContent className="p-0 erp-table-scroll">
             <table className="erp-table erp-table-cards">

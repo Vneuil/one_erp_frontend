@@ -199,6 +199,11 @@ export const navigationConfig: NavGroup[] = [
     group: "Keuangan & Akuntansi",
     items: [
       {
+        title: "Dashboard Keuangan",
+        href: "/finance/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
         title: "Kas & Bank",
         icon: Landmark,
         items: [
@@ -267,6 +272,11 @@ export const navigationConfig: NavGroup[] = [
   {
     group: "SDM & Personalia",
     items: [
+      {
+        title: "Dashboard SDM",
+        href: "/hrm/dashboard",
+        icon: LayoutDashboard,
+      },
       {
         title: "HRIS General",
         icon: UserCheck,

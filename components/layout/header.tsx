@@ -12,6 +12,8 @@ import {
   User,
   Settings,
   LogOut,
+  Palette,
+  LayoutGrid,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumb";
 import { useRouter } from "next/navigation";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { useAppStore } from "@/stores/app-store";
+import { useThemeStore } from "@/stores/theme-store";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { useTranslation } from "@/lib/i18n/translations";
 import { tenantsApi, TenantItem } from "@/lib/api/tenants";
@@ -66,6 +69,8 @@ export function Header() {
   const router = useRouter();
   const { toggleMobileOpen } = useSidebarStore();
   const { currentCompany, currentUser, setToken, setCommandMenuOpen, logout } = useAppStore();
+  const setPersonalizerOpen = useThemeStore((s) => s.setPersonalizerOpen);
+  const setLauncherOpen = useThemeStore((s) => s.setLauncherOpen);
   const { t, isIndonesian } = useTranslation();
 
   const [tenantsList, setTenantsList] = React.useState<TenantItem[]>([]);
@@ -191,6 +196,29 @@ export function Header() {
           aria-label={t.header.quickSearch}
         >
           <Search className="h-4 w-4" />
+        </Button>
+
+        {/* Windows-style Apps Launcher & Theme Personalizer */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setLauncherOpen(true)}
+          className="h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+          aria-label={isIndonesian ? "Menu Aplikasi (Tiles/Icons/List)" : "Apps Launcher"}
+          title={isIndonesian ? "Menu Aplikasi (Tiles / Icons / List)" : "Apps Launcher (Tiles / Icons / List)"}
+        >
+          <LayoutGrid className="h-4 w-4" />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setPersonalizerOpen(true)}
+          className="h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+          aria-label={isIndonesian ? "Personalisasi Tema" : "Personalize Theme"}
+          title={isIndonesian ? "Personalisasi Tema & Tampilan" : "Personalize Theme & View"}
+        >
+          <Palette className="h-4 w-4" />
         </Button>
 
         {/* Bilingual Language Switcher */}
@@ -348,6 +376,13 @@ export function Header() {
                 <User className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>{t.header.myProfile}</span>
               </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setPersonalizerOpen(true)}
+              className="text-xs cursor-pointer flex items-center gap-2"
+            >
+              <Palette className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>{isIndonesian ? "Personalisasi Tema" : "Personalize Theme"}</span>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/settings/company" className="text-xs cursor-pointer flex items-center gap-2">

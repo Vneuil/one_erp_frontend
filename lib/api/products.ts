@@ -92,6 +92,7 @@ export interface CertificationItem {
   validFrom?: string;
   validUntil?: string;
   effectiveStatus?: CertificationEffectiveStatus;
+  daysLeft?: number;
 }
 
 export const certificationsApi = {

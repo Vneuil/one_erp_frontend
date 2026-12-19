@@ -1,5 +1,6 @@
 import { apiClient, ApiResponse } from "./client";
-import { CompanyInfo } from "@/stores/app-store";
+import { CompanyInfo, UserInfo } from "@/stores/app-store";
+import type { UserThemePreferences } from "@/lib/theme/theme-presets";
 
 export interface CompanyMembership {
   id: string;
@@ -24,7 +25,25 @@ export interface SwitchCompanyResult {
   };
 }
 
+export interface MeResponse {
+  user: UserInfo & { isActive?: boolean };
+  company?: CompanyInfo;
+}
+
 export const authApi = {
+  getMe: async (): Promise<ApiResponse<MeResponse>> => {
+    return apiClient<MeResponse>("/auth/me");
+  },
+
+  updateThemePreferences: async (
+    prefs: UserThemePreferences
+  ): Promise<ApiResponse<UserThemePreferences>> => {
+    return apiClient<UserThemePreferences>("/auth/me/preferences", {
+      method: "PUT",
+      body: JSON.stringify(prefs),
+    });
+  },
+
   listCompanies: async (): Promise<ApiResponse<CompanyMembership[]>> => {
     return apiClient<CompanyMembership[]>("/auth/companies");
   },

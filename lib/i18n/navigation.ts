@@ -149,7 +149,9 @@ const extraTitles: Record<string, string> = {
   "Letters & Mutations": "Surat & Mutasi Karyawan",
   "Receivable Card & Balances": "Kartu & Saldo Piutang",
   "Payable Card & Balances": "Kartu & Saldo Hutang",
-  "Invoice Receipts": "Tanda Terima Nota"
+  "Invoice Receipts": "Tanda Terima Nota",
+  "Dashboard Keuangan": "Dashboard Keuangan",
+  "Dashboard SDM": "Dashboard SDM"
 };
 export function translatedNavTitle(title: string, t: typeof translations.id | typeof translations.en, isIndonesian: boolean): string {
   const key = navTitleMap[title];

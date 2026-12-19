@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import type { UserThemePreferences } from "@/lib/theme/theme-presets";
 
 export interface CompanyInfo {
   id: string;
@@ -23,6 +24,7 @@ export interface UserInfo {
   roleId?: string | null;
   companyId?: string;
   hasLoggedIn?: boolean;
+  themePreferences?: Partial<UserThemePreferences>;
 }
 
 interface AppState {

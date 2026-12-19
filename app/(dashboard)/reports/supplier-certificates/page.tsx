@@ -81,7 +81,7 @@ export default function SupplierCertificateReportPage() {
               ))}</tbody>
             </table>
           </CardContent></Card>
-          <Note>Batas &quot;segera berakhir&quot;: 60 hari sebelum tanggal berakhir. Vendor yang belum punya sertifikat tercatat tidak muncul di daftar ini.</Note>
+          <Note>Batas &quot;segera berakhir&quot;: 1 bulan sebelum tanggal berakhir. Vendor yang belum punya sertifikat tercatat tidak muncul di daftar ini.</Note>
         </>
       )}
     </div>

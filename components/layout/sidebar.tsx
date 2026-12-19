@@ -4,20 +4,41 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  LayoutGrid,
+  List,
+  Grid3x3,
+  AlignJustify,
+  Search,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { translatedNavTitle } from "@/lib/i18n/navigation";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { useAppStore } from "@/stores/app-store";
+import { useThemeStore } from "@/stores/theme-store";
 import { useTranslation } from "@/lib/i18n/translations";
+import type { NavViewMode } from "@/lib/theme/theme-presets";
 
+const NAV_VIEW_OPTIONS: { id: NavViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "list", label: "List", icon: List },
+  { id: "tiles", label: "Tiles", icon: LayoutGrid },
+  { id: "icons", label: "Icons", icon: Grid3x3 },
+  { id: "compact", label: "Compact", icon: AlignJustify },
+];
 
 export function Sidebar() {
   const pathname = usePathname();
   const { navigation: navigationConfig } = useNavigationAccess();
   const { isCollapsed, toggleCollapse, isMobileOpen, setMobileOpen, setCollapsed } = useSidebarStore();
   const { currentCompany } = useAppStore();
+  const navViewMode = useThemeStore((s) => s.preferences.navViewMode);
+  const updatePreferences = useThemeStore((s) => s.updatePreferences);
   const { t, isIndonesian } = useTranslation();
 
   // Keep mobile drawer expanded even if desktop sidebar was collapsed.
@@ -63,7 +84,11 @@ export function Sidebar() {
   }, [pathname, navigationConfig, manualOpenGroups]);
 
   const toggleGroup = (title: string) => {
-    if (isCollapsed) { setCollapsed(false); setManualOpenGroups((prev) => ({ ...prev, [title]: true })); return; }
+    if (isCollapsed) {
+      setCollapsed(false);
+      setManualOpenGroups((prev) => ({ ...prev, [title]: true }));
+      return;
+    }
     setManualOpenGroups((prev) => ({
       ...prev,
       [title]: !openGroups[title],
@@ -105,8 +130,6 @@ export function Sidebar() {
       .filter((navGroup) => navGroup.items.length > 0);
   }, [normalizedQuery, matchesQuery, navigationConfig]);
 
-  // While filtering, compute which groups should auto-expand to show results.
-  // This is derived state (no side effects needed).
   const filterExpandedGroups = React.useMemo<Record<string, boolean>>(() => {
     if (!normalizedQuery) return {};
     const expanded: Record<string, boolean> = {};
@@ -118,10 +141,11 @@ export function Sidebar() {
     return expanded;
   }, [normalizedQuery, filteredNavigationConfig]);
 
-  // Merge filter-expanded groups with the regular open groups
   const effectiveOpenGroups = normalizedQuery
     ? { ...openGroups, ...filterExpandedGroups }
     : openGroups;
+
+  const isGridMode = !effectiveCollapsed && (navViewMode === "tiles" || navViewMode === "icons");
 
   return (
     <>
@@ -135,6 +159,7 @@ export function Sidebar() {
 
       {/* Sidebar container */}
       <aside
+        data-erp-sidebar
         className={cn(
           "fixed top-0 left-0 z-50 h-dvh bg-white border-r border-border transition-all duration-300 flex flex-col shadow-xs",
           effectiveCollapsed ? "w-20" : "w-72 sm:w-64",
@@ -189,9 +214,9 @@ export function Sidebar() {
           </button>
         </div>
 
-        {/* Menu filter */}
+        {/* Menu filter + Windows-style View Switcher */}
         {!effectiveCollapsed && (
-          <div className="px-3 pt-3">
+          <div className="px-3 pt-3 space-y-2">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <input
@@ -212,129 +237,307 @@ export function Sidebar() {
                 </button>
               )}
             </div>
+
+            <div
+              role="group"
+              aria-label={isIndonesian ? "Mode tampilan menu" : "Menu view mode"}
+              className="grid grid-cols-4 gap-1 rounded-lg border border-border/80 bg-muted/40 p-0.5"
+            >
+              {NAV_VIEW_OPTIONS.map((opt) => {
+                const ViewIcon = opt.icon;
+                const active = navViewMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => void updatePreferences({ navViewMode: opt.id })}
+                    title={opt.label}
+                    aria-label={opt.label}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex items-center justify-center gap-1 rounded-md py-1 text-[10px] font-semibold transition-all cursor-pointer",
+                      active
+                        ? "bg-brand-primary text-white shadow-xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                    )}
+                  >
+                    <ViewIcon className="h-3 w-3 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
         {/* Navigation items */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-6">
+        <div
+          className={cn(
+            "flex-1 overflow-y-auto px-3 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]",
+            navViewMode === "compact" && !effectiveCollapsed ? "space-y-3 py-3" : "space-y-5"
+          )}
+        >
           {normalizedQuery && filteredNavigationConfig.length === 0 && (
             <div className="px-3 py-6 text-center text-xs text-muted-foreground">
               {t.common.search === "Cari..." ? "Menu tidak ditemukan" : "No menu found"}
             </div>
           )}
+
           {filteredNavigationConfig.map((navGroup, gIdx) => (
-            <div key={gIdx} className="space-y-1">
+            <div key={gIdx} className="space-y-1.5">
               {!effectiveCollapsed && (
-                <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 mb-2">
+                <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
                   {getTranslatedTitle(navGroup.group)}
                 </div>
               )}
 
-              {navGroup.items.map((item) => {
-                const Icon = item.icon;
-                const hasChildren = Boolean(item.items && item.items.length > 0);
-                const isItemActive = item.href
-                  ? pathname === item.href
-                  : item.items?.some((sub) => pathname === sub.href || pathname.startsWith(sub.href + "/"));
-                const isOpen = effectiveOpenGroups[item.title];
+              {isGridMode ? (
+                <div
+                  className={cn(
+                    "grid gap-1.5",
+                    navViewMode === "tiles" ? "grid-cols-2" : "grid-cols-3"
+                  )}
+                >
+                  {navGroup.items.map((item) => {
+                    const Icon = item.icon;
+                    const hasChildren = Boolean(item.items && item.items.length > 0);
+                    const isItemActive = item.href
+                      ? pathname === item.href
+                      : item.items?.some((sub) => pathname === sub.href || pathname.startsWith(sub.href + "/"));
+                    const isOpen = effectiveOpenGroups[item.title];
+                    const label = getTranslatedTitle(item.title);
 
-                if (!hasChildren && item.href) {
-                  return (
-                    <Link
-                      key={item.title}
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition-all group",
-                        isItemActive
-                          ? "bg-brand-tint text-brand-primary font-semibold shadow-xs"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                        effectiveCollapsed && "justify-center px-2"
-                      )}
-                      title={getTranslatedTitle(item.title)}
-                    >
-                      <Icon
-                        className={cn(
-                          "h-5 w-5 shrink-0 transition-colors",
-                          isItemActive ? "text-brand-primary" : "text-muted-foreground group-hover:text-foreground"
-                        )}
-                      />
-                      {!effectiveCollapsed && (
-                        <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
-                      )}
-                    </Link>
-                  );
-                }
-
-                return (
-                  <div key={item.title} className="space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => toggleGroup(item.title)}
-                      aria-expanded={!effectiveCollapsed && !!isOpen}
-                      className={cn(
-                        "w-full flex items-center gap-3 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition-all group cursor-pointer text-left",
-                        isItemActive
-                          ? "text-brand-indigo font-semibold"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                        effectiveCollapsed && "justify-center px-2"
-                      )}
-                      title={getTranslatedTitle(item.title)}
-                    >
-                      <Icon
-                        className={cn(
-                          "h-5 w-5 shrink-0 transition-colors",
-                          isItemActive ? "text-brand-indigo" : "text-muted-foreground group-hover:text-foreground"
-                        )}
-                      />
-                      {!effectiveCollapsed && (
-                        <>
-                          <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
-                          {isOpen ? (
-                            <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                    if (!hasChildren && item.href) {
+                      return (
+                        <Link
+                          key={item.title}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          data-sidebar-tile={isItemActive ? "active" : "inactive"}
+                          title={label}
+                          className={cn(
+                            "flex flex-col items-center justify-center rounded-lg border transition-all text-center group",
+                            navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
+                            isItemActive
+                              ? "bg-brand-primary text-white border-brand-primary shadow-xs"
+                              : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
                           )}
-                        </>
-                      )}
-                    </button>
+                        >
+                          <Icon
+                            className={cn(
+                              "shrink-0 transition-transform group-hover:scale-105",
+                              navViewMode === "tiles" ? "h-5 w-5" : "h-4.5 w-4.5",
+                              isItemActive ? "text-white" : "text-brand-primary"
+                            )}
+                          />
+                          <span
+                            className={cn(
+                              "leading-tight font-semibold line-clamp-2",
+                              navViewMode === "tiles" ? "text-[11px]" : "text-[9.5px]"
+                            )}
+                          >
+                            {label}
+                          </span>
+                        </Link>
+                      );
+                    }
 
-                    {/* Submenu items */}
-                    {!effectiveCollapsed && isOpen && hasChildren && (
-                      <div className="ml-4 pl-4 border-l border-border/80 space-y-1 pt-1 pb-1">
-                        {item.items?.map((sub) => {
-                          const isSubActive =
-                            pathname === sub.href || pathname.startsWith(sub.href + "/");
-                          return (
-                            <Link
-                              key={sub.href}
-                              href={sub.href}
-                              onClick={() => setMobileOpen(false)}
-                              className={cn(
-                                "flex items-center justify-between px-2.5 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all",
-                                isSubActive
-                                  ? "bg-brand-tint text-brand-primary font-semibold"
-                                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    return (
+                      <React.Fragment key={item.title}>
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup(item.title)}
+                          aria-expanded={!!isOpen}
+                          data-sidebar-tile={isItemActive || isOpen ? "active" : "inactive"}
+                          title={label}
+                          className={cn(
+                            "flex flex-col items-center justify-center rounded-lg border transition-all text-center group cursor-pointer relative",
+                            navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
+                            isOpen
+                              ? "bg-brand-primary text-white border-brand-primary shadow-xs"
+                              : isItemActive
+                                ? "bg-brand-tint text-brand-primary border-brand-primary/40"
+                                : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
+                          )}
+                        >
+                          <Icon
+                            className={cn(
+                              "shrink-0 transition-transform group-hover:scale-105",
+                              navViewMode === "tiles" ? "h-5 w-5" : "h-4.5 w-4.5",
+                              isOpen ? "text-white" : "text-brand-primary"
+                            )}
+                          />
+                          <span
+                            className={cn(
+                              "leading-tight font-semibold line-clamp-2",
+                              navViewMode === "tiles" ? "text-[11px]" : "text-[9.5px]"
+                            )}
+                          >
+                            {label}
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "h-2.5 w-2.5 absolute right-1 top-1 transition-transform opacity-70",
+                              isOpen && "rotate-180 opacity-100"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && hasChildren && (
+                          <div
+                            className={cn(
+                              "rounded-lg border border-border/70 bg-muted/25 p-1.5 space-y-1",
+                              navViewMode === "tiles" ? "col-span-2" : "col-span-3"
+                            )}
+                          >
+                            <div className="px-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+                              {label}
+                            </div>
+                            <div className={cn("grid gap-1", navViewMode === "tiles" ? "grid-cols-2" : "grid-cols-1")}>
+                              {item.items?.map((sub) => {
+                                const isSubActive =
+                                  pathname === sub.href || pathname.startsWith(sub.href + "/");
+                                return (
+                                  <Link
+                                    key={sub.href}
+                                    href={sub.href}
+                                    onClick={() => setMobileOpen(false)}
+                                    className={cn(
+                                      "flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-all",
+                                      isSubActive
+                                        ? "bg-brand-primary text-white font-semibold"
+                                        : "bg-white/70 text-foreground hover:bg-brand-tint hover:text-brand-primary"
+                                    )}
+                                  >
+                                    <span className="truncate">{getTranslatedTitle(sub.title)}</span>
+                                    {sub.badge && (
+                                      <span className="px-1 rounded text-[9px] bg-black/15 font-bold shrink-0">
+                                        {sub.badge}
+                                      </span>
+                                    )}
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  {navGroup.items.map((item) => {
+                    const Icon = item.icon;
+                    const hasChildren = Boolean(item.items && item.items.length > 0);
+                    const isItemActive = item.href
+                      ? pathname === item.href
+                      : item.items?.some((sub) => pathname === sub.href || pathname.startsWith(sub.href + "/"));
+                    const isOpen = effectiveOpenGroups[item.title];
+                    const isCompact = !effectiveCollapsed && navViewMode === "compact";
+
+                    if (!hasChildren && item.href) {
+                      return (
+                        <Link
+                          key={item.title}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            "flex items-center gap-2.5 rounded-lg font-medium transition-all group",
+                            isCompact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
+                            isItemActive
+                              ? "bg-brand-tint text-brand-primary font-semibold shadow-xs"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                            effectiveCollapsed && "justify-center px-2"
+                          )}
+                          title={getTranslatedTitle(item.title)}
+                        >
+                          <Icon
+                            className={cn(
+                              "shrink-0 transition-colors",
+                              isCompact ? "h-4 w-4" : "h-5 w-5",
+                              isItemActive ? "text-brand-primary" : "text-muted-foreground group-hover:text-foreground"
+                            )}
+                          />
+                          {!effectiveCollapsed && (
+                            <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
+                          )}
+                        </Link>
+                      );
+                    }
+
+                    return (
+                      <div key={item.title} className="space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup(item.title)}
+                          aria-expanded={!effectiveCollapsed && !!isOpen}
+                          className={cn(
+                            "w-full flex items-center rounded-lg font-medium transition-all group cursor-pointer text-left",
+                            isCompact ? "px-2.5 py-1.5 text-xs gap-2.5" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
+                            isItemActive
+                              ? "text-brand-indigo font-semibold"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                            effectiveCollapsed && "justify-center px-2"
+                          )}
+                          title={getTranslatedTitle(item.title)}
+                        >
+                          <Icon
+                            className={cn(
+                              "shrink-0 transition-colors",
+                              isCompact ? "h-4 w-4" : "h-5 w-5",
+                              isItemActive ? "text-brand-indigo" : "text-muted-foreground group-hover:text-foreground"
+                            )}
+                          />
+                          {!effectiveCollapsed && (
+                            <>
+                              <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
+                              {isOpen ? (
+                                <ChevronDown className={cn("text-muted-foreground shrink-0", isCompact ? "h-3.5 w-3.5" : "h-4 w-4")} />
+                              ) : (
+                                <ChevronRight className={cn("text-muted-foreground shrink-0", isCompact ? "h-3.5 w-3.5" : "h-4 w-4")} />
                               )}
-                            >
-                              <span className="truncate">{getTranslatedTitle(sub.title)}</span>
-                              {sub.badge && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] bg-brand-primary text-white font-bold">
-                                  {sub.badge}
-                                </span>
-                              )}
-                            </Link>
-                          );
-                        })}
+                            </>
+                          )}
+                        </button>
+
+                        {/* Submenu items */}
+                        {!effectiveCollapsed && isOpen && hasChildren && (
+                          <div className={cn("border-l border-border/80 space-y-0.5 py-0.5", isCompact ? "ml-3 pl-3" : "ml-4 pl-4")}>
+                            {item.items?.map((sub) => {
+                              const isSubActive =
+                                pathname === sub.href || pathname.startsWith(sub.href + "/");
+                              return (
+                                <Link
+                                  key={sub.href}
+                                  href={sub.href}
+                                  onClick={() => setMobileOpen(false)}
+                                  className={cn(
+                                    "flex items-center justify-between rounded-md font-medium transition-all",
+                                    isCompact ? "px-2 py-1 text-[11px]" : "px-2.5 py-2 sm:py-1.5 text-xs",
+                                    isSubActive
+                                      ? "bg-brand-tint text-brand-primary font-semibold"
+                                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                                  )}
+                                >
+                                  <span className="truncate">{getTranslatedTitle(sub.title)}</span>
+                                  {sub.badge && (
+                                    <span className="px-1.5 py-0.2 rounded text-[10px] bg-brand-primary text-white font-bold">
+                                      {sub.badge}
+                                    </span>
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ))}
         </div>
-
       </aside>
     </>
   );
