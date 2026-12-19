@@ -62,7 +62,7 @@ const toHeaderNotification = (n: NotificationItem): HeaderNotification => ({
   link: n.link,
 });
 
-const NOTIFICATION_POLL_MS = 60_000;
+const NOTIFICATION_POLL_MS = 15_000;
 
 export function Header() {
   const alert = useAlert();
@@ -92,7 +92,12 @@ export function Header() {
   React.useEffect(() => {
     loadNotifications();
     const timer = setInterval(loadNotifications, NOTIFICATION_POLL_MS);
-    return () => clearInterval(timer);
+    const onFocus = () => loadNotifications();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [loadNotifications]);
 
   const handleMarkAllAsRead = () => {
@@ -281,7 +286,7 @@ export function Header() {
         </DropdownMenu>
 
         {/* Notifications Popover */}
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={(open) => open && loadNotifications()}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -291,8 +296,8 @@ export function Header() {
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-primary text-[10px] font-bold text-white ring-2 ring-white">
-                  {unreadCount}
+                <span className="absolute top-1 right-1 flex min-w-4 h-4 px-1 items-center justify-center rounded-full bg-brand-primary text-[9px] font-bold text-white ring-2 ring-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </Button>
@@ -337,11 +342,18 @@ export function Header() {
               )}
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/settings/activity-log" className="w-full text-center text-xs text-brand-primary font-semibold py-1.5 cursor-pointer block">
-                {isIndonesian ? "Lihat Log Aktivitas →" : "View Activity Log →"}
-              </Link>
-            </DropdownMenuItem>
+            <div className="flex flex-col">
+              <DropdownMenuItem asChild>
+                <Link href="/reports/data-changes" className="w-full text-center text-xs text-brand-primary font-semibold py-1.5 cursor-pointer block">
+                  {isIndonesian ? "Laporan Perubahan Data →" : "Data Change Report →"}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/settings/activity-log" className="w-full text-center text-[11px] text-muted-foreground hover:text-foreground py-1 cursor-pointer block">
+                  {isIndonesian ? "Lihat Log Aktivitas & Aturan" : "View Activity Log & Rules"}
+                </Link>
+              </DropdownMenuItem>
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
 

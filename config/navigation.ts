@@ -330,6 +330,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Role & Hak Akses", href: "/settings/roles" },
           { title: "Permissions", href: "/settings/permissions" },
           { title: "Log Aktivitas", href: "/settings/activity-log" },
+          { title: "Laporan Perubahan Data", href: "/reports/data-changes" },
           { title: "System Logs", href: "/settings/system-logs" },
           { title: "Backup & Restore (R2)", href: "/settings/backup", ownerOnly: true },
           { title: "Setting AI", href: "/settings/ai" },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import * as React from "react";
-import { FileText, LayoutGrid, List, Rows3, Grid3x3, ShoppingCart, Boxes, BadgeCheck, Truck, Factory, Wallet, type LucideIcon } from "lucide-react";
+import { FileText, LayoutGrid, List, Rows3, Grid3x3, ShoppingCart, Boxes, BadgeCheck, Truck, Factory, Wallet, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/page-header";
@@ -32,6 +32,10 @@ const GROUPS: { title: string; items: { title: string; desc: string; href: strin
     { title: "Neraca & Laporan", desc: "Laporan keuangan.", href: "/finance/reports" },
     { title: "Laba / Rugi", desc: "Laba rugi periode.", href: "/finance/expense-reports" },
   ] },
+  { title: "Audit & Perubahan Data", items: [
+    { title: "Laporan Perubahan Data", desc: "Rekap tambah, ubah, hapus beserta before/after diff, CSV, Excel & PDF.", href: "/reports/data-changes" },
+    { title: "Log Aktivitas & Notifikasi", desc: "Riwayat aktivitas pengguna dan aturan notifikasi perubahan per modul.", href: "/settings/activity-log" },
+  ] },
 ];
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
@@ -41,6 +45,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   Pembelian: Truck,
   "Produksi & Mutu": Factory,
   Keuangan: Wallet,
+  "Audit & Perubahan Data": ShieldCheck,
 };
 
 type ViewMode = "tiles" | "list" | "icons" | "compact";

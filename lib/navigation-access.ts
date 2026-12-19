@@ -21,6 +21,7 @@ const routeModules: Record<string, string[]> = {
   "/payroll/configs": ["payroll"],
   "/payroll/company-regulations": ["payroll"],
   "/settings/users": ["users"], "/settings/activity-log": ["activity-logs"],
+  "/reports/data-changes": ["report"],
   "/settings/approval-workflows": ["rbac"], "/settings/currencies": ["finance"],
   "/settings/integration": ["integration"],
   "/settings/roles": ["rbac"], "/settings/permissions": ["rbac"],
