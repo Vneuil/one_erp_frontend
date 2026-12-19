@@ -6,6 +6,10 @@ export interface PurchaseRequestLineInput {
   productId: string;
   quantity: number;
   notes?: string;
+  /** Satuan baris (mis. Jerigen); kosong = satuan dasar produk. */
+  unit?: string;
+  /** Nilai 1 satuan baris dalam satuan dasar produk (1 Jerigen = 20 Kg -> 20). */
+  unitFactor?: number;
 }
 
 export interface PurchaseRequestLineItem extends PurchaseRequestLineInput {
@@ -55,6 +59,8 @@ export interface PurchaseOrderLineInput {
   productId: string;
   quantity: number;
   unitPrice: number;
+  unit?: string;
+  unitFactor?: number;
 }
 
 export interface PurchaseOrderLineItem extends PurchaseOrderLineInput {
@@ -140,12 +146,19 @@ export interface GoodsReceiptLineInput {
   /** Manual correction (kg, signed) on top of the per-sak total; reason is mandatory when non-zero. */
   weightAdjustment?: number;
   adjustmentReason?: string;
+  /** Wajib bila melebihi sisa pesanan + toleransi 5%. */
+  toleranceReason?: string;
 }
 
 export interface GoodsReceiptLineItem extends GoodsReceiptLineInput {
   id: string;
   productCode?: string;
   productName?: string;
+  /** Satuan baris PO; quantityReceived/quantityOrderedReference tersimpan dalam satuan dasar produk. */
+  unit?: string;
+  unitFactor?: number;
+  quantityReceivedInUnit?: number;
+  quantityOrderedInUnit?: number;
   quantityOrderedReference: number;
   weightGross?: number;
   weightTare?: number;

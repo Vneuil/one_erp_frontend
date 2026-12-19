@@ -18,6 +18,9 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
 import { formatCurrency } from "@/lib/utils";
 import { procurementApi, PurchaseOrderItem, PurchaseOrderLineInput, PurchaseRequestItem } from "@/lib/api/procurement";
+import { SupplierCertWarning } from "@/components/procurement/supplier-cert-warning";
+import { LineUnitControl } from "@/components/procurement/line-unit-control";
+import { defaultLineUnit, formatQtyWithBase, lineFactor } from "@/lib/unit-conversion";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { fetchAllPages } from "@/lib/api/pagination";
@@ -231,7 +234,13 @@ export default function PurchaseOrdersPage() {
     if (pr.supplierId && !supplierId) applySupplier(pr.supplierId);
     const lines: PurchaseOrderLineInput[] = pr.lines.map((l) => {
       const product = productMap.get(l.productId);
-      return { productId: l.productId, quantity: l.quantity, unitPrice: product?.costPrice || 0 };
+      return {
+        productId: l.productId,
+        quantity: l.quantity,
+        unitPrice: (product?.costPrice || 0) * lineFactor(l),
+        unit: l.unit,
+        unitFactor: l.unitFactor,
+      };
     });
     setPoLines(lines);
   };
@@ -240,8 +249,9 @@ export default function PurchaseOrdersPage() {
     if (!lineProductId) return;
     const qty = Number(lineQty) || 1;
     const product = productMap.get(lineProductId);
-    let price = product?.costPrice || 0;
-    if (supplierId) {
+    const unitDefaults = defaultLineUnit(product);
+    let price = (product?.costPrice || 0) * unitDefaults.unitFactor;
+    if (supplierId && unitDefaults.unitFactor === 1) {
       try {
         const last = await procurementApi.getLastPOPrice(supplierId, lineProductId);
         if (last.data && last.data.lastPrice > 0) {
@@ -256,7 +266,7 @@ export default function PurchaseOrdersPage() {
       if (existing) {
         return prev.map((l) => (l.productId === lineProductId ? { ...l, quantity: l.quantity + qty } : l));
       }
-      return [...prev, { productId: lineProductId, quantity: qty, unitPrice: price }];
+      return [...prev, { productId: lineProductId, quantity: qty, unitPrice: price, ...unitDefaults }];
     });
     setLineProductId("");
     setLineQty("1");
@@ -264,6 +274,23 @@ export default function PurchaseOrdersPage() {
 
   const handleRemoveLine = (productId: string) => {
     setPoLines((prev) => prev.filter((l) => l.productId !== productId));
+  };
+
+  /** Ganti satuan baris; harga ikut diskalakan supaya harga per satuan dasar tetap sama. */
+  const handleLineUnitChange = (
+    setter: React.Dispatch<React.SetStateAction<PurchaseOrderLineInput[]>>,
+    productId: string,
+    u: { unit: string; unitFactor: number }
+  ) => {
+    setter((prev) =>
+      prev.map((l) => {
+        if (l.productId !== productId) return l;
+        const oldF = lineFactor(l);
+        const newF = u.unitFactor > 0 ? u.unitFactor : 1;
+        const unitPrice = oldF > 0 && l.unitPrice > 0 ? Math.round((l.unitPrice / oldF) * newF * 100) / 100 : l.unitPrice;
+        return { ...l, ...u, unitPrice };
+      })
+    );
   };
 
   const handleLinePriceChange = (productId: string, unitPrice: number) => {
@@ -394,6 +421,8 @@ export default function PurchaseOrdersPage() {
         productId: l.productId,
         quantity: l.quantity,
         unitPrice: l.unitPrice,
+        unit: l.unit,
+        unitFactor: l.unitFactor,
       }))
     );
     setEditLineProductId("");
@@ -405,13 +434,14 @@ export default function PurchaseOrdersPage() {
     if (!editLineProductId) return;
     const qty = Number(editLineQty) || 1;
     const product = productMap.get(editLineProductId);
-    const price = product?.costPrice || 0;
+    const unitDefaults = defaultLineUnit(product);
+    const price = (product?.costPrice || 0) * unitDefaults.unitFactor;
     setEditLines((prev) => {
       const existing = prev.find((l) => l.productId === editLineProductId);
       if (existing) {
         return prev.map((l) => (l.productId === editLineProductId ? { ...l, quantity: l.quantity + qty } : l));
       }
-      return [...prev, { productId: editLineProductId, quantity: qty, unitPrice: price }];
+      return [...prev, { productId: editLineProductId, quantity: qty, unitPrice: price, ...unitDefaults }];
     });
     setEditLineProductId("");
     setEditLineQty("1");
@@ -813,6 +843,7 @@ export default function PurchaseOrdersPage() {
                   <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
                 ))}
               </select>
+              <SupplierCertWarning supplierId={supplierId} />
               {selectedSupplier && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
                   <span className="font-medium">Kode Vendor:</span>
@@ -973,7 +1004,14 @@ export default function PurchaseOrdersPage() {
                                 <div className="font-medium text-foreground">{product?.name || l.productId}</div>
                                 {product?.sku && <div className="text-[10px] text-muted-foreground font-mono">{product.sku}</div>}
                               </td>
-                              <td className="py-2 px-3 text-center font-semibold">{l.quantity}x</td>
+                              <td className="py-2 px-3 text-center font-semibold">
+                                {l.quantity}x
+                                <LineUnitControl
+                                  product={product}
+                                  value={l}
+                                  onChange={(u) => handleLineUnitChange(setPoLines, l.productId, u)}
+                                />
+                              </td>
                               <td className="py-2 px-3 text-right">
                                 <Input
                                   type="number"
@@ -1060,6 +1098,7 @@ export default function PurchaseOrdersPage() {
                   <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
                 ))}
               </select>
+              <SupplierCertWarning supplierId={editSupplierId} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1123,7 +1162,14 @@ export default function PurchaseOrdersPage() {
                                 <div className="font-medium text-foreground">{product?.name || l.productId}</div>
                                 {product?.sku && <div className="text-[10px] text-muted-foreground font-mono">{product.sku}</div>}
                               </td>
-                              <td className="py-2 px-3 text-center font-semibold">{l.quantity}x</td>
+                              <td className="py-2 px-3 text-center font-semibold">
+                                {l.quantity}x
+                                <LineUnitControl
+                                  product={product}
+                                  value={l}
+                                  onChange={(u) => handleLineUnitChange(setEditLines, l.productId, u)}
+                                />
+                              </td>
                               <td className="py-2 px-3 text-right">
                                 <Input
                                   type="number"
@@ -1225,6 +1271,7 @@ export default function PurchaseOrdersPage() {
               <div>
                 <span className="text-muted-foreground text-[11px] block">Vendor</span>
                 <span className="font-semibold text-foreground">{selectedPo.supplierName}</span>
+                <SupplierCertWarning supplierId={selectedPo.supplierId} />
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Estimasi Pengiriman</span>
@@ -1276,7 +1323,7 @@ export default function PurchaseOrdersPage() {
                                 <span className="block text-[10px] text-muted-foreground font-mono">{product.sku}</span>
                               )}
                             </td>
-                            <td className="py-2 px-3 text-center font-semibold">{l.quantity}x</td>
+                            <td className="py-2 px-3 text-center font-semibold">{formatQtyWithBase(l.quantity, l, product)}</td>
                             <td className="py-2 px-3 text-right text-muted-foreground">
                               <MoneyDisplay amount={l.unitPrice} currency={selectedPo.currency} />
                             </td>

@@ -30,6 +30,7 @@ import { fetchAllPages } from "@/lib/api/pagination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
+import { ProductUnitFields } from "@/components/shared/product-unit-fields";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -98,6 +99,9 @@ function ProductDetail() {
       barcode: string;
       category: string;
       unit: string;
+      density: number;
+      purchaseUnit: string;
+      purchaseUnitSize: number;
       grade: string;
       currency: string;
       dimensionLength: number;
@@ -163,6 +167,9 @@ function ProductDetail() {
       barcode: product.barcode || "",
       category: product.category,
       unit: product.unit,
+      density: product.density || 0,
+      purchaseUnit: product.purchaseUnit || "",
+      purchaseUnitSize: product.purchaseUnitSize || 0,
       grade: product.grade || "",
       currency: product.currency || "IDR",
       dimensionLength: product.dimensionLength || 0,
@@ -672,6 +679,21 @@ function ProductDetail() {
                 </select>
               </label>
             </div>
+
+            <ProductUnitFields
+              unit={editFields.unit ?? product.unit}
+              density={String(editFields.density ?? product.density ?? "")}
+              purchaseUnit={editFields.purchaseUnit ?? product.purchaseUnit ?? ""}
+              purchaseUnitSize={String(editFields.purchaseUnitSize ?? product.purchaseUnitSize ?? "")}
+              onChange={(patch) =>
+                setEditFields((current) => ({
+                  ...current,
+                  ...(patch.density !== undefined ? { density: Number(patch.density) || 0 } : {}),
+                  ...(patch.purchaseUnit !== undefined ? { purchaseUnit: patch.purchaseUnit } : {}),
+                  ...(patch.purchaseUnitSize !== undefined ? { purchaseUnitSize: Number(patch.purchaseUnitSize) || 0 } : {}),
+                }))
+              }
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {showGrade && (

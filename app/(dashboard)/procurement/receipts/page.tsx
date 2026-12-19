@@ -16,6 +16,7 @@ import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
 import { printLBMExcelDocument } from "@/lib/utils/print-lbm-excel";
 import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { lineFactor } from "@/lib/unit-conversion";
 
 interface GoodsReceipt {
   id: string;
@@ -43,7 +44,19 @@ interface LineWeightEntry {
   bagWeightsText: string;
   adjustment: number;
   adjustmentReason: string;
+  /** Satuan pesanan PO (mis. Jerigen) dan nilainya dalam satuan dasar; orderedQty/remainingQty/net tetap dalam satuan dasar. */
+  unit: string;
+  /** kg per 1 satuan pesanan (= unitFactor PO x kgPerBase); dipakai untuk semua rasio di form ini. */
+  unitFactor: number;
+  /** true bila PO memakai satuan non-dasar (mis. Jerigen). */
+  orderUnitConverted: boolean;
+  baseUnit: string;
+  /** kg per 1 satuan dasar produk (Liter berdensitas 0,9 -> 0,9; Kg -> 1). Timbangan di form ini selalu kg. */
+  kgPerBase: number;
+  toleranceReason: string;
 }
+
+const TOLERANCE_PCT = 5;
 
 export default function ReceiptsPage() {
   const alert = useAlert();
@@ -116,17 +129,25 @@ export default function ReceiptsPage() {
       const remaining = line.quantity - line.quantityReceived;
       if (remaining > 0) {
         const prod = productMap[line.productId];
+        const factor = lineFactor(line);
+        const kgPerBase = /^(l|lt|ltr|liter|litre)$/i.test((prod?.unit || "").trim()) && (prod?.density ?? 0) > 0 ? (prod?.density as number) : 1;
         initial[line.productId] = {
           productId: line.productId,
           productName: prod?.name || `Item SKU: ${line.productId.slice(0, 8)}`,
-          orderedQty: line.quantity,
-          remainingQty: remaining,
-          gross: remaining,
+          orderedQty: line.quantity * factor * kgPerBase,
+          remainingQty: remaining * factor * kgPerBase,
+          gross: remaining * factor * kgPerBase,
           tare: 0,
-          net: remaining,
+          net: remaining * factor * kgPerBase,
           bagWeightsText: "",
           adjustment: 0,
           adjustmentReason: "",
+          unit: line.unit || "",
+          unitFactor: factor * kgPerBase,
+          orderUnitConverted: factor !== 1,
+          kgPerBase,
+          baseUnit: prod?.unit || "kg",
+          toleranceReason: "",
         };
       }
     }
@@ -157,7 +178,7 @@ export default function ReceiptsPage() {
   };
 
   // Manual adjustment (kg, signed) on top of the per-sak total. Net is recomputed from the sacks.
-  const handleAdjustmentChange = (productId: string, patch: { adjustment?: number; adjustmentReason?: string }) => {
+  const handleAdjustmentChange = (productId: string, patch: { adjustment?: number; adjustmentReason?: string; toleranceReason?: string }) => {
     setLineWeights((prev) => {
       const current = prev[productId];
       if (!current) return prev;
@@ -469,14 +490,18 @@ export default function ReceiptsPage() {
     const remainingLines: GoodsReceiptLineInput[] = [];
     for (const [prodId, data] of Object.entries(lineWeights)) {
       if (data.net > 0) {
+        const converted = data.orderUnitConverted;
+        const overTolerance = converted && data.net / data.unitFactor > (data.remainingQty / data.unitFactor) * (1 + TOLERANCE_PCT / 100) + 1e-9;
         remainingLines.push({
           productId: prodId,
-          quantityReceived: data.net,
-          weightGross: data.gross,
-          weightTare: data.tare,
-          weightNet: data.net,
+          // Baris dengan satuan pesanan (mis. Jerigen): jumlah dikirim dalam satuan pesanan, timbangan tetap kg.
+          quantityReceived: converted ? data.net / data.unitFactor : data.net / data.kgPerBase,
+          toleranceReason: overTolerance ? data.toleranceReason.trim() : undefined,
+          weightGross: data.gross / data.kgPerBase,
+          weightTare: data.tare / data.kgPerBase,
+          weightNet: data.net / data.kgPerBase,
           bagWeights: data.bagWeightsText,
-          weightAdjustment: data.adjustment || undefined,
+          weightAdjustment: data.adjustment ? data.adjustment / data.kgPerBase : undefined,
           adjustmentReason: data.adjustment ? data.adjustmentReason.trim() : undefined,
         });
       }
@@ -485,6 +510,14 @@ export default function ReceiptsPage() {
     const missingReason = Object.values(lineWeights).find((l) => l.adjustment !== 0 && !l.adjustmentReason.trim());
     if (missingReason) {
       setFormError(`Adjustment manual untuk ${missingReason.productName} wajib disertai alasan (untuk audit organik).`);
+      return;
+    }
+
+    const missingTolerance = Object.values(lineWeights).find(
+      (l) => l.orderUnitConverted && l.net > 0 && l.net / l.unitFactor > (l.remainingQty / l.unitFactor) * (1 + TOLERANCE_PCT / 100) + 1e-9 && !l.toleranceReason.trim()
+    );
+    if (missingTolerance) {
+      setFormError(`Penerimaan ${missingTolerance.productName} melebihi sisa pesanan + toleransi ${TOLERANCE_PCT}%. Isi alasan (perlu persetujuan Manager).`);
       return;
     }
 
@@ -766,13 +799,48 @@ export default function ReceiptsPage() {
                           <div>
                             <span className="text-xs font-bold text-slate-900">{line.productName}</span>
                             <span className="block text-[10px] text-muted-foreground">
-                              Order PO: {line.orderedQty.toLocaleString("id-ID")} kg | Sisa Belum Datang: {line.remainingQty.toLocaleString("id-ID")} kg
+                              {line.orderUnitConverted ? (
+                                <>
+                                  Order PO: {(line.orderedQty / line.unitFactor).toLocaleString("id-ID")} {line.unit} (±{(line.orderedQty / line.kgPerBase).toLocaleString("id-ID")} {line.baseUnit}) | Sisa Belum Datang:{" "}
+                                  {(line.remainingQty / line.unitFactor).toLocaleString("id-ID")} {line.unit} (±{(line.remainingQty / line.kgPerBase).toLocaleString("id-ID")} {line.baseUnit})
+                                </>
+                              ) : (
+                                <>
+                                  Order PO: {line.orderedQty.toLocaleString("id-ID")} kg | Sisa Belum Datang: {line.remainingQty.toLocaleString("id-ID")} kg
+                                </>
+                              )}
                             </span>
                           </div>
                           <div className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
                             Netto Diterima: {line.net.toLocaleString("id-ID")} kg
+                            {line.orderUnitConverted && (
+                              <span className="ml-1 font-normal text-emerald-800">
+                                = {(line.net / line.unitFactor).toLocaleString("id-ID", { maximumFractionDigits: 2 })} {line.unit}
+                              </span>
+                            )}
                           </div>
                         </div>
+                        {line.orderUnitConverted && line.net > 0 && (() => {
+                          const recv = line.net / line.unitFactor;
+                          const rem = line.remainingQty / line.unitFactor;
+                          if (recv <= rem + 1e-9) return null;
+                          const over = recv > rem * (1 + TOLERANCE_PCT / 100) + 1e-9;
+                          return (
+                            <div className={`rounded-md border px-2.5 py-2 text-[11px] ${over ? "border-rose-300 bg-rose-50 text-rose-800" : "border-amber-300 bg-amber-50 text-amber-800"}`}>
+                              {over
+                                ? `Melebihi sisa pesanan + toleransi ${TOLERANCE_PCT}%. Perlu persetujuan Manager; isi alasan di bawah.`
+                                : `Lebih dari sisa pesanan, masih dalam toleransi ${TOLERANCE_PCT}% (hanya peringatan).`}
+                              {over && (
+                                <Input
+                                  value={line.toleranceReason}
+                                  onChange={(e) => handleAdjustmentChange(prodId, { toleranceReason: e.target.value })}
+                                  placeholder="Alasan kelebihan (disetujui oleh ...)"
+                                  className="mt-1.5 h-8 bg-white text-xs"
+                                />
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <div>
