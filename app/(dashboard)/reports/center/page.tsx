@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import * as React from "react";
+import { FileText, LayoutGrid, List, Rows3, Grid3x3, ShoppingCart, Boxes, BadgeCheck, Truck, Factory, Wallet, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/page-header";
 
 const GROUPS: { title: string; items: { title: string; desc: string; href: string }[] }[] = [
@@ -32,25 +34,140 @@ const GROUPS: { title: string; items: { title: string; desc: string; href: strin
   ] },
 ];
 
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  Penjualan: ShoppingCart,
+  "Stok & Persediaan": Boxes,
+  Sertifikasi: BadgeCheck,
+  Pembelian: Truck,
+  "Produksi & Mutu": Factory,
+  Keuangan: Wallet,
+};
+
+type ViewMode = "tiles" | "list" | "icons" | "compact";
+
+const VIEW_MODES: { id: ViewMode; label: string; icon: LucideIcon }[] = [
+  { id: "tiles", label: "Kartu", icon: LayoutGrid },
+  { id: "list", label: "Daftar", icon: List },
+  { id: "icons", label: "Ikon Besar", icon: Grid3x3 },
+  { id: "compact", label: "Ringkas", icon: Rows3 },
+];
+
+const STORAGE_KEY = "report-center-view";
+
+function readStoredMode(): ViewMode {
+  try {
+    const v = typeof window === "undefined" ? null : window.localStorage.getItem(STORAGE_KEY);
+    if (v === "tiles" || v === "list" || v === "icons" || v === "compact") return v;
+  } catch {
+    /* abaikan */
+  }
+  return "tiles";
+}
+
+type Item = { title: string; desc: string; href: string };
+
+function ReportItem({ it, mode, Icon }: { it: Item; mode: ViewMode; Icon: LucideIcon }) {
+  if (mode === "list") {
+    return (
+      <Link href={it.href} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/60 transition-colors">
+        <Icon className="h-4 w-4 text-brand-primary shrink-0" />
+        <span className="text-sm font-semibold w-64 shrink-0 truncate">{it.title}</span>
+        <span className="text-xs text-muted-foreground truncate">{it.desc}</span>
+      </Link>
+    );
+  }
+  if (mode === "icons") {
+    return (
+      <Link href={it.href} title={it.desc} className="group">
+        <div className="flex flex-col items-center text-center gap-2 rounded-xl border border-border p-4 h-full hover:border-brand-primary hover:bg-muted/40 transition-colors">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-primary/10 text-brand-primary">
+            <Icon className="h-7 w-7" />
+          </span>
+          <span className="text-xs font-semibold leading-tight">{it.title}</span>
+        </div>
+      </Link>
+    );
+  }
+  if (mode === "compact") {
+    return (
+      <Link
+        href={it.href}
+        title={it.desc}
+        className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:border-brand-primary hover:bg-muted/40 transition-colors"
+      >
+        <Icon className="h-3.5 w-3.5 text-brand-primary" />
+        {it.title}
+      </Link>
+    );
+  }
+  return (
+    <Link href={it.href}>
+      <Card className="border-border shadow-2xs hover:border-brand-primary transition-colors h-full">
+        <CardContent className="p-4 flex gap-3">
+          <FileText className="h-5 w-5 text-brand-primary shrink-0" />
+          <div>
+            <div className="text-sm font-semibold">{it.title}</div>
+            <div className="text-xs text-muted-foreground">{it.desc}</div>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
 export default function ReportCenterPage() {
+  const [mode, setMode] = React.useState<ViewMode>(readStoredMode);
+  const changeMode = (m: ViewMode) => {
+    setMode(m);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, m);
+    } catch {
+      /* abaikan */
+    }
+  };
+
+  const containerClass: Record<ViewMode, string> = {
+    tiles: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3",
+    list: "rounded-lg border border-border divide-y divide-border overflow-hidden",
+    icons: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3",
+    compact: "flex flex-wrap gap-2",
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader title="Pusat Laporan" description="Semua laporan di satu tempat. Pilih laporan untuk dilihat, diekspor, atau dicetak / disimpan PDF." />
-      {GROUPS.map((g) => (
-        <section key={g.title} className="space-y-2">
-          <h2 className="text-sm font-bold text-foreground">{g.title}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {g.items.map((it) => (
-              <Link key={it.href} href={it.href}>
-                <Card className="border-border shadow-2xs hover:border-brand-primary transition-colors h-full"><CardContent className="p-4 flex gap-3">
-                  <FileText className="h-5 w-5 text-brand-primary shrink-0" />
-                  <div><div className="text-sm font-semibold">{it.title}</div><div className="text-xs text-muted-foreground">{it.desc}</div></div>
-                </CardContent></Card>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
+      <div className="flex items-center justify-end gap-1" role="group" aria-label="Tampilan laporan">
+        <span className="mr-2 text-[11px] text-muted-foreground">Tampilan</span>
+        {VIEW_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => changeMode(m.id)}
+            aria-pressed={mode === m.id}
+            title={m.label}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+              mode === m.id ? "border-brand-primary bg-brand-primary/10 text-brand-primary" : "border-border text-muted-foreground hover:bg-muted/60"
+            )}
+          >
+            <m.icon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{m.label}</span>
+          </button>
+        ))}
+      </div>
+      {GROUPS.map((g) => {
+        const Icon = GROUP_ICONS[g.title] ?? FileText;
+        return (
+          <section key={g.title} className="space-y-2">
+            <h2 className="text-sm font-bold text-foreground">{g.title}</h2>
+            <div className={containerClass[mode]}>
+              {g.items.map((it) => (
+                <ReportItem key={it.href} it={it} mode={mode} Icon={Icon} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
