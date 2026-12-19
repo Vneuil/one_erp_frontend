@@ -649,19 +649,19 @@ export default function GoodsReceiptDetailPage() {
                   </h3>
                   <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-3">
                     <span>
-                      PO Reference: <strong>{line.quantityOrderedRef.toLocaleString("id-ID")} kg</strong>
+                      PO Reference: <strong>{line.quantityOrderedRef.toLocaleString("id-ID")} {productMap[line.productId]?.unit || "kg"}</strong>
                     </span>
                     <span>&bull;</span>
                     <span>
-                      Bruto: <strong>{line.weightGross.toLocaleString("id-ID")} kg</strong>
+                      Bruto: <strong>{line.weightGross.toLocaleString("id-ID")} {productMap[line.productId]?.unit || "kg"}</strong>
                     </span>
                     <span>&bull;</span>
                     <span>
-                      Tara: <strong>{line.weightTare.toLocaleString("id-ID")} kg</strong>
+                      Tara: <strong>{line.weightTare.toLocaleString("id-ID")} {productMap[line.productId]?.unit || "kg"}</strong>
                     </span>
                     <span>&bull;</span>
                     <span className="text-brand-primary font-semibold">
-                      Netto Aktual: {line.weightNet.toLocaleString("id-ID")} kg
+                      Netto Aktual: {line.weightNet.toLocaleString("id-ID")} {productMap[line.productId]?.unit || "kg"}
                     </span>
                   </div>
                 </div>
