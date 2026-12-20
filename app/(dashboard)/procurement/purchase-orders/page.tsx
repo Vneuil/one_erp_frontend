@@ -41,7 +41,7 @@ function defaultCurrencyCode(list: CurrencyItem[]): string {
 
 export default function PurchaseOrdersPage() {
   const { canApprove, canViewPrices, roleName } = useNavigationAccess();
-  const { canCreate: canCreatePO, canApprove: canApprovePO, canDelete: canDeletePO } = usePermission("procurement");
+  const { canCreate: canCreatePO, canApprove: canApprovePO } = usePermission("procurement");
   const mayApprove = canApprovePO || canApprove("procurement");
   const isOwn = useIsOwnDocument();
   const currentUser = useAppStore((s) => s.currentUser);
@@ -170,7 +170,7 @@ export default function PurchaseOrdersPage() {
     };
     const inList = pos.find((x) => x.id === id);
     if (inList) {
-      setSelectedPo(inList);
+      void Promise.resolve().then(() => setSelectedPo(inList));
       clearParam();
       return;
     }
@@ -300,7 +300,7 @@ export default function PurchaseOrdersPage() {
         if (last.data && last.data.lastPrice > 0) {
           price = last.data.lastPrice;
         }
-      } catch (e) {
+      } catch {
         // use fallback
       }
     }
@@ -698,8 +698,11 @@ export default function PurchaseOrdersPage() {
       header: "Aksi",
       align: "right",
       render: (po) => {
-        const isDraft = (po.status || "").toLowerCase() === "draft";
-        const isPending = (po.status || "").toLowerCase() === "pending_approval";
+        const poStatus = (po.status || "").toLowerCase();
+        const isDraft = poStatus === "draft";
+        const isRevised = poStatus === "revised";
+        const isRejected = poStatus === "rejected";
+        const isPending = poStatus === "pending_approval";
         const canAct =
           isPending &&
           mayApprove &&
@@ -739,28 +742,28 @@ export default function PurchaseOrdersPage() {
               </Button>
             )}
 
-            {/* Draft Actions: Edit & Kirim untuk Approval */}
-            {isDraft && (
-              <>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                  title="Ubah Draft PO"
-                  onClick={() => handleOpenEdit(po)}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
-                  title="Kirim untuk Approval Atasan"
-                  onClick={() => handleSendForApproval(po)}
-                >
-                  <Send className="h-3 w-3" /> Kirim
-                </Button>
-              </>
+            {/* Draft / Revised / Rejected Actions sesuai siklus 5-status */}
+            {(isDraft || isRevised || isRejected) && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                title={isRejected ? "Revisi PO" : isRevised ? "Edit Revisi PO" : "Ubah Draft PO"}
+                onClick={() => handleOpenEdit(po)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+            )}
+            {(isDraft || isRevised) && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
+                title="Kirim untuk Approval Atasan"
+                onClick={() => handleSendForApproval(po)}
+              >
+                <Send className="h-3 w-3" /> Kirim
+              </Button>
             )}
 
             {/* Approval Actions: Only when Pending and user is authorized */}
@@ -1417,30 +1420,35 @@ export default function PurchaseOrdersPage() {
               </Button>
 
               <div className="flex items-center gap-2">
-                {/* Draft Actions */}
-                {(selectedPo.status || "").toLowerCase() === "draft" && (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 text-xs font-semibold"
-                      onClick={() => {
-                        const toEdit = selectedPo;
-                        setSelectedPo(null);
-                        handleOpenEdit(toEdit);
-                      }}
-                    >
-                      <Edit className="h-3.5 w-3.5" /> Edit Draft
-                    </Button>
-                    <Button
-                      variant="gradient"
-                      size="sm"
-                      className="gap-1.5 text-xs font-semibold"
-                      onClick={() => handleSendForApproval(selectedPo)}
-                    >
-                      <Send className="h-3.5 w-3.5" /> Kirim untuk Approval
-                    </Button>
-                  </>
+                {/* Draft / Revised / Rejected Actions */}
+                {["draft", "revised", "rejected"].includes((selectedPo.status || "").toLowerCase()) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                    onClick={() => {
+                      const toEdit = selectedPo;
+                      setSelectedPo(null);
+                      handleOpenEdit(toEdit);
+                    }}
+                  >
+                    <Edit className="h-3.5 w-3.5" />{" "}
+                    {(selectedPo.status || "").toLowerCase() === "rejected"
+                      ? "Revisi PO"
+                      : (selectedPo.status || "").toLowerCase() === "revised"
+                      ? "Edit Revisi"
+                      : "Edit Draft"}
+                  </Button>
+                )}
+                {["draft", "revised"].includes((selectedPo.status || "").toLowerCase()) && (
+                  <Button
+                    variant="gradient"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                    onClick={() => handleSendForApproval(selectedPo)}
+                  >
+                    <Send className="h-3.5 w-3.5" /> Kirim untuk Approval
+                  </Button>
                 )}
 
                 {/* Approval Actions in Detail */}

@@ -74,6 +74,12 @@ const statusBadge = (status: AssetReassessment["status"], autoApproved?: boolean
           Menunggu Approval
         </span>
       );
+    case "revised":
+      return (
+        <span className="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+          Revised
+        </span>
+      );
     case "rejected":
       return (
         <span className="inline-flex items-center rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-medium text-rose-700">
@@ -127,7 +133,7 @@ export default function AssetDetailPage() {
     newDepreciationFrequency: "monthly" as DepreciationFrequency,
     reason: "",
     supportingNotes: "",
-    submitNow: true,
+    submitNow: false,
   });
   const [simResult, setSimResult] = React.useState<ReassessmentSimulation | null>(null);
   const [simLoading, setSimLoading] = React.useState(false);
@@ -145,17 +151,17 @@ export default function AssetDetailPage() {
   });
   const [fiscalSubmitting, setFiscalSubmitting] = React.useState(false);
 
-  const loadData = React.useCallback(async () => {
+  const loadData = React.useCallback(async (showSpinner = true) => {
     if (!assetId) return;
     try {
-      setLoading(true);
-      setError(null);
+      if (showSpinner) setLoading(true);
       const [assetRes, schedRes, reassRes, auditRes] = await Promise.all([
         assetsApi.getAsset(assetId),
         assetsApi.getSchedule(assetId, activeBook),
         assetsApi.listReassessments({ assetId }),
         assetsApi.listAuditLogs(assetId),
       ]);
+      setError(null);
       setAsset(assetRes.data);
       setSchedule(schedRes.data || []);
       setReassessments(reassRes.data || []);
@@ -168,7 +174,7 @@ export default function AssetDetailPage() {
   }, [assetId, activeBook]);
 
   React.useEffect(() => {
-    loadData();
+    void Promise.resolve().then(() => loadData(false));
   }, [loadData]);
 
   const currentBook: DepreciationBook | undefined = asset?.books?.[activeBook];
@@ -186,7 +192,7 @@ export default function AssetDetailPage() {
       newDepreciationFrequency: book.depreciationFrequency,
       reason: "",
       supportingNotes: "",
-      submitNow: true,
+      submitNow: false,
     });
     setSimResult(null);
     setReassessError(null);
@@ -675,18 +681,20 @@ export default function AssetDetailPage() {
                         {r.rejectionReason && <div className="text-[11px] text-rose-700">Alasan tolak: {r.rejectionReason}</div>}
                       </td>
                       <td className="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+                        {["draft", "revised", "rejected"].includes(r.status) && (
+                          <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => setEditingReassessment(r)}>
+                            <Pencil className="h-3 w-3" /> {r.status === "rejected" ? "Revisi" : "Edit"}
+                          </Button>
+                        )}
+                        {["draft", "revised"].includes(r.status) && (
+                          <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => handleSubmitDraftReassessment(r)}>
+                            <Send className="h-3 w-3" /> Submit
+                          </Button>
+                        )}
                         {r.status === "draft" && (
-                          <>
-                            <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => setEditingReassessment(r)}>
-                              <Pencil className="h-3 w-3" /> Edit
-                            </Button>
-                            <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => handleSubmitDraftReassessment(r)}>
-                              <Send className="h-3 w-3" /> Submit
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-700" onClick={() => handleCancelReassessment(r)}>
-                              Batal
-                            </Button>
-                          </>
+                          <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-700" onClick={() => handleCancelReassessment(r)}>
+                            Batal
+                          </Button>
                         )}
                         {r.status === "pending_approval" && (
                           <>

@@ -2,6 +2,7 @@
 
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Download,
@@ -27,7 +28,6 @@ import {
   Send,
   CreditCard,
   FileCheck,
-  AlertCircle,
   AlertTriangle,
   Scale,
 } from "lucide-react";
@@ -157,12 +157,13 @@ import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-t
 import { usePermission } from "@/lib/hooks/use-permission";
 
 export default function SalesOrdersPage() {
+  const router = useRouter();
   const { canApprove, canViewPrices, roleName } = useNavigationAccess();
-  const { canCreate: canCreateSales, canApprove: canApproveSales, canViewPrices: canViewPricesSales, canEditPrices: canEditPricesSales } = usePermission("sales");
+  const { canCreate: canCreateSales, canApprove: canApproveSales } = usePermission("sales");
   const mayApprove = canApproveSales || canApprove("sales");
   const isOwn = useIsOwnDocument();
   const currentUser = useAppStore((s) => s.currentUser);
-  const { canEditPrices, canSeePrices } = useRole();
+  const { canEditPrices, canSeePrices, isOwner } = useRole();
   const confirm = useConfirm();
   const alert = useAlert();
   const prompt = usePrompt();
@@ -185,13 +186,10 @@ export default function SalesOrdersPage() {
   const [isDownloadingPoDoc, setIsDownloadingPoDoc] = React.useState(false);
   const [dpPaid, setDpPaid] = React.useState(false);
   const [dpPercent, setDpPercent] = React.useState<number>(30);
-  const [dpAmount, setDpAmount] = React.useState("0");
+  const [, setDpAmount] = React.useState("0");
   const [invoiceDocType, setInvoiceDocType] = React.useState<string>("PO_MASUK");
   const [invoiceDocNumber, setInvoiceDocNumber] = React.useState("");
   const [invoiceDocAttachment, setInvoiceDocAttachment] = React.useState("");
-  const [isUploadingInvoiceDoc, setIsUploadingInvoiceDoc] = React.useState(false);
-  const [uploadedInvoiceDocFileName, setUploadedInvoiceDocFileName] = React.useState<string | null>(null);
-  const [uploadedInvoiceDocFileSize, setUploadedInvoiceDocFileSize] = React.useState<number | null>(null);
   const invoiceDocFileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Post-approval Upload states (when SO was approved without DP)
@@ -228,7 +226,7 @@ export default function SalesOrdersPage() {
   const [productionStatus, setProductionStatus] = React.useState<ProductionStatus>("not_started");
   const [selectedShipAddrId, setSelectedShipAddrId] = React.useState("");
   const [warehouseStock, setWarehouseStock] = React.useState<{ warehouseId: string; items: StockLevelItem[]; error: boolean } | null>(null);
-  const [stockReload, setStockReload] = React.useState(0);
+  const [stockReload] = React.useState(0);
   const stockLoading = !!newWarehouseId && warehouseStock?.warehouseId !== newWarehouseId;
   const stockError = warehouseStock?.warehouseId === newWarehouseId && warehouseStock.error;
   const warehouseProducts = products.map((product) => {
@@ -295,6 +293,16 @@ export default function SalesOrdersPage() {
     return () => { cancelled = true; };
   }, [isCreateOpen, customerReload]);
 
+  const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
+  const [taxRates, setTaxRates] = React.useState<TaxRateItem[]>([]);
+  const [selectedPaymentTermId, setSelectedPaymentTermId] = React.useState("");
+  const [selectedPaymentTerm, setSelectedPaymentTerm] = React.useState("");
+  const [selectedTaxRateId, setSelectedTaxRateId] = React.useState("");
+  const [selectedVatRate, setSelectedVatRate] = React.useState(12);
+  const [applyPpn, setApplyPpn] = React.useState(true);
+  const [discountPercent, setDiscountPercent] = React.useState("0");
+  const [discountType, setDiscountType] = React.useState<"percent" | "amount">("percent");
+
   const loadCatalog = React.useCallback(() => {
     (async () => {
       const allProducts: ProductItem[] = [];
@@ -354,16 +362,6 @@ export default function SalesOrdersPage() {
   React.useEffect(() => {
     loadCatalog();
   }, [loadCatalog]);
-
-  const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
-  const [taxRates, setTaxRates] = React.useState<TaxRateItem[]>([]);
-  const [selectedPaymentTermId, setSelectedPaymentTermId] = React.useState("");
-  const [selectedPaymentTerm, setSelectedPaymentTerm] = React.useState("");
-  const [selectedTaxRateId, setSelectedTaxRateId] = React.useState("");
-  const [selectedVatRate, setSelectedVatRate] = React.useState(12);
-  const [applyPpn, setApplyPpn] = React.useState(true);
-  const [discountPercent, setDiscountPercent] = React.useState("0");
-  const [discountType, setDiscountType] = React.useState<"percent" | "amount">("percent");
 
   const subtotalAmount = React.useMemo(
     () => orderLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0),
@@ -510,47 +508,6 @@ export default function SalesOrdersPage() {
     } finally {
       setIsDownloadingPoDoc(false);
     }
-  };
-
-  const handleInvoiceDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 10 * 1024 * 1024) {
-      await alert({
-        title: "Ukuran File Terlalu Besar",
-        message: "Maksimal ukuran dokumen adalah 10 MB.",
-        variant: "destructive",
-      });
-      if (invoiceDocFileInputRef.current) invoiceDocFileInputRef.current.value = "";
-      return;
-    }
-
-    setIsUploadingInvoiceDoc(true);
-    try {
-      const res = await salesApi.uploadAttachment(file);
-      if (res.data) {
-        setInvoiceDocAttachment(res.data.key);
-        setUploadedInvoiceDocFileName(res.data.filename);
-        setUploadedInvoiceDocFileSize(res.data.size);
-      }
-    } catch (err) {
-      await alert({
-        title: "Gagal Mengunggah Dokumen",
-        message: err instanceof Error ? err.message : "Gagal mengunggah dokumen ke Cloudflare R2.",
-        variant: "destructive",
-      });
-      if (invoiceDocFileInputRef.current) invoiceDocFileInputRef.current.value = "";
-    } finally {
-      setIsUploadingInvoiceDoc(false);
-    }
-  };
-
-  const handleRemoveInvoiceDoc = () => {
-    setInvoiceDocAttachment("");
-    setUploadedInvoiceDocFileName(null);
-    setUploadedInvoiceDocFileSize(null);
-    if (invoiceDocFileInputRef.current) invoiceDocFileInputRef.current.value = "";
   };
 
   const handleDownloadInvoiceAttachment = async (order: SalesOrder) => {
@@ -717,9 +674,12 @@ export default function SalesOrdersPage() {
     let cancelled = false;
 
     if (!selectedOrder?.customerPoAttachment) {
-      setPreviewUrl(null);
-      setPreviewFileType(null);
-      setPreviewError(null);
+      void Promise.resolve().then(() => {
+        if (cancelled) return;
+        setPreviewUrl(null);
+        setPreviewFileType(null);
+        setPreviewError(null);
+      });
       return;
     }
 
@@ -729,18 +689,26 @@ export default function SalesOrdersPage() {
     const isImg = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext);
     const isPdf = ext === "pdf";
     const fileType = isImg ? "image" : isPdf ? "pdf" : "other";
-    setPreviewFileType(fileType);
+    void Promise.resolve().then(() => {
+      if (!cancelled) setPreviewFileType(fileType);
+    });
 
     // If external full URL and not a storage key
     if (att.startsWith("http://") || att.startsWith("https://")) {
-      setPreviewUrl(att);
-      setPreviewLoading(false);
-      setPreviewError(null);
+      void Promise.resolve().then(() => {
+        if (cancelled) return;
+        setPreviewUrl(att);
+        setPreviewLoading(false);
+        setPreviewError(null);
+      });
       return;
     }
 
-    setPreviewLoading(true);
-    setPreviewError(null);
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setPreviewLoading(true);
+      setPreviewError(null);
+    });
 
     salesApi
       .downloadAttachment(selectedOrder.id)
@@ -921,7 +889,8 @@ export default function SalesOrdersPage() {
                       ? "tokopedia"
                       : undefined;
             const isPos = ch === "pos";
-            const isQuotation = ch.includes("quotation") || Boolean(o.invoiceDocType === "PI" || (o as any).quotationId || (o as any).quotationNumber);
+            const orderMeta = o as { quotationId?: string; quotationNumber?: string };
+            const isQuotation = ch.includes("quotation") || Boolean(o.invoiceDocType === "PI" || orderMeta.quotationId || orderMeta.quotationNumber);
             return {
             id: o.id,
             orderNumber: o.orderNumber,
@@ -985,7 +954,7 @@ export default function SalesOrdersPage() {
         console.error("Failed to load sales orders", err);
         setLoadError("Gagal memuat sales order dari server.");
       });
-  }, [products, mapOrder]);
+  }, [mapOrder]);
 
   const fetchApprovals = React.useCallback(() => {
     approvalApi
@@ -1017,7 +986,7 @@ export default function SalesOrdersPage() {
     };
     const inList = orders.find((x) => x.id === id);
     if (inList) {
-      setSelectedOrder(inList);
+      void Promise.resolve().then(() => setSelectedOrder(inList));
       clearParam();
       return;
     }
@@ -1161,6 +1130,8 @@ export default function SalesOrdersPage() {
       result = result.filter((so) => (so.status || "").toLowerCase() === "rejected");
     } else if (selectedStatusFilter === "draft") {
       result = result.filter((so) => (so.status || "").toLowerCase() === "draft");
+    } else if (selectedStatusFilter === "revised") {
+      result = result.filter((so) => (so.status || "").toLowerCase() === "revised");
     } else if (selectedStatusFilter === "pending_approval") {
       result = result.filter(
         (so) =>
@@ -1175,17 +1146,13 @@ export default function SalesOrdersPage() {
       );
     }
     return result;
-  }, [selectedChannel, selectedStatusFilter, orders]);
-
-  const rejectedCount = React.useMemo(
-    () => orders.filter((so) => (so.status || "").toLowerCase() === "rejected").length,
-    [orders]
-  );
+  }, [selectedChannel, selectedStatusFilter, orders, allProducts.length, productMap]);
 
   const statusCounts = React.useMemo(() => {
     return {
       all: orders.length,
       draft: orders.filter((so) => (so.status || "").toLowerCase() === "draft").length,
+      revised: orders.filter((so) => (so.status || "").toLowerCase() === "revised").length,
       pending_approval: orders.filter(
         (so) =>
           (so.status || "").toLowerCase() === "pending_approval" ||
@@ -1379,8 +1346,6 @@ export default function SalesOrdersPage() {
     setInvoiceDocType("CI");
     setInvoiceDocNumber("");
     setInvoiceDocAttachment("");
-    setUploadedInvoiceDocFileName(null);
-    setUploadedInvoiceDocFileSize(null);
     if (invoiceDocFileInputRef.current) invoiceDocFileInputRef.current.value = "";
     setDpPaid(false);
     setDpPercent(30);
@@ -1605,8 +1570,12 @@ export default function SalesOrdersPage() {
       header: "Aksi",
       align: "right",
       render: (so) => {
-        const isDraft = so.status === "draft";
-        const isPending = so.status === "pending_approval";
+        const normStatus = (so.status || "").toLowerCase();
+        const isDraft = normStatus === "draft";
+        const isRevised = normStatus === "revised";
+        const isRejected = normStatus === "rejected";
+        const isApproved = normStatus === "approved" || normStatus === "confirmed";
+        const isPending = normStatus === "pending_approval";
         const canAct =
           isPending &&
           mayApprove &&
@@ -1656,27 +1625,38 @@ export default function SalesOrdersPage() {
               </Button>
             )}
 
-            {(isDraft || so.status === "rejected") && so.editable && (
-              <>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                  title={so.status === "rejected" ? "Edit & Ajukan Ulang SO Ditolak" : "Edit Draft SO"}
-                  onClick={() => handleOpenEditOrder(so)}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
-                  title="Kirim untuk Approval Atasan"
-                  onClick={() => handleSendForApproval(so)}
-                >
-                  <Send className="h-3 w-3" /> Kirim
-                </Button>
-              </>
+            {(isDraft || isRevised || isRejected) && so.editable && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                title={isRejected ? "Revisi SO Ditolak" : isRevised ? "Edit Revisi SO" : "Edit Draft SO"}
+                onClick={() => handleOpenEditOrder(so)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+            )}
+            {(isDraft || isRevised) && so.editable && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
+                title="Kirim untuk Approval Atasan"
+                onClick={() => handleSendForApproval(so)}
+              >
+                <Send className="h-3 w-3" /> Kirim
+              </Button>
+            )}
+            {isApproved && isOwner && so.editable && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-amber-700 hover:bg-amber-50"
+                title="Edit SO (Khusus Owner)"
+                onClick={() => handleOpenEditOrder(so)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
             )}
 
             {canAct && (
@@ -1841,6 +1821,7 @@ export default function SalesOrdersPage() {
         {[
           { id: "all", label: "Semua Status", count: statusCounts.all },
           { id: "draft", label: "Draft", count: statusCounts.draft },
+          { id: "revised", label: "Revised", count: statusCounts.revised },
           { id: "pending_approval", label: "Menunggu Approval", count: statusCounts.pending_approval },
           { id: "approved", label: "Disetujui (Approved)", count: statusCounts.approved },
           { id: "rejected", label: "Ditolak (Rejected)", count: statusCounts.rejected, alert: true },
@@ -2229,6 +2210,7 @@ export default function SalesOrdersPage() {
                     <div className="space-y-2">
                       {previewFileType === "image" && (
                         <div className="flex items-center justify-center bg-slate-900/5 rounded-lg border border-border p-3 overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={previewUrl}
                             alt="Lampiran PO Customer"
@@ -2480,27 +2462,42 @@ export default function SalesOrdersPage() {
                     </Button>
                   )}
 
-                  {/* Draft or Rejected Actions */}
-                  {(selectedOrder.status === "draft" || selectedOrder.status === "rejected") && selectedOrder.editable && (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleOpenEditOrder(selectedOrder)}
-                      >
-                        <Edit className="h-3.5 w-3.5 mr-1" />
-                        {selectedOrder.status === "rejected" ? "Edit & Ajukan Ulang" : "Edit Sales Order"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="gradient"
-                        size="sm"
-                        onClick={() => handleSendForApproval(selectedOrder)}
-                      >
-                        <Send className="h-3.5 w-3.5 mr-1" /> Kirim untuk Approval
-                      </Button>
-                    </>
+                  {/* Draft, Revised, or Rejected Actions */}
+                  {["draft", "revised", "rejected"].includes((selectedOrder.status || "").toLowerCase()) && selectedOrder.editable && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenEditOrder(selectedOrder)}
+                    >
+                      <Edit className="h-3.5 w-3.5 mr-1" />
+                      {(selectedOrder.status || "").toLowerCase() === "rejected"
+                        ? "Revisi Sales Order"
+                        : (selectedOrder.status || "").toLowerCase() === "revised"
+                        ? "Edit Revisi"
+                        : "Edit Sales Order"}
+                    </Button>
+                  )}
+                  {["draft", "revised"].includes((selectedOrder.status || "").toLowerCase()) && selectedOrder.editable && (
+                    <Button
+                      type="button"
+                      variant="gradient"
+                      size="sm"
+                      onClick={() => handleSendForApproval(selectedOrder)}
+                    >
+                      <Send className="h-3.5 w-3.5 mr-1" /> Kirim untuk Approval
+                    </Button>
+                  )}
+                  {["approved", "confirmed"].includes((selectedOrder.status || "").toLowerCase()) && isOwner && selectedOrder.editable && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="border-amber-300 text-amber-800 hover:bg-amber-50"
+                      onClick={() => handleOpenEditOrder(selectedOrder)}
+                    >
+                      <Edit className="h-3.5 w-3.5 mr-1" /> Edit SO (Owner)
+                    </Button>
                   )}
 
                   {/* Approval Actions in Detail */}
@@ -2539,12 +2536,12 @@ export default function SalesOrdersPage() {
                       </>
                     )}
 
-                  {selectedOrder.status !== "draft" && selectedOrder.editable && (
+                  {["approved", "confirmed"].includes((selectedOrder.status || "").toLowerCase()) && selectedOrder.editable && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => { window.location.href = "/sales/deliveries"; }}
+                      onClick={() => { router.push("/sales/deliveries"); }}
                     >
                       Create Delivery
                     </Button>
@@ -2580,7 +2577,7 @@ export default function SalesOrdersPage() {
                     }`}
                     onClick={() => {
                       if (!isEligibleForPR(selectedOrder)) return;
-                      window.location.href = `/procurement/purchase-requests?fromSoId=${selectedOrder.id}&fromSoNo=${selectedOrder.orderNumber}`;
+                      router.push(`/procurement/purchase-requests?fromSoId=${selectedOrder.id}&fromSoNo=${selectedOrder.orderNumber}`);
                     }}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -2605,7 +2602,7 @@ export default function SalesOrdersPage() {
                     }`}
                     onClick={() => {
                       if (!isEligibleForPR(selectedOrder)) return;
-                      window.location.href = `/procurement/purchase-orders?fromSoId=${selectedOrder.id}&fromSoNo=${selectedOrder.orderNumber}`;
+                      router.push(`/procurement/purchase-orders?fromSoId=${selectedOrder.id}&fromSoNo=${selectedOrder.orderNumber}`);
                     }}
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
@@ -3175,11 +3172,6 @@ export default function SalesOrdersPage() {
                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"
                   onChange={async (e) => {
                     await handlePoFileUpload(e);
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setUploadedInvoiceDocFileName(file.name);
-                      setUploadedInvoiceDocFileSize(file.size);
-                    }
                   }}
                   disabled={isUploadingPoDoc}
                 />

@@ -28,8 +28,6 @@ export default function AssetReassessmentsPage() {
 
   React.useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError(null);
     assetsApi
       .listReassessments({
         status: statusFilter || undefined,
@@ -37,6 +35,7 @@ export default function AssetReassessmentsPage() {
       })
       .then((res) => {
         if (!alive) return;
+        setError(null);
         setItems(res.data || []);
       })
       .catch((e: unknown) => {
@@ -183,6 +182,7 @@ export default function AssetReassessmentsPage() {
           >
             <option value="">Semua Status</option>
             <option value="draft">Draft</option>
+            <option value="revised">Revised</option>
             <option value="pending_approval">Menunggu Approval</option>
             <option value="approved">Disetujui / Auto-Approved</option>
             <option value="rejected">Ditolak</option>
@@ -268,6 +268,10 @@ export default function AssetReassessmentsPage() {
                           <Clock className="h-3 w-3" />
                           Menunggu Approval
                         </span>
+                      ) : r.status === "revised" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                          Revised
+                        </span>
                       ) : r.status === "rejected" ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-medium text-rose-700">
                           <XCircle className="h-3 w-3" />
@@ -280,18 +284,20 @@ export default function AssetReassessmentsPage() {
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+                      {["draft", "revised", "rejected"].includes(r.status) && (
+                        <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => setEditingReassessment(r)}>
+                          <Pencil className="h-3 w-3" /> {r.status === "rejected" ? "Revisi" : "Edit"}
+                        </Button>
+                      )}
+                      {["draft", "revised"].includes(r.status) && (
+                        <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => handleSubmit(r)}>
+                          <Send className="h-3 w-3" /> Submit
+                        </Button>
+                      )}
                       {r.status === "draft" && (
-                        <>
-                          <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => setEditingReassessment(r)}>
-                            <Pencil className="h-3 w-3" /> Edit
-                          </Button>
-                          <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={() => handleSubmit(r)}>
-                            <Send className="h-3 w-3" /> Submit
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-700" onClick={() => handleCancel(r)}>
-                            Batal
-                          </Button>
-                        </>
+                        <Button size="sm" variant="ghost" className="h-7 text-[11px] text-rose-700" onClick={() => handleCancel(r)}>
+                          Batal
+                        </Button>
                       )}
                       {r.status === "pending_approval" && (
                         <>

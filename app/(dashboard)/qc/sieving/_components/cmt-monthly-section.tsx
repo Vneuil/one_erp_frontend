@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Eye,
+  Pencil,
   Plus,
   Send,
   Trash2,
@@ -62,6 +63,12 @@ function statusBadge(status?: string) {
           Menunggu Verifikasi
         </span>
       );
+    case "revised":
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          Revised
+        </span>
+      );
     case "rejected":
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800">
@@ -98,8 +105,8 @@ export function CMTMonthlySection({
   onClearInitialOpenMonthlyId,
 }: CMTMonthlySectionProps) {
   const alert = useAlert();
-  const confirm = useConfirm();
   const prompt = usePrompt();
+  const confirm = useConfirm();
   const [creating, setCreating] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [notesInput, setNotesInput] = React.useState("");
@@ -134,11 +141,28 @@ export function CMTMonthlySection({
   }, [alert]);
 
   React.useEffect(() => {
-    if (initialOpenMonthlyId) {
-      void openDetail(initialOpenMonthlyId);
-      onClearInitialOpenMonthlyId?.();
-    }
-  }, [initialOpenMonthlyId, openDetail, onClearInitialOpenMonthlyId]);
+    if (!initialOpenMonthlyId) return;
+    let cancelled = false;
+    void qcApi
+      .getMagnetTrapMonthly(initialOpenMonthlyId)
+      .then((res) => {
+        if (!cancelled && res.data) {
+          setDetailData(res.data);
+          setVerifyComments("");
+          setApprovalReq(null);
+          setIsDetailOpen(true);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) void alert(formatActionError("Gagal memuat detail verifikasi bulanan", err));
+      })
+      .finally(() => {
+        if (!cancelled) onClearInitialOpenMonthlyId?.();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialOpenMonthlyId, alert, onClearInitialOpenMonthlyId]);
 
   const handleCreateMonthly = async () => {
     setCreating(true);
@@ -183,6 +207,27 @@ export function CMTMonthlySection({
       onRefresh();
     } catch (err) {
       await alert(formatActionError("Gagal mengajukan verifikasi bulanan", err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReviseMonthly = async (v: MagnetTrapMonthlyVerification) => {
+    const notes = await prompt({
+      title: `Revisi Verifikasi Bulanan ${v.documentNo}`,
+      message: "Masukkan catatan revisi (status akan berubah menjadi Revised dan siap diajukan ulang):",
+      defaultValue: v.notes || "",
+      confirmText: "Simpan Revisi",
+      cancelText: "Batal",
+    });
+    if (notes === null) return;
+    setBusyId(v.id);
+    try {
+      await qcApi.updateMagnetTrapMonthly(v.id, { notes });
+      setIsDetailOpen(false);
+      onRefresh();
+    } catch (err) {
+      await alert(formatActionError("Gagal merevisi verifikasi bulanan", err));
     } finally {
       setBusyId(null);
     }
@@ -362,7 +407,9 @@ export function CMTMonthlySection({
               </thead>
               <tbody className="divide-y divide-border">
                 {verifications.map((v) => {
-                  const isDraftOrRejected =
+                  const canSubmitMonthly =
+                    v.approvalStatus === "draft" || v.approvalStatus === "revised";
+                  const canDeleteMonthly =
                     v.approvalStatus === "draft" || v.approvalStatus === "rejected";
                   return (
                     <tr key={v.id} className="hover:bg-slate-50/70">
@@ -408,7 +455,18 @@ export function CMTMonthlySection({
                           >
                             <Eye className="h-3 w-3" /> Detail
                           </Button>
-                          {isDraftOrRejected && canSubmit && (
+                          {v.approvalStatus === "rejected" && (canSubmit || canDelete) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === v.id}
+                              onClick={() => handleReviseMonthly(v)}
+                              className="h-7 px-2 text-[11px] gap-1 text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                            >
+                              <Pencil className="h-3 w-3" /> Revisi
+                            </Button>
+                          )}
+                          {canSubmitMonthly && canSubmit && (
                             <Button
                               size="sm"
                               variant="gradient"
@@ -419,7 +477,7 @@ export function CMTMonthlySection({
                               <Send className="h-3 w-3" /> Ajukan
                             </Button>
                           )}
-                          {isDraftOrRejected && canDelete && (
+                          {canDeleteMonthly && canDelete && (
                             <Button
                               size="sm"
                               variant="ghost"
@@ -614,9 +672,20 @@ export function CMTMonthlySection({
             <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(false)}>
               Tutup
             </Button>
+            {detailData && detailData.verification.approvalStatus === "rejected" && (canSubmit || canDelete) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busyId === detailData.verification.id}
+                onClick={() => handleReviseMonthly(detailData.verification)}
+                className="gap-1 text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Revisi
+              </Button>
+            )}
             {detailData &&
               (detailData.verification.approvalStatus === "draft" ||
-                detailData.verification.approvalStatus === "rejected") &&
+                detailData.verification.approvalStatus === "revised") &&
               canSubmit && (
                 <Button
                   variant="gradient"

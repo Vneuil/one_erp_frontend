@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Download, Wallet, History, Ban, Printer, Truck } from "lucide-react";
+import { Plus, Download, Wallet, History, Ban, Printer, Truck, Eye, Edit, Send, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -9,7 +9,11 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { usePrompt } from "@/components/shared/confirm-modal";
+import { usePrompt, useConfirm, useAlert } from "@/components/shared/confirm-modal";
+import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
+import type { ApprovalRequest } from "@/lib/api/approval";
+import { useNavigationAccess } from "@/providers/navigation-access";
+import { useAppStore } from "@/stores/app-store";
 import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { bankingApi, BankAccountItem, BankAccountOptionItem } from "@/lib/api/banking";
@@ -71,6 +75,16 @@ export default function InvoicesPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   const prompt = usePrompt();
+  const confirm = useConfirm();
+  const alert = useAlert();
+  const { canApprove, roleName } = useNavigationAccess();
+  const currentUser = useAppStore((s) => s.currentUser);
+  const mayApprove = canApprove("sales");
+  const [editingInv, setEditingInv] = React.useState<InvoiceItem | null>(null);
+  const [selectedInv, setSelectedInv] = React.useState<InvoiceItem | null>(null);
+  const [activeApproval, setActiveApproval] = React.useState<ApprovalRequest | null>(null);
+  const [actingId, setActingId] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [payTarget, setPayTarget] = React.useState<InvoiceItem | null>(null);
   const [payAmount, setPayAmount] = React.useState(0);
   const [payBankAccountId, setPayBankAccountId] = React.useState("");
@@ -91,8 +105,16 @@ export default function InvoicesPage() {
     salesApi
       .listInvoices({ perPage: 100 })
       .then((res) => {
-        setInvoices(res.data || []);
+        const list = res.data || [];
+        setInvoices(list);
         setLoadError(null);
+        if (typeof window !== "undefined") {
+          const targetId = new URLSearchParams(window.location.search).get("id");
+          if (targetId) {
+            const match = list.find((item) => item.id === targetId);
+            if (match) setSelectedInv(match);
+          }
+        }
       })
       .catch((err) => {
         console.error("Failed to load sales invoices", err);
@@ -147,6 +169,49 @@ export default function InvoicesPage() {
     );
   };
 
+  const resetInvoiceForm = () => {
+    setEditingInv(null);
+    setCustomerName("");
+    setCustomerId("");
+    setTotalAmount("");
+    setDueDate("");
+    setPaymentTermId("");
+    setPaymentTerm("");
+    setAdjust(noAdjustments);
+    setSalesOrderId("");
+    setInvoiceBankAccountId("");
+    setShippingCourier("");
+    setCustomCourierMode(false);
+    setInvoiceNotes("");
+    setFormError(null);
+  };
+
+  const openEditInvoice = (inv: InvoiceItem) => {
+    setEditingInv(inv);
+    setCustomerName(inv.customerName);
+    setCustomerId(inv.customerId || "");
+    setTotalAmount(String(inv.subtotal && inv.subtotal > 0 ? inv.subtotal : inv.totalAmount));
+    setDueDate(inv.dueDate || "");
+    setPaymentTermId(inv.paymentTermId || "");
+    setPaymentTerm(inv.paymentTerm || "");
+    setAdjust({
+      ...noAdjustments,
+      discountType: "amount",
+      discountValue: inv.discountAmount || 0,
+      additionalCost: inv.additionalCost || 0,
+      applyVat: Boolean(inv.vatAmount && inv.vatAmount > 0),
+      vatOtherValueBase: inv.vatOtherValueBase ?? true,
+    });
+    setSalesOrderId(inv.salesOrderId || "");
+    setInvoiceBankAccountId(inv.bankAccountId || "");
+    const courier = (inv.shippingCourier || "").trim();
+    setShippingCourier(courier);
+    setCustomCourierMode(Boolean(courier && !shippingMethodValues.includes(courier)));
+    setInvoiceNotes(inv.notes || "");
+    setFormError(null);
+    setIsIssueOpen(true);
+  };
+
   const handleIssueInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName) {
@@ -158,7 +223,7 @@ export default function InvoicesPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
-      await salesApi.createInvoice({
+      const payload = {
         customerId: customerId || undefined,
         customerName,
         totalAmount: Number(totalAmount),
@@ -170,25 +235,91 @@ export default function InvoicesPage() {
         bankAccountId: invoiceBankAccountId || undefined,
         shippingCourier: shippingCourier.trim() || undefined,
         notes: invoiceNotes.trim() || undefined,
-      });
+      };
+      if (editingInv) {
+        const res = await salesApi.updateInvoice(editingInv.id, payload);
+        setNotice(
+          res.data?.status === "revised"
+            ? `Faktur ${res.data.invoiceNumber} berhasil direvisi (status: Revised). Kirim ulang untuk approval.`
+            : `Draft faktur ${res.data?.invoiceNumber || editingInv.invoiceNumber} diperbarui.`
+        );
+      } else {
+        const res = await salesApi.createInvoice(payload);
+        setNotice(`Draft faktur ${res.data?.invoiceNumber || ""} berhasil dibuat. Periksa lalu kirim untuk approval.`);
+      }
       fetchInvoices();
       setIsIssueOpen(false);
-      setCustomerName("");
-      setCustomerId("");
-      setTotalAmount("");
-      setDueDate("");
-      setPaymentTermId("");
-      setPaymentTerm("");
-      setAdjust(noAdjustments);
-      setSalesOrderId("");
-      setInvoiceBankAccountId("");
-      setShippingCourier("");
-      setCustomCourierMode(false);
-      setInvoiceNotes("");
+      resetInvoiceForm();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal menerbitkan invoice");
+      setFormError(err instanceof Error ? err.message : "Gagal menyimpan invoice");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmitInvoice = async (inv: InvoiceItem) => {
+    const ok = await confirm({
+      title: "Kirim Faktur untuk Approval",
+      message: `Kirim ${inv.invoiceNumber} ke Approval Engine? Setelah dikirim, faktur tidak dapat di-edit.`,
+      confirmText: "Kirim Sekarang",
+    });
+    if (!ok) return;
+    setActingId(inv.id);
+    try {
+      const res = await salesApi.submitInvoice(inv.id);
+      const st = res.data?.status || "pending_approval";
+      setNotice(
+        st === "approved"
+          ? `Faktur ${inv.invoiceNumber} langsung disetujui dan diposting ke jurnal GL.`
+          : `Faktur ${inv.invoiceNumber} dikirim ke antrean approval.`
+      );
+      setSelectedInv(null);
+      fetchInvoices();
+    } catch (err) {
+      await alert({ title: "Gagal Mengirim Faktur", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleApproveInvoice = async (inv: InvoiceItem) => {
+    const ok = await confirm({
+      title: "Setujui Faktur Penjualan",
+      message: `Setujui faktur ${inv.invoiceNumber}?`,
+      confirmText: "Setujui",
+    });
+    if (!ok) return;
+    setActingId(inv.id);
+    try {
+      await salesApi.approveInvoice(inv.id);
+      setNotice(`Faktur ${inv.invoiceNumber} disetujui.`);
+      setSelectedInv(null);
+      fetchInvoices();
+    } catch (err) {
+      await alert({ title: "Gagal Menyetujui", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleRejectInvoice = async (inv: InvoiceItem) => {
+    const reason = await prompt({
+      title: `Tolak Faktur ${inv.invoiceNumber}`,
+      message: "Masukkan alasan penolakan:",
+      variant: "destructive",
+      confirmText: "Tolak Faktur",
+    });
+    if (reason === null) return;
+    setActingId(inv.id);
+    try {
+      await salesApi.rejectInvoice(inv.id, reason);
+      setNotice(`Faktur ${inv.invoiceNumber} ditolak.`);
+      setSelectedInv(null);
+      fetchInvoices();
+    } catch (err) {
+      await alert({ title: "Gagal Menolak", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    } finally {
+      setActingId(null);
     }
   };
 
@@ -366,40 +497,78 @@ export default function InvoicesPage() {
     {
       key: "id",
       header: "Aksi",
-      render: (inv) => (
-        <div className="flex items-center gap-1.5">
-          {inv.outstanding > 0 ? (
+      render: (inv) => {
+        const s = (inv.status || "").toLowerCase();
+        const isDraft = s === "draft";
+        const isRevised = s === "revised";
+        const isRejected = s === "rejected";
+        const isPayable = ["approved", "pending", "partial", "overdue"].includes(s) && inv.outstanding > 0;
+        return (
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setSelectedInv(inv)}
+              className="h-7 w-7 text-muted-foreground hover:text-brand-primary"
+              title="Detail & Timeline Approval"
+            >
+              <Eye className="h-3.5 w-3.5" />
+            </Button>
+            {(isDraft || isRevised || isRejected) && (
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => openEditInvoice(inv)}
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                title={isRejected ? "Revisi Faktur" : "Edit Faktur"}
+              >
+                <Edit className="h-3.5 w-3.5" />
+              </Button>
+            )}
+            {(isDraft || isRevised) && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actingId === inv.id}
+                onClick={() => handleSubmitInvoice(inv)}
+                className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
+              >
+                <Send className="h-3 w-3" /> Kirim
+              </Button>
+            )}
+            {isPayable ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => openPayDialog(inv)}
+                className="h-7 gap-1 text-[11px] font-bold"
+              >
+                <Wallet className="h-3 w-3" /> Bayar
+              </Button>
+            ) : s === "paid" || (["approved", "pending", "partial", "overdue"].includes(s) && inv.outstanding <= 0) ? (
+              <span className="text-[11px] text-emerald-600 font-semibold">Lunas</span>
+            ) : null}
             <Button
               size="sm"
-              variant="outline"
-              onClick={() => openPayDialog(inv)}
-              className="h-7 gap-1 text-[11px] font-bold"
+              variant="ghost"
+              onClick={() => openHistoryDialog(inv)}
+              className="h-7 gap-1 text-[11px]"
+              title="Riwayat Pembayaran"
             >
-              <Wallet className="h-3 w-3" /> Bayar
+              <History className="h-3 w-3" /> Riwayat
             </Button>
-          ) : (
-            <span className="text-[11px] text-emerald-600 font-semibold">Lunas</span>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => openHistoryDialog(inv)}
-            className="h-7 gap-1 text-[11px]"
-            title="Riwayat Pembayaran"
-          >
-            <History className="h-3 w-3" /> Riwayat
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setPrintTarget(inv)}
-            className="h-7 gap-1 text-[11px]"
-            title="Cetak / simpan PDF"
-          >
-            <Printer className="h-3 w-3" /> PDF
-          </Button>
-        </div>
-      ),
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setPrintTarget(inv)}
+              className="h-7 gap-1 text-[11px]"
+              title="Cetak / simpan PDF"
+            >
+              <Printer className="h-3 w-3" /> PDF
+            </Button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -416,11 +585,21 @@ export default function InvoicesPage() {
           variant="gradient"
           size="sm"
           className="h-9 gap-1.5 text-xs font-semibold"
-          onClick={() => setIsIssueOpen(true)}
+          onClick={() => {
+            resetInvoiceForm();
+            setIsIssueOpen(true);
+          }}
         >
-          <Plus className="h-3.5 w-3.5" /> Issue Invoice
+          <Plus className="h-3.5 w-3.5" /> Buat Draft Invoice
         </Button>
       </PageHeader>
+
+      {notice && (
+        <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center justify-between">
+          <span>{notice}</span>
+          <button onClick={() => setNotice(null)} className="text-emerald-700 hover:text-emerald-950">×</button>
+        </div>
+      )}
 
       {loadError && (
         <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -435,7 +614,19 @@ export default function InvoicesPage() {
         searchPlaceholder="Search invoice number or customer..."
       />
 
-      <GlobalModal open={isIssueOpen} onOpenChange={setIsIssueOpen} size="xl" title="Issue Invoice">
+      <GlobalModal
+        open={isIssueOpen}
+        onOpenChange={(open) => {
+          setIsIssueOpen(open);
+          if (!open) resetInvoiceForm();
+        }}
+        size="xl"
+        title={
+          editingInv
+            ? `${editingInv.status === "rejected" ? "Revisi" : "Edit"} Faktur (${editingInv.invoiceNumber})`
+            : "Buat Draft Invoice"
+        }
+      >
           <form onSubmit={handleIssueInvoice} className="space-y-4">
             {formError && (
               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
@@ -603,11 +794,122 @@ export default function InvoicesPage() {
                 Cancel
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isSubmitting}>
-                {isSubmitting ? "Menyimpan..." : "Issue Invoice"}
+                {isSubmitting
+                  ? "Menyimpan..."
+                  : editingInv
+                  ? editingInv.status === "rejected"
+                    ? "Simpan Revisi"
+                    : "Simpan Perubahan"
+                  : "Simpan Draft"}
               </Button>
             </GlobalModalFooter>
           </form>
         </GlobalModal>
+
+      <GlobalModal
+        open={!!selectedInv}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedInv(null);
+            setActiveApproval(null);
+          }
+        }}
+        size="2xl"
+        title={selectedInv ? `Detail Faktur ${selectedInv.invoiceNumber}` : "Detail Faktur"}
+      >
+        {selectedInv && (
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl border border-border bg-slate-50/70 p-3">
+              <div>
+                <div className="text-muted-foreground">Pelanggan</div>
+                <div className="font-semibold text-foreground">{selectedInv.customerName}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Total Tagihan</div>
+                <div className="font-bold text-foreground">
+                  <MoneyDisplay amount={selectedInv.totalAmount} keepCents currency={selectedInv.currency || "IDR"} />
+                </div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Status</div>
+                <div className="mt-0.5"><StatusBadge status={selectedInv.status} /></div>
+              </div>
+            </div>
+            <ApprovalTimeline
+              documentType="sales_invoice"
+              documentId={selectedInv.id}
+              creatorName={selectedInv.createdByEmail}
+              creatorEmail={selectedInv.createdByEmail}
+              createdAt={selectedInv.invoiceDate}
+              currentStatus={selectedInv.status}
+              rejectionReason={selectedInv.rejectionReason}
+              onRequestLoaded={setActiveApproval}
+            />
+            <GlobalModalFooter className="gap-2">
+              <Button variant="outline" size="sm" onClick={() => setSelectedInv(null)}>
+                Tutup
+              </Button>
+              {["draft", "revised", "rejected"].includes((selectedInv.status || "").toLowerCase()) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
+                  onClick={() => {
+                    const inv = selectedInv;
+                    setSelectedInv(null);
+                    openEditInvoice(inv);
+                  }}
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  {(selectedInv.status || "").toLowerCase() === "rejected" ? "Revisi Faktur" : "Edit"}
+                </Button>
+              )}
+              {["draft", "revised"].includes((selectedInv.status || "").toLowerCase()) && (
+                <Button
+                  variant="gradient"
+                  size="sm"
+                  disabled={actingId === selectedInv.id}
+                  className="gap-1"
+                  onClick={() => handleSubmitInvoice(selectedInv)}
+                >
+                  <Send className="h-3.5 w-3.5" /> Kirim untuk Approval
+                </Button>
+              )}
+              {(selectedInv.status || "").toLowerCase() === "pending_approval" &&
+                mayApprove &&
+                canUserApprove(
+                  currentUser?.role,
+                  currentUser?.email,
+                  selectedInv.createdByEmail,
+                  activeApproval,
+                  selectedInv.status,
+                  { roleName, mayApproveModule: mayApprove }
+                ) && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={actingId === selectedInv.id}
+                      className="gap-1 border-rose-300 text-rose-700 hover:bg-rose-50"
+                      onClick={() => handleRejectInvoice(selectedInv)}
+                    >
+                      <X className="h-3.5 w-3.5" /> Tolak
+                    </Button>
+                    <Button
+                      variant="gradient"
+                      size="sm"
+                      disabled={actingId === selectedInv.id}
+                      className="gap-1"
+                      onClick={() => handleApproveInvoice(selectedInv)}
+                    >
+                      <Check className="h-3.5 w-3.5" /> Setujui
+                    </Button>
+                  </>
+                )}
+            </GlobalModalFooter>
+          </div>
+        )}
+      </GlobalModal>
 
       <GlobalModal
         open={!!payTarget}

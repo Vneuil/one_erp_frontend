@@ -258,12 +258,14 @@ export interface PurchaseInvoiceItem {
   /** DPP and PPN Masukan; zero for invoices without PPN. */
   taxBase?: number;
   vatRate?: number;
+  vatOtherValueBase?: boolean;
   vatAmount?: number;
   vatCreditable?: boolean;
   paidAmount: number;
   creditedAmount?: number;
   outstanding: number;
   status: string;
+  createdByEmail?: string;
   category?: string;
   salesOrderId?: string;
   salesOrderNo?: string;
@@ -542,6 +544,18 @@ export const procurementApi = {
   },
   createPurchaseInvoice: async (data: CreatePurchaseInvoiceInput): Promise<ApiResponse<PurchaseInvoiceItem>> => {
     return apiClient<PurchaseInvoiceItem>("/procurement/invoices", { method: "POST", body: JSON.stringify(data) });
+  },
+  updatePurchaseInvoice: async (id: string, data: CreatePurchaseInvoiceInput): Promise<ApiResponse<PurchaseInvoiceItem>> => {
+    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+  submitPurchaseInvoice: async (id: string): Promise<ApiResponse<PurchaseInvoiceItem>> => {
+    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/submit`, { method: "POST" });
+  },
+  approvePurchaseInvoice: async (id: string, comments?: string): Promise<ApiResponse<PurchaseInvoiceItem>> => {
+    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/approve`, { method: "POST", body: JSON.stringify({ comments }) });
+  },
+  rejectPurchaseInvoice: async (id: string, comments?: string): Promise<ApiResponse<PurchaseInvoiceItem>> => {
+    return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/reject`, { method: "POST", body: JSON.stringify({ comments }) });
   },
   recordInvoicePayment: async (
     id: string,

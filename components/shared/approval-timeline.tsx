@@ -84,7 +84,9 @@ export function ApprovalTimeline({
   onRequestLoaded,
 }: ApprovalTimelineProps) {
   const [request, setRequest] = React.useState<ApprovalRequest | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [loadedKey, setLoadedKey] = React.useState<string>("");
+  const currentKey = documentId ? `${documentType}:${documentId}:${currentStatus}` : "";
+  const isLoading = Boolean(currentKey) && loadedKey !== currentKey;
   const onRequestLoadedRef = React.useRef(onRequestLoaded);
 
   React.useEffect(() => {
@@ -95,7 +97,7 @@ export function ApprovalTimeline({
     let isMounted = true;
     if (!documentId) return;
 
-    setIsLoading(true);
+    const key = `${documentType}:${documentId}:${currentStatus}`;
     approvalApi
       .getActiveRequestForDocument(documentType, documentId)
       .then((res) => {
@@ -109,7 +111,7 @@ export function ApprovalTimeline({
         console.warn("Failed to load approval request for timeline", err);
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        if (isMounted) setLoadedKey(key);
       });
 
     return () => {
@@ -119,6 +121,7 @@ export function ApprovalTimeline({
 
   const normStatus = (currentStatus || "").toLowerCase();
   const isDraft = normStatus === "draft";
+  const isRevised = normStatus === "revised";
   const isPending =
     normStatus === "pending_approval" ||
     normStatus === "pending" ||
@@ -139,6 +142,7 @@ export function ApprovalTimeline({
         </div>
         <span className="text-[11px] font-medium text-muted-foreground">
           {isDraft && "Status Saat Ini: Draft"}
+          {isRevised && "Status Saat Ini: Direvisi (Siap Diajukan Ulang)"}
           {isPending && "Status Saat Ini: Menunggu Approval Atasan"}
           {isApproved && "Status Saat Ini: Selesai Disetujui"}
           {isRejected && "Status Saat Ini: Ditolak"}
@@ -173,6 +177,8 @@ export function ApprovalTimeline({
               className={`absolute -left-6 mt-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-white ${
                 isDraft
                   ? "bg-amber-100 text-amber-700"
+                  : isRevised
+                  ? "bg-indigo-100 text-indigo-700"
                   : "bg-emerald-100 text-emerald-700"
               }`}
             >
@@ -183,6 +189,8 @@ export function ApprovalTimeline({
               <p className="text-[11px] text-muted-foreground">
                 {isDraft
                   ? "Dokumen masih dalam bentuk Draft dan belum diajukan."
+                  : isRevised
+                  ? "Dokumen telah direvisi pasca-penolakan dan siap dikirim ulang untuk approval."
                   : "Dokumen telah diajukan dan masuk ke dalam antrean persetujuan atasan."}
               </p>
             </div>
@@ -194,7 +202,6 @@ export function ApprovalTimeline({
               const isCurrent = isPending && step.levelOrder === request?.currentLevel;
               const isDone = step.status === "approved";
               const isStepRejected = step.status === "rejected";
-              const isWaiting = step.status === "pending" && !isCurrent;
 
               let iconBg = "bg-slate-100 text-slate-500";
               let Icon = UserCheck;

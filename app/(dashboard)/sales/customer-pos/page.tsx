@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Eye, Edit, Send, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, Eye, Edit, Send, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -22,6 +23,7 @@ const DEFAULT_UNITS = ["kg", "pcs", "liter", "jerigen", "sak", "box"];
 const selectClass = "flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm shadow-xs";
 
 export default function CustomerPOsPage() {
+  const router = useRouter();
   const { canCreate: canCreateSales, canEdit: canEditSales } = usePermission("sales");
   const confirm = useConfirm();
   const alert = useAlert();
@@ -61,8 +63,8 @@ export default function CustomerPOsPage() {
   ]);
   const [saving, setSaving] = React.useState(false);
 
-  const loadData = React.useCallback(async () => {
-    setLoading(true);
+  const loadData = React.useCallback(async (showLoader = true) => {
+    if (showLoader) setLoading(true);
     try {
       const res = await customerPosApi.list({ perPage: 100 });
       setItems(res.data || []);
@@ -75,7 +77,7 @@ export default function CustomerPOsPage() {
   }, []);
 
   React.useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData(false));
     customersApi.list({ perPage: 200 }).then((r) => setCustomers((r.data || []).filter((c) => c.status?.toLowerCase() !== "inactive"))).catch(() => undefined);
     productsApi.list({ perPage: 500 }).then((r) => setAllProducts(r.data || [])).catch(() => undefined);
     currencyApi.list().then((r) => setCurrencies(r.data || [])).catch(() => undefined);
@@ -248,7 +250,7 @@ export default function CustomerPOsPage() {
     try {
       await customerPosApi.agree(po.id);
       setSelectedPo(null);
-      window.location.href = `/sales/trade-invoices?tab=PI&fromCustomerPoId=${po.id}`;
+      router.push(`/sales/trade-invoices?tab=PI&fromCustomerPoId=${po.id}`);
     } catch (err) {
       await alert({ title: "Gagal", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
     }
@@ -272,7 +274,7 @@ export default function CustomerPOsPage() {
         refPo: po.poNumber,
         customer: po.customerName,
       });
-      window.location.href = `/sales/quotations?${params.toString()}`;
+      router.push(`/sales/quotations?${params.toString()}`);
     } catch (err) {
       await alert({ title: "Gagal", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
     }
@@ -334,6 +336,8 @@ export default function CustomerPOsPage() {
         return <StatusBadge status="cancelled" label="Dibatalkan" />;
       case "Draft":
         return <StatusBadge status="draft" label="Draft" />;
+      case "Revised":
+        return <StatusBadge status="revised" label="Revised" />;
       case "PendingApproval":
         return <StatusBadge status="pending_approval" label="Menunggu Approval" />;
       case "Rejected":
@@ -420,28 +424,28 @@ export default function CustomerPOsPage() {
           >
             <Eye className="h-4 w-4" />
           </Button>
-          {/* Edit: hanya selama masih Menunggu Review */}
-          {canEditSales && i.status === "Draft" && (
-            <>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                title="Ubah Draft PO Masuk"
-                onClick={() => handleOpenEdit(i)}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
-                title="Kirim untuk Approval Atasan"
-                onClick={() => handleSubmitPO(i)}
-              >
-                <Send className="h-3 w-3" /> Kirim
-              </Button>
-            </>
+          {/* Edit/Revisi & Kirim sesuai siklus 5-status */}
+          {canEditSales && ["Draft", "Revised", "Rejected"].includes(i.status) && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              title={i.status === "Rejected" ? "Revisi PO Masuk" : i.status === "Revised" ? "Edit Revisi PO Masuk" : "Ubah Draft PO Masuk"}
+              onClick={() => handleOpenEdit(i)}
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+          {canEditSales && ["Draft", "Revised"].includes(i.status) && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
+              title="Kirim untuk Approval Atasan"
+              onClick={() => handleSubmitPO(i)}
+            >
+              <Send className="h-3 w-3" /> Kirim
+            </Button>
           )}
         </div>
       ),
@@ -748,7 +752,7 @@ export default function CustomerPOsPage() {
                       size="sm"
                       className="gap-1.5 font-semibold text-xs ml-auto bg-emerald-600 hover:bg-emerald-700"
                       onClick={() => {
-                        window.location.href = `/sales/trade-invoices?tab=PI${selectedPo.tradeInvoiceId ? `&viewId=${selectedPo.tradeInvoiceId}` : ""}`;
+                        router.push(`/sales/trade-invoices?tab=PI${selectedPo.tradeInvoiceId ? `&viewId=${selectedPo.tradeInvoiceId}` : ""}`);
                       }}
                     >
                       <ExternalLink className="h-3.5 w-3.5" /> Buka Dokumen Proforma Invoice (PI) &rarr;
@@ -781,7 +785,7 @@ export default function CustomerPOsPage() {
                       size="sm"
                       className="gap-1.5 font-semibold text-xs border-amber-400 text-amber-950 bg-white hover:bg-amber-100"
                       onClick={() => {
-                        window.location.href = "/sales/quotations";
+                        router.push("/sales/quotations");
                       }}
                     >
                       <ExternalLink className="h-3.5 w-3.5 text-amber-700" /> Buka Modul Quotations (Lanjut / Revisi / Setujui Jadi PI) &rarr;
@@ -797,11 +801,15 @@ export default function CustomerPOsPage() {
                     </Button>
                   </div>
                 </div>
-              ) : selectedPo.status === "Draft" ? (
+              ) : selectedPo.status === "Draft" || selectedPo.status === "Revised" ? (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                  <h4 className="font-bold text-sm">Draft PO Masuk</h4>
+                  <h4 className="font-bold text-sm">
+                    {selectedPo.status === "Revised" ? "PO Masuk Telah Direvisi" : "Draft PO Masuk"}
+                  </h4>
                   <p className="text-muted-foreground text-[11px]">
-                    PO ini masih Draft. Periksa isinya, ubah bila perlu, lalu kirim untuk approval atasan. Setelah disetujui, PO masuk ke tahap review (Agree / Tidak Setuju).
+                    {selectedPo.status === "Revised"
+                      ? "PO ini telah direvisi. Periksa kembali isinya lalu kirim ulang untuk approval atasan."
+                      : "PO ini masih Draft. Periksa isinya, ubah bila perlu, lalu kirim untuk approval atasan. Setelah disetujui, PO masuk ke tahap review (Agree / Tidak Setuju)."}
                   </p>
                   {canEditSales && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -822,9 +830,16 @@ export default function CustomerPOsPage() {
                   PO Masuk ini <strong>menunggu approval</strong> atasan. Keputusan Agree / Tidak Setuju baru bisa diambil setelah disetujui. Pantau di Pusat Persetujuan.
                 </div>
               ) : selectedPo.status === "Rejected" ? (
-                <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800 flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
-                  <span>Approval PO Masuk ini <strong>ditolak</strong> dan tidak diproses lebih lanjut.</span>
+                <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                    <span>Approval PO Masuk ini <strong>ditolak</strong>. Silakan revisi agar dapat dikirim ulang.</span>
+                  </div>
+                  {canEditSales && (
+                    <Button type="button" variant="outline" size="sm" className="gap-1.5 font-semibold text-xs bg-white" onClick={() => handleOpenEdit(selectedPo)}>
+                      <Edit className="h-4 w-4" /> Revisi PO
+                    </Button>
+                  )}
                 </div>
               ) : selectedPo.status === "Cancelled" ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800 flex items-center gap-2">

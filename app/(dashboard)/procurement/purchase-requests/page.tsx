@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Eye, Edit, Trash2, Send, Check, X, Printer, Sparkles, AlertCircle, CheckCircle2, RotateCcw, PackageCheck, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, Eye, Edit, Trash2, Send, Check, X, Printer, Sparkles, AlertCircle, CheckCircle2, RotateCcw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -59,6 +60,13 @@ function PRStatusBadge({ status }: { status: string }) {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">
         Draft
+      </span>
+    );
+  }
+  if (s === "revised") {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+        Revised
       </span>
     );
   }
@@ -143,8 +151,9 @@ function mapPurchaseRequest(pr: PurchaseRequestItem): PurchaseRequest {
 }
 
 export default function PurchaseRequestsPage() {
+  const router = useRouter();
   const { canApprove, canViewPrices, roleName } = useNavigationAccess();
-  const { canCreate: canCreatePR, canApprove: canApprovePR, canSubmit: canSubmitPR } = usePermission("procurement");
+  const { canCreate: canCreatePR, canApprove: canApprovePR } = usePermission("procurement");
   const mayApprove = canApprovePR || canApprove("procurement");
   const pricesAllowed = canViewPrices("procurement");
   const { currentUser, currentCompany } = useAppStore();
@@ -309,7 +318,7 @@ export default function PurchaseRequestsPage() {
     };
     const inList = prs.find((x) => x.id === id);
     if (inList) {
-      setSelectedPr(inList);
+      void Promise.resolve().then(() => setSelectedPr(inList));
       clearParam();
       return;
     }
@@ -322,8 +331,10 @@ export default function PurchaseRequestsPage() {
   }, [prs, isLoading]);
 
   React.useEffect(() => {
-    fetchPRs();
-    fetchApprovals();
+    void Promise.resolve().then(() => {
+      fetchPRs();
+      fetchApprovals();
+    });
   }, [fetchPRs, fetchApprovals]);
 
   React.useEffect(() => {
@@ -453,15 +464,17 @@ export default function PurchaseRequestsPage() {
     } finally {
       setIsAnalyzingSo(false);
     }
-  }, [salesOrders, products, stockLevels]);
+  }, [salesOrders, stockLevels, alert, productMap]);
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const fromSoId = params.get("fromSoId");
       if (fromSoId && salesOrders.length > 0 && products.length > 0 && stockLevels.length >= 0) {
-        setIsNewOpen(true);
-        void handleSelectSalesOrder(fromSoId);
+        void Promise.resolve().then(() => {
+          setIsNewOpen(true);
+          void handleSelectSalesOrder(fromSoId);
+        });
       }
     }
   }, [salesOrders, products, stockLevels, handleSelectSalesOrder]);
@@ -1117,13 +1130,16 @@ export default function PurchaseRequestsPage() {
       header: "Actions",
       align: "right",
       render: (pr) => {
-        const isDraft = (pr.status || "").toLowerCase() === "draft";
+        const prStatus = (pr.status || "").toLowerCase();
+        const isDraft = prStatus === "draft";
+        const isRevised = prStatus === "revised";
+        const isRejected = prStatus === "rejected";
         const isPending =
-          (pr.status || "").toLowerCase() === "pending_approval" ||
-          (pr.status || "").toLowerCase() === "pending" ||
-          (pr.status || "").toLowerCase() === "submitted" ||
-          (pr.status || "").toLowerCase() === "pending_supervisor" ||
-          (pr.status || "").toLowerCase() === "pending_owner";
+          prStatus === "pending_approval" ||
+          prStatus === "pending" ||
+          prStatus === "submitted" ||
+          prStatus === "pending_supervisor" ||
+          prStatus === "pending_owner";
 
         const canApprove =
           isPending &&
@@ -1164,32 +1180,32 @@ export default function PurchaseRequestsPage() {
               <Printer className="h-4 w-4" />
             </Button>
 
-            {/* Edit & Delete Actions: Tersedia untuk semua status kecuali yang sudah dikonversi ke PO */}
-            {(pr.status || "").toLowerCase() !== "converted" && (
-              <>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                  title="Edit Permintaan Pembelian"
-                  onClick={() => handleOpenEdit(pr)}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-muted-foreground hover:text-rose-600"
-                  title="Hapus Permintaan Pembelian"
-                  onClick={() => handleDeletePR(pr.id, pr.prNumber)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </>
+            {/* Edit/Revisi & Delete Actions sesuai siklus 5-status */}
+            {(isDraft || isRevised || isRejected) && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                title={isRejected ? "Revisi Permintaan Pembelian" : "Edit Permintaan Pembelian"}
+                onClick={() => handleOpenEdit(pr)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+            )}
+            {(isDraft || isRejected) && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-muted-foreground hover:text-rose-600"
+                title="Hapus Permintaan Pembelian"
+                onClick={() => handleDeletePR(pr.id, pr.prNumber)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             )}
 
-            {/* Draft Actions: Kirim untuk Approval */}
-            {isDraft && (
+            {/* Draft / Revised Actions: Kirim untuk Approval */}
+            {(isDraft || isRevised) && (
               <Button
                 size="sm"
                 variant="outline"
@@ -2045,34 +2061,35 @@ export default function PurchaseRequestsPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                {/* Actions: Edit & Hapus (tersedia jika belum dikonversi ke PO) */}
-                {(selectedPr.status || "").toLowerCase() !== "converted" && (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200"
-                      onClick={() => handleDeletePR(selectedPr.id, selectedPr.prNumber)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> Hapus PR
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 text-xs font-semibold"
-                      onClick={() => {
-                        const toEdit = selectedPr;
-                        setSelectedPr(null);
-                        handleOpenEdit(toEdit);
-                      }}
-                    >
-                      <Edit className="h-3.5 w-3.5" /> Edit PR
-                    </Button>
-                  </>
+                {/* Actions: Edit/Revisi & Hapus sesuai siklus 5-status */}
+                {["draft", "rejected"].includes((selectedPr.status || "").toLowerCase()) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200"
+                    onClick={() => handleDeletePR(selectedPr.id, selectedPr.prNumber)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Hapus PR
+                  </Button>
+                )}
+                {["draft", "rejected", "revised"].includes((selectedPr.status || "").toLowerCase()) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                    onClick={() => {
+                      const toEdit = selectedPr;
+                      setSelectedPr(null);
+                      handleOpenEdit(toEdit);
+                    }}
+                  >
+                    <Edit className="h-3.5 w-3.5" />{" "}
+                    {(selectedPr.status || "").toLowerCase() === "rejected" ? "Revisi PR" : "Edit PR"}
+                  </Button>
                 )}
 
-                {/* Draft Actions: Kirim untuk Approval */}
-                {(selectedPr.status || "").toLowerCase() === "draft" && (
+                {/* Draft / Revised Actions: Kirim untuk Approval */}
+                {["draft", "revised"].includes((selectedPr.status || "").toLowerCase()) && (
                   <Button
                     variant="gradient"
                     size="sm"
@@ -2125,7 +2142,7 @@ export default function PurchaseRequestsPage() {
                     size="sm"
                     className="gap-1.5 text-xs font-semibold"
                     onClick={() => {
-                      window.location.href = `/procurement/purchase-orders?fromPrId=${selectedPr.id}`;
+                      router.push(`/procurement/purchase-orders?fromPrId=${selectedPr.id}`);
                     }}
                   >
                     <Plus className="h-3.5 w-3.5" /> Terbitkan PO ke Supplier

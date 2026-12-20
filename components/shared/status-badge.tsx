@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 
 export type StatusType =
   | "draft"
+  | "revised"
   | "pending"
   | "approved"
   | "processing"
@@ -56,6 +57,9 @@ export function StatusBadge({ status, label }: StatusBadgeProps) {
     case "inactive":
     case "out_of_stock":
       return <Badge variant="destructive">{displayLabel}</Badge>;
+
+    case "revised":
+      return <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">{displayLabel}</Badge>;
 
     case "draft":
     case "unpaid":

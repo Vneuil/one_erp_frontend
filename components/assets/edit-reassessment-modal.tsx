@@ -49,9 +49,11 @@ export function EditReassessmentModal({
   const [simLoading, setSimLoading] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const syncKey = open && reassessment ? `${reassessment.id}:${reassessment.status}:${reassessment.effectiveDate}:${reassessment.reason}` : "";
+  const [prevSyncKey, setPrevSyncKey] = React.useState("");
 
-  React.useEffect(() => {
-    if (!open || !reassessment) return;
+  if (syncKey && syncKey !== prevSyncKey && reassessment) {
+    setPrevSyncKey(syncKey);
     setForm({
       effectiveDate: reassessment.effectiveDate,
       newResidualValue: reassessment.newResidualValue,
@@ -64,7 +66,9 @@ export function EditReassessmentModal({
     });
     setSimResult(null);
     setError(null);
-  }, [open, reassessment]);
+  } else if (!open && prevSyncKey) {
+    setPrevSyncKey("");
+  }
 
   if (!reassessment) return null;
 
@@ -120,7 +124,7 @@ export function EditReassessmentModal({
         if (!next && !submitting) onClose();
       }}
       size="xl"
-      title={`Edit Draft Reassessment — ${reassessment.reassessmentNumber}`}
+      title={`${reassessment.status === "rejected" ? "Revisi" : "Edit"} Reassessment — ${reassessment.reassessmentNumber}`}
       description={
         <span>
           {reassessment.assetCode} {reassessment.assetName ? `(${reassessment.assetName})` : ""} • Buku{" "}
@@ -257,7 +261,7 @@ export function EditReassessmentModal({
               Batal
             </Button>
             <Button type="submit" variant="gradient" disabled={submitting}>
-              {submitting ? "Menyimpan..." : form.submitNow ? "Simpan & Ajukan" : "Simpan Draft"}
+              {submitting ? "Menyimpan..." : form.submitNow ? "Simpan & Ajukan" : reassessment.status === "rejected" ? "Simpan Revisi" : "Simpan Draft"}
             </Button>
           </div>
         </form>

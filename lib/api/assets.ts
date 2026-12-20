@@ -230,7 +230,7 @@ export interface AssetReassessment {
   reason: string;
   supportingDocUrl?: string;
   supportingNotes?: string;
-  status: "draft" | "pending_approval" | "approved" | "rejected" | "cancelled";
+  status: "draft" | "revised" | "pending_approval" | "approved" | "rejected" | "cancelled";
   autoApproved: boolean;
   approvalRequestId?: string;
   requestedByName?: string;

@@ -255,7 +255,7 @@ export interface CustomerPOItem {
   vatRate?: number;
   vatAmount?: number;
   totalAmount: number;
-  status: "Draft" | "PendingApproval" | "Pending" | "Rejected" | "Agreed" | "Negotiating" | "Cancelled";
+  status: "Draft" | "Revised" | "PendingApproval" | "Pending" | "Rejected" | "Agreed" | "Negotiating" | "Cancelled";
   notes?: string;
   quotationId?: string;
   quotationNumber?: string;
@@ -327,6 +327,8 @@ export interface InvoiceItem {
   creditedAmount?: number;
   outstanding: number;
   status: string;
+  createdByEmail?: string;
+  rejectionReason?: string;
   salesOrderId?: string | null;
   bankAccountId?: string | null;
   shippingCourier?: string;
@@ -652,6 +654,33 @@ export const salesApi = {
     return apiClient<InvoiceItem>("/sales/invoices", {
       method: "POST",
       body: JSON.stringify(data),
+    });
+  },
+
+  updateInvoice: async (id: string, data: CreateInvoiceInput): Promise<ApiResponse<InvoiceItem>> => {
+    return apiClient<InvoiceItem>(`/sales/invoices/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  submitInvoice: async (id: string): Promise<ApiResponse<InvoiceItem>> => {
+    return apiClient<InvoiceItem>(`/sales/invoices/${id}/submit`, {
+      method: "POST",
+    });
+  },
+
+  approveInvoice: async (id: string, comments?: string): Promise<ApiResponse<InvoiceItem>> => {
+    return apiClient<InvoiceItem>(`/sales/invoices/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
+    });
+  },
+
+  rejectInvoice: async (id: string, comments?: string): Promise<ApiResponse<InvoiceItem>> => {
+    return apiClient<InvoiceItem>(`/sales/invoices/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
     });
   },
 

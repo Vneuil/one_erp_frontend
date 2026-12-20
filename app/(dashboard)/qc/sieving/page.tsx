@@ -3,16 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ShieldAlert,
-  Sparkles,
-  Printer,
   Download,
   Plus,
   Search,
   Filter,
   CheckCircle2,
   AlertTriangle,
-  SlidersHorizontal,
   Magnet,
   Nut,
   Grid,
@@ -71,7 +67,7 @@ export default function QCSievingPage() {
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [machineNo, setMachineNo] = React.useState<string>("");
   const [searchQuery, setSearchQuery] = React.useState<string>("");
-  const [isLoading, setIsLoading] = React.useState<boolean>(false);
+  const [, setIsLoading] = React.useState<boolean>(false);
 
   // Dynamic CMT parameter from /qc/parameters
   const [cmtMinThreshold, setCmtMinThreshold] = React.useState<number | null>(null);
@@ -198,16 +194,20 @@ export default function QCSievingPage() {
     const tab = params.get("tab");
     const id = params.get("id");
     const monthlyId = params.get("monthlyId");
-    if (tab === "cmt" || tab === "mna" || tab === "mnm") {
-      setActiveTab(tab);
-    }
-    if (id) {
-      setActiveTab("cmt");
-      setDeepLinkCmtId(id);
-    }
-    if (monthlyId) {
-      setActiveTab("cmt");
-      setDeepLinkMonthlyId(monthlyId);
+    if (tab === "cmt" || tab === "mna" || tab === "mnm" || id || monthlyId) {
+      void Promise.resolve().then(() => {
+        if (tab === "cmt" || tab === "mna" || tab === "mnm") {
+          setActiveTab(tab);
+        }
+        if (id) {
+          setActiveTab("cmt");
+          setDeepLinkCmtId(id);
+        }
+        if (monthlyId) {
+          setActiveTab("cmt");
+          setDeepLinkMonthlyId(monthlyId);
+        }
+      });
     }
   }, []);
 
@@ -259,16 +259,18 @@ export default function QCSievingPage() {
   }, [activeTab, month, machineNo, stage, monthlyScopeRoom]);
 
   React.useEffect(() => {
-    fetchData();
+    void Promise.resolve().then(() => fetchData());
   }, [fetchData]);
 
   React.useEffect(() => {
     if (!deepLinkCmtId) return;
     const found = cmtList.find((x) => x.id === deepLinkCmtId);
     if (found) {
-      setReviewCmtItem(found);
-      setIsReviewCmtOpen(true);
-      setDeepLinkCmtId(null);
+      void Promise.resolve().then(() => {
+        setReviewCmtItem(found);
+        setIsReviewCmtOpen(true);
+        setDeepLinkCmtId(null);
+      });
     } else {
       qcApi
         .getMagnetTrapLog(deepLinkCmtId)
@@ -470,18 +472,6 @@ export default function QCSievingPage() {
   const handleOpenReviewCmt = (item: MagnetTrapItem) => {
     setReviewCmtItem(item);
     setIsReviewCmtOpen(true);
-  };
-
-  const handlePostCmt = async (id: string) => {
-    setPostingId(id);
-    try {
-      await qcApi.postMagnetTrapLog(id);
-      fetchData();
-    } catch (err) {
-      await alert(formatActionError("Gagal memposting form CMT", err));
-    } finally {
-      setPostingId(null);
-    }
   };
 
   const handleDeleteCmt = async (id: string) => {
@@ -1005,7 +995,7 @@ export default function QCSievingPage() {
                             ? item.minGaussThreshold
                             : cmtMinThreshold;
                         const approvalStat = (item.approvalStatus || "draft").toLowerCase();
-                        const canSubmitRow = (approvalStat === "draft" || approvalStat === "rejected") && canSubmitQC;
+                        const canSubmitRow = (approvalStat === "draft" || approvalStat === "revised") && canSubmitQC;
                         const isEditableRow =
                           !isDocumentFinal(item.documentStatus) &&
                           approvalStat !== "pending_approval" &&
@@ -1079,6 +1069,10 @@ export default function QCSievingPage() {
                                 ) : approvalStat === "pending_approval" ? (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
                                     Menunggu Monitoring
+                                  </span>
+                                ) : approvalStat === "revised" ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    Revised
                                   </span>
                                 ) : approvalStat === "rejected" ? (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800">
