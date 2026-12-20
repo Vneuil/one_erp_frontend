@@ -152,7 +152,7 @@ function mapPurchaseRequest(pr: PurchaseRequestItem): PurchaseRequest {
 
 export default function PurchaseRequestsPage() {
   const router = useRouter();
-  const { canApprove, canViewPrices, roleName } = useNavigationAccess();
+  const { canApprove, canViewPrices, roleName, roleNames, roleIds } = useNavigationAccess();
   const { canCreate: canCreatePR, canApprove: canApprovePR } = usePermission("procurement");
   const mayApprove = canApprovePR || canApprove("procurement");
   const pricesAllowed = canViewPrices("procurement");
@@ -1143,14 +1143,13 @@ export default function PurchaseRequestsPage() {
 
         const canApprove =
           isPending &&
-          mayApprove &&
           canUserApprove(
             currentUser.role,
             currentUser.email,
             pr.requestedBy,
             activeApprovals[pr.id],
             pr.status,
-            { roleName, mayApproveModule: mayApprove }
+            { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
           );
 
         return (
@@ -2108,14 +2107,13 @@ export default function PurchaseRequestsPage() {
                   (selectedPr.status || "").toLowerCase() === "pending_supervisor" ||
                   (selectedPr.status || "").toLowerCase() === "pending_owner"
                 ) &&
-                  mayApprove &&
                   canUserApprove(
                     currentUser.role,
                     currentUser.email,
                     selectedPr.requestedBy,
                     activeApprovals[selectedPr.id],
                     selectedPr.status,
-                    { roleName, mayApproveModule: mayApprove }
+                    { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
                   ) && (
                     <>
                       <Button

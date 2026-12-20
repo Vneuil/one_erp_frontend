@@ -7,12 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { posApi } from "@/lib/api/pos";
 import { defaultPosSettings, PosSettings } from "@/lib/utils/pos-totals";
-import { useAppStore } from "@/stores/app-store";
+import { usePermission } from "@/lib/hooks/use-permission";
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 export default function PosSettingsPage() {
-  const isAdmin = useAppStore((s) => s.currentUser?.role?.toLowerCase() === "admin");
+  const { canEdit: isAdmin } = usePermission("pos");
   const [s, setS] = React.useState<PosSettings>(defaultPosSettings);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);

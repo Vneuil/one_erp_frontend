@@ -9,6 +9,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { assetsApi, AssetReassessment } from "@/lib/api/assets";
+import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
+import { canUserApprove } from "@/components/shared/approval-timeline";
+import { useNavigationAccess } from "@/providers/navigation-access";
+import { useAppStore } from "@/stores/app-store";
 import { useConfirm, usePrompt } from "@/components/shared/confirm-modal";
 
 const selectClass =
@@ -17,7 +21,11 @@ const selectClass =
 export default function AssetReassessmentsPage() {
   const confirm = useConfirm();
   const prompt = usePrompt();
+  const currentUser = useAppStore((s) => s.currentUser);
+  const { canApprove, roleName, roleNames, roleIds } = useNavigationAccess();
+  const mayApproveAssets = canApprove("assets");
   const [items, setItems] = React.useState<AssetReassessment[]>([]);
+  const [activeApprovals, setActiveApprovals] = React.useState<Record<string, ApprovalRequest>>({});
   const [loading, setLoading] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState("");
   const [bookFilter, setBookFilter] = React.useState("");
@@ -28,15 +36,24 @@ export default function AssetReassessmentsPage() {
 
   React.useEffect(() => {
     let alive = true;
-    assetsApi
-      .listReassessments({
+    Promise.all([
+      assetsApi.listReassessments({
         status: statusFilter || undefined,
         bookType: bookFilter || undefined,
-      })
-      .then((res) => {
+      }),
+      approvalApi
+        .listRequests({ documentType: "asset_reassessment", status: "pending", perPage: 100 })
+        .catch(() => ({ data: [] as ApprovalRequest[] })),
+    ])
+      .then(([res, appRes]) => {
         if (!alive) return;
         setError(null);
         setItems(res.data || []);
+        const map: Record<string, ApprovalRequest> = {};
+        for (const req of appRes.data || []) {
+          map[req.documentId] = req;
+        }
+        setActiveApprovals(map);
       })
       .catch((e: unknown) => {
         if (!alive) return;
@@ -299,7 +316,15 @@ export default function AssetReassessmentsPage() {
                           Batal
                         </Button>
                       )}
-                      {r.status === "pending_approval" && (
+                      {r.status === "pending_approval" &&
+                        canUserApprove(
+                          currentUser?.role,
+                          currentUser?.email,
+                          activeApprovals[r.id]?.requesterEmail,
+                          activeApprovals[r.id],
+                          r.status,
+                          { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApproveAssets }
+                        ) && (
                         <>
                           <Button size="sm" variant="outline" className="h-7 text-[11px] text-emerald-700 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(r)}>
                             Setujui

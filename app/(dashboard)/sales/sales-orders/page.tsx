@@ -158,7 +158,7 @@ import { usePermission } from "@/lib/hooks/use-permission";
 
 export default function SalesOrdersPage() {
   const router = useRouter();
-  const { canApprove, canViewPrices, roleName } = useNavigationAccess();
+  const { canApprove, canViewPrices, roleName, roleNames, roleIds } = useNavigationAccess();
   const {
     canCreate: canCreateSales,
     canApprove: canApproveSales,
@@ -1583,7 +1583,6 @@ export default function SalesOrdersPage() {
         const isPending = normStatus === "pending_approval";
         const canAct =
           isPending &&
-          mayApprove &&
           !isOwn(so.createdByEmail) &&
           canUserApprove(
             currentUser?.role,
@@ -1591,7 +1590,7 @@ export default function SalesOrdersPage() {
             so.createdByEmail,
             activeApprovals[so.id],
             so.status,
-            { roleName, mayApproveModule: mayApprove }
+            { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
           );
 
         return (
@@ -2507,7 +2506,6 @@ export default function SalesOrdersPage() {
 
                   {/* Approval Actions in Detail */}
                   {selectedOrder.status === "pending_approval" &&
-                    mayApprove &&
                     !isOwn(selectedOrder.createdByEmail) &&
                     canUserApprove(
                       currentUser?.role,
@@ -2515,7 +2513,7 @@ export default function SalesOrdersPage() {
                       selectedOrder.createdByEmail,
                       activeApprovals[selectedOrder.id],
                       selectedOrder.status,
-                      { roleName, mayApproveModule: mayApprove }
+                      { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
                     ) && (
                       <>
                         <Button

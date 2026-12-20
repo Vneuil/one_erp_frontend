@@ -40,7 +40,7 @@ function defaultCurrencyCode(list: CurrencyItem[]): string {
 }
 
 export default function PurchaseOrdersPage() {
-  const { canApprove, canViewPrices, roleName } = useNavigationAccess();
+  const { canApprove, canViewPrices, roleName, roleNames, roleIds } = useNavigationAccess();
   const { canCreate: canCreatePO, canApprove: canApprovePO } = usePermission("procurement");
   const mayApprove = canApprovePO || canApprove("procurement");
   const isOwn = useIsOwnDocument();
@@ -705,7 +705,6 @@ export default function PurchaseOrdersPage() {
         const isPending = poStatus === "pending_approval";
         const canAct =
           isPending &&
-          mayApprove &&
           !isOwn(po.createdByEmail) &&
           canUserApprove(
             currentUser?.role,
@@ -713,7 +712,7 @@ export default function PurchaseOrdersPage() {
             po.createdByEmail,
             activeApprovals[po.id],
             po.status,
-            { roleName, mayApproveModule: mayApprove }
+            { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
           );
 
         return (
@@ -1453,7 +1452,6 @@ export default function PurchaseOrdersPage() {
 
                 {/* Approval Actions in Detail */}
                 {(selectedPo.status || "").toLowerCase() === "pending_approval" &&
-                  mayApprove &&
                   !isOwn(selectedPo.createdByEmail) &&
                   canUserApprove(
                     currentUser?.role,
@@ -1461,7 +1459,7 @@ export default function PurchaseOrdersPage() {
                     selectedPo.createdByEmail,
                     activeApprovals[selectedPo.id],
                     selectedPo.status,
-                    { roleName, mayApproveModule: mayApprove }
+                    { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
                   ) && (
                     <>
                       <Button

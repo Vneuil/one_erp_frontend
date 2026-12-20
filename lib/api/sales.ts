@@ -256,6 +256,7 @@ export interface CustomerPOItem {
   vatAmount?: number;
   totalAmount: number;
   status: "Draft" | "Revised" | "PendingApproval" | "Pending" | "Rejected" | "Agreed" | "Negotiating" | "Cancelled";
+  createdByEmail?: string;
   notes?: string;
   quotationId?: string;
   quotationNumber?: string;
@@ -899,6 +900,10 @@ export const customerPosApi = {
     apiClient<null>(`/sales/customer-pos/${id}`, { method: "DELETE" }),
   submit: (id: string): Promise<ApiResponse<CustomerPOItem>> =>
     apiClient<CustomerPOItem>(`/sales/customer-pos/${id}/submit`, { method: "POST" }),
+  approve: (id: string, comments?: string): Promise<ApiResponse<CustomerPOItem>> =>
+    apiClient<CustomerPOItem>(`/sales/customer-pos/${id}/approve`, { method: "POST", body: JSON.stringify({ comments }) }),
+  reject: (id: string, comments?: string): Promise<ApiResponse<CustomerPOItem>> =>
+    apiClient<CustomerPOItem>(`/sales/customer-pos/${id}/reject`, { method: "POST", body: JSON.stringify({ comments }) }),
   agree: (id: string): Promise<ApiResponse<CustomerPOItem>> =>
     apiClient<CustomerPOItem>(`/sales/customer-pos/${id}/agree`, { method: "POST" }),
   negotiate: (id: string): Promise<ApiResponse<CustomerPOItem>> =>

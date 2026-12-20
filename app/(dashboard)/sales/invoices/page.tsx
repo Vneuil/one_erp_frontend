@@ -77,7 +77,7 @@ export default function InvoicesPage() {
   const prompt = usePrompt();
   const confirm = useConfirm();
   const alert = useAlert();
-  const { canApprove, roleName } = useNavigationAccess();
+  const { canApprove, roleName, roleNames, roleIds } = useNavigationAccess();
   const currentUser = useAppStore((s) => s.currentUser);
   const mayApprove = canApprove("sales");
   const [editingInv, setEditingInv] = React.useState<InvoiceItem | null>(null);
@@ -876,14 +876,13 @@ export default function InvoicesPage() {
                 </Button>
               )}
               {(selectedInv.status || "").toLowerCase() === "pending_approval" &&
-                mayApprove &&
                 canUserApprove(
                   currentUser?.role,
                   currentUser?.email,
                   selectedInv.createdByEmail,
                   activeApproval,
                   selectedInv.status,
-                  { roleName, mayApproveModule: mayApprove }
+                  { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
                 ) && (
                   <>
                     <Button

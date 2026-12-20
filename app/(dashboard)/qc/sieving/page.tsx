@@ -60,7 +60,7 @@ export default function QCSievingPage() {
   const canEditQC = canEdit("qc");
   const canDeleteQC = canDelete("qc");
   const canSubmitQC = canSubmit("qc");
-  const canApproveQC = canApprove("qc");
+  const canApproveQC = canApprove("qc") || canApprove("qa");
 
   const [activeTab, setActiveTab] = React.useState<"mna" | "cmt" | "mnm">("mna");
   const [stage, setStage] = React.useState<"mentah" | "matang">("mentah");

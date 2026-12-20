@@ -185,10 +185,8 @@ function PermissionsMatrixContent() {
 
       // Cascading logic:
       if (nextVal) {
-        // Turning ON
+        // Turning ON — pure approver roles only need View + Approve (no forced Create/Edit)
         if (field === "canApprove") {
-          next.canEdit = true;
-          next.canCreate = true;
           next.canView = true;
         } else if (field === "canDelete") {
           next.canView = true;
@@ -204,7 +202,7 @@ function PermissionsMatrixContent() {
           next.canViewPrices = true;
         }
       } else {
-        // Turning OFF
+        // Turning OFF — turning off Create/Edit keeps Approve intact for pure approvers
         if (field === "canView") {
           next.canCreate = false;
           next.canEdit = false;
@@ -214,9 +212,6 @@ function PermissionsMatrixContent() {
         } else if (field === "canCreate") {
           next.canEdit = false;
           next.canSubmit = false;
-          next.canApprove = false;
-        } else if (field === "canEdit") {
-          next.canApprove = false;
         } else if (field === "canViewPrices") {
           next.canEditPrices = false;
         }

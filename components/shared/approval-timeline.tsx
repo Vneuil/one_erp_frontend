@@ -50,6 +50,7 @@ export function canUserApprove(
   const status = (currentStatus || "").toLowerCase();
   const isPending =
     status === "pending_approval" ||
+    status === "pendingapproval" ||
     status === "pending" ||
     status === "submitted" ||
     status === "pending_supervisor" ||
@@ -67,23 +68,25 @@ export function canUserApprove(
     const currentStep = approvalRequest.steps.find((s) => s.levelOrder === approvalRequest.currentLevel);
     if (!currentStep) return false;
     if (userRoles.includes("admin")) return true;
-    if (currentStep.approverRoleId && userRoleIds.length > 0) {
-      return userRoleIds.includes(currentStep.approverRoleId.trim().toLowerCase());
+    if (currentStep.approverRoleId && userRoleIds.includes(currentStep.approverRoleId.trim().toLowerCase())) {
+      return true;
     }
-    return userRoles.includes(currentStep.approverRole.trim().toLowerCase());
+    return Boolean(currentStep.approverRole && userRoles.includes(currentStep.approverRole.trim().toLowerCase()));
   }
 
-  // Fallback for documents awaiting approval without a dynamic workflow
-  // (for example SOs awaiting approval because DP was not paid):
+  // Dynamic RBAC permission takes precedence over legacy role-name fallbacks
+  // when no dynamic workflow step exists for this document.
+  if (options?.mayApproveModule !== undefined) {
+    return options.mayApproveModule;
+  }
+
+  // Legacy fallback for documents awaiting approval without a dynamic workflow
+  // or explicit RBAC permission check.
   if (status === "pending_supervisor") {
     return userRoles.includes("manager") || userRoles.includes("supervisor");
   }
   if (status === "pending_owner") {
     return userRoles.includes("admin");
-  }
-
-  if (options?.mayApproveModule !== undefined) {
-    return options.mayApproveModule;
   }
 
   return userRoles.includes("admin") || userRoles.includes("manager");
@@ -139,6 +142,7 @@ export function ApprovalTimeline({
   const isRevised = normStatus === "revised";
   const isPending =
     normStatus === "pending_approval" ||
+    normStatus === "pendingapproval" ||
     normStatus === "pending" ||
     normStatus === "submitted" ||
     normStatus === "pending_supervisor" ||

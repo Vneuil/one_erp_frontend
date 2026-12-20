@@ -114,7 +114,7 @@ function RawMaterialStockContent() {
   const allowCreate = canCreate("inventory");
   const allowEdit = canEdit("inventory");
   const allowDelete = canDelete("inventory");
-  const allowApprove = canApprove("inventory");
+  const allowApprove = canApprove("inventory") || canApprove("qa");
 
   // Master & list state
   const [entries, setEntries] = React.useState<RawMaterialStockItem[]>([]);

@@ -71,6 +71,7 @@ const exempt = [
   "/hr-self/profile",
   "/hr-self/trainings",
   "/hrm/my-payslips",
+  "/hrm/team-approvals",
 ];
 
 export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {

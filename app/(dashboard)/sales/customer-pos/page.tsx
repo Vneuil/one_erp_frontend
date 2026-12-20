@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Eye, Edit, Send, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, ExternalLink } from "lucide-react";
+import { Plus, Eye, Edit, Send, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, ExternalLink, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -10,25 +10,59 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
-import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
+import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, unitsOfMeasureApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 import { salesApi, customerPosApi, CustomerPOItem, CustomerPOLineInput } from "@/lib/api/sales";
+import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
+import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
+import { useNavigationAccess } from "@/providers/navigation-access";
+import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { usePermission } from "@/lib/hooks/use-permission";
+import { useAppStore } from "@/stores/app-store";
 
 const DEFAULT_UNITS = ["kg", "pcs", "liter", "jerigen", "sak", "box"];
 
 const selectClass = "flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm shadow-xs";
 
+function mapCustomerPOStatusForTimeline(status: CustomerPOItem["status"]): string {
+  switch (status) {
+    case "PendingApproval":
+      return "pending_approval";
+    case "Pending":
+    case "Agreed":
+    case "Negotiating":
+      return "approved";
+    case "Draft":
+      return "draft";
+    case "Revised":
+      return "revised";
+    case "Rejected":
+      return "rejected";
+    case "Cancelled":
+      return "cancelled";
+    default:
+      return status;
+  }
+}
+
 export default function CustomerPOsPage() {
   const router = useRouter();
-  const { canCreate: canCreateSales, canEdit: canEditSales } = usePermission("sales");
+  const { canApprove, roleName, roleNames, roleIds } = useNavigationAccess();
+  const { canCreate: canCreateSales, canEdit: canEditSales, canApprove: canApproveSales } = usePermission("sales");
+  const mayApprove = canApproveSales || canApprove("sales");
+  const isOwn = useIsOwnDocument();
+  const currentUser = useAppStore((s) => s.currentUser);
   const confirm = useConfirm();
   const alert = useAlert();
+  const prompt = usePrompt();
 
   const [items, setItems] = React.useState<CustomerPOItem[]>([]);
+  const [itemsLoaded, setItemsLoaded] = React.useState(false);
+  const [activeApprovals, setActiveApprovals] = React.useState<Record<string, ApprovalRequest>>({});
+  const [actingId, setActingId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -68,6 +102,7 @@ export default function CustomerPOsPage() {
     try {
       const res = await customerPosApi.list({ perPage: 100 });
       setItems(res.data || []);
+      setItemsLoaded(true);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat daftar PO Masuk");
@@ -76,8 +111,24 @@ export default function CustomerPOsPage() {
     }
   }, []);
 
+  const fetchApprovals = React.useCallback(() => {
+    approvalApi
+      .listRequests({ documentType: "customer_po", status: "pending", perPage: 100 })
+      .then((res) => {
+        const map: Record<string, ApprovalRequest> = {};
+        (res.data || []).forEach((r) => {
+          if (r.documentId && (!map[r.documentId] || r.status === "pending")) {
+            map[r.documentId] = r;
+          }
+        });
+        setActiveApprovals(map);
+      })
+      .catch((err) => console.warn("Failed to load approval requests for customer POs", err));
+  }, []);
+
   React.useEffect(() => {
     void Promise.resolve().then(() => loadData(false));
+    fetchApprovals();
     customersApi.list({ perPage: 200 }).then((r) => setCustomers((r.data || []).filter((c) => c.status?.toLowerCase() !== "inactive"))).catch(() => undefined);
     productsApi.list({ perPage: 500 }).then((r) => setAllProducts(r.data || [])).catch(() => undefined);
     currencyApi.list().then((r) => setCurrencies(r.data || [])).catch(() => undefined);
@@ -99,7 +150,34 @@ export default function CustomerPOsPage() {
         }
       })
       .catch(() => undefined);
-  }, [loadData]);
+  }, [loadData, fetchApprovals]);
+
+  // Deep link dari Pusat Persetujuan: ?id=<documentId> langsung membuka modal detail.
+  const deepLinkHandledRef = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinkHandledRef.current || typeof window === "undefined" || !itemsLoaded) return;
+    deepLinkHandledRef.current = true;
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    const clearParam = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("id");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    };
+    const found = items.find((po) => po.id === id);
+    if (found) {
+      setSelectedPo(found);
+      clearParam();
+      return;
+    }
+    customerPosApi
+      .get(id)
+      .then((res) => {
+        if (res.data) setSelectedPo(res.data);
+      })
+      .catch(() => undefined)
+      .finally(clearParam);
+  }, [itemsLoaded, items]);
 
   const resetForm = () => {
     setCustomerId("");
@@ -280,6 +358,25 @@ export default function CustomerPOsPage() {
     }
   };
 
+  const canActOnApproval = React.useCallback(
+    (po: CustomerPOItem) => {
+      if (po.status !== "PendingApproval") return false;
+      const requesterEmail = po.createdByEmail || activeApprovals[po.id]?.requesterEmail;
+      return (
+        !isOwn(requesterEmail) &&
+        canUserApprove(
+          currentUser?.role,
+          currentUser?.email,
+          requesterEmail,
+          activeApprovals[po.id],
+          "pending_approval",
+          { roleName, roleNames, roleId: currentUser?.roleId, roleIds, mayApproveModule: mayApprove }
+        )
+      );
+    },
+    [activeApprovals, mayApprove, isOwn, currentUser, roleName, roleNames, roleIds]
+  );
+
   // Kirim PO Masuk (Draft) untuk approval
   const handleSubmitPO = async (po: CustomerPOItem) => {
     const ok = await confirm({
@@ -292,8 +389,81 @@ export default function CustomerPOsPage() {
       await customerPosApi.submit(po.id);
       setSelectedPo(null);
       void loadData();
+      fetchApprovals();
     } catch (err) {
       await alert({ title: "Gagal", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    }
+  };
+
+  const handleApprovePO = async (po: CustomerPOItem) => {
+    const ok = await confirm({
+      title: "Setujui PO Masuk",
+      message: `Setujui PO Masuk "${po.poNumber}"?`,
+      confirmText: "Setujui",
+      variant: "default",
+    });
+    if (!ok) return;
+
+    setActingId(po.id);
+    try {
+      const res = await customerPosApi.approve(po.id);
+      const updated = res.data;
+      void loadData();
+      fetchApprovals();
+      if (selectedPo && selectedPo.id === po.id && updated) {
+        setSelectedPo(updated);
+      }
+      await alert({
+        title: "Berhasil",
+        message:
+          updated?.status === "Pending"
+            ? `PO Masuk "${po.poNumber}" berhasil disetujui dan siap direview (Agree / Tidak Setuju).`
+            : `Tahap approval PO Masuk "${po.poNumber}" disetujui dan diteruskan ke level berikutnya.`,
+      });
+    } catch (err) {
+      await alert({
+        title: "Gagal Menyetujui PO Masuk",
+        message: err instanceof Error ? err.message : "Kesalahan server",
+        variant: "destructive",
+      });
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleRejectPO = async (po: CustomerPOItem) => {
+    const comments = await prompt({
+      title: "Tolak PO Masuk",
+      message: `Masukkan alasan penolakan PO Masuk "${po.poNumber}":`,
+      placeholder: "Tuliskan alasan penolakan (opsional)...",
+      confirmText: "Tolak",
+      cancelText: "Batal",
+      variant: "destructive",
+      inputType: "textarea",
+    });
+    if (comments === null) return;
+
+    setActingId(po.id);
+    try {
+      const res = await customerPosApi.reject(po.id, comments.trim());
+      const updated = res.data;
+      void loadData();
+      fetchApprovals();
+      if (selectedPo && selectedPo.id === po.id && updated) {
+        setSelectedPo(updated);
+      }
+      await alert({
+        title: "PO Masuk Ditolak",
+        message: `PO Masuk "${po.poNumber}" telah ditolak dan dapat direvisi kembali.`,
+      });
+    } catch (err) {
+      await alert({
+        title: "Gagal Menolak PO Masuk",
+        message: err instanceof Error ? err.message : "Kesalahan server",
+        variant: "destructive",
+      });
+    } finally {
+      setActingId(null);
     }
   };
 
@@ -446,6 +616,28 @@ export default function CustomerPOsPage() {
             >
               <Send className="h-3 w-3" /> Kirim
             </Button>
+          )}
+          {canActOnApproval(i) && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actingId === i.id}
+                onClick={() => handleRejectPO(i)}
+                className="h-7 gap-1 text-[11px] font-bold border-rose-300 text-rose-700 hover:bg-rose-50"
+              >
+                <X className="h-3 w-3" /> Tolak
+              </Button>
+              <Button
+                size="sm"
+                variant="gradient"
+                disabled={actingId === i.id}
+                onClick={() => handleApprovePO(i)}
+                className="h-7 gap-1 text-[11px] font-bold"
+              >
+                <Check className="h-3 w-3" /> Setujui
+              </Button>
+            </>
           )}
         </div>
       ),
@@ -826,8 +1018,35 @@ export default function CustomerPOsPage() {
                   )}
                 </div>
               ) : selectedPo.status === "PendingApproval" ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
-                  PO Masuk ini <strong>menunggu approval</strong> atasan. Keputusan Agree / Tidak Setuju baru bisa diambil setelah disetujui. Pantau di Pusat Persetujuan.
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2 text-xs text-amber-900">
+                  <p>
+                    PO Masuk ini <strong>menunggu approval</strong> atasan. Keputusan Agree / Tidak Setuju baru bisa diambil setelah disetujui.
+                    {!canActOnApproval(selectedPo) && " Pantau di Pusat Persetujuan."}
+                  </p>
+                  {canActOnApproval(selectedPo) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={actingId === selectedPo.id}
+                        className="border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-bold bg-white"
+                        onClick={() => handleRejectPO(selectedPo)}
+                      >
+                        <X className="h-3.5 w-3.5 mr-1" /> Tolak
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="gradient"
+                        size="sm"
+                        disabled={actingId === selectedPo.id}
+                        className="text-xs font-bold"
+                        onClick={() => handleApprovePO(selectedPo)}
+                      >
+                        <Check className="h-3.5 w-3.5 mr-1" /> Setujui
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ) : selectedPo.status === "Rejected" ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2">
@@ -954,6 +1173,20 @@ export default function CustomerPOsPage() {
               <div className="text-right text-sm font-bold">
                 Total Nilai PO: {selectedPo.currency} {selectedPo.totalAmount.toLocaleString("id-ID", { maximumFractionDigits: 2 })}
               </div>
+
+              <ApprovalTimeline
+                documentType="customer_po"
+                documentId={selectedPo.id}
+                creatorName={selectedPo.createdByEmail || selectedPo.customerName}
+                creatorEmail={selectedPo.createdByEmail}
+                createdAt={selectedPo.createdAt}
+                currentStatus={mapCustomerPOStatusForTimeline(selectedPo.status)}
+                onRequestLoaded={(req) => {
+                  if (req && req.status === "pending") {
+                    setActiveApprovals((prev) => ({ ...prev, [selectedPo.id]: req }));
+                  }
+                }}
+              />
             </div>
           )}
         </GlobalModal>

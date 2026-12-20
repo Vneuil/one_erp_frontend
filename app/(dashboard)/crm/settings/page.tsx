@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { crmPlusApi, PipelineStageItem, LeadFormItem } from "@/lib/api/crmplus";
-import { useAppStore } from "@/stores/app-store";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { useConfirm } from "@/components/shared/confirm-modal";
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -14,7 +14,7 @@ const KIND_LABEL = { open: "Berjalan", won: "Menang", lost: "Kalah" } as const;
 
 export default function CrmSettingsPage() {
   const confirm = useConfirm();
-  const isAdmin = useAppStore((s) => s.currentUser?.role?.toLowerCase() === "admin");
+  const { canEdit: isAdmin } = usePermission("crm");
   const [tab, setTab] = React.useState<"stages" | "forms">("stages");
   const [stages, setStages] = React.useState<PipelineStageItem[]>([]);
   const [forms, setForms] = React.useState<LeadFormItem[]>([]);
