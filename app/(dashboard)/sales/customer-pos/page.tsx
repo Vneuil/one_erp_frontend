@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Eye, Edit, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
+import { Plus, Eye, Edit, Send, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -278,6 +278,23 @@ export default function CustomerPOsPage() {
     }
   };
 
+  // Kirim PO Masuk (Draft) untuk approval
+  const handleSubmitPO = async (po: CustomerPOItem) => {
+    const ok = await confirm({
+      title: "Kirim untuk Approval?",
+      message: `Kirim PO Masuk ${po.poNumber} untuk approval atasan? Setelah dikirim, PO tidak bisa diubah lagi.`,
+      confirmText: "Kirim",
+    });
+    if (!ok) return;
+    try {
+      await customerPosApi.submit(po.id);
+      setSelectedPo(null);
+      void loadData();
+    } catch (err) {
+      await alert({ title: "Gagal", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    }
+  };
+
   // Cancel PO
   const handleCancelPO = async (po: CustomerPOItem) => {
     const ok = await confirm({
@@ -315,6 +332,12 @@ export default function CustomerPOsPage() {
         );
       case "Cancelled":
         return <StatusBadge status="cancelled" label="Dibatalkan" />;
+      case "Draft":
+        return <StatusBadge status="draft" label="Draft" />;
+      case "PendingApproval":
+        return <StatusBadge status="pending_approval" label="Menunggu Approval" />;
+      case "Rejected":
+        return <StatusBadge status="rejected" label="Ditolak" />;
       default:
         return <StatusBadge status="draft" label="Menunggu Review" />;
     }
@@ -398,16 +421,27 @@ export default function CustomerPOsPage() {
             <Eye className="h-4 w-4" />
           </Button>
           {/* Edit: hanya selama masih Menunggu Review */}
-          {canEditSales && i.status === "Pending" && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-7 w-7 text-muted-foreground hover:text-foreground"
-              title="Ubah PO Masuk"
-              onClick={() => handleOpenEdit(i)}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
+          {canEditSales && i.status === "Draft" && (
+            <>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                title="Ubah Draft PO Masuk"
+                onClick={() => handleOpenEdit(i)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
+                title="Kirim untuk Approval Atasan"
+                onClick={() => handleSubmitPO(i)}
+              >
+                <Send className="h-3 w-3" /> Kirim
+              </Button>
+            </>
           )}
         </div>
       ),
@@ -763,6 +797,35 @@ export default function CustomerPOsPage() {
                     </Button>
                   </div>
                 </div>
+              ) : selectedPo.status === "Draft" ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                  <h4 className="font-bold text-sm">Draft PO Masuk</h4>
+                  <p className="text-muted-foreground text-[11px]">
+                    PO ini masih Draft. Periksa isinya, ubah bila perlu, lalu kirim untuk approval atasan. Setelah disetujui, PO masuk ke tahap review (Agree / Tidak Setuju).
+                  </p>
+                  {canEditSales && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button type="button" variant="gradient" size="sm" className="gap-1.5 font-semibold text-xs" onClick={() => handleSubmitPO(selectedPo)}>
+                        <Send className="h-4 w-4" /> Kirim untuk Approval
+                      </Button>
+                      <Button type="button" variant="outline" size="sm" className="gap-1.5 font-semibold text-xs" onClick={() => handleOpenEdit(selectedPo)}>
+                        <Edit className="h-4 w-4" /> Edit PO
+                      </Button>
+                      <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs text-rose-600 hover:bg-rose-50 border-rose-200 ml-auto" onClick={() => handleCancelPO(selectedPo)}>
+                        <XCircle className="h-4 w-4" /> Batalkan PO
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ) : selectedPo.status === "PendingApproval" ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+                  PO Masuk ini <strong>menunggu approval</strong> atasan. Keputusan Agree / Tidak Setuju baru bisa diambil setelah disetujui. Pantau di Pusat Persetujuan.
+                </div>
+              ) : selectedPo.status === "Rejected" ? (
+                <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800 flex items-center gap-2">
+                  <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                  <span>Approval PO Masuk ini <strong>ditolak</strong> dan tidak diproses lebih lanjut.</span>
+                </div>
               ) : selectedPo.status === "Cancelled" ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800 flex items-center gap-2">
                   <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
@@ -793,17 +856,6 @@ export default function CustomerPOsPage() {
                     >
                       <MessageSquare className="h-4 w-4 text-amber-700" /> Tidak Setuju → Buat Quotation Balasan
                     </Button>
-                    {canEditSales && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5 font-semibold text-xs"
-                        onClick={() => handleOpenEdit(selectedPo)}
-                      >
-                        <Edit className="h-4 w-4" /> Edit PO
-                      </Button>
-                    )}
                     <Button
                       type="button"
                       variant="outline"
