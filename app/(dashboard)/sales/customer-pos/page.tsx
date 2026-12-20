@@ -84,7 +84,17 @@ export default function CustomerPOsPage() {
       .list()
       .then((r) => {
         const fromMaster = (r.data || []).map((u) => (u.symbol || u.name || "").trim()).filter(Boolean);
-        if (fromMaster.length > 0) setUnitOptions(Array.from(new Set([...fromMaster, ...DEFAULT_UNITS])));
+        if (fromMaster.length > 0) {
+          const seen = new Set<string>();
+          setUnitOptions(
+            [...fromMaster, ...DEFAULT_UNITS].filter((u) => {
+              const k = u.toLowerCase();
+              if (seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            })
+          );
+        }
       })
       .catch(() => undefined);
   }, [loadData]);
@@ -570,7 +580,7 @@ export default function CustomerPOsPage() {
                       value={l.unit}
                       onChange={(e) => updateLine(i, { unit: e.target.value })}
                     >
-                      {Array.from(new Set([l.unit, ...unitOptions].filter(Boolean))).map((u) => (
+                      {(unitOptions.some((u) => u.toLowerCase() === (l.unit || "").toLowerCase()) ? unitOptions : [l.unit, ...unitOptions].filter(Boolean)).map((u) => (
                         <option key={u} value={u}>
                           {u}
                         </option>
