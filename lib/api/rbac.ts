@@ -36,6 +36,14 @@ export interface RoleWithPermissions {
   permissions: PermissionItem[];
 }
 
+export interface MyPermissionsResponse {
+  roles: RoleItem[];
+  roleIds: string[];
+  roleNames: string[];
+  permissions: PermissionItem[];
+  isFullAccess: boolean;
+}
+
 export const rbacApi = {
   listRoles: async (): Promise<ApiResponse<RoleItem[]>> => apiClient<RoleItem[]>("/rbac/roles"),
 
@@ -50,6 +58,9 @@ export const rbacApi = {
 
   getRolePermissions: async (id: string): Promise<ApiResponse<RoleWithPermissions>> =>
     apiClient<RoleWithPermissions>(`/rbac/roles/${id}/permissions`),
+
+  getMyPermissions: async (): Promise<ApiResponse<MyPermissionsResponse>> =>
+    apiClient<MyPermissionsResponse>("/rbac/my-permissions"),
 
   setRolePermissions: async (id: string, permissions: PermissionItem[]): Promise<ApiResponse<PermissionItem[]>> =>
     apiClient<PermissionItem[]>(`/rbac/roles/${id}/permissions`, {

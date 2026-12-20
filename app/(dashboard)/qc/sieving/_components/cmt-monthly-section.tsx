@@ -42,7 +42,9 @@ export interface CMTMonthlySectionProps {
   currentUserRole: string;
   currentUserEmail: string;
   roleName: string | null;
+  roleNames?: string[];
   roleId?: string | null;
+  roleIds?: string[];
   mayApproveModule: boolean;
   onRefresh: () => void;
   initialOpenMonthlyId?: string | null;
@@ -98,7 +100,9 @@ export function CMTMonthlySection({
   currentUserRole,
   currentUserEmail,
   roleName,
+  roleNames,
   roleId,
+  roleIds,
   mayApproveModule,
   onRefresh,
   initialOpenMonthlyId,
@@ -297,7 +301,7 @@ export function CMTMonthlySection({
       detailData.verification.preparedByEmail,
       approvalReq,
       detailData.verification.approvalStatus,
-      { roleName, roleId, mayApproveModule }
+      { roleName, roleNames, roleId, roleIds, mayApproveModule }
     );
 
   return (

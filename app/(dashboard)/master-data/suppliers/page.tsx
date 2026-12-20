@@ -111,8 +111,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 export default function SuppliersPage() {
   const confirm = useConfirm();
   const alert = useAlert();
-  const { canManageMasterData } = useRole();
   const { canCreate: canCreateSupplier, canEdit: canEditSupplier, canDelete: canDeleteSupplier } = usePermission("suppliers");
+  const canManageMasterData = canEditSupplier;
 
   const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
   const [vendorTypes, setVendorTypes] = React.useState<VendorTypeOption[]>(FALLBACK_TYPES);

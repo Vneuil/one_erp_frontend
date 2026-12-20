@@ -4,7 +4,7 @@ import { useNavigationAccess } from "@/providers/navigation-access";
 
 export function usePermission(module: string) {
   const {
-    canView: checkView,
+    canViewModule: checkViewModule,
     canCreate: checkCreate,
     canEdit: checkEdit,
     canDelete: checkDelete,
@@ -13,8 +13,11 @@ export function usePermission(module: string) {
     canViewPrices: checkViewPrices,
     canEditPrices: checkEditPrices,
     roleName,
+    roleNames,
+    roleIds,
   } = useNavigationAccess();
 
+  const canView = checkViewModule(module);
   const canCreate = checkCreate(module);
   const canEdit = checkEdit(module);
   const canDelete = checkDelete(module);
@@ -24,7 +27,7 @@ export function usePermission(module: string) {
   const canEditPrices = checkEditPrices(module);
 
   return {
-    canView: true, // If component renders within an authorized route
+    canView,
     canCreate,
     canEdit,
     canDelete,
@@ -34,5 +37,7 @@ export function usePermission(module: string) {
     canEditPrices,
     canManage: canCreate && canEdit,
     roleName,
+    roleNames,
+    roleIds,
   };
 }

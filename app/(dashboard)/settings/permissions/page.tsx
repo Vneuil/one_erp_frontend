@@ -25,7 +25,7 @@ import { rbacApi, RoleItem, PermissionItem } from "@/lib/api/rbac";
 const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   sales: {
     label: "Penjualan",
-    modules: ["sales", "pos", "loyalty", "crm", "omnichannel", "marketplace"],
+    modules: ["sales", "trade-invoices", "pos", "loyalty", "crm", "omnichannel", "marketplace"],
   },
   procurement: {
     label: "Pembelian",
@@ -49,7 +49,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   },
   operations: {
     label: "Operasional & Pabrik",
-    modules: ["inventory", "manufacturing", "bom", "qc"],
+    modules: ["inventory", "manufacturing", "bom", "qc", "qa"],
   },
   finance: {
     label: "Keuangan & Akuntansi",
@@ -57,7 +57,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   },
   hrProject: {
     label: "SDM & Proyek",
-    modules: ["hrm", "recruitment", "lms", "project", "goals"],
+    modules: ["hrm", "payroll", "recruitment", "lms", "project", "goals"],
   },
   system: {
     label: "Sistem & Administrasi",
@@ -65,6 +65,10 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
       "users",
       "rbac",
       "activity-logs",
+      "system-logs",
+      "backup",
+      "ai-assistant",
+      "final-doc-override",
       "tenant",
       "company",
       "support",
@@ -79,6 +83,13 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
 
 const MODULE_LABELS: Record<string, string> = {
   bom: "Bill of Materials (BOM)",
+  qa: "Quality Assurance (QA)",
+  "trade-invoices": "Proforma / Commercial Invoice (PI/CI)",
+  payroll: "Payroll & Gaji",
+  backup: "Backup & Restore (R2)",
+  "system-logs": "System Error Logs",
+  "ai-assistant": "AI Assistant & MCP",
+  "final-doc-override": "Override / Edit Dokumen Final",
 };
 
 type PermissionField =

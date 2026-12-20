@@ -28,7 +28,7 @@ import {
   getActionLabel,
   getModuleLabel,
 } from "@/lib/api/activity-log";
-import { isSuperAdmin } from "@/lib/roles";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { useAppStore } from "@/stores/app-store";
 
 const ACTION_COLORS: Record<string, string> = {
@@ -221,7 +221,7 @@ function RuleEditorCard({
 function ActivityLogInner() {
   const searchParams = useSearchParams();
   const { currentUser } = useAppStore();
-  const isAdmin = isSuperAdmin(currentUser?.role);
+  const { canEdit: isAdmin } = usePermission("activity-logs");
 
   const initialTab = searchParams.get("tab") === "rules" ? "rules" : "logs";
   const [activeTab, setActiveTab] = React.useState<"logs" | "rules">(initialTab);

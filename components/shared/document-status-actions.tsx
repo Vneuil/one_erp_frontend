@@ -4,7 +4,7 @@ import * as React from "react";
 import { CheckCircle2, Copy, FileEdit, Lock, Pencil, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/shared/global-modal";
-import { useRole } from "@/lib/hooks/use-role";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { formatAuditTimestamp } from "./audit-trail-info";
 
 export const FINAL_DOCUMENT_STATUSES = new Set([
@@ -24,12 +24,12 @@ export function isDocumentFinal(status?: string | null): boolean {
 }
 
 export function useDocumentAccess() {
-  const { isSuperAdmin } = useRole();
+  const { canEdit: canOverrideFinal } = usePermission("final-doc-override");
   return {
-    isAdminOrOwner: isSuperAdmin,
+    isAdminOrOwner: canOverrideFinal,
     isFinal: (status?: string | null) => isDocumentFinal(status),
-    canEdit: (status?: string | null) => !isDocumentFinal(status) || isSuperAdmin,
-    canDelete: (status?: string | null) => !isDocumentFinal(status) || isSuperAdmin,
+    canEdit: (status?: string | null) => !isDocumentFinal(status) || canOverrideFinal,
+    canDelete: (status?: string | null) => !isDocumentFinal(status) || canOverrideFinal,
   };
 }
 

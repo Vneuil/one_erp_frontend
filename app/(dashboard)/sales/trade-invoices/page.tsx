@@ -14,7 +14,7 @@ import {
 } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
-import { useRole } from "@/lib/hooks/use-role";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
@@ -62,7 +62,7 @@ const emptyLine = (): DraftLine => ({
 });
 
 export default function TradeInvoicesPage() {
-  const { canUseTradeDocs } = useRole();
+  const { canView: canUseTradeDocs } = usePermission("trade-invoices");
   const confirm = useConfirm();
   const alert = useAlert();
 

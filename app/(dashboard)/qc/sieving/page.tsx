@@ -54,7 +54,7 @@ export default function QCSievingPage() {
   const alert = useAlert();
   const confirm = useConfirm();
   const { currentUser } = useAppStore();
-  const { canCreate, canEdit, canDelete, canSubmit, canApprove, roleName } = useNavigationAccess();
+  const { canCreate, canEdit, canDelete, canSubmit, canApprove, roleName, roleNames, roleIds } = useNavigationAccess();
   const actorDisplayName = currentUser?.name || currentUser?.email || "";
   const canCreateQC = canCreate("qc");
   const canEditQC = canEdit("qc");
@@ -954,7 +954,9 @@ export default function QCSievingPage() {
             currentUserRole={currentUser?.role || ""}
             currentUserEmail={currentUser?.email || ""}
             roleName={roleName}
+            roleNames={roleNames}
             roleId={currentUser?.roleId}
+            roleIds={roleIds}
             mayApproveModule={canApproveQC}
             onRefresh={fetchData}
             initialOpenMonthlyId={deepLinkMonthlyId}
@@ -1147,7 +1149,9 @@ export default function QCSievingPage() {
             currentUserRole={currentUser?.role || ""}
             currentUserEmail={currentUser?.email || ""}
             roleName={roleName}
+            roleNames={roleNames}
             roleId={currentUser?.roleId}
+            roleIds={roleIds}
             mayApproveModule={canApproveQC}
             onUpdated={fetchData}
           />

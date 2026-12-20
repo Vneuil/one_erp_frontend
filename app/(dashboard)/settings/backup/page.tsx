@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
-import { useRole } from "@/lib/hooks/use-role";
+import { usePermission } from "@/lib/hooks/use-permission";
 import {
   backupApi,
   BackupJobItem,
@@ -106,7 +106,7 @@ type PendingRestoreConfirm =
   | { kind: "upload"; file: File };
 
 export default function BackupSettingsPage() {
-  const { isOwner } = useRole();
+  const { canView: isOwner } = usePermission("backup");
   const confirm = useConfirm();
   const alert = useAlert();
 

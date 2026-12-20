@@ -22,6 +22,8 @@ export interface UserInfo {
   email: string;
   role: string;
   roleId?: string | null;
+  roleIds?: string[];
+  roleNames?: string[];
   companyId?: string;
   hasLoggedIn?: boolean;
   themePreferences?: Partial<UserThemePreferences>;

@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { usersApi, UserItem } from "@/lib/api/users";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { MultiRoleSelect } from "@/components/shared/multi-role-select";
 
 export default function UsersSettingsPage() {
   const alert = useAlert();
@@ -23,7 +24,7 @@ export default function UsersSettingsPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [role, setRole] = React.useState<UserItem["role"]>("staff");
-  const [roleId, setRoleId] = React.useState<string>("");
+  const [roleIds, setRoleIds] = React.useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -42,9 +43,9 @@ export default function UsersSettingsPage() {
     rbacApi.listRoles().then((res) => setRoles(res.data || [])).catch((err) => console.error("Failed to load roles", err));
   }, [fetchUsers]);
 
-  const handleAssignRole = async (userId: string, roleId: string) => {
+  const handleAssignRoles = async (userId: string, nextRoleIds: string[]) => {
     try {
-      await usersApi.assignRole(userId, roleId || null);
+      await usersApi.assignRoles(userId, nextRoleIds);
       fetchUsers();
     } catch (err) {
       await alert(err instanceof Error ? err.message : "Gagal mengubah role.");
@@ -72,7 +73,7 @@ export default function UsersSettingsPage() {
         email,
         password,
         role,
-        ...(roleId ? { roleId } : {}),
+        ...(roleIds.length > 0 ? { roleIds, roleId: roleIds[0] } : {}),
       });
       fetchUsers();
       setIsInviteOpen(false);
@@ -80,7 +81,7 @@ export default function UsersSettingsPage() {
       setEmail("");
       setPassword("");
       setRole("staff");
-      setRoleId("");
+      setRoleIds([]);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal membuat user");
     } finally {
@@ -119,20 +120,20 @@ export default function UsersSettingsPage() {
       key: "roleId",
       header: "Custom Role (RBAC)",
       hiddenBelow: "md",
-      render: (u) => (
-        <select
-          value={u.roleId || ""}
-          onChange={(e) => handleAssignRole(u.id, e.target.value)}
-          className="h-7 rounded-md border border-input bg-white px-2 text-[11px]"
-        >
-          <option value="">Tidak diatur (default)</option>
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      ),
+      render: (u) => {
+        const currentIds =
+          u.roleIds && u.roleIds.length > 0 ? u.roleIds : u.roleId ? [u.roleId] : [];
+        return (
+          <MultiRoleSelect
+            roles={roles}
+            value={currentIds}
+            onChange={(nextIds) => handleAssignRoles(u.id, nextIds)}
+            placeholder="Tidak diatur (default)"
+            compact
+            className="min-w-[180px]"
+          />
+        );
+      },
     },
     {
       key: "employeeNip",
@@ -270,19 +271,16 @@ export default function UsersSettingsPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Custom Role (RBAC)</label>
-              <select
-                value={roleId}
-                onChange={(e) => setRoleId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
-              >
-                <option value="">Tidak diatur (gunakan role level default)</option>
-                {roles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+              <label className="text-xs font-medium text-foreground">Custom Role (RBAC — Bisa Multi-Role)</label>
+              <MultiRoleSelect
+                roles={roles}
+                value={roleIds}
+                onChange={setRoleIds}
+                placeholder="Tidak diatur (gunakan role level default)"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Satu akun dapat memiliki lebih dari 1 role (misal: Accounting + Finance + HRIS_PAYROLL). Hak akses akan digabungkan otomatis.
+              </p>
             </div>
             <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsInviteOpen(false)}>

@@ -12,7 +12,7 @@ import { SearchableSupplierSelect } from "@/components/procurement/searchable-su
 import { ReportState, selectCls, td, th } from "@/components/reports/report-ui";
 import { suppliersApi, supplierCertificatesApi, SupplierItem, SupplierCertificateItem } from "@/lib/api/suppliers";
 import { fetchAllPages } from "@/lib/api/pagination";
-import { useRole } from "@/lib/hooks/use-role";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
 import { CERT_SCHEME_SUGGESTIONS, CERT_STATUS_CLASS, CERT_STATUS_LABEL, formatCertDate, formatDaysLeft } from "@/lib/utils/certificate-status";
 import { CertificationExpiryReminder } from "@/components/shared/certification-expiry-reminder";
@@ -32,7 +32,7 @@ export default function SupplierCertificatesPage() {
   const confirm = useConfirm();
   const alert = useAlert();
   const prompt = usePrompt();
-  const { canManageMasterData } = useRole();
+  const { canEdit: canManageMasterData } = usePermission("suppliers");
 
   const [items, setItems] = React.useState<SupplierCertificateItem[]>([]);
   const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);

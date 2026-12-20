@@ -20,6 +20,8 @@ export interface SwitchCompanyResult {
     email: string;
     role: string;
     roleId?: string | null;
+    roleIds?: string[];
+    roleNames?: string[];
     isActive: boolean;
     hasLoggedIn?: boolean;
   };

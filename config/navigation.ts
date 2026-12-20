@@ -23,10 +23,6 @@ export interface NavSubItem {
   title: string;
   href: string;
   badge?: string;
-  /** Only visible to superadmin, admin and accountants (PI/CI). */
-  superAdminOnly?: boolean;
-  /** Only visible strictly to Owner accounts. */
-  ownerOnly?: boolean;
 }
 
 export interface NavItem {
@@ -114,7 +110,7 @@ export const navigationConfig: NavGroup[] = [
         items: [
           { title: "PO Masuk", href: "/sales/customer-pos" },
           { title: "Penawaran Harga (Quotation)", href: "/sales/quotations" },
-          { title: "Proforma / Commercial Invoice (PI/CI)", href: "/sales/trade-invoices", superAdminOnly: true },
+          { title: "Proforma / Commercial Invoice (PI/CI)", href: "/sales/trade-invoices" },
           { title: "Pesanan Penjualan", href: "/sales/sales-orders" },
           { title: "Jadwal Termin Penagihan", href: "/sales/billing-terms" },
           { title: "Nota / Invoice", href: "/sales/invoices" },
@@ -332,7 +328,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Log Aktivitas", href: "/settings/activity-log" },
           { title: "Laporan Perubahan Data", href: "/reports/data-changes" },
           { title: "System Logs", href: "/settings/system-logs" },
-          { title: "Backup & Restore (R2)", href: "/settings/backup", ownerOnly: true },
+          { title: "Backup & Restore (R2)", href: "/settings/backup" },
           { title: "Setting AI", href: "/settings/ai" },
         ],
       },

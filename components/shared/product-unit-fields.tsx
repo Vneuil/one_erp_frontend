@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Input } from "@/components/ui/input";
-import { useRole } from "@/lib/hooks/use-role";
+import { usePermission } from "@/lib/hooks/use-permission";
 
 interface Props {
   unit: string;
@@ -14,8 +14,8 @@ interface Props {
 
 /** Konversi satuan di master produk: densitas (kg/L) dan satuan beli standar (mis. Jerigen = 20 Kg). */
 export function ProductUnitFields({ unit, density, purchaseUnit, purchaseUnitSize, onChange }: Props) {
-  // Densitas tetap (VCO 0,9); hanya admin yang boleh mengubahnya.
-  const { isSuperAdmin } = useRole();
+  // Densitas tetap (VCO 0,9); hanya role dengan izin Approve pada modul product yang boleh mengubah.
+  const { canApprove: canEditDensity } = usePermission("product");
   return (
     <div className="space-y-3 rounded-lg border border-dashed p-3">
       <div>
@@ -27,8 +27,8 @@ export function ProductUnitFields({ unit, density, purchaseUnit, purchaseUnitSiz
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs font-medium">
           Densitas (kg per Liter)
-          <Input type="number" min={0} step="any" value={density} disabled={!isSuperAdmin} onChange={(e) => onChange({ density: e.target.value })} placeholder="0.9" />
-          {!isSuperAdmin && <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">Hanya admin yang dapat mengubah.</span>}
+          <Input type="number" min={0} step="any" value={density} disabled={!canEditDensity} onChange={(e) => onChange({ density: e.target.value })} placeholder="0.9" />
+          {!canEditDensity && <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">Memerlukan izin Approve modul Product.</span>}
         </label>
         <label className="text-xs font-medium">
           Satuan Beli Standar

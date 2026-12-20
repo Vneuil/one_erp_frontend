@@ -122,8 +122,9 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 export default function CustomersPage() {
   const confirm = useConfirm();
   const alert = useAlert();
-  const { canManageMasterData, isSuperAdmin } = useRole();
   const { canCreate: canCreateCustomer, canEdit: canEditCustomer, canDelete: canDeleteCustomer } = usePermission("customers");
+  const canManageMasterData = canEditCustomer;
+  const isSuperAdmin = canDeleteCustomer;
 
   const [customers, setCustomers] = React.useState<CustomerItem[]>([]);
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);

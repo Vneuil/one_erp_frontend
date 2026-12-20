@@ -159,11 +159,16 @@ import { usePermission } from "@/lib/hooks/use-permission";
 export default function SalesOrdersPage() {
   const router = useRouter();
   const { canApprove, canViewPrices, roleName } = useNavigationAccess();
-  const { canCreate: canCreateSales, canApprove: canApproveSales } = usePermission("sales");
+  const {
+    canCreate: canCreateSales,
+    canApprove: canApproveSales,
+    canViewPrices: canSeePrices,
+    canEditPrices,
+  } = usePermission("sales");
+  const { canEdit: isOwner } = usePermission("final-doc-override");
   const mayApprove = canApproveSales || canApprove("sales");
   const isOwn = useIsOwnDocument();
   const currentUser = useAppStore((s) => s.currentUser);
-  const { canEditPrices, canSeePrices, isOwner } = useRole();
   const confirm = useConfirm();
   const alert = useAlert();
   const prompt = usePrompt();

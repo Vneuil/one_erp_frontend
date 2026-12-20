@@ -40,7 +40,7 @@ import {
   getActionLabel,
   getModuleLabel,
 } from "@/lib/api/activity-log";
-import { isSuperAdmin } from "@/lib/roles";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { useAppStore } from "@/stores/app-store";
 
 const ACTION_BADGE: Record<string, string> = {
@@ -64,7 +64,7 @@ function formatDateTimeWIB(iso?: string): string {
 function DataChangesReportInner() {
   const searchParams = useSearchParams();
   const { currentUser } = useAppStore();
-  const isAdmin = isSuperAdmin(currentUser?.role);
+  const { canEdit: isAdmin } = usePermission("activity-logs");
 
   const [from, setFrom] = React.useState(monthStart);
   const [to, setTo] = React.useState(today);

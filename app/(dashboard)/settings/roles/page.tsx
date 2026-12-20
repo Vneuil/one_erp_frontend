@@ -11,12 +11,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { PageHeader } from "@/components/shared/page-header";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
-import { useRole } from "@/lib/hooks/use-role";
+import { usePermission } from "@/lib/hooks/use-permission";
 
 export default function RolesSettingsPage() {
   const confirm = useConfirm();
   const alert = useAlert();
-  const { isSuperAdmin } = useRole();
+  const rbacPerm = usePermission("rbac");
+  const isSuperAdmin = rbacPerm.canCreate || rbacPerm.canEdit || rbacPerm.canDelete;
   const [roles, setRoles] = React.useState<RoleItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -53,7 +54,7 @@ export default function RolesSettingsPage() {
 
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSuperAdmin) return;
+    if (!rbacPerm.canCreate) return;
     if (!newRoleName.trim()) {
       setFormError("Nama role wajib diisi.");
       return;
@@ -83,7 +84,7 @@ export default function RolesSettingsPage() {
   };
 
   const openEditDialog = (role: RoleItem) => {
-    if (!isSuperAdmin) return;
+    if (!rbacPerm.canEdit) return;
     setEditingRole(role);
     setEditName(role.name);
     setEditDescription(role.description || "");
@@ -93,7 +94,7 @@ export default function RolesSettingsPage() {
 
   const handleUpdateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingRole || !isSuperAdmin) return;
+    if (!editingRole || !rbacPerm.canEdit) return;
     if (!editingRole.isSystem && !editName.trim()) {
       setEditError("Nama role wajib diisi.");
       return;
@@ -120,7 +121,7 @@ export default function RolesSettingsPage() {
   };
 
   const handleDeleteRole = async (role: RoleItem) => {
-    if (role.isSystem || !isSuperAdmin) return;
+    if (role.isSystem || !rbacPerm.canDelete) return;
     const ok = await confirm({
       title: "Hapus Role",
       message: `Hapus role "${role.name}"?`,

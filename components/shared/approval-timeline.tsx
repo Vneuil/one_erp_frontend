@@ -23,14 +23,29 @@ export function canUserApprove(
   currentStatus?: string,
   options?: {
     roleName?: string | null;
+    roleNames?: string[];
     roleId?: string | null;
+    roleIds?: string[];
     mayApproveModule?: boolean;
   }
 ): boolean {
-  const userRoles = [userRole, options?.roleName]
-    .filter((r): r is string => Boolean(r && r.trim()))
-    .map((r) => r.trim().toLowerCase());
-  if (userRoles.length === 0 && !options?.roleId) return false;
+  const rawNames = [userRole, options?.roleName, ...(options?.roleNames ?? [])];
+  const userRoles = Array.from(
+    new Set(
+      rawNames
+        .filter((r): r is string => Boolean(r && r.trim()))
+        .map((r) => r.trim().toLowerCase())
+    )
+  );
+  const rawIds = [options?.roleId, ...(options?.roleIds ?? [])];
+  const userRoleIds = Array.from(
+    new Set(
+      rawIds
+        .filter((id): id is string => Boolean(id && id.trim()))
+        .map((id) => id.trim().toLowerCase())
+    )
+  );
+  if (userRoles.length === 0 && userRoleIds.length === 0) return false;
 
   const status = (currentStatus || "").toLowerCase();
   const isPending =
@@ -52,8 +67,8 @@ export function canUserApprove(
     const currentStep = approvalRequest.steps.find((s) => s.levelOrder === approvalRequest.currentLevel);
     if (!currentStep) return false;
     if (userRoles.includes("admin")) return true;
-    if (currentStep.approverRoleId && options?.roleId) {
-      return currentStep.approverRoleId.toLowerCase() === options.roleId.toLowerCase();
+    if (currentStep.approverRoleId && userRoleIds.length > 0) {
+      return userRoleIds.includes(currentStep.approverRoleId.trim().toLowerCase());
     }
     return userRoles.includes(currentStep.approverRole.trim().toLowerCase());
   }

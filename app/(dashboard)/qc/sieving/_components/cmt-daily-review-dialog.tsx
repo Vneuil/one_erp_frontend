@@ -31,7 +31,9 @@ export interface CMTDailyReviewDialogProps {
   currentUserRole: string;
   currentUserEmail: string;
   roleName: string | null;
+  roleNames?: string[];
   roleId?: string | null;
+  roleIds?: string[];
   mayApproveModule: boolean;
   onUpdated: () => void;
 }
@@ -52,7 +54,9 @@ export function CMTDailyReviewDialog({
   currentUserRole,
   currentUserEmail,
   roleName,
+  roleNames,
   roleId,
+  roleIds,
   mayApproveModule,
   onUpdated,
 }: CMTDailyReviewDialogProps) {
@@ -88,7 +92,7 @@ export function CMTDailyReviewDialog({
     item.submittedByEmail,
     approvalReq,
     item.approvalStatus || "draft",
-    { roleName, roleId, mayApproveModule }
+    { roleName, roleNames, roleId, roleIds, mayApproveModule }
   );
 
   const handleApprove = async () => {
