@@ -12,6 +12,7 @@ export interface AiSettings {
   hasApiKey: boolean;
   writeEnabled: boolean;
   dailyTokenBudget: number;
+  memoryMessages: number;
   keyHint: string;
   providers: AiProviderInfo[];
 }
@@ -129,8 +130,12 @@ export const aiApi = {
     apiKey: string,
     writeEnabled?: boolean,
     dailyTokenBudget?: number,
+    memoryMessages?: number,
   ): Promise<ApiResponse<AiSettings>> =>
-    apiClient<AiSettings>("/ai/settings", { method: "PUT", body: JSON.stringify({ provider, model, apiKey, writeEnabled, dailyTokenBudget }) }),
+    apiClient<AiSettings>("/ai/settings", {
+      method: "PUT",
+      body: JSON.stringify({ provider, model, apiKey, writeEnabled, dailyTokenBudget, memoryMessages }),
+    }),
 
   getTelegram: async (): Promise<ApiResponse<AiTelegramConfig>> => apiClient<AiTelegramConfig>("/ai/telegram"),
 
