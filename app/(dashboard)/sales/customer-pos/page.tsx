@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Eye, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
+import { Plus, Eye, Pencil, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -11,16 +11,18 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
-import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
+import { productsApi, unitsOfMeasureApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 import { salesApi, customerPosApi, CustomerPOItem, CustomerPOLineInput } from "@/lib/api/sales";
 import { usePermission } from "@/lib/hooks/use-permission";
 
+const DEFAULT_UNITS = ["kg", "pcs", "liter", "jerigen", "sak", "box"];
+
 const selectClass = "flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm shadow-xs";
 
 export default function CustomerPOsPage() {
-  const { canCreate: canCreateSales, canDelete: canDeleteSales } = usePermission("sales");
+  const { canCreate: canCreateSales, canEdit: canEditSales } = usePermission("sales");
   const confirm = useConfirm();
   const alert = useAlert();
 
@@ -37,6 +39,9 @@ export default function CustomerPOsPage() {
 
   // Modals
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
+  // Bila terisi, modal form dipakai untuk mengedit PO Masuk ini (bukan mencatat baru).
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [unitOptions, setUnitOptions] = React.useState<string[]>(DEFAULT_UNITS);
   const [selectedPo, setSelectedPo] = React.useState<CustomerPOItem | null>(null);
 
   // Form state
@@ -75,6 +80,13 @@ export default function CustomerPOsPage() {
     productsApi.list({ perPage: 500 }).then((r) => setAllProducts(r.data || [])).catch(() => undefined);
     currencyApi.list().then((r) => setCurrencies(r.data || [])).catch(() => undefined);
     pricingApi.listPaymentTerms().then((r) => setPaymentTerms(r.data || [])).catch(() => undefined);
+    unitsOfMeasureApi
+      .list()
+      .then((r) => {
+        const fromMaster = (r.data || []).map((u) => (u.symbol || u.name || "").trim()).filter(Boolean);
+        if (fromMaster.length > 0) setUnitOptions(Array.from(new Set([...fromMaster, ...DEFAULT_UNITS])));
+      })
+      .catch(() => undefined);
   }, [loadData]);
 
   const resetForm = () => {
@@ -92,6 +104,34 @@ export default function CustomerPOsPage() {
 
   const handleOpenCreate = () => {
     resetForm();
+    setEditingId(null);
+    setIsCreateOpen(true);
+  };
+
+  const handleOpenEdit = (po: CustomerPOItem) => {
+    setEditingId(po.id);
+    setCustomerId(po.customerId || "");
+    setPaymentTermId(po.paymentTermId || "");
+    setPaymentTerm(po.paymentTerm || "");
+    setPoNumber(po.poNumber);
+    setPoDate(po.poDate || "");
+    setCurrency(po.currency || "IDR");
+    setAttachmentKey(po.attachment || "");
+    setAttachmentName(po.attachment ? "Dokumen terlampir" : "");
+    setNotes(po.notes || "");
+    setLines(
+      po.lines.length > 0
+        ? po.lines.map((l) => ({
+            productId: l.productId || "",
+            productName: l.productName,
+            unit: l.unit || "pcs",
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+            notes: l.notes,
+          }))
+        : [{ productId: "", productName: "", unit: "pcs", quantity: 1, unitPrice: 0 }]
+    );
+    setSelectedPo(null);
     setIsCreateOpen(true);
   };
 
@@ -143,6 +183,26 @@ export default function CustomerPOsPage() {
 
     setSaving(true);
     try {
+      if (editingId) {
+        await customerPosApi.update(editingId, {
+          customerId: selCust.id,
+          customerName: selCust.name,
+          paymentTermId: paymentTermId || undefined,
+          paymentTerm: paymentTerm || undefined,
+          poNumber: poNumber.trim(),
+          poDate: poDate || undefined,
+          attachment: attachmentKey || undefined,
+          currency,
+          notes: notes || undefined,
+          lines: validLines,
+        });
+        setIsCreateOpen(false);
+        setEditingId(null);
+        resetForm();
+        void loadData();
+        await alert({ title: "Berhasil", message: "Perubahan PO Masuk berhasil disimpan." });
+        return;
+      }
       await customerPosApi.create({
         customerId: selCust.id,
         customerName: selCust.name,
@@ -366,7 +426,7 @@ export default function CustomerPOsPage() {
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         size="3xl"
-        title="Catat Purchase Order (PO Masuk) dari Pelanggan"
+        title={editingId ? "Edit PO Masuk dari Pelanggan" : "Catat Purchase Order (PO Masuk) dari Pelanggan"}
       >
           <form onSubmit={handleSavePO} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -470,7 +530,7 @@ export default function CustomerPOsPage() {
               <label className="font-semibold text-foreground text-xs block">Rincian Barang &amp; Harga dari Pembeli *</label>
               {lines.map((l, i) => (
                 <div key={i} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center rounded border p-2 bg-slate-50">
-                  <div className="md:col-span-4">
+                  <div className="md:col-span-3">
                     <select
                       className={selectClass}
                       value={l.productId || ""}
@@ -484,7 +544,7 @@ export default function CustomerPOsPage() {
                       ))}
                     </select>
                   </div>
-                  <div className="md:col-span-3">
+                  <div className="md:col-span-2">
                     <Input
                       placeholder="Nama/Spek Barang di PO"
                       value={l.productName}
@@ -502,6 +562,20 @@ export default function CustomerPOsPage() {
                       onChange={(e) => updateLine(i, { quantity: Number(e.target.value) })}
                       required
                     />
+                  </div>
+                  <div className="md:col-span-2">
+                    <select
+                      className={selectClass}
+                      aria-label="Satuan"
+                      value={l.unit}
+                      onChange={(e) => updateLine(i, { unit: e.target.value })}
+                    >
+                      {Array.from(new Set([l.unit, ...unitOptions].filter(Boolean))).map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="md:col-span-2">
                     <Input
@@ -552,7 +626,7 @@ export default function CustomerPOsPage() {
                 Batal
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={saving || uploading}>
-                {saving ? "Menyimpan..." : "Simpan PO Masuk"}
+                {saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Simpan PO Masuk"}
               </Button>
             </GlobalModalFooter>
           </form>
@@ -686,6 +760,17 @@ export default function CustomerPOsPage() {
                     >
                       <MessageSquare className="h-4 w-4 text-amber-700" /> Tidak Setuju → Buat Quotation Balasan
                     </Button>
+                    {canEditSales && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5 font-semibold text-xs"
+                        onClick={() => handleOpenEdit(selectedPo)}
+                      >
+                        <Pencil className="h-4 w-4" /> Edit PO
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="outline"
