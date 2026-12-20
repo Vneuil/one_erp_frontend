@@ -12,7 +12,7 @@ import {
 } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import { procurementApi, PurchaseRequestLineInput } from "@/lib/api/procurement";
+import { PurchaseRequestItem, procurementApi, PurchaseRequestLineInput } from "@/lib/api/procurement";
 import { LineUnitControl } from "@/components/procurement/line-unit-control";
 import { defaultLineUnit, lineFactor, lineUnitName } from "@/lib/unit-conversion";
 import { salesApi, SalesOrderItem as ApiSO } from "@/lib/api/sales";
@@ -111,6 +111,35 @@ function PRCategoryBadge({ category }: { category?: string }) {
 function todayLocal() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function mapPurchaseRequest(pr: PurchaseRequestItem): PurchaseRequest {
+  return {
+    id: pr.id,
+    prNumber: pr.requestNo,
+    department: pr.department,
+    requestedBy: pr.requestedBy,
+    requestDate: pr.requestDate || (pr.createdAt ? pr.createdAt.slice(0, 10) : "-"),
+    requiredDate: pr.neededByDate,
+    supplierId: pr.supplierId,
+    supplierName: pr.supplierName,
+    itemCount: pr.lines?.length || 0,
+    status: (pr.status || "").toLowerCase(),
+    category: pr.category,
+    salesOrderId: pr.salesOrderId,
+    salesOrderNo: pr.salesOrderNo,
+    supervisorApprovedBy: pr.supervisorApprovedBy,
+    ownerApprovedBy: pr.ownerApprovedBy,
+    rejectionReason: pr.rejectionReason,
+    lines: (pr.lines || []).map((l) => ({
+      productId: l.productId,
+      quantity: l.quantity,
+      notes: l.notes,
+      unit: l.unit,
+      unitFactor: l.unitFactor,
+      supplierId: l.supplierId,
+    })),
+  };
 }
 
 export default function PurchaseRequestsPage() {
@@ -227,34 +256,7 @@ export default function PurchaseRequestsPage() {
     procurementApi
       .listPurchaseRequests()
       .then((res) => {
-        setPrs(
-          (res.data || []).map((pr) => ({
-            id: pr.id,
-            prNumber: pr.requestNo,
-            department: pr.department,
-            requestedBy: pr.requestedBy,
-            requestDate: pr.requestDate || (pr.createdAt ? pr.createdAt.slice(0, 10) : "-"),
-            requiredDate: pr.neededByDate,
-            supplierId: pr.supplierId,
-            supplierName: pr.supplierName,
-            itemCount: pr.lines?.length || 0,
-            status: (pr.status || "").toLowerCase(),
-            category: pr.category,
-            salesOrderId: pr.salesOrderId,
-            salesOrderNo: pr.salesOrderNo,
-            supervisorApprovedBy: pr.supervisorApprovedBy,
-            ownerApprovedBy: pr.ownerApprovedBy,
-            rejectionReason: pr.rejectionReason,
-            lines: (pr.lines || []).map((l) => ({
-              productId: l.productId,
-              quantity: l.quantity,
-              notes: l.notes,
-              unit: l.unit,
-              unitFactor: l.unitFactor,
-              supplierId: l.supplierId,
-            })),
-          }))
-        );
+        setPrs((res.data || []).map(mapPurchaseRequest));
       })
       .catch((err) => {
         console.error("Failed to load purchase request", err);
@@ -291,6 +293,33 @@ export default function PurchaseRequestsPage() {
       .catch((err) => console.warn("Failed to load suppliers", err))
       .finally(() => setSuppliersLoading(false));
   }, []);
+
+  // Deep link dari Approval Center: ?id=<documentId> langsung membuka modal detail.
+  // Dicari di daftar yang sudah dimuat; jika tidak ada (mis. di luar halaman list), ambil by id.
+  const deepLinkHandledRef = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinkHandledRef.current || typeof window === "undefined" || !!isLoading) return;
+    deepLinkHandledRef.current = true;
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    const clearParam = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("id");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    };
+    const inList = prs.find((x) => x.id === id);
+    if (inList) {
+      setSelectedPr(inList);
+      clearParam();
+      return;
+    }
+    procurementApi.getPurchaseRequest(id)
+      .then((res) => {
+        if (res.data) setSelectedPr(mapPurchaseRequest(res.data));
+      })
+      .catch((err) => console.warn("Failed to load document from deep link", err))
+      .finally(clearParam);
+  }, [prs, isLoading]);
 
   React.useEffect(() => {
     fetchPRs();

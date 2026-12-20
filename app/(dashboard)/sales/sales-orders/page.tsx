@@ -906,11 +906,8 @@ export default function SalesOrdersPage() {
     }
   };
 
-  const fetchOrders = React.useCallback(() => {
-    salesApi
-      .listOrders()
-      .then((res) => {
-                  const live: SalesOrder[] = (res.data || []).map((o: ApiSO) => {
+  const [ordersLoaded, setOrdersLoaded] = React.useState(false);
+  const mapOrder = React.useCallback((o: ApiSO): SalesOrder => {
             const ch = o.channel?.toLowerCase() || "";
             const platform: MarketplacePlatform | undefined = ch.includes("tiktok")
               ? "tiktok"
@@ -975,14 +972,20 @@ export default function SalesOrdersPage() {
               };
             }),
             };
-          });
-          setOrders(live);
+  }, [productMap]);
+
+  const fetchOrders = React.useCallback(() => {
+    salesApi
+      .listOrders()
+      .then((res) => {
+        setOrders((res.data || []).map(mapOrder));
+        setOrdersLoaded(true);
       })
       .catch((err) => {
         console.error("Failed to load sales orders", err);
         setLoadError("Gagal memuat sales order dari server.");
       });
-  }, [products]);
+  }, [products, mapOrder]);
 
   const fetchApprovals = React.useCallback(() => {
     approvalApi
@@ -998,6 +1001,34 @@ export default function SalesOrdersPage() {
       })
       .catch((err) => console.warn("Failed to load approval requests for SOs", err));
   }, []);
+
+  // Deep link dari Approval Center: ?id=<documentId> langsung membuka modal detail.
+  // Dicari di daftar yang sudah dimuat; jika tidak ada (mis. di luar halaman list), ambil by id.
+  const deepLinkHandledRef = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinkHandledRef.current || typeof window === "undefined" || !ordersLoaded) return;
+    deepLinkHandledRef.current = true;
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    const clearParam = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("id");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    };
+    const inList = orders.find((x) => x.id === id);
+    if (inList) {
+      setSelectedOrder(inList);
+      clearParam();
+      return;
+    }
+    salesApi
+      .getOrder(id)
+      .then((res) => {
+        if (res.data) setSelectedOrder(mapOrder(res.data));
+      })
+      .catch((err) => console.warn("Failed to load document from deep link", err))
+      .finally(clearParam);
+  }, [orders, ordersLoaded, mapOrder]);
 
   React.useEffect(() => {
     fetchOrders();

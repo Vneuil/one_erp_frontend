@@ -155,6 +155,33 @@ export default function PurchaseOrdersPage() {
       .catch(() => setVendorSizes({}));
   }, [supplierId]);
 
+  // Deep link dari Approval Center: ?id=<documentId> langsung membuka modal detail.
+  // Dicari di daftar yang sudah dimuat; jika tidak ada (mis. di luar halaman list), ambil by id.
+  const deepLinkHandledRef = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinkHandledRef.current || typeof window === "undefined" || !!isLoading) return;
+    deepLinkHandledRef.current = true;
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    const clearParam = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("id");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    };
+    const inList = pos.find((x) => x.id === id);
+    if (inList) {
+      setSelectedPo(inList);
+      clearParam();
+      return;
+    }
+    procurementApi.getPurchaseOrder(id)
+      .then((res) => {
+        if (res.data) setSelectedPo(res.data);
+      })
+      .catch((err) => console.warn("Failed to load document from deep link", err))
+      .finally(clearParam);
+  }, [pos, isLoading]);
+
   React.useEffect(() => {
     fetchPOs();
     fetchApprovals();
