@@ -11,6 +11,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { procurementApi, PurchaseDownPaymentItem, PurchaseOrderItem } from "@/lib/api/procurement";
 
+const DP_ELIGIBLE_PO_STATUSES = new Set(["approved", "partially_received", "completed"]);
+
 export default function DownPaymentsPage() {
   const [downPayments, setDownPayments] = React.useState<PurchaseDownPaymentItem[]>([]);
   const [purchaseOrders, setPurchaseOrders] = React.useState<PurchaseOrderItem[]>([]);
@@ -27,7 +29,10 @@ export default function DownPaymentsPage() {
 
   const loadData = React.useCallback(() => {
     setIsLoading(true);
-    Promise.all([procurementApi.listDownPayments(), procurementApi.listPurchaseOrders()])
+    Promise.all([
+      procurementApi.listDownPayments({ perPage: 200 }),
+      procurementApi.listPurchaseOrders({ perPage: 200 }),
+    ])
       .then(([dpRes, poRes]) => {
         setDownPayments(dpRes.data || []);
         setPurchaseOrders(poRes.data || []);
@@ -43,13 +48,51 @@ export default function DownPaymentsPage() {
     loadData();
   }, [loadData]);
 
-  const selectedPo = purchaseOrders.find((po) => po.id === selectedPoId);
+  const dpTotalByPo = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const dp of downPayments) {
+      if ((dp.status || "").toLowerCase() === "voided") continue;
+      map.set(dp.purchaseOrderId, (map.get(dp.purchaseOrderId) || 0) + (dp.amount || 0));
+    }
+    return map;
+  }, [downPayments]);
+
+  const eligiblePurchaseOrders = React.useMemo(
+    () =>
+      purchaseOrders.filter((po) => {
+        if (!DP_ELIGIBLE_PO_STATUSES.has((po.status || "").toLowerCase())) return false;
+        const used = dpTotalByPo.get(po.id) || 0;
+        const remaining = Math.max(0, Math.round((po.totalAmount - used) * 100) / 100);
+        return remaining > 0;
+      }),
+    [purchaseOrders, dpTotalByPo]
+  );
+
+  const selectedPo = eligiblePurchaseOrders.find((po) => po.id === selectedPoId);
+  const existingDpAmount = selectedPo ? dpTotalByPo.get(selectedPo.id) || 0 : 0;
+  const remainingPoCapacity = selectedPo
+    ? Math.max(0, Math.round((selectedPo.totalAmount - existingDpAmount) * 100) / 100)
+    : 0;
+  const exceedsPoCapacity = !!selectedPo && amount > remainingPoCapacity + 0.005;
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPo || amount <= 0) return;
-    setIsSubmitting(true);
     setFormError(null);
+    if (!selectedPo) {
+      setFormError("Pilih Pesanan Pembelian yang sudah disetujui dan masih memiliki sisa nilai.");
+      return;
+    }
+    if (amount <= 0) {
+      setFormError("Jumlah uang muka harus lebih dari 0.");
+      return;
+    }
+    if (amount > remainingPoCapacity + 0.005) {
+      setFormError(
+        `Jumlah uang muka melebihi sisa nilai PO (maksimal ${remainingPoCapacity.toLocaleString("id-ID")} dari total PO ${selectedPo.totalAmount.toLocaleString("id-ID")}).`
+      );
+      return;
+    }
+    setIsSubmitting(true);
     try {
       await procurementApi.createDownPayment({
         purchaseOrderId: selectedPo.id,
@@ -160,28 +203,63 @@ export default function DownPaymentsPage() {
               <label className="text-xs font-semibold text-foreground">Pesanan Pembelian</label>
               <select
                 value={selectedPoId}
-                onChange={(e) => setSelectedPoId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+                onChange={(e) => {
+                  setSelectedPoId(e.target.value);
+                  setFormError(null);
+                }}
+                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm disabled:opacity-60"
+                disabled={eligiblePurchaseOrders.length === 0}
                 required
               >
-                <option value="">Pilih Pesanan Pembelian...</option>
-                {purchaseOrders.map((po) => (
-                  <option key={po.id} value={po.id}>
-                    {po.orderNo} · {po.supplierName}
-                  </option>
-                ))}
+                {eligiblePurchaseOrders.length === 0 ? (
+                  <option value="">Tidak ada PO disetujui dengan sisa nilai DP</option>
+                ) : (
+                  <>
+                    <option value="">Pilih Pesanan Pembelian...</option>
+                    {eligiblePurchaseOrders.map((po) => (
+                      <option key={po.id} value={po.id}>
+                        {po.orderNo} · {po.supplierName}
+                      </option>
+                    ))}
+                  </>
+                )}
               </select>
             </div>
             {selectedPo && (
-              <div className="flex justify-between text-xs px-3 py-2 rounded-lg bg-slate-50 border border-border">
-                <span className="text-muted-foreground">Total PO</span>
-                <MoneyDisplay amount={selectedPo.totalAmount} className="font-bold" />
+              <div className="text-xs px-3 py-2 rounded-lg bg-slate-50 border border-border space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total PO</span>
+                  <MoneyDisplay amount={selectedPo.totalAmount} currency={selectedPo.currency} className="font-semibold" />
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">DP Sudah Tercatat</span>
+                  <MoneyDisplay amount={existingDpAmount} currency={selectedPo.currency} className="font-medium text-amber-700" />
+                </div>
+                <div className="flex justify-between border-t border-border/70 pt-1">
+                  <span className="text-muted-foreground">Maksimal DP Dapat Dicatat</span>
+                  <MoneyDisplay amount={remainingPoCapacity} currency={selectedPo.currency} className="font-bold text-emerald-700" />
+                </div>
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Jumlah Uang Muka</label>
-                <Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} required min={1} />
+                <Input
+                  type="number"
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(Number(e.target.value));
+                    setFormError(null);
+                  }}
+                  required
+                  min={1}
+                  max={selectedPo ? remainingPoCapacity : undefined}
+                />
+                {exceedsPoCapacity && (
+                  <p className="text-[11px] text-rose-600 font-medium">
+                    Melebihi sisa maksimal DP ({remainingPoCapacity.toLocaleString("id-ID")}).
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Metode Pembayaran</label>
@@ -202,7 +280,12 @@ export default function DownPaymentsPage() {
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
             <GlobalModalFooter>
-              <Button type="submit" variant="gradient" disabled={isSubmitting} className="text-xs font-semibold">
+              <Button
+                type="submit"
+                variant="gradient"
+                disabled={isSubmitting || eligiblePurchaseOrders.length === 0 || exceedsPoCapacity}
+                className="text-xs font-semibold"
+              >
                 {isSubmitting ? "Menyimpan..." : "Catat Uang Muka"}
               </Button>
             </GlobalModalFooter>

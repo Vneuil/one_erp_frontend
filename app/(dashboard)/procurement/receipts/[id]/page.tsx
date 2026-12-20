@@ -386,22 +386,22 @@ export default function GoodsReceiptDetailPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
       {/* Top Breadcrumb & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4 border-b pb-4">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push("/procurement/receipts")}
-            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground shrink-0 mt-0.5"
           >
             <ArrowLeft className="h-4 w-4" /> Kembali
           </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg font-bold text-slate-900 tracking-tight break-words">
                 Detail LBM: {receipt.receiptNo}
               </h1>
-              <span className="font-mono text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold border">
+              <span className="font-mono text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold border whitespace-nowrap shrink-0">
                 {receipt.documentCode || "GDG-001-LBM"}
               </span>
               <StatusBadge status={receipt.status} />
@@ -412,11 +412,11 @@ export default function GoodsReceiptDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 xl:justify-end xl:shrink-0">
           <Button
             variant="outline"
             size="sm"
-            className="h-8 text-xs gap-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+            className="h-8 text-xs gap-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50 whitespace-nowrap"
             onClick={handleExportExcel}
             disabled={isExportingExcel}
             title="Download Berkas Excel LBM (.xlsx) Format GDG-001"
@@ -428,7 +428,7 @@ export default function GoodsReceiptDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            className="h-8 text-xs gap-1.5 text-slate-700 border-slate-300 hover:bg-slate-50"
+            className="h-8 text-xs gap-1.5 text-slate-700 border-slate-300 hover:bg-slate-50 whitespace-nowrap"
             onClick={handlePrintLBM}
             title="Cetak Dokumen Resmi LBM Format GDG-001 (Sesuai Template Excel)"
           >
@@ -440,7 +440,7 @@ export default function GoodsReceiptDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs gap-1.5 text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                className="h-8 text-xs gap-1.5 text-indigo-700 border-indigo-200 hover:bg-indigo-50 whitespace-nowrap"
                 onClick={handleSaveDraft}
                 disabled={isSaving}
               >
@@ -451,7 +451,7 @@ export default function GoodsReceiptDetailPage() {
               <Button
                 variant="gradient"
                 size="sm"
-                className="h-8 text-xs gap-1.5 font-semibold"
+                className="h-8 text-xs gap-1.5 font-semibold whitespace-nowrap"
                 onClick={handleConfirm}
                 disabled={isConfirming}
               >
@@ -743,7 +743,7 @@ export default function GoodsReceiptDetailPage() {
 
                 {/* Direct to Single-Entry Weighing Mode & Print Bag Stickers */}
                 {line.entries.length > 0 && (
-                  <div className="flex items-center gap-2 ml-auto">
+                  <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
                     <Button
                       variant="outline"
                       size="sm"

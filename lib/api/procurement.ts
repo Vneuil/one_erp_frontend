@@ -107,6 +107,7 @@ export interface PurchaseOrderItem {
   createdByEmail?: string;
   freightScheme?: string;
   freightCost?: number;
+  additionalCost?: number;
   qualityNotes?: string;
   notes?: string;
   lines: PurchaseOrderLineItem[];
@@ -133,6 +134,7 @@ export interface CreatePurchaseOrderInput {
   currency?: string;
   freightScheme?: string;
   freightCost?: number;
+  additionalCost?: number;
   qualityNotes?: string;
   lines: PurchaseOrderLineInput[];
 }

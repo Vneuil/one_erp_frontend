@@ -9,7 +9,9 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { procurementApi, PurchaseReturnItem, GoodsReceiptItem } from "@/lib/api/procurement";
+import { procurementApi, PurchaseReturnItem, GoodsReceiptItem, GoodsReceiptLineItem } from "@/lib/api/procurement";
+
+const NON_RETURNABLE_GR_STATUSES = new Set(["draft", "cancelled", "rejected"]);
 
 export default function PurchaseReturnsPage() {
   const [returns, setReturns] = React.useState<PurchaseReturnItem[]>([]);
@@ -19,6 +21,7 @@ export default function PurchaseReturnsPage() {
 
   const [isNewOpen, setIsNewOpen] = React.useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = React.useState("");
+  const [selectedProductId, setSelectedProductId] = React.useState("");
   const [quantity, setQuantity] = React.useState(1);
   const [unitPrice, setUnitPrice] = React.useState(0);
   const [reason, setReason] = React.useState("");
@@ -27,7 +30,10 @@ export default function PurchaseReturnsPage() {
 
   const loadData = React.useCallback(() => {
     setIsLoading(true);
-    Promise.all([procurementApi.listPurchaseReturns(), procurementApi.listGoodsReceipts()])
+    Promise.all([
+      procurementApi.listPurchaseReturns({ perPage: 200 }),
+      procurementApi.listGoodsReceipts({ perPage: 200 }),
+    ])
       .then(([retRes, grRes]) => {
         setReturns(retRes.data || []);
         setReceipts(grRes.data || []);
@@ -43,27 +49,115 @@ export default function PurchaseReturnsPage() {
     loadData();
   }, [loadData]);
 
-  const selectedReceipt = receipts.find((r) => r.id === selectedReceiptId);
+  // Compute total returned quantity per (goodsReceiptId, productId) from loaded returns.
+  const returnedMap = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const ret of returns) {
+      const st = (ret.status || "").toLowerCase();
+      if (st === "cancelled" || st === "rejected" || st === "voided") continue;
+      for (const line of ret.lines || []) {
+        const key = `${ret.goodsReceiptId}:${line.productId}`;
+        map.set(key, (map.get(key) || 0) + (line.quantity || 0));
+      }
+    }
+    return map;
+  }, [returns]);
+
+  const getLineReturnable = React.useCallback(
+    (grId: string, line: GoodsReceiptLineItem) => {
+      const received = line.quantityReceived || 0;
+      const returned = returnedMap.get(`${grId}:${line.productId}`) || 0;
+      const returnable = Math.max(0, Math.round((received - returned) * 1000) / 1000);
+      return { received, returned, returnable };
+    },
+    [returnedMap]
+  );
+
+  const returnableReceipts = React.useMemo(
+    () =>
+      receipts.filter((gr) => {
+        const st = (gr.status || "").toLowerCase();
+        if (NON_RETURNABLE_GR_STATUSES.has(st)) return false;
+        return (gr.lines || []).some((line) => getLineReturnable(gr.id, line).returnable > 0);
+      }),
+    [receipts, getLineReturnable]
+  );
+
+  const selectedReceipt = returnableReceipts.find((r) => r.id === selectedReceiptId);
+  const returnableLines = React.useMemo(() => {
+    if (!selectedReceipt) return [];
+    return (selectedReceipt.lines || [])
+      .map((line) => ({
+        line,
+        ...getLineReturnable(selectedReceipt.id, line),
+      }))
+      .filter((entry) => entry.returnable > 0);
+  }, [selectedReceipt, getLineReturnable]);
+
+  const selectedLineEntry =
+    returnableLines.find((entry) => entry.line.productId === selectedProductId) || returnableLines[0];
+  const maxReturnable = selectedLineEntry?.returnable ?? 0;
+
+  const handleReceiptChange = (nextReceiptId: string) => {
+    setSelectedReceiptId(nextReceiptId);
+    setFormError(null);
+    const gr = returnableReceipts.find((r) => r.id === nextReceiptId);
+    if (!gr) {
+      setSelectedProductId("");
+      setQuantity(1);
+      setUnitPrice(0);
+      return;
+    }
+    const eligibleLines = (gr.lines || []).filter(
+      (line) => getLineReturnable(gr.id, line).returnable > 0
+    );
+    setSelectedProductId(eligibleLines[0]?.productId || "");
+    setQuantity(1);
+    setUnitPrice(0);
+  };
+
+  const handleProductChange = (nextProductId: string) => {
+    setSelectedProductId(nextProductId);
+    setFormError(null);
+    setQuantity(1);
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedReceipt || quantity <= 0) return;
-    const line = selectedReceipt.lines[0];
-    if (!line) {
-      setFormError("Goods receipt ini tidak punya baris barang.");
+    setFormError(null);
+    if (!selectedReceipt || !selectedLineEntry) {
+      setFormError("Pilih penerimaan barang dan produk yang masih dapat diretur.");
+      return;
+    }
+    if (quantity < 1) {
+      setFormError("Qty retur minimal 1.");
+      return;
+    }
+    if (quantity > maxReturnable) {
+      setFormError(
+        `Qty retur (${quantity}) melebihi sisa yang dapat diretur (${maxReturnable}).`
+      );
+      return;
+    }
+    if (unitPrice < 0) {
+      setFormError("Harga satuan tidak boleh negatif.");
+      return;
+    }
+    if (!reason.trim()) {
+      setFormError("Alasan retur wajib diisi.");
       return;
     }
     setIsSubmitting(true);
-    setFormError(null);
     try {
       await procurementApi.createPurchaseReturn({
         goodsReceiptId: selectedReceipt.id,
-        reason,
-        lines: [{ productId: line.productId, quantity, unitPrice }],
+        reason: reason.trim(),
+        lines: [{ productId: selectedLineEntry.line.productId, quantity, unitPrice }],
       });
       loadData();
       setIsNewOpen(false);
       setSelectedReceiptId("");
+      setSelectedProductId("");
       setQuantity(1);
       setUnitPrice(0);
       setReason("");
@@ -158,35 +252,115 @@ export default function PurchaseReturnsPage() {
               <label className="text-xs font-semibold text-foreground">Penerimaan Barang</label>
               <select
                 value={selectedReceiptId}
-                onChange={(e) => setSelectedReceiptId(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+                onChange={(e) => handleReceiptChange(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm disabled:opacity-60"
+                disabled={returnableReceipts.length === 0}
                 required
               >
-                <option value="">Pilih Penerimaan Barang...</option>
-                {receipts.map((gr) => (
-                  <option key={gr.id} value={gr.id}>
-                    {gr.receiptNo} · {gr.receivedDate}
-                  </option>
-                ))}
+                {returnableReceipts.length === 0 ? (
+                  <option value="">Tidak ada penerimaan barang yang dapat diretur</option>
+                ) : (
+                  <>
+                    <option value="">Pilih Penerimaan Barang...</option>
+                    {returnableReceipts.map((gr) => (
+                      <option key={gr.id} value={gr.id}>
+                        {gr.receiptNo} · {gr.receivedDate}
+                      </option>
+                    ))}
+                  </>
+                )}
               </select>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {selectedReceipt && returnableLines.length > 1 && (
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Produk yang Diretur</label>
+                <select
+                  value={selectedLineEntry?.line.productId || ""}
+                  onChange={(e) => handleProductChange(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+                  required
+                >
+                  {returnableLines.map((entry) => (
+                    <option key={entry.line.productId} value={entry.line.productId}>
+                      {entry.line.productName || entry.line.productCode || entry.line.productId} (Sisa: {entry.returnable})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {selectedLineEntry && (
+              <div className="rounded-lg bg-slate-50 border border-border px-3 py-2 text-xs grid grid-cols-2 gap-y-1 gap-x-3">
+                <div className="col-span-2 flex justify-between gap-2">
+                  <span className="text-muted-foreground">Produk</span>
+                  <span className="font-semibold text-foreground text-right">
+                    {selectedLineEntry.line.productName || selectedLineEntry.line.productCode || selectedLineEntry.line.productId}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Diterima</span>
+                  <span className="font-medium text-foreground">{selectedLineEntry.received}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Sudah Diretur</span>
+                  <span className="font-medium text-foreground">{selectedLineEntry.returned}</span>
+                </div>
+                <div className="col-span-2 flex justify-between border-t border-border/70 pt-1">
+                  <span className="text-muted-foreground">Sisa Dapat Diretur</span>
+                  <span className="font-bold text-emerald-700">{selectedLineEntry.returnable}</span>
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Qty Diretur</label>
-                <Input type="number" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} required min={1} />
+                <Input
+                  type="number"
+                  value={quantity}
+                  onChange={(e) => {
+                    setQuantity(Number(e.target.value));
+                    setFormError(null);
+                  }}
+                  required
+                  min={1}
+                  max={selectedLineEntry ? maxReturnable : undefined}
+                />
+                {selectedLineEntry && quantity > maxReturnable && (
+                  <p className="text-[11px] text-rose-600 font-medium">
+                    Maksimal qty retur: {maxReturnable}
+                  </p>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Harga Satuan</label>
-                <Input type="number" value={unitPrice} onChange={(e) => setUnitPrice(Number(e.target.value))} min={0} placeholder="Kosong = harga pesanan" />
+                <Input
+                  type="number"
+                  value={unitPrice}
+                  onChange={(e) => setUnitPrice(Number(e.target.value))}
+                  min={0}
+                  placeholder="Kosong = harga pesanan"
+                />
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Alasan Retur</label>
-              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Barang rusak, salah kirim, dll." />
+              <label className="text-xs font-semibold text-foreground">Alasan Retur *</label>
+              <Input
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  setFormError(null);
+                }}
+                placeholder="Barang rusak, salah kirim, dll."
+                required
+              />
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
             <GlobalModalFooter>
-              <Button type="submit" variant="gradient" disabled={isSubmitting} className="text-xs font-semibold">
+              <Button
+                type="submit"
+                variant="gradient"
+                disabled={isSubmitting || returnableReceipts.length === 0 || (!!selectedLineEntry && (quantity < 1 || quantity > maxReturnable))}
+                className="text-xs font-semibold"
+              >
                 {isSubmitting ? "Menyimpan..." : "Buat Retur"}
               </Button>
             </GlobalModalFooter>

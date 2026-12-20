@@ -13,7 +13,7 @@ import {
 } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { StatusBadge, formatStatusLabel } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
 import { formatCurrency } from "@/lib/utils";
@@ -86,6 +86,7 @@ export default function PurchaseOrdersPage() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [freightScheme, setFreightScheme] = React.useState("franco");
   const [freightCost, setFreightCost] = React.useState("0");
+  const [additionalCost, setAdditionalCost] = React.useState("0");
   const [qualityNotes, setQualityNotes] = React.useState("Kering oven, kadar air standar pabrik Manna.");
   const [directSoId, setDirectSoId] = React.useState<string | null>(null);
   const [directSoNo, setDirectSoNo] = React.useState<string | null>(null);
@@ -108,6 +109,7 @@ export default function PurchaseOrdersPage() {
   const [editExpectedDate, setEditExpectedDate] = React.useState("");
   const [editFreightScheme, setEditFreightScheme] = React.useState("franco");
   const [editFreightCost, setEditFreightCost] = React.useState("0");
+  const [editAdditionalCost, setEditAdditionalCost] = React.useState("0");
   const [editQualityNotes, setEditQualityNotes] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseOrderLineInput[]>([]);
   const [editLineProductId, setEditLineProductId] = React.useState("");
@@ -340,7 +342,15 @@ export default function PurchaseOrdersPage() {
     setPoLines((prev) => prev.map((l) => (l.productId === productId ? { ...l, unitPrice } : l)));
   };
 
-  const totalAmount = poLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
+  const itemsSubtotal = poLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
+  const effectiveFreightCost = freightScheme === "loco" ? Math.max(0, Number(freightCost) || 0) : 0;
+  const parsedAdditionalCost = Math.max(0, Number(additionalCost) || 0);
+  const totalAmount = itemsSubtotal + effectiveFreightCost + parsedAdditionalCost;
+
+  const editItemsSubtotal = editLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
+  const editEffectiveFreightCost = editFreightScheme === "loco" ? Math.max(0, Number(editFreightCost) || 0) : 0;
+  const editParsedAdditionalCost = Math.max(0, Number(editAdditionalCost) || 0);
+  const editTotalAmount = editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost;
 
   const handleExport = () => {
     const pricesAllowed = canViewPrices("procurement");
@@ -383,7 +393,7 @@ export default function PurchaseOrdersPage() {
         paymentTerm: paymentTerm || undefined,
         taxRateId: taxRateId || undefined,
         vatRate: selectedTr?.rate,
-        vatAmount: selectedTr ? Math.round(totalAmount * (selectedTr.rate / 100) * 100) / 100 : undefined,
+        vatAmount: selectedTr ? Math.round(itemsSubtotal * (selectedTr.rate / 100) * 100) / 100 : undefined,
         purchaseRequestId: prId || null,
         salesOrderId: linkedPr?.salesOrderId || directSoId || undefined,
         salesOrderNo: linkedPr?.salesOrderNo || directSoNo || undefined,
@@ -391,7 +401,8 @@ export default function PurchaseOrdersPage() {
         requestedBy: currentUser?.name || currentUser?.email,
         currency: currency || undefined,
         freightScheme,
-        freightCost: Number(freightCost) || 0,
+        freightCost: effectiveFreightCost,
+        additionalCost: parsedAdditionalCost,
         qualityNotes,
         lines: poLines,
       });
@@ -413,6 +424,9 @@ export default function PurchaseOrdersPage() {
       setExpectedDate("");
       setCurrency(defaultCurrencyCode(currencies));
       setTaxRateId(pickDefaultTaxRate(taxRates)?.id || "");
+      setFreightScheme("franco");
+      setFreightCost("0");
+      setAdditionalCost("0");
       setPoLines([]);
       if (res.data?.status === "approved") {
         setNotice("Pesanan Pembelian berhasil dibuat dan langsung disetujui (tidak membutuhkan approval).");
@@ -466,6 +480,7 @@ export default function PurchaseOrdersPage() {
     setEditExpectedDate(po.expectedDate || "");
     setEditFreightScheme(po.freightScheme || "franco");
     setEditFreightCost(String(po.freightCost || 0));
+    setEditAdditionalCost(String(po.additionalCost || 0));
     setEditQualityNotes(po.qualityNotes || "");
     setEditLines(
       (po.lines || []).map((l) => ({
@@ -526,7 +541,10 @@ export default function PurchaseOrdersPage() {
         supplierName: supp?.name || editingPo.supplierName,
         expectedDate: editExpectedDate,
         freightScheme: editFreightScheme,
-        freightCost: Number(editFreightCost) || 0,
+        freightCost: editEffectiveFreightCost,
+        additionalCost: editParsedAdditionalCost,
+        vatRate: editingPo.vatRate,
+        vatAmount: editingPo.vatRate && editingPo.vatRate > 0 ? Math.round(editItemsSubtotal * (editingPo.vatRate / 100) * 100) / 100 : editingPo.vatAmount,
         qualityNotes: editQualityNotes,
         lines: editLines,
       });
@@ -999,26 +1017,40 @@ export default function PurchaseOrdersPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Skema Ongkir</label>
                 <select
                   value={freightScheme}
-                  onChange={(e) => setFreightScheme(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setFreightScheme(next);
+                    if (next === "franco") setFreightCost("0");
+                  }}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
                 >
-                  <option value="franco">Franco (Ongkir Ditanggung Vendor)</option>
-                  <option value="loco">Loco (Ongkir Ditanggung Pembeli)</option>
+                  <option value="franco">Franco (Ditanggung Vendor)</option>
+                  <option value="loco">Loco (Ditanggung Pembeli)</option>
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Biaya Ongkir (Rp)</label>
+                <label className="text-xs font-semibold text-foreground">Biaya Ongkir (Loco)</label>
                 <Input
                   type="number"
                   min={0}
                   value={freightCost}
                   disabled={freightScheme === "franco"}
                   onChange={(e) => setFreightCost(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Biaya Tambahan</label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={additionalCost}
+                  onChange={(e) => setAdditionalCost(e.target.value)}
                   placeholder="0"
                 />
               </div>
@@ -1088,9 +1120,27 @@ export default function PurchaseOrdersPage() {
                         })}
                       </tbody>
                     </table>
-                    <div className="flex justify-between items-center px-3 py-2 bg-slate-50 border-t border-border text-xs font-bold">
-                      <span>Total</span>
-                      <span>{formatCurrency(totalAmount, currency || "IDR")}</span>
+                    <div className="px-3 py-2 bg-slate-50 border-t border-border text-xs space-y-1">
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Subtotal Barang</span>
+                        <span>{formatCurrency(itemsSubtotal, currency || "IDR")}</span>
+                      </div>
+                      {effectiveFreightCost > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Biaya Ongkir (Loco)</span>
+                          <span>{formatCurrency(effectiveFreightCost, currency || "IDR")}</span>
+                        </div>
+                      )}
+                      {parsedAdditionalCost > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Biaya Tambahan</span>
+                          <span>{formatCurrency(parsedAdditionalCost, currency || "IDR")}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center pt-1 border-t border-border/70 font-bold text-foreground">
+                        <span>Total</span>
+                        <span>{formatCurrency(totalAmount, currency || "IDR")}</span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1163,7 +1213,11 @@ export default function PurchaseOrdersPage() {
                 <label className="text-xs font-semibold text-foreground">Skema Ongkir</label>
                 <select
                   value={editFreightScheme}
-                  onChange={(e) => setEditFreightScheme(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setEditFreightScheme(next);
+                    if (next === "franco") setEditFreightCost("0");
+                  }}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
                 >
                   <option value="franco">Franco (Ditanggung Vendor)</option>
@@ -1174,7 +1228,7 @@ export default function PurchaseOrdersPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Biaya Ongkir (Rp)</label>
+                <label className="text-xs font-semibold text-foreground">Biaya Ongkir (Loco)</label>
                 <Input
                   type="number"
                   min={0}
@@ -1184,9 +1238,20 @@ export default function PurchaseOrdersPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Syarat Mutu</label>
-                <Input value={editQualityNotes} onChange={(e) => setEditQualityNotes(e.target.value)} />
+                <label className="text-xs font-semibold text-foreground">Biaya Tambahan</label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={editAdditionalCost}
+                  onChange={(e) => setEditAdditionalCost(e.target.value)}
+                  placeholder="0"
+                />
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Syarat Mutu</label>
+              <Input value={editQualityNotes} onChange={(e) => setEditQualityNotes(e.target.value)} />
             </div>
 
             {/* Line items in Edit */}
@@ -1246,6 +1311,28 @@ export default function PurchaseOrdersPage() {
                         })}
                       </tbody>
                     </table>
+                    <div className="px-3 py-2 bg-slate-50 border-t border-border text-xs space-y-1">
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Subtotal Barang</span>
+                        <span>{formatCurrency(editItemsSubtotal, editingPo?.currency || "IDR")}</span>
+                      </div>
+                      {editEffectiveFreightCost > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Biaya Ongkir (Loco)</span>
+                          <span>{formatCurrency(editEffectiveFreightCost, editingPo?.currency || "IDR")}</span>
+                        </div>
+                      )}
+                      {editParsedAdditionalCost > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Biaya Tambahan</span>
+                          <span>{formatCurrency(editParsedAdditionalCost, editingPo?.currency || "IDR")}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center pt-1 border-t border-border/70 font-bold text-foreground">
+                        <span>Total</span>
+                        <span>{formatCurrency(editTotalAmount, editingPo?.currency || "IDR")}</span>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1344,10 +1431,13 @@ export default function PurchaseOrdersPage() {
               <div>
                 <span className="text-muted-foreground text-[11px] block">Skema Ongkir</span>
                 <span className="font-semibold capitalize text-foreground">{selectedPo.freightScheme || "Franco"}</span>
+                {(selectedPo.freightScheme || "").toLowerCase() === "loco" && (selectedPo.freightCost || 0) > 0 && (
+                  <MoneyDisplay amount={selectedPo.freightCost || 0} currency={selectedPo.currency} className="block text-[11px] font-semibold text-emerald-700" />
+                )}
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Status Dokumen</span>
-                <span className="font-semibold capitalize text-foreground">{selectedPo.status}</span>
+                <span className="font-semibold text-foreground">{formatStatusLabel(selectedPo.status)}</span>
               </div>
             </div>
 
@@ -1394,6 +1484,59 @@ export default function PurchaseOrdersPage() {
                       </tr>
                     )}
                   </tbody>
+                  <tfoot>
+                    {(() => {
+                      const detailSubtotal = (selectedPo.lines || []).reduce(
+                        (sum, l) => sum + (l.subtotal || l.quantity * l.unitPrice),
+                        0
+                      );
+                      const detailFreight =
+                        (selectedPo.freightScheme || "").toLowerCase() === "loco"
+                          ? selectedPo.freightCost || 0
+                          : 0;
+                      const detailAdditional = selectedPo.additionalCost || 0;
+                      return (
+                        <>
+                          <tr>
+                            <td colSpan={3} className="py-1.5 px-3 text-right text-muted-foreground font-medium">
+                              Subtotal Barang
+                            </td>
+                            <td className="py-1.5 px-3 text-right font-semibold text-foreground">
+                              <MoneyDisplay amount={detailSubtotal} currency={selectedPo.currency} />
+                            </td>
+                          </tr>
+                          {detailFreight > 0 && (
+                            <tr>
+                              <td colSpan={3} className="py-1.5 px-3 text-right text-muted-foreground font-medium">
+                                Biaya Ongkir (Loco)
+                              </td>
+                              <td className="py-1.5 px-3 text-right font-semibold text-foreground">
+                                <MoneyDisplay amount={detailFreight} currency={selectedPo.currency} />
+                              </td>
+                            </tr>
+                          )}
+                          {detailAdditional > 0 && (
+                            <tr>
+                              <td colSpan={3} className="py-1.5 px-3 text-right text-muted-foreground font-medium">
+                                Biaya Tambahan
+                              </td>
+                              <td className="py-1.5 px-3 text-right font-semibold text-foreground">
+                                <MoneyDisplay amount={detailAdditional} currency={selectedPo.currency} />
+                              </td>
+                            </tr>
+                          )}
+                          <tr>
+                            <td colSpan={3} className="py-2 px-3 text-right font-bold text-foreground">
+                              Total Komitmen
+                            </td>
+                            <td className="py-2 px-3 text-right font-bold text-foreground">
+                              <MoneyDisplay amount={selectedPo.totalAmount} currency={selectedPo.currency} highlight />
+                            </td>
+                          </tr>
+                        </>
+                      );
+                    })()}
+                  </tfoot>
                 </table>
               </div>
             </div>
