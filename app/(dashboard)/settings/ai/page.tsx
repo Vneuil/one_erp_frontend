@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Copy, KeyRound, Save, Trash2 } from "lucide-react";
+import { Copy, KeyRound, Plug, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { useConfirm } from "@/components/shared/global-modal";
-import { aiApi, AiProviderInfo, AiSettings, McpToken } from "@/lib/api/ai";
+import { aiApi, AiAuditLog, AiProviderInfo, AiSettings, AiTelegramConfig, AiWhatsAppConfig, McpToken } from "@/lib/api/ai";
 import { API_BASE_URL } from "@/lib/api/client";
 
 // Used until (or if) the server list loads, so the dropdown is never empty.
@@ -25,10 +25,25 @@ export default function AiSettingsPage() {
   const [model, setModel] = React.useState(FALLBACK_PROVIDERS[0].defaultModel);
   const [apiKey, setApiKey] = React.useState("");
   const [isSaving, setIsSaving] = React.useState(false);
+  const [isTesting, setIsTesting] = React.useState(false);
+  const [writeEnabled, setWriteEnabled] = React.useState(false);
+  const [budget, setBudget] = React.useState("");
+  const [usage, setUsage] = React.useState<{ tokensIn: number; tokensOut: number; turns: number } | null>(null);
+  const [tokenDays, setTokenDays] = React.useState(90);
+  const [tg, setTg] = React.useState<AiTelegramConfig | null>(null);
+  const [tgToken, setTgToken] = React.useState("");
+  const [tgBusy, setTgBusy] = React.useState(false);
+  const [wa, setWa] = React.useState<AiWhatsAppConfig | null>(null);
+  const [waBusy, setWaBusy] = React.useState(false);
+  const [waMsg, setWaMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [tgMsg, setTgMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [tokens, setTokens] = React.useState<McpToken[]>([]);
   const [tokenName, setTokenName] = React.useState("");
   const [newSecret, setNewSecret] = React.useState<string | null>(null);
   const [tokenError, setTokenError] = React.useState<string | null>(null);
+  const [auditLogs, setAuditLogs] = React.useState<AiAuditLog[] | null>(null); // null = not allowed / not loaded
+  const [auditTotal, setAuditTotal] = React.useState(0);
+  const [auditEvent, setAuditEvent] = React.useState("");
   const [message, setMessage] = React.useState<{ ok: boolean; text: string } | null>(null);
 
   React.useEffect(() => {
@@ -38,11 +53,27 @@ export default function AiSettingsPage() {
         const s = res.data;
         if (!s) return;
         setSettings(s);
+        setWriteEnabled(!!s.writeEnabled);
+        setBudget(s.dailyTokenBudget ? String(s.dailyTokenBudget) : "");
         setProvider(s.provider || s.providers[0]?.id || "");
         setModel(s.model || (s.provider ? "" : s.providers[0]?.defaultModel) || "");
       })
       .catch(() => setMessage({ ok: false, text: "Gagal memuat pengaturan AI dari server." }));
   }, []);
+
+  React.useEffect(() => {
+    aiApi
+      .auditLogs({ event: auditEvent, limit: "50" })
+      .then((res) => {
+        setAuditLogs(res.data?.items ?? []);
+        setAuditTotal(res.data?.total ?? 0);
+      })
+      .catch(() => setAuditLogs(null)); // 403 for users who may not view the AI audit
+  }, [auditEvent]);
+
+  React.useEffect(() => {
+    aiApi.usage().then((res) => setUsage(res.data?.today ?? null)).catch(() => setUsage(null));
+  }, [settings]);
 
   const loadTokens = React.useCallback(() => {
     aiApi
@@ -62,7 +93,7 @@ export default function AiSettingsPage() {
     if (!tokenName.trim()) return;
     setTokenError(null);
     try {
-      const res = await aiApi.createMcpToken(tokenName.trim());
+      const res = await aiApi.createMcpToken(tokenName.trim(), tokenDays);
       setNewSecret(res.data?.secret ?? null);
       setTokenName("");
       loadTokens();
@@ -102,7 +133,7 @@ export default function AiSettingsPage() {
     setIsSaving(true);
     setMessage(null);
     try {
-      const res = await aiApi.saveSettings(provider, model, apiKey);
+      const res = await aiApi.saveSettings(provider, model, apiKey, writeEnabled, Math.max(0, parseInt(budget || "0", 10) || 0));
       if (res.data) setSettings(res.data);
       setApiKey("");
       setMessage({ ok: true, text: "Pengaturan AI tersimpan." });
@@ -110,6 +141,56 @@ export default function AiSettingsPage() {
       setMessage({ ok: false, text: err instanceof Error ? err.message : "Gagal menyimpan pengaturan AI." });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  React.useEffect(() => {
+    aiApi.getTelegram().then((res) => setTg(res.data ?? null)).catch(() => setTg(null));
+  }, []);
+
+  React.useEffect(() => {
+    aiApi.getWhatsApp().then((res) => setWa(res.data ?? null)).catch(() => setWa(null));
+  }, []);
+
+  const saveWhatsApp = async (body: { enabled?: boolean; writeEnabled?: boolean }, okText: string) => {
+    setWaBusy(true);
+    setWaMsg(null);
+    try {
+      const res = await aiApi.saveWhatsApp(body);
+      if (res.data) setWa(res.data);
+      setWaMsg({ ok: true, text: okText });
+    } catch (err) {
+      setWaMsg({ ok: false, text: err instanceof Error ? err.message : "Gagal menyimpan pengaturan WhatsApp." });
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
+  const saveTelegram = async (body: { botToken?: string; enabled?: boolean; writeEnabled?: boolean }, okText: string) => {
+    setTgBusy(true);
+    setTgMsg(null);
+    try {
+      const res = await aiApi.saveTelegram(body);
+      if (res.data) setTg(res.data);
+      setTgToken("");
+      setTgMsg({ ok: true, text: okText });
+    } catch (err) {
+      setTgMsg({ ok: false, text: err instanceof Error ? err.message : "Gagal menyimpan pengaturan Telegram." });
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const handleTest = async () => {
+    setIsTesting(true);
+    setMessage(null);
+    try {
+      await aiApi.testConnection();
+      setMessage({ ok: true, text: "Koneksi berhasil: penyedia, model, dan API key valid." });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : "Tes koneksi gagal." });
+    } finally {
+      setIsTesting(false);
     }
   };
 
@@ -160,6 +241,43 @@ export default function AiSettingsPage() {
               </p>
             </div>
 
+            <div className="space-y-1.5">
+              <label className="font-semibold">Batas token harian perusahaan</label>
+              <Input
+                type="number"
+                min={0}
+                value={budget}
+                onChange={(e) => setBudget(e.target.value)}
+                placeholder="Kosong / 0 = tanpa batas"
+                className="h-10 text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Total token (masuk + keluar) semua pengguna per hari (WIB). Setelah tercapai, AI berhenti menjawab sampai besok.
+                {usage && (
+                  <>
+                    {" "}
+                    Hari ini: <span className="font-semibold">{(usage.tokensIn + usage.tokensOut).toLocaleString("id-ID")}</span> token dalam {usage.turns} percakapan.
+                  </>
+                )}
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2 rounded-md border border-border bg-slate-50 p-3">
+              <input
+                type="checkbox"
+                checked={writeEnabled}
+                onChange={(e) => setWriteEnabled(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-semibold block">Izinkan AI mengusulkan perubahan data (buat / ubah / hapus)</span>
+                <span className="text-[11px] text-muted-foreground">
+                  AI tidak pernah mengubah data sendiri: setiap usulan tampil sebagai kartu dan baru dijalankan setelah pengguna menekan Konfirmasi.
+                  Hanya untuk pengguna yang punya izin AI Assistant (buat) dan izin modul terkait. Semua tercatat di Audit AI.
+                </span>
+              </span>
+            </label>
+
             {message && (
               <p className={message.ok ? "text-emerald-700" : "text-red-600"}>{message.text}</p>
             )}
@@ -167,6 +285,17 @@ export default function AiSettingsPage() {
             <Button type="submit" variant="gradient" size="sm" disabled={isSaving || !provider} className="gap-1.5">
               <Save className="h-4 w-4" />
               <span>{isSaving ? "Menyimpan..." : "Simpan"}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleTest}
+              disabled={isTesting || !settings?.hasApiKey}
+              className="gap-1.5 ml-2"
+            >
+              <Plug className="h-4 w-4" />
+              <span>{isTesting ? "Menguji..." : "Tes Koneksi"}</span>
             </Button>
           </form>
         </CardContent>
@@ -212,13 +341,24 @@ export default function AiSettingsPage() {
             </div>
           )}
 
-          <form onSubmit={handleCreateToken} className="flex gap-2 max-w-xl">
+          <form onSubmit={handleCreateToken} className="flex flex-wrap gap-2 max-w-xl">
             <Input
               value={tokenName}
               onChange={(e) => setTokenName(e.target.value)}
               placeholder="Nama token, mis. Claude Desktop"
               className="h-10 text-xs"
             />
+            <select
+              value={tokenDays}
+              onChange={(e) => setTokenDays(Number(e.target.value))}
+              className="h-10 rounded-md border border-border bg-white px-2 text-xs"
+              aria-label="Masa berlaku token"
+            >
+              <option value={30}>30 hari</option>
+              <option value={90}>90 hari</option>
+              <option value={180}>180 hari</option>
+              <option value={365}>365 hari</option>
+            </select>
             <Button type="submit" variant="gradient" size="sm" disabled={!tokenName.trim()} className="h-10">
               Buat token
             </Button>
@@ -234,7 +374,9 @@ export default function AiSettingsPage() {
                   <p className="font-semibold">{t.name}</p>
                   <p className="text-[11px] text-muted-foreground">
                     ••••{t.hint} · dibuat {new Date(t.createdAt).toLocaleDateString("id-ID")} ·{" "}
-                    {t.lastUsedAt ? `terakhir dipakai ${new Date(t.lastUsedAt).toLocaleString("id-ID")}` : "belum pernah dipakai"}
+                    {t.lastUsedAt ? `terakhir dipakai ${new Date(t.lastUsedAt).toLocaleString("id-ID")}` : "belum pernah dipakai"} ·{" "}
+                    {t.expiresAt ? `berlaku sampai ${new Date(t.expiresAt).toLocaleDateString("id-ID")}` : "tanpa kedaluwarsa (token lama)"}
+                    {t.mine === false ? " · milik pengguna lain" : ""}
                   </p>
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => handleRevoke(t)} className="gap-1.5">
@@ -245,6 +387,174 @@ export default function AiSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {tg && settings?.hasApiKey && (
+        <Card>
+          <CardContent className="p-6 space-y-4 text-xs">
+            <div>
+              <h2 className="text-sm font-bold">Kanal Telegram</h2>
+              <p className="text-muted-foreground">
+                Pengguna dapat bertanya ke Asisten AI lewat bot Telegram perusahaan. Buat bot lewat @BotFather, lalu tempel token di sini.
+                Setiap pengguna harus menghubungkan akunnya sendiri, dan bot memakai hak akses akun ERP pengguna itu.
+              </p>
+            </div>
+            <div className="space-y-1.5 max-w-xl">
+              <label className="font-semibold">Token bot</label>
+              <div className="flex gap-2">
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  value={tgToken}
+                  onChange={(e) => setTgToken(e.target.value)}
+                  placeholder={tg.hasToken ? `Tersimpan (@${tg.botUsername}) - isi untuk mengganti` : "123456:ABC..."}
+                  className="h-10 text-xs"
+                />
+                <Button type="button" variant="outline" size="sm" disabled={tgBusy || !tgToken.trim()} onClick={() => saveTelegram({ botToken: tgToken }, "Token bot tersimpan.")} className="h-10">
+                  Simpan token
+                </Button>
+              </div>
+            </div>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={tg.enabled}
+                disabled={tgBusy || !tg.hasToken}
+                onChange={(e) => saveTelegram({ enabled: e.target.checked }, e.target.checked ? "Telegram diaktifkan; webhook terdaftar." : "Telegram dinonaktifkan.")}
+                className="mt-0.5"
+              />
+              <span className="font-semibold">Aktifkan kanal Telegram{tg.botUsername ? ` (@${tg.botUsername})` : ""}</span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={tg.writeEnabled}
+                disabled={tgBusy || !tg.enabled}
+                onChange={(e) => saveTelegram({ writeEnabled: e.target.checked }, "Pengaturan aksi tulis Telegram tersimpan.")}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-semibold block">Izinkan usulan buat / ubah / hapus lewat Telegram</span>
+                <span className="text-[11px] text-muted-foreground">
+                  Berlaku bila &quot;Izinkan AI mengusulkan perubahan data&quot; di atas juga aktif. Konfirmasi lewat tombol di chat; aksi hapus butuh mengetik ulang kode.
+                </span>
+              </span>
+            </label>
+            {tg.webhookUrl && <p className="text-[11px] text-muted-foreground break-all">Webhook: {tg.webhookUrl}</p>}
+            {tgMsg && <p className={tgMsg.ok ? "text-emerald-700" : "text-red-600"}>{tgMsg.text}</p>}
+          </CardContent>
+        </Card>
+      )}
+
+      {wa && settings?.hasApiKey && (
+        <Card>
+          <CardContent className="p-6 space-y-4 text-xs">
+            <div>
+              <h2 className="text-sm font-bold">Kanal WhatsApp</h2>
+              <p className="text-muted-foreground">
+                Staf dapat bertanya ke Asisten AI lewat nomor WhatsApp Manna ERP{wa.number ? ` (+${wa.number})` : ""}, yang dipakai bersama oleh semua perusahaan.
+                Setiap pengguna harus menghubungkan nomornya sendiri, dan satu nomor hanya dapat terhubung ke satu perusahaan.
+                Pesan dari nomor yang terhubung dijawab AI dan tidak masuk ke Inbox.
+              </p>
+            </div>
+            {!wa.available && (
+              <p className="text-amber-700">
+                Nomor WhatsApp platform belum siap di server (butuh WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN, dan WHATSAPP_APP_SECRET).
+              </p>
+            )}
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={wa.enabled}
+                disabled={waBusy || !wa.available}
+                onChange={(e) => saveWhatsApp({ enabled: e.target.checked }, e.target.checked ? "WhatsApp diaktifkan." : "WhatsApp dinonaktifkan.")}
+                className="mt-0.5"
+              />
+              <span className="font-semibold">Aktifkan kanal WhatsApp untuk perusahaan ini</span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={wa.writeEnabled}
+                disabled={waBusy || !wa.enabled}
+                onChange={(e) => saveWhatsApp({ writeEnabled: e.target.checked }, "Pengaturan aksi tulis WhatsApp tersimpan.")}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-semibold block">Izinkan usulan buat / ubah / hapus lewat WhatsApp</span>
+                <span className="text-[11px] text-muted-foreground">
+                  Berlaku bila &quot;Izinkan AI mengusulkan perubahan data&quot; di atas juga aktif. Nomor telepon bisa berpindah tangan (SIM swap), jadi aktifkan hanya bila risikonya dapat diterima.
+                </span>
+              </span>
+            </label>
+            {waMsg && <p className={waMsg.ok ? "text-emerald-700" : "text-red-600"}>{waMsg.text}</p>}
+          </CardContent>
+        </Card>
+      )}
+
+      {auditLogs && (
+        <Card>
+          <CardContent className="p-6 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold">Audit AI</h2>
+                <p className="text-muted-foreground">
+                  Siapa menanyakan data apa lewat AI ({auditTotal} catatan). Hanya metadata yang disimpan, bukan isi hasil data.
+                </p>
+              </div>
+              <select
+                value={auditEvent}
+                onChange={(e) => setAuditEvent(e.target.value)}
+                className="h-9 rounded-md border border-border bg-white px-2 text-xs"
+              >
+                <option value="">Semua kejadian</option>
+                <option value="tool_read">Baca data (tool)</option>
+                <option value="permission_denied">Akses ditolak</option>
+                <option value="action_proposed">Aksi diusulkan</option>
+                <option value="action_confirmed">Aksi dikonfirmasi</option>
+                <option value="action_executed">Aksi dijalankan</option>
+                <option value="action_failed">Aksi gagal</option>
+                <option value="action_cancelled">Aksi dibatalkan</option>
+                <option value="action_expired">Aksi kedaluwarsa</option>
+                <option value="channel_linked">Akun chat dihubungkan</option>
+                <option value="channel_unlinked">Akun chat diputus</option>
+                <option value="chat">Chat</option>
+                <option value="chat_error">Chat gagal</option>
+              </select>
+            </div>
+            <div className="overflow-x-auto rounded-md border border-border">
+              <table className="w-full text-left">
+                <thead className="bg-slate-50 text-[11px] text-muted-foreground">
+                  <tr>
+                    <th className="p-2">Waktu</th>
+                    <th className="p-2">Pengguna</th>
+                    <th className="p-2">Kanal</th>
+                    <th className="p-2">Kejadian</th>
+                    <th className="p-2">Tool / Parameter</th>
+                    <th className="p-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {auditLogs.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="p-3 text-muted-foreground">Belum ada catatan.</td>
+                    </tr>
+                  )}
+                  {auditLogs.map((l) => (
+                    <tr key={l.id}>
+                      <td className="p-2 whitespace-nowrap">{new Date(l.createdAt).toLocaleString("id-ID")}</td>
+                      <td className="p-2">{l.userName || l.userEmail}</td>
+                      <td className="p-2">{l.channel}{l.source ? ` (${l.source})` : ""}</td>
+                      <td className="p-2">{l.event}</td>
+                      <td className="p-2 font-mono text-[11px]">{l.tool}{l.entityLabel ? ` · ${l.entityLabel}` : ""}{l.args ? ` ${l.args}` : ""}</td>
+                      <td className={`p-2 ${l.status === "ok" ? "text-emerald-700" : "text-red-600"}`} title={l.error}>{l.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -13,13 +13,17 @@ import {
   Building,
   ArrowRight,
   Loader2,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { reportsApi } from "@/lib/api/reports";
 import { financeApi } from "@/lib/api/finance";
-import { aiApi, AiSettings } from "@/lib/api/ai";
+import { aiApi, AiAction, AiConversation, AiSettings } from "@/lib/api/ai";
+import { ActionCard } from "@/components/ai/action-card";
+import { ChannelLink } from "@/components/ai/channel-link";
 import { ChatText } from "@/components/shared/chat-text";
 import { useAppStore } from "@/stores/app-store";
 
@@ -29,6 +33,7 @@ interface AiChatMessage {
   content: string;
   timestamp: string;
   quickActions?: { label: string; action: string }[];
+  actions?: AiAction[];
 }
 
 const QUICK_ACTIONS = [
@@ -113,6 +118,66 @@ export default function AiAssistantPage() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [msgCounter, setMsgCounter] = React.useState(10);
   const [aiSettings, setAiSettings] = React.useState<AiSettings | null>(null);
+  const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
+  const [conversations, setConversations] = React.useState<AiConversation[]>([]);
+
+  const refreshConversations = React.useCallback(() => {
+    aiApi.listConversations().then((res) => setConversations(res.data ?? [])).catch(() => setConversations([]));
+  }, []);
+
+  React.useEffect(() => {
+    refreshConversations();
+  }, [refreshConversations]);
+
+  const greeting = React.useCallback(
+    (): AiChatMessage => ({
+      id: "ai-1",
+      role: "assistant",
+      content: `Halo ${currentUser.name || ""}! ${HELP_TEXT}`,
+      timestamp: nowLabel(),
+      quickActions: QUICK_ACTIONS,
+    }),
+    [currentUser.name],
+  );
+
+  const startNewConversation = () => {
+    setConversationId(undefined);
+    setMessages([greeting()]);
+  };
+
+  const openConversation = async (id: string) => {
+    try {
+      const res = await aiApi.conversationMessages(id);
+      const stored = (res.data ?? []).map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(m.createdAt)) + " WIB",
+      }));
+      setConversationId(id);
+      setMessages([greeting(), ...stored]);
+      // Re-show still-open confirmation cards (history only holds text).
+      const open = (await aiApi.listActions(id).catch(() => null))?.data?.filter((a) => a.status === "pending") ?? [];
+      if (open.length) {
+        setMessages((prev) => [
+          ...prev,
+          { id: `open-${id}`, role: "assistant", content: "Usulan aksi berikut masih menunggu konfirmasi Anda:", timestamp: nowLabel(), actions: open },
+        ]);
+      }
+    } catch {
+      /* keep the current view if the thread cannot be loaded */
+    }
+  };
+
+  const removeConversation = async (id: string) => {
+    try {
+      await aiApi.deleteConversation(id);
+      if (id === conversationId) startNewConversation();
+      refreshConversations();
+    } catch {
+      /* ignore */
+    }
+  };
 
   React.useEffect(() => {
     aiApi.getSettings().then((res) => setAiSettings(res.data ?? null)).catch(() => setAiSettings(null));
@@ -133,16 +198,16 @@ export default function AiAssistantPage() {
     if (!textToSend) setInputQuery("");
     setIsLoading(true);
 
-    let reply: { content: string; actions?: typeof QUICK_ACTIONS };
+    let reply: { content: string; actions?: typeof QUICK_ACTIONS; cards?: AiAction[] };
     try {
       if (llmReady) {
-        // The model calls the ERP report tools itself (same tools as the MCP server).
-        const history = [
-          ...messages.filter((m) => m.id !== "ai-1").map((m) => ({ role: m.role, content: m.content })),
-          { role: "user" as const, content: query },
-        ];
-        const res = await aiApi.chat(history, "");
-        reply = { content: res.data?.reply ?? "Tidak ada jawaban dari model AI." };
+        // History lives on the server; only the new message and thread id are sent.
+        const res = await aiApi.chat(query, conversationId);
+        if (res.data?.conversationId && res.data.conversationId !== conversationId) {
+          setConversationId(res.data.conversationId);
+        }
+        reply = { content: res.data?.reply ?? "Tidak ada jawaban dari model AI.", cards: res.data?.actions };
+        refreshConversations();
       } else {
         reply = await answerFromErp(query);
       }
@@ -151,7 +216,7 @@ export default function AiAssistantPage() {
     }
     setMessages((prev) => [
       ...prev,
-      { id: `ai-${nextId + 1}`, role: "assistant", content: reply.content, timestamp: nowLabel(), quickActions: reply.actions },
+      { id: `ai-${nextId + 1}`, role: "assistant", content: reply.content, timestamp: nowLabel(), quickActions: reply.actions, actions: reply.cards },
     ]);
     setIsLoading(false);
   };
@@ -176,6 +241,33 @@ export default function AiAssistantPage() {
             </p>
           </div>
         </div>
+
+        {llmReady && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ChannelLink />
+            <select
+              value={conversationId ?? ""}
+              onChange={(e) => (e.target.value ? openConversation(e.target.value) : startNewConversation())}
+              className="h-8 max-w-[180px] rounded-md border border-border bg-white px-2 text-[11px]"
+              aria-label="Riwayat percakapan"
+            >
+              <option value="">Percakapan baru</option>
+              {conversations.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title || "Tanpa judul"}
+                </option>
+              ))}
+            </select>
+            <Button type="button" variant="outline" size="sm" onClick={startNewConversation} className="h-8 px-2" title="Percakapan baru">
+              <Plus className="h-3.5 w-3.5" />
+            </Button>
+            {conversationId && (
+              <Button type="button" variant="outline" size="sm" onClick={() => removeConversation(conversationId)} className="h-8 px-2" title="Hapus percakapan">
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        )}
 
         <span className="hidden sm:flex text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg items-center gap-1.5 shrink-0">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -210,6 +302,22 @@ export default function AiAssistantPage() {
               >
                 <ChatText text={msg.id === "ai-1" && llmReady ? llmGreeting : msg.content} />
               </div>
+
+              {msg.actions && msg.actions.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {msg.actions.map((a) => (
+                    <ActionCard
+                      key={a.id}
+                      action={a}
+                      onChanged={(next) =>
+                        setMessages((prev) =>
+                          prev.map((m) => (m.id === msg.id ? { ...m, actions: m.actions?.map((x) => (x.id === next.id ? next : x)) } : m)),
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              )}
 
               {msg.quickActions && msg.quickActions.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
