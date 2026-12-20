@@ -194,7 +194,7 @@ export default function InvoicesPage() {
 
   const openPayDialog = async (inv: InvoiceItem) => {
     setPayTarget(inv);
-    setPayAmount(inv.outstanding);
+    setPayAmount(Math.round(inv.outstanding * 100) / 100);
     setPayBankAccountId("");
     setPayBankOpt(undefined);
     const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
