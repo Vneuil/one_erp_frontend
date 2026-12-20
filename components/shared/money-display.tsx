@@ -7,6 +7,8 @@ interface MoneyDisplayProps {
   currency?: string;
   className?: string;
   highlight?: boolean;
+  /** Tampilkan 2 desimal bila nilainya punya sen (IDR). */
+  keepCents?: boolean;
 }
 
 export function MoneyDisplay({
@@ -14,8 +16,9 @@ export function MoneyDisplay({
   currency = "IDR",
   className,
   highlight = false,
+  keepCents = false,
 }: MoneyDisplayProps) {
-  const formatted = formatCurrency(amount, currency);
+  const formatted = formatCurrency(amount, currency, keepCents);
 
   return (
     <span

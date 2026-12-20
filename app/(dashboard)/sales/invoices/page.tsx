@@ -337,14 +337,14 @@ export default function InvoicesPage() {
       header: "Invoice Total",
       align: "right",
       sortable: true,
-      render: (inv) => <MoneyDisplay amount={inv.totalAmount} highlight className="text-xs font-bold" />,
+      render: (inv) => <MoneyDisplay amount={inv.totalAmount} keepCents highlight className="text-xs font-bold" />,
     },
     {
       key: "vatAmount",
       header: "PPN",
       align: "right",
       render: (inv) =>
-        inv.vatAmount ? <MoneyDisplay amount={inv.vatAmount} className="text-xs" /> : <span className="text-xs text-muted-foreground">-</span>,
+        inv.vatAmount ? <MoneyDisplay amount={inv.vatAmount} keepCents className="text-xs" /> : <span className="text-xs text-muted-foreground">-</span>,
     },
     {
       key: "outstanding",
@@ -353,6 +353,7 @@ export default function InvoicesPage() {
       render: (inv) => (
         <MoneyDisplay
           amount={inv.outstanding}
+          keepCents
           className={`text-xs font-bold ${inv.outstanding > 0 ? "text-rose-600" : "text-emerald-600"}`}
         />
       ),
@@ -625,7 +626,7 @@ export default function InvoicesPage() {
               <div className="rounded-md bg-slate-50 p-2.5 space-y-1">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Sisa Tagihan ({payTarget.currency || "IDR"})</span>
-                  <MoneyDisplay amount={payTarget.outstanding} currency={payTarget.currency || "IDR"} className="font-bold text-rose-600" />
+                  <MoneyDisplay amount={payTarget.outstanding} keepCents currency={payTarget.currency || "IDR"} className="font-bold text-rose-600" />
                 </div>
                 {(payTarget.creditedAmount || 0) > 0 && (
                   <div className="flex justify-between text-[11px] text-blue-700">
@@ -747,7 +748,7 @@ export default function InvoicesPage() {
                       <td className="px-3 py-2 font-mono font-bold text-brand-primary">{p.number}</td>
                       <td className="px-3 py-2">{p.date}</td>
                       <td className="px-3 py-2 text-right">
-                        <MoneyDisplay amount={p.totalFc || p.total} currency={p.currency || "IDR"} />
+                        <MoneyDisplay amount={p.totalFc || p.total} keepCents currency={p.currency || "IDR"} />
                       </td>
                       <td className="px-3 py-2">
                         <StatusBadge status={p.voided ? "cancelled" : "completed"} label={p.voided ? "VOID" : "POSTED"} />
