@@ -29,6 +29,7 @@ import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { formatStatusLabel } from "@/components/shared/status-badge";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
@@ -54,19 +55,38 @@ interface PurchaseRequest {
   lines?: PurchaseRequestLineInput[];
 }
 
+function prStatusLabel(status?: string | null): string {
+  const s = (status || "").toLowerCase();
+  if (s === "draft") return "Draft";
+  if (s === "revised") return "Revised";
+  if (
+    s === "pending_approval" ||
+    s === "pending" ||
+    s === "submitted" ||
+    s === "pending_supervisor" ||
+    s === "pending_owner"
+  ) {
+    return "Menunggu Approval";
+  }
+  if (s === "approved" || s === "approve") return "Disetujui";
+  if (s === "rejected") return "Ditolak";
+  return formatStatusLabel(status);
+}
+
 function PRStatusBadge({ status }: { status: string }) {
   const s = (status || "").toLowerCase();
+  const label = prStatusLabel(status);
   if (s === "draft") {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">
-        Draft
+        {label}
       </span>
     );
   }
   if (s === "revised") {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-        Revised
+        {label}
       </span>
     );
   }
@@ -79,27 +99,27 @@ function PRStatusBadge({ status }: { status: string }) {
   ) {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-        Menunggu Approval
+        {label}
       </span>
     );
   }
   if (s === "approved" || s === "approve") {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-        Disetujui
+        {label}
       </span>
     );
   }
   if (s === "rejected") {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-        Ditolak
+        {label}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
-      {status}
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+      {label}
     </span>
   );
 }
@@ -788,7 +808,7 @@ export default function PurchaseRequestsPage() {
         );
       }
       fetchApprovals();
-      setNotice(`Permintaan Pembelian berhasil disetujui. Status saat ini: ${res.data.status}.`);
+      setNotice(`Permintaan Pembelian berhasil disetujui. Status saat ini: ${prStatusLabel(res.data.status)}.`);
     } catch (err) {
       await alert({
         title: "Gagal Menyetujui PR",
@@ -1945,7 +1965,7 @@ export default function PurchaseRequestsPage() {
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Status Dokumen</span>
-                <span className="font-semibold capitalize text-foreground">{selectedPr.status}</span>
+                <span className="font-semibold text-foreground">{prStatusLabel(selectedPr.status)}</span>
               </div>
             </div>
 
@@ -2217,7 +2237,7 @@ export default function PurchaseRequestsPage() {
                   <div className="doc-title text-right">
                     <h1 className="text-base font-black uppercase tracking-wide text-slate-900">PURCHASE REQUEST</h1>
                     <div className="doc-badge inline-block text-[10px] font-bold px-2 py-0.5 rounded border border-slate-400 mt-1 uppercase">
-                      {selectedPr.status}
+                      {formatStatusLabel(selectedPr.status)}
                     </div>
                   </div>
                 </div>

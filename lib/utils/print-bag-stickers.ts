@@ -122,15 +122,17 @@ export async function printBagStickers({
   <meta charset="utf-8" />
   <title>Stiker Nomor Kemas - ${esc(receiptNo)}</title>
   <style id="page-style">
-    @page { size: ${isThermalInit ? "100mm 60mm" : "A4 portrait"}; margin: ${isThermalInit ? "2mm" : "8mm"}; }
+    @page { size: ${isThermalInit ? "100mm 60mm" : "A4 portrait"}; margin: ${isThermalInit ? "0" : "8mm"}; }
   </style>
   <style>
     * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
     body {
       font-family: Arial, Helvetica, sans-serif;
       color: #0f172a;
-      margin: 0;
-      padding: 0;
       background: #f8fafc;
     }
     .toolbar {
@@ -153,6 +155,10 @@ export async function printBagStickers({
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+    .toolbar-hint {
+      font-size: 11px;
+      color: #94a3b8;
     }
     .btn {
       border: 1px solid #475569;
@@ -199,20 +205,22 @@ export async function printBagStickers({
     }
     .stickers-wrap {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5mm;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4mm;
     }
     .sticker {
       background: #fff;
-      border: 2px solid #0f172a;
-      border-radius: 6px;
-      padding: 7px 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      border: 1.5px solid #0f172a;
+      border-radius: 5px;
+      padding: 5px 7px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      align-items: stretch;
       break-inside: avoid;
       page-break-inside: avoid;
-      min-height: 49mm;
+      height: 51mm;
+      max-height: 51mm;
+      overflow: hidden;
     }
     .sticker-warn {
       border-color: #b45309;
@@ -221,68 +229,84 @@ export async function printBagStickers({
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 6.5pt;
+      font-size: 6pt;
       font-weight: 700;
       color: #475569;
       border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 3px;
+      padding-bottom: 2px;
       gap: 4px;
+      min-width: 0;
+    }
+    .st-company {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
     .st-doc {
       font-family: monospace;
       color: #0f172a;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .st-meta {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 6px;
-      margin-top: 4px;
+      gap: 4px;
+      margin-top: 2px;
+      min-width: 0;
     }
     .st-prod {
-      font-size: 8.5pt;
+      font-size: 7.5pt;
       font-weight: 700;
       line-height: 1.15;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 0;
     }
     .st-sak {
       font-family: monospace;
-      font-size: 8.5pt;
+      font-size: 7.5pt;
       font-weight: 800;
       color: #0f766e;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .st-hero {
       text-align: center;
       border: 1.5px dashed #334155;
-      border-radius: 5px;
+      border-radius: 4px;
       background: #f8fafc;
-      padding: 4px 6px;
-      margin: 5px 0;
+      padding: 3px 5px;
+      margin: 3px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+      overflow: hidden;
     }
     .st-hero-label {
-      font-size: 6.5pt;
+      font-size: 6pt;
       font-weight: 700;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       color: #475569;
     }
     .st-hero-code {
       font-family: "Courier New", Courier, monospace;
-      font-size: 28pt;
+      font-size: 24pt;
       font-weight: 900;
-      line-height: 1.05;
+      line-height: 1;
       color: #0f172a;
-      min-height: 30pt;
+      min-height: 0;
     }
     .st-hero-code.code-full {
-      font-size: 20pt;
+      font-size: 17pt;
       color: #b45309;
     }
     .st-hero-sub {
-      font-size: 7pt;
+      font-size: 6.5pt;
       font-weight: 700;
       color: #0f766e;
       margin-top: 1px;
@@ -290,11 +314,12 @@ export async function printBagStickers({
     .st-footer {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 2px 6px;
-      font-size: 7pt;
+      gap: 1px 6px;
+      font-size: 6.5pt;
+      line-height: 1.2;
       color: #334155;
       border-top: 1px solid #e2e8f0;
-      padding-top: 4px;
+      padding-top: 3px;
     }
     .st-footer .k {
       color: #64748b;
@@ -316,36 +341,61 @@ export async function printBagStickers({
 
     /* Thermal 100x60mm layout */
     body.layout-thermal .sheet {
-      max-width: 102mm;
-      padding: 4px;
+      max-width: 104mm;
+      padding: 8px;
     }
     body.layout-thermal .stickers-wrap {
       display: block;
     }
     body.layout-thermal .sticker {
       width: 96mm;
-      min-height: 55mm;
-      margin: 0 auto 8px auto;
-      padding: 8px 10px;
-      page-break-after: always;
-      break-after: page;
+      height: 56mm;
+      max-height: 56mm;
+      margin: 0 auto 10px auto;
+      padding: 2.5mm 3.5mm;
+      border-width: 1.5px;
+      overflow: hidden;
     }
-    body.layout-thermal .sticker:last-child {
-      page-break-after: auto;
-      break-after: auto;
-    }
-    body.layout-thermal .st-top { font-size: 7.5pt; }
-    body.layout-thermal .st-prod { font-size: 10pt; }
-    body.layout-thermal .st-sak { font-size: 10pt; }
-    body.layout-thermal .st-hero-code { font-size: 38pt; min-height: 40pt; }
-    body.layout-thermal .st-hero-code.code-full { font-size: 26pt; }
-    body.layout-thermal .st-footer { font-size: 8pt; }
+    body.layout-thermal .st-top { font-size: 7pt; padding-bottom: 2px; }
+    body.layout-thermal .st-meta { margin-top: 2px; }
+    body.layout-thermal .st-prod { font-size: 9pt; }
+    body.layout-thermal .st-sak { font-size: 9pt; }
+    body.layout-thermal .st-hero { margin: 1.5mm 0; padding: 2px 6px; }
+    body.layout-thermal .st-hero-label { font-size: 6.5pt; }
+    body.layout-thermal .st-hero-code { font-size: 28pt; line-height: 1; min-height: 0; }
+    body.layout-thermal .st-hero-code.code-full { font-size: 20pt; }
+    body.layout-thermal .st-hero-sub { font-size: 6.5pt; margin-top: 1px; }
+    body.layout-thermal .st-footer { font-size: 6.5pt; line-height: 1.2; gap: 1px 6px; padding-top: 2px; }
 
     @media print {
-      body { background: #fff; }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
       .no-print { display: none !important; }
-      .sheet { padding: 0; max-width: none; }
-      body.layout-thermal .sticker { margin: 0; border-width: 2px; }
+      .sheet {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+      body.layout-thermal .sticker {
+        width: 96mm;
+        height: 56mm;
+        max-height: 56mm;
+        margin: 2mm auto 0 auto;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      body.layout-thermal .sticker:not(:last-child) {
+        break-after: page;
+        page-break-after: always;
+      }
+      body.layout-thermal .sticker:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
     }
   </style>
 </head>
@@ -362,6 +412,7 @@ export async function printBagStickers({
         <input type="checkbox" id="chk-exact-blank" onchange="toggleExactBlank(this.checked)" />
         Kosongkan Nomor Kemas bila berat pas (${esc(targetLabel)},00)
       </label>
+      <span class="toolbar-hint">Untuk PDF/A4 pilih Grid A4; mode Thermal untuk printer label 100×60mm / Save as PDF</span>
     </div>
     <div class="toolbar-group">
       <span class="count-badge">${weighedEntries.length} stiker &bull; ${esc(documentCode || "GDG-001-LBM")}</span>
@@ -382,7 +433,7 @@ export async function printBagStickers({
       var btnThermal = document.getElementById('btn-thermal');
       if (mode === 'thermal') {
         document.body.classList.add('layout-thermal');
-        pageStyle.textContent = '@page { size: 100mm 60mm; margin: 2mm; }';
+        pageStyle.textContent = '@page { size: 100mm 60mm; margin: 0; }';
         btnThermal.classList.add('active');
         btnGrid.classList.remove('active');
       } else {

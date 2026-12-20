@@ -948,7 +948,7 @@ export default function InvoicesPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 items-start">
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">Tanggal Terima *</label>
                   <Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} required />

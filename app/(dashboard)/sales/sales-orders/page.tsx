@@ -2967,7 +2967,7 @@ export default function SalesOrdersPage() {
               </div>
 
               <div className="space-y-1.5">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:flex sm:items-center">
+                <div className="space-y-2">
                   <select
                     aria-label="Produk gudang"
                     disabled={!newWarehouseId || stockLoading}
@@ -2985,7 +2985,7 @@ export default function SalesOrdersPage() {
                         }
                       }
                     }}
-                    className="col-span-2 flex h-10 w-full flex-1 min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
+                    className="flex h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
                   >
                     <option value="">{stockLoading ? "Memuat produk gudang..." : !newWarehouseId ? "Pilih gudang terlebih dahulu" : "Pilih produk..."}</option>
                     {warehouseProducts.map((p) => (
@@ -2994,40 +2994,42 @@ export default function SalesOrdersPage() {
                       </option>
                     ))}
                   </select>
-                  <div className="flex items-center gap-1">
-                    <Input
-                      type="number"
-                      min={1}
-                      aria-label="Kuantitas"
-                      placeholder="Qty"
-                      value={lineQty}
-                      onChange={(e) => setLineQty(e.target.value)}
-                      className="w-36 shrink-0"
-                    />
-                    {(() => {
-                      const selProd = products.find((p) => p.id === lineProductId);
-                      if (!selProd) return null;
-                      return (
-                        <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap px-1">
-                          {selProd.unit || "Unit"}
-                        </span>
-                      );
-                    })()}
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Input
+                        type="number"
+                        min={1}
+                        aria-label="Kuantitas"
+                        placeholder="Qty"
+                        value={lineQty}
+                        onChange={(e) => setLineQty(e.target.value)}
+                        className="w-24 shrink-0"
+                      />
+                      {(() => {
+                        const selProd = products.find((p) => p.id === lineProductId);
+                        if (!selProd) return null;
+                        return (
+                          <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap px-1">
+                            {selProd.unit || "Unit"}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                    {canEditPrices && (
+                      <Input
+                        type="number"
+                        min={0}
+                        aria-label="Harga satuan"
+                        placeholder="Harga satuan (Rp)"
+                        value={linePrice}
+                        onChange={(e) => setLinePrice(e.target.value)}
+                        className="flex-1 min-w-[130px]"
+                      />
+                    )}
+                    <Button type="button" variant="outline" size="sm" disabled={!lineProductId || stockLoading} onClick={handleAddLine} className="h-10 text-xs shrink-0 font-semibold ml-auto sm:ml-0">
+                      Tambah
+                    </Button>
                   </div>
-                  {canEditPrices && (
-                    <Input
-                      type="number"
-                      min={0}
-                      aria-label="Harga satuan"
-                      placeholder="Harga satuan (Rp)"
-                      value={linePrice}
-                      onChange={(e) => setLinePrice(e.target.value)}
-                      className="col-span-2 w-full sm:w-40 shrink-0"
-                    />
-                  )}
-                  <Button type="button" variant="outline" size="sm" disabled={!lineProductId || stockLoading} onClick={handleAddLine} className="h-10 text-xs shrink-0 font-semibold">
-                    Tambah
-                  </Button>
                 </div>
                 {(() => {
                   const selProd = products.find((p) => p.id === lineProductId);

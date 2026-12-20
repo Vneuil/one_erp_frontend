@@ -23,10 +23,19 @@ interface StatusBadgeProps {
   label?: string;
 }
 
+export function formatStatusLabel(status?: string | null): string {
+  const raw = (status || "").trim();
+  if (!raw) return "-";
+  return raw
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function StatusBadge({ status, label }: StatusBadgeProps) {
   const raw = (status || "").trim();
   const norm = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  const displayLabel = label || (raw ? raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "-");
+  const displayLabel = label || formatStatusLabel(raw);
 
   switch (norm) {
     case "final":

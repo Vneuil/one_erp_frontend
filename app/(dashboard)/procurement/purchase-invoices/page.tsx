@@ -138,7 +138,15 @@ export default function PurchaseInvoicesPage() {
     const po = pos.find((p) => p.id === id);
     if (!po) return;
     setSupplierId(po.supplierId);
-    setTotalAmount(po.totalAmount);
+    const poExtraCost =
+      ((po.freightScheme || "").toLowerCase() === "loco" ? po.freightCost || 0 : 0) +
+      (po.additionalCost || 0);
+    const linesSubtotal = (po.lines || []).reduce(
+      (sum, l) => sum + (l.subtotal || l.quantity * l.unitPrice),
+      0
+    );
+    setTotalAmount(linesSubtotal > 0 ? linesSubtotal : Math.max(0, po.totalAmount - poExtraCost));
+    setAdjust((prev) => ({ ...prev, additionalCost: poExtraCost }));
     if (po.paymentTerm) {
       setPaymentTerm(po.paymentTerm);
       if (po.paymentTermId) setPaymentTermId(po.paymentTermId);
