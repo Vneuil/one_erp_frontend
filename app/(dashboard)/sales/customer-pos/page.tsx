@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Eye, Pencil, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
+import { Plus, Eye, Edit, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, Upload, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -384,10 +384,32 @@ export default function CustomerPOsPage() {
     {
       key: "id",
       header: "Aksi",
+      align: "right",
       render: (i) => (
-        <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1" onClick={() => setSelectedPo(i)}>
-          <Eye className="h-3 w-3" /> Review
-        </Button>
+        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+          {/* Detail & review: selalu tersedia */}
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7 text-muted-foreground hover:text-brand-primary"
+            title="Lihat Detail & Review"
+            onClick={() => setSelectedPo(i)}
+          >
+            <Eye className="h-4 w-4" />
+          </Button>
+          {/* Edit: hanya selama masih Menunggu Review */}
+          {canEditSales && i.status === "Pending" && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              title="Ubah PO Masuk"
+              onClick={() => handleOpenEdit(i)}
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
       ),
     },
   ];
@@ -429,6 +451,7 @@ export default function CustomerPOsPage() {
         isLoading={loading}
         searchKey="poNumber"
         searchPlaceholder="Cari nomor PO atau nama pelanggan..."
+        onRowClick={(item) => setSelectedPo(item)}
       />
 
       {/* Modal Catat PO Masuk */}
@@ -778,7 +801,7 @@ export default function CustomerPOsPage() {
                         className="gap-1.5 font-semibold text-xs"
                         onClick={() => handleOpenEdit(selectedPo)}
                       >
-                        <Pencil className="h-4 w-4" /> Edit PO
+                        <Edit className="h-4 w-4" /> Edit PO
                       </Button>
                     )}
                     <Button
