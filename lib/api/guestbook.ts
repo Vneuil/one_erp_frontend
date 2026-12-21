@@ -7,6 +7,7 @@ export interface GuestBookItem {
   welcomeMessage: string;
   successMessage: string;
   rules: string;
+  rulesEn: string;
   notifyEmail: string;
   enableCheckout: boolean;
   isActive: boolean;
@@ -40,7 +41,7 @@ export const guestbookApi = {
   books: (): Promise<ApiResponse<GuestBookItem[]>> => apiClient("/guestbook/books"),
   createBook: (d: { name: string; welcomeMessage?: string; successMessage?: string; notifyEmail?: string; enableCheckout?: boolean }): Promise<ApiResponse<GuestBookItem>> =>
     apiClient("/guestbook/books", send("POST", d)),
-  updateBook: (id: string, d: Partial<Pick<GuestBookItem, "name" | "welcomeMessage" | "successMessage" | "rules" | "notifyEmail" | "isActive" | "enableCheckout">>): Promise<ApiResponse<GuestBookItem>> =>
+  updateBook: (id: string, d: Partial<Pick<GuestBookItem, "name" | "welcomeMessage" | "successMessage" | "rules" | "rulesEn" | "notifyEmail" | "isActive" | "enableCheckout">>): Promise<ApiResponse<GuestBookItem>> =>
     apiClient(`/guestbook/books/${id}`, send("PUT", d)),
   deleteBook: (id: string): Promise<ApiResponse<null>> => apiClient(`/guestbook/books/${id}`, send("DELETE")),
   entries: (params: { bookId?: string; from?: string; to?: string; search?: string; page?: number; perPage?: number }): Promise<ApiResponse<GuestEntryItem[]>> =>

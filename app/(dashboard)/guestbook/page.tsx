@@ -88,7 +88,10 @@ export default function GuestBookPage() {
     const svg = document.getElementById(`qr-${b.id}`)?.outerHTML ?? "";
     const w = window.open("", "_blank", "width=500,height=650");
     if (!w) return;
-    w.document.write(`<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>${b.name.replace(/</g, "&lt;")}</h1><p>Scan untuk mengisi buku tamu</p><div style="width:320px;margin:auto">${svg}</div><script>window.print()</script></body></html>`);
+    const logo = `${window.location.origin}/logo.png`;
+    // The on-screen SVG has a fixed 140px size; stretch it to fill the page (it is a vector, so it stays sharp).
+    const css = "@page{margin:0}body{margin:0;padding:12mm 15mm;font-family:sans-serif;text-align:center}img{height:28mm;margin-bottom:8mm}h1{font-size:34pt;margin:0 0 4mm}p{font-size:20pt;margin:0 0 10mm}.qr{width:150mm;margin:0 auto}.qr svg{width:100%;height:auto;display:block}";
+    w.document.write(`<html><head><title>QR Buku Tamu</title><style>${css}</style></head><body><img src="${logo}" alt="Manna"><h1>${b.name.replace(/</g, "&lt;")}</h1><p>Scan untuk mengisi buku tamu</p><div class="qr">${svg}</div><script>window.onload=function(){window.print()}</script></body></html>`);
     w.document.close();
   };
 
@@ -217,14 +220,11 @@ export default function GuestBookPage() {
                   {canEdit && (
                     <details className="text-[11px]">
                       <summary className="cursor-pointer font-semibold text-muted-foreground">Ubah petunjuk &amp; peraturan</summary>
-                      <textarea
-                        key={b.id + b.rules}
-                        defaultValue={b.rules}
-                        rows={8}
-                        id={`rules-${b.id}`}
-                        className="mt-1 w-full rounded border border-input bg-white p-2 text-[11px]"
-                      />
-                      <Button size="sm" variant="outline" disabled={busy} className="mt-1 h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.updateBook(b.id, { rules: (document.getElementById(`rules-${b.id}`) as HTMLTextAreaElement).value }), "Peraturan disimpan.")}>Simpan peraturan</Button>
+                      <p className="mt-1 font-semibold">English</p>
+                      <textarea key={b.id + b.rulesEn} defaultValue={b.rulesEn} rows={7} id={`rules-en-${b.id}`} className="w-full rounded border border-input bg-white p-2 text-[11px]" />
+                      <p className="mt-1 font-semibold">Bahasa Indonesia</p>
+                      <textarea key={b.id + b.rules} defaultValue={b.rules} rows={7} id={`rules-${b.id}`} className="w-full rounded border border-input bg-white p-2 text-[11px]" />
+                      <Button size="sm" variant="outline" disabled={busy} className="mt-1 h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.updateBook(b.id, { rules: (document.getElementById(`rules-${b.id}`) as HTMLTextAreaElement).value, rulesEn: (document.getElementById(`rules-en-${b.id}`) as HTMLTextAreaElement).value }), "Peraturan disimpan.")}>Simpan peraturan</Button>
                     </details>
                   )}
                   <div className="flex flex-wrap gap-1.5">
