@@ -4,9 +4,13 @@ import { TenantItem } from "./tenants";
 export interface ProductItem {
   barcode?: string;
   id: string;
+  /** Dibuat otomatis oleh sistem: <Kategori>-<Kategori 2>-<yyyymmdd>-<5 digit>. */
   sku: string;
   name: string;
   category: string;
+  /** Kategori 2: BM | SJ | BJ | BP | KM. */
+  itemType?: string;
+  itemTypeLabel?: string;
   unit: string;
   stock: number;
   costPrice: number;
@@ -42,9 +46,12 @@ export interface ProductItem {
 
 export interface CreateProductInput {
   barcode?: string;
-  sku: string;
+  /** Diabaikan server: kode produk dibuat otomatis. */
+  sku?: string;
   name: string;
   category: string;
+  /** Kategori 2: BM | SJ | BJ | BP | KM. Wajib saat membuat produk. */
+  itemType?: string;
   unit: string;
   stock: number;
   costPrice: number;
@@ -76,7 +83,18 @@ export interface CreateProductInput {
 export interface ProductCategoryItem {
   id: string;
   name: string;
+  /** Kode kategori (mis. GS) yang menjadi awal kode produk. */
+  code?: string;
 }
+
+/** Pilihan dropdown Kategori 2 (bagian tengah kode produk). */
+export const PRODUCT_ITEM_TYPES = [
+  { code: "BM", label: "Bahan Mentah" },
+  { code: "SJ", label: "Setengah Jadi" },
+  { code: "BJ", label: "Barang Jadi" },
+  { code: "BP", label: "Bahan Penolong" },
+  { code: "KM", label: "Kemasan" },
+] as const;
 
 export interface UnitOfMeasureItem {
   id: string;
@@ -162,11 +180,11 @@ export const productCategoriesApi = {
   list: async (): Promise<ApiResponse<ProductCategoryItem[]>> => {
     return apiClient<ProductCategoryItem[]>("/product-categories");
   },
-  create: async (name: string): Promise<ApiResponse<ProductCategoryItem>> => {
-    return apiClient<ProductCategoryItem>("/product-categories", { method: "POST", body: JSON.stringify({ name }) });
+  create: async (name: string, code?: string): Promise<ApiResponse<ProductCategoryItem>> => {
+    return apiClient<ProductCategoryItem>("/product-categories", { method: "POST", body: JSON.stringify({ name, code }) });
   },
-  update: async (id: string, name: string): Promise<ApiResponse<ProductCategoryItem>> => {
-    return apiClient<ProductCategoryItem>(`/product-categories/${id}`, { method: "PUT", body: JSON.stringify({ name }) });
+  update: async (id: string, name: string, code?: string): Promise<ApiResponse<ProductCategoryItem>> => {
+    return apiClient<ProductCategoryItem>(`/product-categories/${id}`, { method: "PUT", body: JSON.stringify({ name, code }) });
   },
   remove: async (id: string): Promise<ApiResponse<null>> => {
     return apiClient<null>(`/product-categories/${id}`, { method: "DELETE" });

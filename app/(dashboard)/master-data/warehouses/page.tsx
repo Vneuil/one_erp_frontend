@@ -17,7 +17,6 @@ export default function WarehousesPage() {
   const [warehouses, setWarehouses] = React.useState<WarehouseItem[]>([]);
   const [statusFilter, setStatusFilter] = React.useState<"active" | "inactive" | "all">("active");
   const [isAddOpen, setIsAddOpen] = React.useState(false);
-  const [code, setCode] = React.useState("");
   const [name, setName] = React.useState("");
   const [address, setAddress] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -58,10 +57,9 @@ export default function WarehousesPage() {
     setIsSubmitting(true);
     setFormError(null);
     try {
-      await inventoryApi.createWarehouse({ code, name, address, isActive: true });
+      await inventoryApi.createWarehouse({ name, address, isActive: true });
       fetchWarehouses();
       setIsAddOpen(false);
-      setCode("");
       setName("");
       setAddress("");
     } catch (err) {
@@ -88,7 +86,6 @@ export default function WarehousesPage() {
     setEditFormError(null);
     try {
       const res = await inventoryApi.updateWarehouse(editingId, {
-        code: editCode,
         name: editName,
         address: editAddress,
         isActive: editIsActive,
@@ -304,8 +301,8 @@ export default function WarehousesPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Kode (kosongkan = otomatis)</label>
-              <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="GDG 01" />
+              <label className="text-xs font-medium text-foreground">Kode Gudang</label>
+              <Input value="" readOnly disabled placeholder="Otomatis: WH-01, WH-02, ..." className="font-mono" />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Name *</label>
@@ -334,8 +331,8 @@ export default function WarehousesPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Code *</label>
-              <Input value={editCode} onChange={(e) => setEditCode(e.target.value)} required />
+              <label className="text-xs font-medium text-foreground">Kode Gudang</label>
+              <Input value={editCode} readOnly disabled className="font-mono" />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Name *</label>

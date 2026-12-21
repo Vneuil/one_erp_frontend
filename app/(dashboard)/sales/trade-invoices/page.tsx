@@ -131,6 +131,7 @@ export default function TradeInvoicesPage() {
     string | undefined
   >(undefined);
   const [saving, setSaving] = React.useState(false);
+  const [copyPiId, setCopyPiId] = React.useState("");
 
   const load = React.useCallback(() => {
     pricingApi
@@ -286,6 +287,7 @@ export default function TradeInvoicesPage() {
 
   const resetForm = (kind: TradeKind, fromPi?: TradeInvoice) => {
     setEditingId(null);
+    setCopyPiId("");
     setTab(kind);
     setSource(fromPi ? "pi" : kind === "PI" ? "po" : "order");
     setPoCustomerId(fromPi?.customerId || "");
@@ -369,6 +371,58 @@ export default function TradeInvoicesPage() {
     );
     setView(null);
     setCreateOpen(true);
+  };
+
+  const copyFromPi = async (piId: string) => {
+    setCopyPiId(piId);
+    if (!piId) return;
+    let pi: TradeInvoice | undefined = allPi.find((x) => x.id === piId);
+    if (!pi || !pi.lines || pi.lines.length === 0) {
+      try {
+        const r = await tradeInvoicesApi.get(piId);
+        pi = r.data || pi;
+      } catch {
+        /* fall back to list data */
+      }
+    }
+    if (!pi) return;
+    // PO Masuk number / file / issue date are per-document, so they are not copied.
+    setPoCustomerId(pi.customerId || "");
+    setCustomerNameInput(pi.customerName || "");
+    setContactPerson(pi.contactPerson || "");
+    setContactPhone(pi.contactPhone || "");
+    setBillingAddress(pi.billingAddress || "");
+    setShippingAddress(pi.shippingAddress || "");
+    setBankAccountId(pi.bankAccountId || "");
+    setDpPercent(pi.dpPercent !== undefined ? String(pi.dpPercent) : "50");
+    setTradeCurrency(pi.currency || "IDR");
+    setPaymentTermId(pi.paymentTermId || "");
+    setPaymentTerm(pi.paymentTerm || "");
+    if (pi.taxRateId) setTaxRateId(pi.taxRateId);
+    setIncoterm(pi.incoterm || "");
+    setShipmentSchedule(pi.shipmentSchedule || "");
+    setPortOfLoading(pi.portOfLoading || "");
+    setDestination(pi.destination || "");
+    setAdditionalCostLabel(pi.additionalCostLabel || "Trucking Cost");
+    setAdditionalCost(String(pi.additionalCost ?? 0));
+    setGrossWeightKg(String(pi.grossWeightKg ?? 0));
+    setNotes(pi.notes || "");
+    setVatExempt(pi.vatExempt ? true : null);
+    setPoLines(
+      (pi.lines || []).length > 0
+        ? pi.lines.map((l) => ({
+            productId: l.productId || "",
+            itemCode: l.itemCode || "",
+            description: l.description || "",
+            unit: l.unit || "",
+            countryOfOrigin: l.countryOfOrigin || "",
+            hsCode: l.hsCode || "",
+            netWeightKg: l.netWeightKg || 0,
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+          }))
+        : [emptyLine()]
+    );
   };
 
   const poCustomer = customers.find((c) => c.id === poCustomerId);
@@ -949,6 +1003,31 @@ export default function TradeInvoicesPage() {
                   >
                     Buat Quotation Balasan
                   </Button>
+                </div>
+              )}
+
+              {!editingId && tab === "PI" && source === "po" && (
+                <div className="space-y-1 rounded-lg border border-sky-200 bg-sky-50 p-2.5">
+                  <label className="font-semibold">
+                    Salin dari PI sebelumnya (opsional)
+                  </label>
+                  <select
+                    className={selectClass}
+                    value={copyPiId}
+                    onChange={(e) => void copyFromPi(e.target.value)}
+                  >
+                    <option value="">— Tidak, isi manual —</option>
+                    {allPi.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.number} — {p.customerName} ({fmt(p.total, p.currency)})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-sky-800">
+                    Pelanggan, item, harga, dan syarat dari PI terpilih akan
+                    disalin. Nomor &amp; dokumen PO Masuk tetap diisi sendiri; semua
+                    field masih bisa diubah.
+                  </p>
                 </div>
               )}
 

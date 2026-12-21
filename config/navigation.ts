@@ -8,6 +8,7 @@ import {
   Wallet,
   Landmark,
   BookOpen,
+  BookUser,
   Settings,
   UserCheck,
   Building2,
@@ -85,6 +86,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Master Pelanggan", href: "/master-data/customers" },
           { title: "Master Vendor", href: "/master-data/suppliers" },
           { title: "Kode Vendor", href: "/master-data/supplier-codes" },
+          { title: "Lembaga Sertifikasi", href: "/master-data/certification-bodies" },
           { title: "Sertifikat Vendor", href: "/master-data/supplier-certificates" },
           { title: "Master Gudang", href: "/master-data/warehouses" },
           { title: "Term of Payment (TOP)", href: "/master-data/pricing-terms" },
@@ -317,6 +319,16 @@ export const navigationConfig: NavGroup[] = [
   {
     group: "Administrasi",
     items: [
+      {
+        title: "Buku Tamu",
+        href: "/guestbook",
+        icon: BookUser,
+      },
+      {
+        title: "Higiene Tamu",
+        href: "/guesthygiene",
+        icon: ClipboardCheck,
+      },
       {
         title: "Pengaturan",
         icon: Settings,

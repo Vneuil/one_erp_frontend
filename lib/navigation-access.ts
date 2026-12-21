@@ -9,7 +9,7 @@ const routeModules: Record<string, string[]> = {
   "/master-data/products": ["product"], "/master-data/categories-units": ["product-categories", "units-of-measure"],
   "/master-data/certifications": ["product"], "/master-data/currencies": ["finance"],
   "/master-data/pricing-terms": ["payment-terms", "customer-types", "tax-rates"],
-  "/master-data/customers": ["customers"], "/master-data/suppliers": ["suppliers"], "/master-data/supplier-certificates": ["suppliers"],
+  "/master-data/customers": ["customers"], "/master-data/suppliers": ["suppliers"], "/master-data/supplier-certificates": ["suppliers"], "/master-data/certification-bodies": ["suppliers"],
   "/master-data/salesmen": ["salesmen"], "/master-data/warehouses": ["warehouse"],
   "/master-data/shipping-methods": ["shipping-methods"],
   "/tools/chat": ["collaboration"], "/tools/drive": ["collaboration"],

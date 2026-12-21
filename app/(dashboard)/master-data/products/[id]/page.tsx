@@ -23,6 +23,7 @@ import {
   unitsOfMeasureApi,
   certificationsApi,
   CertificationItem,
+  PRODUCT_ITEM_TYPES,
 } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { inventoryApi, isWarehouseActive } from "@/lib/api/inventory";
@@ -98,6 +99,7 @@ function ProductDetail() {
       sku: string;
       barcode: string;
       category: string;
+      itemType: string;
       unit: string;
       density: number;
       purchaseUnit: string;
@@ -249,6 +251,7 @@ function ProductDetail() {
         grade: editGrade || undefined,
         certifications: certificationsStr || undefined,
         ...editFields,
+        itemType: editFields.itemType || undefined,
       });
       queryClient.setQueryData(["product", productId], response.data);
       setIsEditOpen(false);
@@ -613,13 +616,9 @@ function ProductDetail() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-xs font-medium">
-                SKU *
-                <Input
-                  value={editFields.sku ?? product.sku}
-                  onChange={(e) => setEditFields((current) => ({ ...current, sku: e.target.value }))}
-                  maxLength={50}
-                  required
-                />
+                Kode Produk
+                <Input value={product.sku} readOnly disabled className="font-mono" />
+                <span className="text-[10px] text-muted-foreground">Dibuat otomatis, tidak dapat diubah.</span>
               </label>
               <label className="text-xs font-medium">
                 Barcode
@@ -659,6 +658,19 @@ function ProductDetail() {
                     ))}
                 </select>
               </div>
+              <label className="text-xs font-medium">
+                Kategori 2
+                <select
+                  className="h-10 w-full rounded-lg border px-3 bg-white"
+                  value={editFields.itemType ?? product.itemType ?? ""}
+                  onChange={(e) => setEditFields((current) => ({ ...current, itemType: e.target.value }))}
+                >
+                  <option value="">—</option>
+                  {PRODUCT_ITEM_TYPES.map((t) => (
+                    <option key={t.code} value={t.code}>{t.label}</option>
+                  ))}
+                </select>
+              </label>
               <label className="text-xs font-medium">
                 UoM / Satuan *
                 <select

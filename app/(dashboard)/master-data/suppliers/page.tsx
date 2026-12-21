@@ -29,7 +29,7 @@ const FALLBACK_TYPES: VendorTypeOption[] = [
 ];
 
 function extractVendorTypeFromCode(code: string): string | null {
-  const m = code.trim().toUpperCase().match(/^VD-([A-Z]{2,4})-/);
+  const m = code.trim().toUpperCase().match(/^(?:VD-)?([A-Z]{2,4})-/);
   return m ? m[1] : null;
 }
 
@@ -51,6 +51,9 @@ interface FormState {
   npwp: string;
   nik: string;
   status: "Active" | "Inactive";
+  vendorGroup: "baru" | "lama";
+  firstPurchaseDate: string;
+  joinedSystemDate: string;
 }
 
 const emptyForm = (vendorType: string): FormState => ({
@@ -71,6 +74,9 @@ const emptyForm = (vendorType: string): FormState => ({
   npwp: "",
   nik: "",
   status: "Active",
+  vendorGroup: "baru",
+  firstPurchaseDate: "",
+  joinedSystemDate: new Date().toISOString().slice(0, 10),
 });
 
 const fromItem = (s: SupplierItem): FormState => ({
@@ -91,6 +97,9 @@ const fromItem = (s: SupplierItem): FormState => ({
   npwp: s.npwp || "",
   nik: s.nik || "",
   status: s.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
+  vendorGroup: s.vendorGroup === "baru" ? "baru" : "lama",
+  firstPurchaseDate: s.firstPurchaseDate || "",
+  joinedSystemDate: s.joinedSystemDate || "",
 });
 
 const selectClass =
@@ -131,7 +140,6 @@ export default function SuppliersPage() {
   const [addCodeOpen, setAddCodeOpen] = React.useState(false);
   const [targetSupplier, setTargetSupplier] = React.useState<SupplierItem | null>(null);
   const [newCodeType, setNewCodeType] = React.useState("PRD");
-  const [newCodeVal, setNewCodeVal] = React.useState("");
   const [newBatchCode, setNewBatchCode] = React.useState("");
   const [newCodeDesc, setNewCodeDesc] = React.useState("");
   const [isAddingCode, setIsAddingCode] = React.useState(false);
@@ -179,7 +187,6 @@ export default function SuppliersPage() {
   const openAddCode = (s: SupplierItem) => {
     setTargetSupplier(s);
     setNewCodeType(vendorTypes[0]?.code || "PRD");
-    setNewCodeVal("");
     setNewBatchCode(s.batchCode || "");
     setNewCodeDesc("");
     setAddCodeError(null);
@@ -195,7 +202,6 @@ export default function SuppliersPage() {
       await supplierCodesApi.create({
         supplierId: targetSupplier.id,
         vendorType: newCodeType,
-        code: newCodeVal.trim() || undefined,
         batchCode: newBatchCode.trim() || undefined,
         description: newCodeDesc.trim() || undefined,
       });
@@ -259,6 +265,9 @@ export default function SuppliersPage() {
       npwp: form.npwp,
       nik: form.nik,
       category: form.category,
+      vendorGroup: form.vendorGroup,
+      firstPurchaseDate: form.firstPurchaseDate,
+      joinedSystemDate: form.joinedSystemDate || undefined,
     };
     try {
       if (editingId) {
@@ -268,7 +277,7 @@ export default function SuppliersPage() {
         });
         setSuppliers((prev) => prev.map((s) => (s.id === editingId ? { ...s, ...res.data } : s)));
       } else {
-        await suppliersApi.create(payload);
+        await suppliersApi.create({ ...payload, vendorType: form.vendorType || undefined });
         fetchSuppliers();
       }
       setDialogOpen(false);
@@ -440,7 +449,7 @@ export default function SuppliersPage() {
     },
   ];
 
-  const codePreview = `VD-${form.vendorType || "XXX"}-###`;
+  const codePreview = `${form.vendorType || "XXX"}-#####`;
 
   return (
     <div className="space-y-6">
@@ -541,6 +550,31 @@ export default function SuppliersPage() {
                     Belum ada Kategori. Tambahkan di Master Data › Kategori &amp; Satuan.
                   </p>
                 )}
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {!editingId && (
+                <Field label="Kategori Vendor (Kode)" hint={`kode otomatis: ${codePreview}`}>
+                  <select className={selectClass} value={form.vendorType} onChange={(e) => set({ vendorType: e.target.value })}>
+                    <option value="">Tanpa kode dulu</option>
+                    {vendorTypes.map((t) => (
+                      <option key={t.code} value={t.code}>{t.code} — {t.label}</option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <Field label="Grup Vendor" hint="diatur manual">
+                <select className={selectClass} value={form.vendorGroup} onChange={(e) => set({ vendorGroup: e.target.value as "baru" | "lama" })}>
+                  <option value="baru">Vendor Baru</option>
+                  <option value="lama">Vendor Lama</option>
+                </select>
+              </Field>
+              <Field label="Tanggal Masuk Sistem">
+                <Input type="date" value={form.joinedSystemDate} onChange={(e) => set({ joinedSystemDate: e.target.value })} />
+              </Field>
+              <Field label="Tanggal First Purchase" hint="opsional">
+                <Input type="date" value={form.firstPurchaseDate} onChange={(e) => set({ firstPurchaseDate: e.target.value })} />
               </Field>
             </div>
 
@@ -809,13 +843,8 @@ export default function SuppliersPage() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Kode Vendor" hint="kosongkan = otomatis">
-                  <Input
-                    value={newCodeVal}
-                    onChange={(e) => setNewCodeVal(e.target.value.toUpperCase())}
-                    placeholder={`VD-${newCodeType}-###`}
-                    className="font-mono uppercase"
-                  />
+                <Field label="Kode Vendor" hint="otomatis">
+                  <Input value="" readOnly disabled placeholder={`${newCodeType}-00001`} className="font-mono uppercase" />
                 </Field>
               </div>
 
