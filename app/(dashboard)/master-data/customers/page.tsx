@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { customersApi, CustomerItem, CustomerAddress, CustomerType, CUSTOMER_TYPE_OPTIONS, CountryItem, CityItem, NIL_UUID } from "@/lib/api/customers";
+import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,8 @@ interface FormState {
   city: string;
   countryId: string;
   countryName: string;
+  currencyId: string;
+  currencyCode: string;
   cityId: string;
   province: string;
   postalCode: string;
@@ -70,6 +73,8 @@ const emptyForm = (): FormState => ({
   city: "",
   countryId: "",
   countryName: "",
+  currencyId: "",
+  currencyCode: "",
   cityId: "",
   province: "",
   postalCode: "",
@@ -97,6 +102,8 @@ const fromItem = (c: CustomerItem): FormState => ({
   city: c.city || "",
   countryId: c.countryId || "",
   countryName: c.countryName || "",
+  currencyId: c.currencyId || "",
+  currencyCode: c.currencyCode || "",
   cityId: c.cityId || "",
   province: c.province || "",
   postalCode: c.postalCode || "",
@@ -133,6 +140,7 @@ export default function CustomersPage() {
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
   const [customerTypes, setCustomerTypes] = React.useState<CustomerTypeItem[]>([]);
   const [countries, setCountries] = React.useState<CountryItem[]>([]);
+  const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [countryDialogOpen, setCountryDialogOpen] = React.useState(false);
   const [cities, setCities] = React.useState<CityItem[]>([]);
   const [cityDialogOpen, setCityDialogOpen] = React.useState(false);
@@ -164,6 +172,7 @@ export default function CustomersPage() {
     pricingApi.listPaymentTerms().then((res) => setPaymentTerms(res.data || [])).catch(() => {});
     customersApi.listCities().then((res) => setCities(res.data || [])).catch(() => {});
     customersApi.listCountries().then((res) => setCountries(res.data || [])).catch(() => {});
+    currencyApi.list().then((res) => setCurrencies(res.data || [])).catch(() => {});
     pricingApi.listCustomerTypes().then((res) => setCustomerTypes(res.data || [])).catch(() => {});
   }, [fetchCustomers]);
 
@@ -226,6 +235,8 @@ export default function CustomersPage() {
       // Create: omit when empty. Update: nil UUID clears a previously chosen country.
       countryId: form.countryId || (editingId ? NIL_UUID : undefined),
       countryName: form.countryName,
+      currencyId: form.currencyId || (editingId ? NIL_UUID : undefined),
+      currencyCode: form.currencyCode,
       province: form.province,
       postalCode: form.postalCode,
       npwp: form.npwp,
@@ -295,8 +306,8 @@ export default function CustomersPage() {
   const handleExport = () => {
     downloadCsv(
       "pelanggan.csv",
-      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Status"],
-      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.status])
+      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Mata Uang", "Status"],
+      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.currencyCode ?? "", c.status])
     );
   };
 
@@ -371,6 +382,18 @@ export default function CustomersPage() {
       key: "countryName",
       header: "Negara",
       render: (c) => <span className="text-xs text-muted-foreground">{c.countryName || "-"}</span>,
+    },
+    {
+      key: "currencyCode",
+      header: "Mata Uang",
+      render: (c) =>
+        c.currencyCode ? (
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-brand-tint text-brand-primary">
+            {c.currencyCode}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">-</span>
+        ),
     },
     {
       key: "shipping",
@@ -549,12 +572,22 @@ export default function CustomersPage() {
                     onChange={(e) => {
                       const co = countries.find((x) => x.id === e.target.value);
                       // A city only makes sense inside its own country, so changing country clears it.
-                      set({ countryId: e.target.value, countryName: co ? co.name : "", cityId: "", city: "" });
+                      // Default currency follows the selected country's mapped currency.
+                      set({
+                        countryId: e.target.value,
+                        countryName: co ? co.name : "",
+                        cityId: "",
+                        city: "",
+                        currencyId: co?.currencyId || "",
+                        currencyCode: co?.currencyCode || "",
+                      });
                     }}
                   >
                     <option value="">-- Pilih Negara --</option>
                     {countries.map((co) => (
-                      <option key={co.id} value={co.id}>{co.name}</option>
+                      <option key={co.id} value={co.id}>
+                        {co.name}{co.currencyCode ? ` (${co.currencyCode})` : ""}
+                      </option>
                     ))}
                   </select>
                   <Button
@@ -601,6 +634,41 @@ export default function CustomersPage() {
                 </div>
               </Field>
             </div>
+            <Field label="Default Mata Uang" hint="otomatis dari negara">
+              <select
+                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
+                value={form.currencyId || (form.currencyCode ? `__code:${form.currencyCode}` : "")}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) {
+                    set({ currencyId: "", currencyCode: "" });
+                    return;
+                  }
+                  if (val.startsWith("__code:")) {
+                    return;
+                  }
+                  const cur = currencies.find((x) => x.id === val);
+                  set({ currencyId: val, currencyCode: cur ? cur.code : "" });
+                }}
+              >
+                <option value="">-- Ikuti Default Perusahaan / Negara --</option>
+                {!form.currencyId && form.currencyCode && (
+                  <option value={`__code:${form.currencyCode}`}>{form.currencyCode}</option>
+                )}
+                {currencies
+                  .filter((cur) => cur.isActive !== false)
+                  .map((cur) => (
+                    <option key={cur.id} value={cur.id}>
+                      {cur.code} — {cur.name}{cur.symbol ? ` (${cur.symbol})` : ""}
+                    </option>
+                  ))}
+              </select>
+              {form.countryId && !countries.find((co) => co.id === form.countryId)?.currencyId && (
+                <p className="text-[10px] text-amber-700 mt-0.5">
+                  Negara ini belum dihubungkan ke mata uang. Atur melalui tombol Kelola Daftar Negara.
+                </p>
+              )}
+            </Field>
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 space-y-2.5">
               <button
                 type="button"
@@ -711,36 +779,63 @@ export default function CustomersPage() {
         open={countryDialogOpen}
         onOpenChange={setCountryDialogOpen}
         countries={countries}
+        currencies={currencies}
         setCountries={setCountries}
-        onRenamed={(id, name) => {
-          setForm((f) => (f.countryId === id ? { ...f, countryName: name } : f));
-          setCustomers((prev) => prev.map((c) => (c.countryId === id ? { ...c, countryName: name } : c)));
+        onUpdated={(updated, prevCurrencyId) => {
+          setForm((f) => {
+            if (f.countryId !== updated.id) return f;
+            const shouldSyncCurrency = !f.currencyId || f.currencyId === (prevCurrencyId || "");
+            return {
+              ...f,
+              countryName: updated.name,
+              ...(shouldSyncCurrency
+                ? { currencyId: updated.currencyId || "", currencyCode: updated.currencyCode || "" }
+                : {}),
+            };
+          });
+          fetchCustomers();
         }}
         onDeleted={(id) => setForm((f) => (f.countryId === id ? { ...f, countryId: "", countryName: "" } : f))}
-        onCreated={(co) => setForm((f) => (f.countryId ? f : { ...f, countryId: co.id, countryName: co.name }))}
+        onCreated={(co) =>
+          setForm((f) =>
+            f.countryId
+              ? f
+              : {
+                  ...f,
+                  countryId: co.id,
+                  countryName: co.name,
+                  currencyId: co.currencyId || "",
+                  currencyCode: co.currencyCode || "",
+                }
+          )
+        }
       />
     </div>
   );
 }
 
 function CountryManagerDialog({
-  open, onOpenChange, countries, setCountries, onRenamed, onDeleted, onCreated,
+  open, onOpenChange, countries, currencies, setCountries, onUpdated, onDeleted, onCreated,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   countries: CountryItem[];
+  currencies: CurrencyItem[];
   setCountries: React.Dispatch<React.SetStateAction<CountryItem[]>>;
-  onRenamed: (id: string, name: string) => void;
+  onUpdated: (c: CountryItem, prevCurrencyId?: string) => void;
   onDeleted: (id: string) => void;
   onCreated: (c: CountryItem) => void;
 }) {
   const confirm = useConfirm();
   const alert = useAlert();
   const [newName, setNewName] = React.useState("");
+  const [newCurrencyId, setNewCurrencyId] = React.useState("");
   const [editId, setEditId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
+  const [editCurrencyId, setEditCurrencyId] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
+  const activeCurrencies = React.useMemo(() => currencies.filter((cur) => cur.isActive !== false), [currencies]);
   const sortByName = (list: CountryItem[]) => [...list].sort((a, b) => a.name.localeCompare(b.name));
   const fail = (title: string, err: unknown) =>
     alert({ title, message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
@@ -751,10 +846,11 @@ function CountryManagerDialog({
     if (!name) return;
     setBusy(true);
     try {
-      const res = await customersApi.createCountry(name);
+      const res = await customersApi.createCountry(name, newCurrencyId || undefined);
       setCountries((prev) => sortByName([...prev, res.data]));
       onCreated(res.data);
       setNewName("");
+      setNewCurrencyId("");
     } catch (err) {
       await fail("Gagal Menambahkan Negara", err);
     } finally {
@@ -765,11 +861,12 @@ function CountryManagerDialog({
   const saveEdit = async () => {
     const name = editName.trim();
     if (!editId || !name) return;
+    const prevCountry = countries.find((c) => c.id === editId);
     setBusy(true);
     try {
-      const res = await customersApi.updateCountry(editId, name);
+      const res = await customersApi.updateCountry(editId, name, editCurrencyId);
       setCountries((prev) => sortByName(prev.map((c) => (c.id === editId ? res.data : c))));
-      onRenamed(editId, res.data.name);
+      onUpdated(res.data, prevCountry?.currencyId);
       setEditId(null);
     } catch (err) {
       await fail("Gagal Memperbarui Negara", err);
@@ -794,14 +891,27 @@ function CountryManagerDialog({
     <GlobalModal
       open={open}
       onOpenChange={onOpenChange}
-      size="md"
+      size="lg"
       bodyClassName="space-y-4"
       title="Kelola Daftar Negara"
     >
         <div className="space-y-3 text-xs">
-          <form onSubmit={add} className="flex gap-2">
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama negara baru" aria-label="Nama negara baru" />
-            <Button type="submit" size="sm" variant="gradient" className="h-10 gap-1" disabled={busy || !newName.trim()}>
+          <form onSubmit={add} className="flex flex-col sm:flex-row gap-2">
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama negara baru" aria-label="Nama negara baru" className="flex-1" />
+            <select
+              value={newCurrencyId}
+              onChange={(e) => setNewCurrencyId(e.target.value)}
+              aria-label="Mata uang default negara"
+              className="flex h-10 sm:w-44 rounded-lg border border-border bg-white px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30"
+            >
+              <option value="">-- Mata Uang (opsional) --</option>
+              {activeCurrencies.map((cur) => (
+                <option key={cur.id} value={cur.id}>
+                  {cur.code} — {cur.name}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" size="sm" variant="gradient" className="h-10 gap-1 shrink-0" disabled={busy || !newName.trim()}>
               <Plus className="h-3.5 w-3.5" /> Tambah
             </Button>
           </form>
@@ -819,8 +929,21 @@ function CountryManagerDialog({
                         if (e.key === "Enter") { e.preventDefault(); saveEdit(); }
                         if (e.key === "Escape") setEditId(null);
                       }}
-                      className="h-8"
+                      className="h-8 flex-1"
                     />
+                    <select
+                      value={editCurrencyId}
+                      onChange={(e) => setEditCurrencyId(e.target.value)}
+                      aria-label="Mata uang negara"
+                      className="h-8 w-36 rounded-md border border-border bg-white px-2 text-xs"
+                    >
+                      <option value="">-- Belum diatur --</option>
+                      {activeCurrencies.map((cur) => (
+                        <option key={cur.id} value={cur.id}>
+                          {cur.code} — {cur.name}
+                        </option>
+                      ))}
+                    </select>
                     <Button type="button" size="sm" variant="outline" className="h-8 px-2" aria-label="Simpan" disabled={busy || !editName.trim()} onClick={saveEdit}>
                       <Check className="h-3.5 w-3.5" />
                     </Button>
@@ -831,7 +954,14 @@ function CountryManagerDialog({
                 ) : (
                   <>
                     <span className="flex-1 font-medium text-foreground">{c.name}</span>
-                    <Button type="button" size="sm" variant="outline" className="h-7 px-2" aria-label={`Edit ${c.name}`} onClick={() => { setEditId(c.id); setEditName(c.name); }}>
+                    {c.currencyCode ? (
+                      <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-brand-tint text-brand-primary">
+                        {c.currencyCode}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground italic">Belum diatur</span>
+                    )}
+                    <Button type="button" size="sm" variant="outline" className="h-7 px-2" aria-label={`Edit ${c.name}`} onClick={() => { setEditId(c.id); setEditName(c.name); setEditCurrencyId(c.currencyId || ""); }}>
                       <Pencil className="h-3 w-3" />
                     </Button>
                     <Button type="button" size="sm" variant="outline" className="h-7 px-2 border-rose-200 text-rose-700 hover:bg-rose-50" aria-label={`Hapus ${c.name}`} onClick={() => remove(c)}>

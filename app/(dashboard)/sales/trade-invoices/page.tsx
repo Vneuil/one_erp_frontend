@@ -18,9 +18,10 @@ import { usePermission } from "@/lib/hooks/use-permission";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
+import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem, DeliveryTermItem } from "@/lib/api/pricing";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
 import { TradeInvoicePrintDialog } from "@/components/sales/print/trade-invoice-print-dialog";
+import { DeliveryTermSelect } from "@/components/sales/delivery-term-select";
 import {
   salesApi,
   tradeInvoicesApi,
@@ -109,10 +110,12 @@ export default function TradeInvoicesPage() {
   const [quotes, setQuotes] = React.useState<QuotationItem[]>([]);
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
   const [taxRates, setTaxRates] = React.useState<TaxRateItem[]>([]);
+  const [deliveryTerms, setDeliveryTerms] = React.useState<DeliveryTermItem[]>([]);
   const [paymentTermId, setPaymentTermId] = React.useState("");
   const [paymentTerm, setPaymentTerm] = React.useState("");
   const [taxRateId, setTaxRateId] = React.useState("");
   const [issueDate, setIssueDate] = React.useState("");
+  const [deliveryTermId, setDeliveryTermId] = React.useState("");
   const [incoterm, setIncoterm] = React.useState("");
   const [shipmentSchedule, setShipmentSchedule] = React.useState("");
   const [portOfLoading, setPortOfLoading] = React.useState("");
@@ -124,6 +127,7 @@ export default function TradeInvoicesPage() {
   const [vatExempt, setVatExempt] = React.useState<boolean | null>(null);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [tradeCurrency, setTradeCurrency] = React.useState("IDR");
+  const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
   const [linkedCustomerPoId, setLinkedCustomerPoId] = React.useState<string | undefined>(
     undefined
   );
@@ -137,6 +141,10 @@ export default function TradeInvoicesPage() {
     pricingApi
       .listPaymentTerms()
       .then((r) => setPaymentTerms(r.data || []))
+      .catch(() => undefined);
+    pricingApi
+      .listDeliveryTerms()
+      .then((r) => setDeliveryTerms(r.data || []))
       .catch(() => undefined);
     pricingApi
       .listTaxRates()
@@ -283,6 +291,10 @@ export default function TradeInvoicesPage() {
         )
       )
       .catch(() => undefined);
+    pricingApi
+      .listDeliveryTerms()
+      .then((r) => setDeliveryTerms(r.data || []))
+      .catch(() => undefined);
   }, [createOpen]);
 
   const resetForm = (kind: TradeKind, fromPi?: TradeInvoice) => {
@@ -307,6 +319,7 @@ export default function TradeInvoicesPage() {
     setSourceId(fromPi?.id ?? "");
     setPaymentTermId(fromPi?.paymentTermId || "");
     setPaymentTerm(fromPi?.paymentTerm || "");
+    setDeliveryTermId(fromPi?.deliveryTermId || "");
     setIncoterm(fromPi?.incoterm || "");
     setShipmentSchedule(fromPi?.shipmentSchedule || "");
     setPortOfLoading(fromPi?.portOfLoading || "");
@@ -345,6 +358,7 @@ export default function TradeInvoicesPage() {
     setPaymentTermId(doc.paymentTermId || "");
     setPaymentTerm(doc.paymentTerm || "");
     setTaxRateId(doc.taxRateId || "");
+    setDeliveryTermId(doc.deliveryTermId || "");
     setIncoterm(doc.incoterm || "");
     setShipmentSchedule(doc.shipmentSchedule || "");
     setPortOfLoading(doc.portOfLoading || "");
@@ -399,6 +413,7 @@ export default function TradeInvoicesPage() {
     setPaymentTermId(pi.paymentTermId || "");
     setPaymentTerm(pi.paymentTerm || "");
     if (pi.taxRateId) setTaxRateId(pi.taxRateId);
+    setDeliveryTermId(pi.deliveryTermId || "");
     setIncoterm(pi.incoterm || "");
     setShipmentSchedule(pi.shipmentSchedule || "");
     setPortOfLoading(pi.portOfLoading || "");
@@ -462,6 +477,7 @@ export default function TradeInvoicesPage() {
     const c = customers.find((x) => x.id === id);
     if (c) {
       setCustomerNameInput(c.name);
+      setTradeCurrency(c.currencyCode || baseCurrencyCode);
       setContactPerson(c.contactPerson || "");
       setContactPhone(c.contactPhone || c.phone || "");
       setBillingAddress(
@@ -552,6 +568,7 @@ export default function TradeInvoicesPage() {
           taxRateId: taxRateId || undefined,
           vatRate: vatExempt === true ? 0 : selectedTr?.rate,
           vatExempt: vatExempt === true,
+          deliveryTermId: deliveryTermId,
           incoterm: incoterm.trim(),
           shipmentSchedule: shipmentSchedule.trim(),
           portOfLoading: portOfLoading.trim(),
@@ -668,6 +685,7 @@ export default function TradeInvoicesPage() {
         paymentTerm: paymentTerm || undefined,
         taxRateId: taxRateId || undefined,
         vatRate: vatExempt === true ? 0 : selectedTr?.rate,
+        deliveryTermId: deliveryTermId || undefined,
         incoterm: incoterm.trim() || undefined,
         shipmentSchedule: shipmentSchedule.trim() || undefined,
         portOfLoading: portOfLoading.trim() || undefined,
@@ -1264,13 +1282,21 @@ export default function TradeInvoicesPage() {
                 onChange={(e) => setTradeCurrency(e.target.value)}
               >
                 {currencies.length > 0 ? (
-                  currencies.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} ({c.name})
-                    </option>
-                  ))
+                  <>
+                    {tradeCurrency && !currencies.some((c) => c.code === tradeCurrency) && (
+                      <option value={tradeCurrency}>{tradeCurrency}</option>
+                    )}
+                    {currencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} ({c.name})
+                      </option>
+                    ))}
+                  </>
                 ) : (
                   <>
+                    {tradeCurrency && !["IDR", "USD", "EUR", "CNY"].includes(tradeCurrency) && (
+                      <option value={tradeCurrency}>{tradeCurrency}</option>
+                    )}
                     <option value="IDR">IDR (Rupiah)</option>
                     <option value="USD">USD (US Dollar)</option>
                     <option value="EUR">EUR (Euro)</option>
@@ -1351,12 +1377,22 @@ export default function TradeInvoicesPage() {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="font-semibold">Incoterm / Delivery Term</label>
-              <Input
+              <label className="font-semibold">Delivery Term (Incoterm)</label>
+              <DeliveryTermSelect
+                deliveryTermId={deliveryTermId}
                 value={incoterm}
-                onChange={(e) => setIncoterm(e.target.value)}
-                placeholder="Ex Warehouse / Franco Semarang / FOB"
-                maxLength={100}
+                deliveryTerms={deliveryTerms}
+                onChange={(id, name) => {
+                  setDeliveryTermId(id);
+                  setIncoterm(name);
+                }}
+                onCreated={(created) =>
+                  setDeliveryTerms((prev) =>
+                    [...prev.filter((x) => x.id !== created.id), created].sort((a, b) =>
+                      a.name.localeCompare(b.name)
+                    )
+                  )
+                }
               />
             </div>
           </div>
@@ -1489,7 +1525,7 @@ export default function TradeInvoicesPage() {
                 {view.paymentTerm || "-"}
               </div>
               <div>
-                <span className="text-muted-foreground block">Incoterm</span>
+                <span className="text-muted-foreground block">Delivery Term (Incoterm)</span>
                 {view.incoterm || "-"}
               </div>
               <div className="col-span-2">

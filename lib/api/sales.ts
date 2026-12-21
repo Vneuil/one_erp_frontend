@@ -407,6 +407,8 @@ export interface CreateInvoiceInput {
   vatRate?: number;
   vatOtherValueBase?: boolean;
   dueDate?: string;
+  currency?: string;
+  exchangeRate?: number;
   salesOrderId?: string;
   bankAccountId?: string;
   shippingCourier?: string;
@@ -790,6 +792,7 @@ export interface TradeInvoice {
   paymentTermId?: string;
   paymentTerm?: string;
   taxRateId?: string;
+  deliveryTermId?: string;
   incoterm?: string;
   shipmentSchedule?: string;
   portOfLoading?: string;
@@ -839,6 +842,7 @@ export interface CreateTradeInvoiceInput {
   paymentTerm?: string;
   taxRateId?: string;
   vatRate?: number;
+  deliveryTermId?: string;
   incoterm?: string;
   shipmentSchedule?: string;
   portOfLoading?: string;
@@ -868,6 +872,7 @@ export interface UpdateTradeInvoiceInput {
   taxRateId?: string;
   vatRate?: number;
   vatExempt?: boolean;
+  deliveryTermId?: string;
   incoterm?: string;
   shipmentSchedule?: string;
   portOfLoading?: string;

@@ -17,7 +17,7 @@ import { useAppStore } from "@/stores/app-store";
 import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { bankingApi, BankAccountItem, BankAccountOptionItem } from "@/lib/api/banking";
-import { currencyApi } from "@/lib/api/currency";
+import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { downloadCsv } from "@/lib/utils/csv";
 import { SalesInvoicePrintDialog } from "@/components/sales/print/sales-invoice-print-dialog";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
@@ -54,8 +54,30 @@ export default function InvoicesPage() {
   const [invoices, setInvoices] = React.useState<InvoiceItem[]>([]);
   const [salesOrders, setSalesOrders] = React.useState<SalesOrderItem[]>([]);
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
+  const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
+  const [invoiceCurrency, setInvoiceCurrency] = React.useState("IDR");
+  const [invoiceExchangeRate, setInvoiceExchangeRate] = React.useState(1);
   const [paymentTermId, setPaymentTermId] = React.useState("");
   const [paymentTerm, setPaymentTerm] = React.useState("");
+  const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
+
+  const applyInvoiceCurrency = React.useCallback(
+    async (nextCurr: string) => {
+      const code = (nextCurr || baseCurrencyCode).toUpperCase();
+      setInvoiceCurrency(code);
+      if (code === baseCurrencyCode || code === "IDR") {
+        setInvoiceExchangeRate(1);
+        return;
+      }
+      try {
+        const r = await currencyApi.convert(1, code);
+        setInvoiceExchangeRate(r.data?.rateToBase || 0);
+      } catch {
+        setInvoiceExchangeRate(0);
+      }
+    },
+    [baseCurrencyCode]
+  );
   const [isIssueOpen, setIsIssueOpen] = React.useState(false);
   const [customerName, setCustomerName] = React.useState("");
   const [customerId, setCustomerId] = React.useState("");
@@ -132,6 +154,15 @@ export default function InvoicesPage() {
       .listPaymentTerms()
       .then((res) => setPaymentTerms(res.data || []))
       .catch((err) => console.warn("Failed to load payment terms", err));
+    currencyApi
+      .list()
+      .then((res) => {
+        const list = res.data || [];
+        setCurrencies(list);
+        const base = list.find((c) => c.isBase)?.code;
+        if (base) setInvoiceCurrency((prev) => (prev === "IDR" ? base : prev));
+      })
+      .catch(() => undefined);
     bankingApi
       .listBankAccounts({ perPage: 100 })
       .then((res) => setBankAccounts((res.data || []).filter((b) => b.type === "bank" && b.isActive !== false)))
@@ -177,6 +208,8 @@ export default function InvoicesPage() {
     setDueDate("");
     setPaymentTermId("");
     setPaymentTerm("");
+    setInvoiceCurrency(baseCurrencyCode);
+    setInvoiceExchangeRate(1);
     setAdjust(noAdjustments);
     setSalesOrderId("");
     setInvoiceBankAccountId("");
@@ -194,6 +227,8 @@ export default function InvoicesPage() {
     setDueDate(inv.dueDate || "");
     setPaymentTermId(inv.paymentTermId || "");
     setPaymentTerm(inv.paymentTerm || "");
+    setInvoiceCurrency(inv.currency || "IDR");
+    setInvoiceExchangeRate(inv.exchangeRate || 1);
     setAdjust({
       ...noAdjustments,
       discountType: "amount",
@@ -229,6 +264,11 @@ export default function InvoicesPage() {
         totalAmount: Number(totalAmount),
         ...adjustmentPayload(adjust),
         dueDate,
+        currency: invoiceCurrency || undefined,
+        exchangeRate:
+          invoiceCurrency && invoiceCurrency !== "IDR" && invoiceExchangeRate > 0
+            ? invoiceExchangeRate
+            : undefined,
         salesOrderId: salesOrderId || undefined,
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
@@ -644,6 +684,7 @@ export default function InvoicesPage() {
                     setCustomerName(so.customerName);
                     setCustomerId(so.customerId || "");
                     setTotalAmount(String(so.totalAmount));
+                    void applyInvoiceCurrency(so.currency || baseCurrencyCode);
                     const courier = (so.shippingCourier || "").trim();
                     setShippingCourier(courier);
                     setCustomCourierMode(
@@ -679,6 +720,7 @@ export default function InvoicesPage() {
                 onChange={(c) => {
                   setCustomerId(c?.id ?? "");
                   setCustomerName(c?.name ?? "");
+                  void applyInvoiceCurrency(c?.currencyCode || baseCurrencyCode);
                   // TOP mengikuti pelanggan (Master TOP), tetap bisa diubah.
                   if (c?.paymentTermId) {
                     const term = paymentTerms.find((t) => t.id === c.paymentTermId);
@@ -717,6 +759,53 @@ export default function InvoicesPage() {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">Mata Uang (Currency)</label>
+                <select
+                  value={invoiceCurrency}
+                  onChange={(e) => void applyInvoiceCurrency(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+                >
+                  {currencies.length > 0 ? (
+                    <>
+                      {invoiceCurrency && !currencies.some((c) => c.code === invoiceCurrency) && (
+                        <option value={invoiceCurrency}>{invoiceCurrency}</option>
+                      )}
+                      {currencies
+                        .filter((c) => c.isActive !== false)
+                        .map((c) => (
+                          <option key={c.id || c.code} value={c.code}>
+                            {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
+                          </option>
+                        ))}
+                    </>
+                  ) : (
+                    <>
+                      {invoiceCurrency && !["IDR", "USD", "EUR", "CNY"].includes(invoiceCurrency) && (
+                        <option value={invoiceCurrency}>{invoiceCurrency}</option>
+                      )}
+                      <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
+                      <option value="USD">USD — US Dollar ($)</option>
+                      <option value="EUR">EUR — Euro (€)</option>
+                      <option value="CNY">CNY — Chinese Yuan (¥)</option>
+                    </>
+                  )}
+                </select>
+              </div>
+              {invoiceCurrency !== "IDR" && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-foreground">Kurs {invoiceCurrency} ke IDR</label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={invoiceExchangeRate || ""}
+                    onChange={(e) => setInvoiceExchangeRate(parseFloat(e.target.value) || 0)}
+                    placeholder="Otomatis dari kurs harian"
+                  />
+                </div>
+              )}
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Jumlah sebelum diskon (Subtotal)</label>

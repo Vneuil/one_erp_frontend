@@ -2,6 +2,15 @@ import { ExportLBMOptions } from "./export-lbm-excel";
 import { alertModal } from "@/components/shared/global-modal";
 import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
+export interface BuildLBMPrintHtmlParams extends ExportLBMOptions {
+  companyHeader?: {
+    companyName?: string;
+    logoDataUrl?: string;
+    certificationCodes?: string;
+  } | null;
+  autoPrint?: boolean;
+}
+
 const esc = (v: unknown) =>
   String(v ?? "")
     .replace(/&/g, "&amp;")
@@ -9,22 +18,19 @@ const esc = (v: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-export async function printLBMExcelDocument({
+export function buildLBMPrintHtml({
   receipt,
   lines,
   vendorName,
   warehouseName,
-}: ExportLBMOptions): Promise<void> {
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
-    void alertModal("Gagal membuka jendela cetak. Izinkan popup browser untuk mencetak laporan.");
-    return;
-  }
+  companyHeader,
+  autoPrint = true,
+}: BuildLBMPrintHtmlParams): string {
+  void warehouseName;
 
-  const comp = await getDocumentCompanyHeader().catch(() => null);
-  const companyName = comp?.companyName || "";
-  const logoDataUrl = comp?.logoDataUrl || "";
-  const certHtml = (comp?.certificationCodes || "")
+  const companyName = companyHeader?.companyName || "";
+  const logoDataUrl = companyHeader?.logoDataUrl || "";
+  const certHtml = (companyHeader?.certificationCodes || "")
     .split(/\r?\n|•|\//)
     .map((s) => s.trim())
     .filter(Boolean)
@@ -49,8 +55,34 @@ export async function printLBMExcelDocument({
     const totalCount = Math.max(entries.length, maxRowNumber, line.bagCount || 0);
     const totalChunks = Math.max(1, Math.ceil(totalCount / SACKS_PER_SHEET));
 
+    // Full-line totals across all pages of this product line
+    const allLineWeighedEntries = entries.filter(
+      (e) => e.weightActual !== null && e.weightActual !== undefined && Number(e.weightActual) > 0
+    );
+    const lineGrandTotal = entries.reduce((sum, e) => {
+      if (e.weightActual !== null && e.weightActual !== undefined) {
+        return sum + Number(e.weightActual);
+      }
+      return sum;
+    }, 0);
+    const lineSacksToDeduct = allLineWeighedEntries.length;
+    const linePlasticDeduction = plasticTare * lineSacksToDeduct;
+    const lineNetActual = Math.max(0, lineGrandTotal - linePlasticDeduction);
+
+    const sjWeight =
+      receipt.suratJalanQty && receipt.suratJalanQty > 0
+        ? receipt.suratJalanQty
+        : line.weightNet || line.quantityOrderedRef || 0;
+    const diffSj = Math.abs(lineNetActual - sjWeight);
+    const computedMatch = sjWeight > 0 && diffSj / sjWeight <= 0.01 ? "SESUAI" : "TIDAK SESUAI";
+    const matchLabel = receipt.suratJalanMatch || (sjWeight > 0 ? computedMatch : "SESUAI / TIDAK SESUAI");
+    const isSesuai = matchLabel === "SESUAI";
+    const matchedLine = receipt.lines?.find((l) => l.id === line.lineId || l.productId === line.productId);
+    const skuCode = line.productCode || matchedLine?.productCode || "-";
+
     for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
       const pageOffset = chunkIdx * SACKS_PER_SHEET;
+      const isLastChunk = chunkIdx === totalChunks - 1;
 
       // Calculate column totals for this chunk
       const colTotals: number[] = [];
@@ -65,16 +97,14 @@ export async function printLBMExcelDocument({
         }
         colTotals.push(sum);
       }
+      const pageGrandTotal = colTotals.reduce((a, b) => a + b, 0);
 
       // Build Table Headers
       let headerThs = "";
       for (let c = 0; c < COLS; c++) {
-        headerThs += `
-          <th style="border: 1px solid #000; padding: 2px 4px; text-align: center; width: 28px; background: #f1f5f9; font-size: 8pt;">No</th>
-          <th style="border: 1px solid #000; padding: 2px 4px; text-align: center; width: 62px; background: #f1f5f9; font-size: 8pt;">Berat ( kg )</th>
-        `;
+        headerThs += `<th class="col-no">No</th><th class="col-wt">Berat ( kg )</th>`;
         if (c < COLS - 1) {
-          headerThs += `<th style="width: 5px; border: none; background: transparent;"></th>`;
+          headerThs += `<th class="col-gap"></th>`;
         }
       }
 
@@ -87,14 +117,9 @@ export async function printLBMExcelDocument({
           const w = entriesMap.get(sackNo);
           const hasWeight = w !== undefined && w !== null;
 
-          rowHtml += `
-            <td style="border: 1px solid #000; padding: 1.5px 2px; text-align: center; font-size: 8pt; font-family: monospace;">${sackNo}</td>
-            <td style="border: 1px solid #000; padding: 1.5px 4px; text-align: right; font-size: 8pt; font-family: monospace; font-weight: ${hasWeight ? "bold" : "normal"};">
-              ${hasWeight ? Number(w).toFixed(2) : ""}
-            </td>
-          `;
+          rowHtml += `<td class="cell-no">${sackNo}</td><td class="cell-wt${hasWeight ? " has-val" : ""}">${hasWeight ? Number(w).toFixed(2) : ""}</td>`;
           if (c < COLS - 1) {
-            rowHtml += `<td style="border: none; width: 5px; background: transparent;"></td>`;
+            rowHtml += `<td class="col-gap"></td>`;
           }
         }
         rowHtml += "</tr>";
@@ -104,62 +129,85 @@ export async function printLBMExcelDocument({
       // Build Subtotal Row
       let subtotalCells = "";
       for (let c = 0; c < COLS; c++) {
-        subtotalCells += `
-          <td style="border: 1px solid #000; padding: 2px 3px; text-align: center; font-weight: bold; background: #f1f5f9; font-size: 8pt;">Total</td>
-          <td style="border: 1px solid #000; padding: 2px 4px; text-align: right; font-weight: bold; background: #f1f5f9; font-size: 8pt; font-family: monospace;">
-            ${colTotals[c] > 0 ? colTotals[c].toFixed(2) : ""}
-          </td>
-        `;
+        subtotalCells += `<td class="cell-sub-lbl">Total</td><td class="cell-sub-val">${colTotals[c] > 0 ? colTotals[c].toFixed(2) : ""}</td>`;
         if (c < COLS - 1) {
-          subtotalCells += `<td style="border: none; width: 5px;"></td>`;
+          subtotalCells += `<td class="col-gap"></td>`;
         }
       }
       const subtotalRow = `<tr>${subtotalCells}</tr>`;
 
-      // Calculation summary
-      const grandTotal = colTotals.reduce((a, b) => a + b, 0);
-      const chunkEntries = entries.filter((e) => e.rowNumber > pageOffset && e.rowNumber <= pageOffset + SACKS_PER_SHEET);
-      const weighedEntries = chunkEntries.filter(
-        (e) => e.weightActual !== null && e.weightActual !== undefined && Number(e.weightActual) > 0
-      );
-      const sacksToDeduct = weighedEntries.length;
-      const plasticDeduction = plasticTare * sacksToDeduct;
-      const netActual = Math.max(0, grandTotal - plasticDeduction);
-
-      const sjWeight =
-        receipt.suratJalanQty && receipt.suratJalanQty > 0
-          ? receipt.suratJalanQty
-          : line.weightNet || line.quantityOrderedRef || 0;
-      const diffSj = Math.abs(netActual - sjWeight);
-      const computedMatch = sjWeight > 0 && diffSj / sjWeight <= 0.01 ? "SESUAI" : "TIDAK SESUAI";
-      const matchLabel = receipt.suratJalanMatch || (sjWeight > 0 ? computedMatch : "SESUAI / TIDAK SESUAI");
-      const isSesuai = matchLabel === "SESUAI";
-      const matchedLine = receipt.lines?.find((l) => l.id === line.lineId || l.productId === line.productId);
-      const skuCode = line.productCode || matchedLine?.productCode || "-";
-
       const pageTitleExtra = totalChunks > 1 ? ` (Hal ${chunkIdx + 1}/${totalChunks})` : "";
 
+      const footerHtml = isLastChunk
+        ? `
+          <div class="sheet-footer">
+            <!-- Grand Total & Footer Calculation Bar -->
+            <table class="grand-total-table">
+              <tr>
+                <td style="width: 15%; text-align: center; font-weight: bold; background: #f1f5f9; border: 1px solid #000;">
+                  Grand Total
+                </td>
+                <td style="width: 15%; text-align: right; font-weight: bold; font-family: monospace; border: 1px solid #000;">
+                  ${lineGrandTotal.toFixed(2)} kg
+                </td>
+                <td style="width: 35%; text-align: center; font-weight: bold; background: #f8fafc; border: 1px solid #000;">
+                  Netto (- plastik ${plasticTare} x ${lineSacksToDeduct})
+                </td>
+                <td style="width: 35%; text-align: right; font-weight: bold; font-family: monospace; color: #0f766e; border: 1px solid #000;">
+                  ${lineNetActual.toFixed(2)} kg
+                </td>
+              </tr>
+            </table>
+
+            <!-- Komparasi Surat Jalan & Dibuat Oleh -->
+            <table class="footer-compare-table">
+              <tr>
+                <td>
+                  <strong>Bandingkan dengan surat jalan : </strong>
+                  <span style="font-weight: bold; color: ${matchLabel === "TIDAK SESUAI" ? "#dc2626" : isSesuai ? "#16a34a" : "#0f172a"};">
+                    ${esc(matchLabel)}
+                  </span>
+                  ${sjWeight > 0 ? `<span style="color: #475569; font-size: 7.5pt;"> (Kuantitas SJ: ${sjWeight.toLocaleString("id-ID")} kg, Selisih: ${diffSj.toFixed(2)} kg)</span>` : ""}
+                </td>
+                <td style="text-align: right;">
+                  Dibuat Oleh : <strong>${esc(receipt.receivedBy || ".........................")}</strong>
+                </td>
+              </tr>
+            </table>
+
+            <div class="footer-rev">
+              Revisi ${esc(revCode)}
+            </div>
+          </div>
+        `
+        : `
+          <div class="sheet-continuation">
+            <span>Subtotal Halaman ${chunkIdx + 1}: <strong>${pageGrandTotal.toFixed(2)} kg</strong></span>
+            <span>Bersambung ke Halaman ${chunkIdx + 2}/${totalChunks} &bull; Revisi ${esc(revCode)}</span>
+          </div>
+        `;
+
       allSheets.push(`
-        <div class="sheet-container" style="page-break-after: always;">
+        <div class="sheet-container">
           <!-- Kop Surat Resmi Dokumen -->
           <div class="kop-header">
             <div class="kop-left">
-              ${logoDataUrl ? `<img src="${logoDataUrl}" alt="" style="max-height: 36px; max-width: 96px; object-fit: contain; flex-shrink: 0;" />` : ""}
+              ${logoDataUrl ? `<img src="${logoDataUrl}" alt="" style="max-height: 28px; max-width: 90px; object-fit: contain; flex-shrink: 0;" />` : ""}
               <div>
-                ${companyName ? `<div style="font-weight: bold; font-size: 9.5pt;">${esc(companyName)}</div>` : ""}
-                ${certHtml ? `<div style="font-size: 7.5pt; color: #334155; line-height: 1.2;">${certHtml}</div>` : ""}
+                ${companyName ? `<div class="kop-company">${esc(companyName)}</div>` : ""}
+                ${certHtml ? `<div class="kop-cert">${certHtml}</div>` : ""}
               </div>
             </div>
             <div class="kop-right">
-              <div style="font-weight: bold; font-size: 9pt;">${esc(docCode)}</div>
-              <div style="font-size: 7.5pt; font-style: italic;">Revisi ${esc(revCode)}</div>
+              <div class="kop-doc-code">${esc(docCode)}</div>
+              <div class="kop-rev">Revisi ${esc(revCode)}</div>
             </div>
           </div>
 
           <!-- Judul Form (Persis format Excel) -->
           <div class="form-title">
             LAPORAN RINCI BARANG MASUK / DETAIL INCOMING GOODS REPORT${pageTitleExtra}<br/>
-            <span style="font-size: 9.5pt; font-weight: bold;">(LBM)</span>
+            <span class="form-subtitle">(LBM)</span>
           </div>
 
           <!-- Tabel Informasi Metadata -->
@@ -213,60 +261,36 @@ export async function printLBMExcelDocument({
             </tbody>
           </table>
 
-          <!-- Grand Total & Footer Calculation Bar -->
-          <table class="grand-total-table">
-            <tr>
-              <td style="width: 15%; text-align: center; font-weight: bold; background: #f1f5f9; border: 1px solid #000;">
-                Grand Total
-              </td>
-              <td style="width: 15%; text-align: right; font-weight: bold; font-family: monospace; border: 1px solid #000;">
-                ${grandTotal.toFixed(2)} kg
-              </td>
-              <td style="width: 35%; text-align: center; font-weight: bold; background: #f8fafc; border: 1px solid #000;">
-                Netto (- plastik ${plasticTare} x ${sacksToDeduct})
-              </td>
-              <td style="width: 35%; text-align: right; font-weight: bold; font-family: monospace; color: #0f766e; border: 1px solid #000;">
-                ${netActual.toFixed(2)} kg
-              </td>
-            </tr>
-          </table>
-
-          <!-- Komparasi Surat Jalan & Dibuat Oleh -->
-          <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 8.5pt;">
-            <tr>
-              <td style="padding: 3px 0;">
-                <strong>Bandingkan dengan surat jalan : </strong>
-                <span style="font-weight: bold; color: ${matchLabel === "TIDAK SESUAI" ? "#dc2626" : isSesuai ? "#16a34a" : "#0f172a"};">
-                  ${esc(matchLabel)}
-                </span>
-                ${sjWeight > 0 ? `<span style="color: #475569; font-size: 8pt;"> (Kuantitas SJ: ${sjWeight.toLocaleString("id-ID")} kg, Selisih: ${diffSj.toFixed(2)} kg)</span>` : ""}
-              </td>
-              <td style="text-align: right; padding: 3px 0; font-size: 8.5pt;">
-                Dibuat Oleh : <strong>${esc(receipt.receivedBy || ".........................")}</strong>
-              </td>
-            </tr>
-          </table>
-
-          <div style="font-size: 7.5pt; font-style: italic; color: #64748b; margin-top: 6px;">
-            Revisi ${esc(revCode)}
-          </div>
+          ${footerHtml}
         </div>
       `);
     }
   });
 
   const sheetsHtml = allSheets.join("");
+  const autoPrintScript = autoPrint
+    ? `
+      <script>
+        // Auto trigger print dialog after page renders
+        window.onload = function() {
+          setTimeout(function() {
+            window.print();
+          }, 300);
+        };
+      </script>
+    `
+    : "";
 
-  printWindow.document.write(`
+  return `
     <!DOCTYPE html>
     <html lang="id">
     <head>
       <meta charset="UTF-8">
-      <title>Laporan Barang Masuk (LBM) - ${receipt.receiptNo}</title>
+      <title>Laporan Barang Masuk (LBM) - ${esc(receipt.receiptNo)}</title>
       <style>
         @page {
           size: A4 portrait;
-          margin: 0.6cm 0.5cm;
+          margin: 5mm 5mm;
         }
         * {
           box-sizing: border-box;
@@ -275,7 +299,7 @@ export async function printLBMExcelDocument({
         }
         body {
           font-family: Arial, Helvetica, sans-serif;
-          font-size: 8pt;
+          font-size: 7.5pt;
           color: #000;
           margin: 0;
           padding: 10px;
@@ -283,16 +307,17 @@ export async function printLBMExcelDocument({
         }
         .sheet-container {
           background: #fff;
-          padding: 16px;
-          margin: 0 auto 20px auto;
-          max-width: 210mm;
-          min-height: 290mm;
+          padding: 5mm;
+          margin: 0 auto 16px auto;
+          width: 210mm;
+          min-height: 297mm;
           border: 1px solid #cbd5e1;
           box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
         }
         @media print {
-          body {
+          html, body {
             background: #fff;
+            margin: 0;
             padding: 0;
           }
           .sheet-container {
@@ -300,8 +325,13 @@ export async function printLBMExcelDocument({
             box-shadow: none;
             padding: 0;
             margin: 0;
+            width: 100%;
             max-width: none;
             min-height: 0;
+          }
+          .sheet-container + .sheet-container {
+            page-break-before: always;
+            break-before: page;
           }
           .no-print {
             display: none !important;
@@ -310,35 +340,61 @@ export async function printLBMExcelDocument({
         .kop-header {
           display: flex;
           justify-content: space-between;
-          border-bottom: 2px solid #000;
-          padding-bottom: 4px;
-          margin-bottom: 6px;
+          border-bottom: 1.5px solid #000;
+          padding-bottom: 3px;
+          margin-bottom: 4px;
         }
         .kop-left {
           display: flex;
           align-items: center;
           gap: 8px;
         }
+        .kop-company {
+          font-weight: bold;
+          font-size: 9pt;
+          line-height: 1.15;
+        }
+        .kop-cert {
+          font-size: 6.8pt;
+          color: #334155;
+          line-height: 1.15;
+        }
         .kop-right {
           text-align: right;
+        }
+        .kop-doc-code {
+          font-weight: bold;
+          font-size: 8.5pt;
+          line-height: 1.15;
+        }
+        .kop-rev {
+          font-size: 7pt;
+          font-style: italic;
+          line-height: 1.15;
         }
         .form-title {
           text-align: center;
           font-weight: bold;
-          font-size: 11pt;
-          border: 2px solid #000;
-          padding: 5px;
-          margin-bottom: 8px;
+          font-size: 10pt;
+          line-height: 1.2;
+          border: 1.5px solid #000;
+          padding: 3px 5px;
+          margin-bottom: 5px;
           background: #f8fafc;
+        }
+        .form-subtitle {
+          font-size: 8.5pt;
+          font-weight: bold;
         }
         .meta-table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 8px;
-          font-size: 8pt;
+          margin-bottom: 5px;
+          font-size: 7.5pt;
+          line-height: 1.2;
         }
         .meta-table td {
-          padding: 1.5px 3px;
+          padding: 1px 3px;
           vertical-align: top;
         }
         .meta-table td.lbl {
@@ -358,33 +414,120 @@ export async function printLBMExcelDocument({
         .grid-table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 6px;
+          table-layout: fixed;
+          margin-bottom: 4px;
+        }
+        .grid-table th,
+        .grid-table td {
+          white-space: nowrap;
+          overflow: hidden;
+        }
+        .grid-table th.col-no {
+          width: 4.8%;
+          border: 1px solid #000;
+          padding: 1.5px 2px;
+          text-align: center;
+          background: #f1f5f9;
+          font-size: 7.5pt;
+          line-height: 1.15;
+          height: 16px;
+        }
+        .grid-table th.col-wt {
+          width: 10.8%;
+          border: 1px solid #000;
+          padding: 1.5px 2px;
+          text-align: center;
+          background: #f1f5f9;
+          font-size: 7.5pt;
+          line-height: 1.15;
+          height: 16px;
+        }
+        .grid-table th.col-gap,
+        .grid-table td.col-gap {
+          width: 1.28%;
+          border: none;
+          background: transparent;
+          padding: 0;
+        }
+        .grid-table td.cell-no {
+          border: 1px solid #000;
+          padding: 0 2px;
+          text-align: center;
+          font-size: 7.5pt;
+          line-height: 1.1;
+          height: 15px;
+          font-family: monospace;
+        }
+        .grid-table td.cell-wt {
+          border: 1px solid #000;
+          padding: 0 3px;
+          text-align: right;
+          font-size: 7.5pt;
+          line-height: 1.1;
+          height: 15px;
+          font-family: monospace;
+        }
+        .grid-table td.cell-wt.has-val {
+          font-weight: bold;
+        }
+        .grid-table td.cell-sub-lbl {
+          border: 1px solid #000;
+          padding: 1.5px 2px;
+          text-align: center;
+          font-weight: bold;
+          background: #f1f5f9;
+          font-size: 7.5pt;
+          line-height: 1.15;
+          height: 17px;
+        }
+        .grid-table td.cell-sub-val {
+          border: 1px solid #000;
+          padding: 1.5px 3px;
+          text-align: right;
+          font-weight: bold;
+          background: #f1f5f9;
+          font-size: 7.5pt;
+          line-height: 1.15;
+          height: 17px;
+          font-family: monospace;
+        }
+        .sheet-footer {
+          break-inside: avoid;
+          page-break-inside: avoid;
         }
         .grand-total-table {
           width: 100%;
           border-collapse: collapse;
-          margin-top: 4px;
-          font-size: 8pt;
+          margin-top: 2px;
+          font-size: 7.5pt;
         }
         .grand-total-table td {
-          padding: 3px 5px;
+          padding: 2.5px 5px;
         }
-        .sig-container {
+        .footer-compare-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 5px;
+          font-size: 8pt;
+        }
+        .footer-compare-table td {
+          padding: 1.5px 0;
+        }
+        .footer-rev {
+          font-size: 7pt;
+          font-style: italic;
+          color: #64748b;
+          margin-top: 3px;
+        }
+        .sheet-continuation {
           display: flex;
           justify-content: space-between;
-          margin-top: 24px;
-          text-align: center;
-          page-break-inside: avoid;
-        }
-        .sig-col {
-          width: 30%;
-        }
-        .sig-line {
-          border-top: 1px solid #000;
+          align-items: center;
+          margin-top: 4px;
           padding-top: 3px;
-          margin-top: 36px;
-          font-weight: bold;
-          font-size: 8pt;
+          border-top: 1px dashed #94a3b8;
+          font-size: 7.5pt;
+          color: #334155;
         }
         .font-mono {
           font-family: monospace;
@@ -448,18 +591,36 @@ export async function printLBMExcelDocument({
         </div>
       </div>
 
-      ${sheetsHtml}
+      <div class="sheets-root">${sheetsHtml}</div>
 
-      <script>
-        // Auto trigger print dialog after page renders
-        window.onload = function() {
-          setTimeout(function() {
-            window.print();
-          }, 300);
-        };
-      </script>
+      ${autoPrintScript}
     </body>
     </html>
-  `);
+  `;
+}
+
+export async function printLBMExcelDocument({
+  receipt,
+  lines,
+  vendorName,
+  warehouseName,
+}: ExportLBMOptions): Promise<void> {
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    void alertModal("Gagal membuka jendela cetak. Izinkan popup browser untuk mencetak laporan.");
+    return;
+  }
+
+  const comp = await getDocumentCompanyHeader().catch(() => null);
+  const html = buildLBMPrintHtml({
+    receipt,
+    lines,
+    vendorName,
+    warehouseName,
+    companyHeader: comp,
+    autoPrint: true,
+  });
+
+  printWindow.document.write(html);
   printWindow.document.close();
 }

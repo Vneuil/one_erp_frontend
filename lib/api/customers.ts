@@ -37,6 +37,8 @@ export interface CustomerItem {
   city?: string;
   countryId?: string;
   countryName?: string;
+  currencyId?: string;
+  currencyCode?: string;
   cityId?: string;
   province?: string;
   postalCode?: string;
@@ -58,6 +60,8 @@ export interface CustomerItem {
 export interface CountryItem {
   id: string;
   name: string;
+  currencyId?: string;
+  currencyCode?: string;
 }
 
 /** A city belongs to exactly one country (one country, many cities). */
@@ -85,6 +89,9 @@ export interface CreateCustomerInput {
   /** Update: zero UUID (00000000-0000-0000-0000-000000000000) clears the country. */
   countryId?: string;
   countryName?: string;
+  /** Update: zero UUID clears the currency link. */
+  currencyId?: string;
+  currencyCode?: string;
   /** Update: zero UUID clears the city link. */
   cityId?: string;
   province?: string;
@@ -134,10 +141,19 @@ export const customersApi = {
   },
 
   listCountries: async (): Promise<ApiResponse<CountryItem[]>> => apiClient<CountryItem[]>("/customer-countries"),
-  createCountry: async (name: string): Promise<ApiResponse<CountryItem>> =>
-    apiClient<CountryItem>("/customer-countries", { method: "POST", body: JSON.stringify({ name }) }),
-  updateCountry: async (id: string, name: string): Promise<ApiResponse<CountryItem>> =>
-    apiClient<CountryItem>(`/customer-countries/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  createCountry: async (name: string, currencyId?: string): Promise<ApiResponse<CountryItem>> =>
+    apiClient<CountryItem>("/customer-countries", {
+      method: "POST",
+      body: JSON.stringify({ name, ...(currencyId ? { currencyId } : {}) }),
+    }),
+  updateCountry: async (id: string, name: string, currencyId?: string): Promise<ApiResponse<CountryItem>> =>
+    apiClient<CountryItem>(`/customer-countries/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        name,
+        ...(currencyId !== undefined ? { currencyId: currencyId || NIL_UUID } : {}),
+      }),
+    }),
   listCities: async (countryId?: string): Promise<ApiResponse<CityItem[]>> =>
     apiClient<CityItem[]>("/customer-cities", { params: countryId ? { countryId } : undefined }),
   createCity: async (countryId: string, name: string): Promise<ApiResponse<CityItem>> =>

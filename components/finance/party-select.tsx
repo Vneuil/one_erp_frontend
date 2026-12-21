@@ -13,6 +13,7 @@ export interface PartySelection {
   partyType: PartyType | "";
   partyId: string;
   partyName: string;
+  currencyCode?: string;
 }
 
 interface PartySelectProps {
@@ -119,7 +120,12 @@ export function PartySelect({
               onChange={(e) => {
                 const id = e.target.value;
                 const found = customers.find((x) => x.id === id);
-                onChange({ partyType: "customer", partyId: id, partyName: found?.name || "" });
+                onChange({
+                  partyType: "customer",
+                  partyId: id,
+                  partyName: found?.name || "",
+                  currencyCode: found?.currencyCode || undefined,
+                });
               }}
               className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
             >

@@ -222,6 +222,7 @@ export default function SalesOrdersPage() {
   const [newWarehouseId, setNewWarehouseId] = React.useState("");
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [orderCurrency, setOrderCurrency] = React.useState("IDR");
+  const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
   const [orderLines, setOrderLines] = React.useState<SalesOrderLineInput[]>([]);
   const [lineProductId, setLineProductId] = React.useState("");
   const [lineQty, setLineQty] = React.useState("1");
@@ -1343,6 +1344,7 @@ export default function SalesOrdersPage() {
 
     setIsCreateOpen(false);
     setNewCustomerId("");
+    setOrderCurrency(baseCurrencyCode);
     setCustomerPoNumber("");
     setCustomerPoAttachment("");
     setUploadedPoFileName(null);
@@ -2646,6 +2648,7 @@ export default function SalesOrdersPage() {
                 onChange={(e) => {
                   setNewCustomerId(e.target.value);
                   const c = customers.find((x) => x.id === e.target.value);
+                  setOrderCurrency(c?.currencyCode || baseCurrencyCode);
                   if (c?.paymentTermId) {
                     setSelectedPaymentTermId(c.paymentTermId);
                     setSelectedPaymentTerm(c.paymentTermName || "");
@@ -2754,13 +2757,18 @@ export default function SalesOrdersPage() {
                 {currencies.length === 0 ? (
                   <option value="IDR">IDR - Indonesian Rupiah</option>
                 ) : (
-                  currencies
-                    .filter((c) => c.isActive !== false)
-                    .map((c) => (
-                      <option key={c.id || c.code} value={c.code}>
-                        {c.code} - {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                      </option>
-                    ))
+                  <>
+                    {orderCurrency && !currencies.some((c) => c.isActive !== false && c.code === orderCurrency) && (
+                      <option value={orderCurrency}>{orderCurrency}</option>
+                    )}
+                    {currencies
+                      .filter((c) => c.isActive !== false)
+                      .map((c) => (
+                        <option key={c.id || c.code} value={c.code}>
+                          {c.code} - {c.name} {c.symbol ? `(${c.symbol})` : ""}
+                        </option>
+                      ))}
+                  </>
                 )}
               </select>
             </div>

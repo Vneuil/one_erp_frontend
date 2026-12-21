@@ -72,6 +72,7 @@ export default function CustomerPOsPage() {
   const productMap = React.useMemo(() => new Map(allProducts.map((p) => [p.id, p])), [allProducts]);
   const products = React.useMemo(() => allProducts.filter(isProductActive), [allProducts]);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
+  const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
 
   // Modals
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
@@ -185,7 +186,7 @@ export default function CustomerPOsPage() {
     setPaymentTerm("");
     setPoNumber("");
     setPoDate(new Date().toISOString().slice(0, 10));
-    setCurrency("IDR");
+    setCurrency(baseCurrencyCode);
     setAttachmentKey("");
     setAttachmentName("");
     setNotes("");
@@ -701,6 +702,7 @@ export default function CustomerPOsPage() {
                   onChange={(e) => {
                     setCustomerId(e.target.value);
                     const c = customers.find((x) => x.id === e.target.value);
+                    setCurrency(c?.currencyCode || baseCurrencyCode);
                     if (c?.paymentTermId) {
                       setPaymentTermId(c.paymentTermId);
                       setPaymentTerm(c.paymentTermName || "");
@@ -760,13 +762,21 @@ export default function CustomerPOsPage() {
                 <label className="font-semibold text-foreground">Mata Uang</label>
                 <select className={selectClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
                   {currencies.length > 0 ? (
-                    currencies.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} ({c.name})
-                      </option>
-                    ))
+                    <>
+                      {currency && !currencies.some((c) => c.code === currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
+                      {currencies.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} ({c.name})
+                        </option>
+                      ))}
+                    </>
                   ) : (
                     <>
+                      {currency && !["IDR", "USD", "CNY", "EUR"].includes(currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
                       <option value="IDR">IDR (Rupiah)</option>
                       <option value="USD">USD (US Dollar)</option>
                       <option value="CNY">CNY (Chinese Yuan)</option>

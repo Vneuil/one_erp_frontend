@@ -18,6 +18,12 @@ export interface TaxRateItem {
   isDefault: boolean;
 }
 
+export interface DeliveryTermItem {
+  id: string;
+  name: string;
+  description?: string;
+}
+
 /** Tarif pajak awal form: PPN 12% (tarif berlaku) bila ada, lalu tarif default tenant, lalu yang pertama. */
 export function pickDefaultTaxRate<T extends { rate: number; isDefault: boolean }>(list: T[]): T | undefined {
   return list.find((t) => t.rate === 12) || list.find((t) => t.isDefault) || list[0];
@@ -47,4 +53,12 @@ export const pricingApi = {
     apiClient<TaxRateItem>(`/tax-rates/${id}`, { method: "PUT", body: JSON.stringify({ name, rate, isDefault }) }),
   deleteTaxRate: async (id: string): Promise<ApiResponse<null>> =>
     apiClient<null>(`/tax-rates/${id}`, { method: "DELETE" }),
+
+  listDeliveryTerms: async (): Promise<ApiResponse<DeliveryTermItem[]>> => apiClient<DeliveryTermItem[]>("/delivery-terms"),
+  createDeliveryTerm: async (name: string, description?: string): Promise<ApiResponse<DeliveryTermItem>> =>
+    apiClient<DeliveryTermItem>("/delivery-terms", { method: "POST", body: JSON.stringify({ name, description: description || "" }) }),
+  updateDeliveryTerm: async (id: string, name: string, description?: string): Promise<ApiResponse<DeliveryTermItem>> =>
+    apiClient<DeliveryTermItem>(`/delivery-terms/${id}`, { method: "PUT", body: JSON.stringify({ name, description: description || "" }) }),
+  deleteDeliveryTerm: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/delivery-terms/${id}`, { method: "DELETE" }),
 };

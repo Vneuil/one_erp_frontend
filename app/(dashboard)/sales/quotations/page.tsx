@@ -106,6 +106,7 @@ export default function QuotationsPage() {
   const products = React.useMemo(() => allProducts.filter(isProductActive), [allProducts]);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [currency, setCurrency] = React.useState("IDR");
+  const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
   const [referenceLoading, setReferenceLoading] = React.useState(false);
   const [referenceError, setReferenceError] = React.useState<string | null>(null);
 
@@ -315,10 +316,15 @@ export default function QuotationsPage() {
         if (found) {
           setSourceType("customer");
           setCustomerId(found.id);
+          if (found.currencyCode) setCurrency(found.currencyCode);
+          if (!paymentTermId && found.paymentTermId) {
+            setPaymentTermId(found.paymentTermId);
+            setPaymentTerm(found.paymentTermName || "");
+          }
         }
       }
     }
-  }, [customers, customerId]);
+  }, [customers, customerId, paymentTermId]);
 
   const handleExport = () => {
     downloadCsv(
@@ -406,7 +412,7 @@ export default function QuotationsPage() {
       setSelectedPoId("");
       setManualCustomerName("");
       setRefPoNumber("");
-      setCurrency("IDR");
+      setCurrency(baseCurrencyCode);
       const defTr = pickDefaultTaxRate(taxRates);
       setTaxRateId(defTr?.id || "");
       setVatRate(defTr?.rate ?? 11);
@@ -843,6 +849,7 @@ export default function QuotationsPage() {
                       const c = customers.find((item) => item.id === e.target.value);
                       if (c) {
                         setManualCustomerName(c.name);
+                        setCurrency(c.currencyCode || baseCurrencyCode);
                         if (c.paymentTermId) {
                           setPaymentTermId(c.paymentTermId);
                           setPaymentTerm(c.paymentTermName || "");
@@ -851,6 +858,8 @@ export default function QuotationsPage() {
                           const matched = paymentTerms.find((p) => p.name === c.paymentTermName);
                           if (matched) setPaymentTermId(matched.id);
                         }
+                      } else {
+                        setCurrency(baseCurrencyCode);
                       }
                     }}
                     required={sourceType === "customer"}
@@ -1063,13 +1072,21 @@ export default function QuotationsPage() {
                   className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                 >
                   {currencies.length > 0 ? (
-                    currencies.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                      </option>
-                    ))
+                    <>
+                      {currency && !currencies.some((c) => c.code === currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
+                      {currencies.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
+                        </option>
+                      ))}
+                    </>
                   ) : (
                     <>
+                      {currency && !["IDR", "USD", "EUR", "CNY"].includes(currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
                       <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
                       <option value="USD">USD — US Dollar ($)</option>
                       <option value="EUR">EUR — Euro (€)</option>
@@ -1479,13 +1496,21 @@ export default function QuotationsPage() {
                   className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                 >
                   {currencies.length > 0 ? (
-                    currencies.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                      </option>
-                    ))
+                    <>
+                      {currency && !currencies.some((c) => c.code === currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
+                      {currencies.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
+                        </option>
+                      ))}
+                    </>
                   ) : (
                     <>
+                      {currency && !["IDR", "USD", "EUR", "CNY"].includes(currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
                       <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
                       <option value="USD">USD — US Dollar ($)</option>
                       <option value="EUR">EUR — Euro (€)</option>

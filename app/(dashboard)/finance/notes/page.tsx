@@ -13,7 +13,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { usePrompt } from "@/components/shared/confirm-modal";
 import { PartySelect, PartySelection } from "@/components/finance/party-select";
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
-import { currencyApi } from "@/lib/api/currency";
+import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { financeApi, AccountItem, DebitCreditNoteItem } from "@/lib/api/finance";
 import { exportDebitCreditNotesToExcel } from "@/lib/utils/export-finance-excel";
 import { salesApi, InvoiceItem } from "@/lib/api/sales";
@@ -60,6 +60,8 @@ function NotesInner() {
   const [accounts, setAccounts] = React.useState<AccountItem[]>([]);
   const [salesInvoices, setSalesInvoices] = React.useState<InvoiceItem[]>([]);
   const [purchaseInvoices, setPurchaseInvoices] = React.useState<PurchaseInvoiceItem[]>([]);
+  const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
+  const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -107,10 +109,12 @@ function NotesInner() {
       financeApi.listAccounts({ perPage: 500 }),
       salesApi.listInvoices({ perPage: 200 }),
       procurementApi.listPurchaseInvoices({ perPage: 200 }),
-    ]).then(([a, si, pi]) => {
+      currencyApi.list(),
+    ]).then(([a, si, pi, cur]) => {
       if (a.status === "fulfilled") setAccounts((a.value.data || []).filter((x) => x.isActive && !x.isHeader));
       if (si.status === "fulfilled") setSalesInvoices(si.value.data || []);
       if (pi.status === "fulfilled") setPurchaseInvoices(pi.value.data || []);
+      if (cur.status === "fulfilled") setCurrencies((cur.value.data || []).filter((x) => x.isActive !== false));
     });
   }, []);
 
@@ -524,8 +528,26 @@ function NotesInner() {
                   onChange={(e) => handleCurrencyChange(e.target.value)}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
                 >
-                  <option value="IDR">IDR</option>
-                  <option value="USD">USD</option>
+                  {currencies.length > 0 ? (
+                    <>
+                      {currency && !currencies.some((c) => c.code === currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
+                      {currencies.map((c) => (
+                        <option key={c.id || c.code} value={c.code}>
+                          {c.code}
+                        </option>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      {currency && !["IDR", "USD"].includes(currency) && (
+                        <option value={currency}>{currency}</option>
+                      )}
+                      <option value="IDR">IDR</option>
+                      <option value="USD">USD</option>
+                    </>
+                  )}
                 </select>
               </div>
               <div>
@@ -551,6 +573,9 @@ function NotesInner() {
                   setParty(next);
                   setControlAccountCode(defaultControlCode(next.partyType));
                   setRefInvoiceId("");
+                  if (next.partyType === "customer" && next.partyId) {
+                    void handleCurrencyChange(next.currencyCode || baseCurrencyCode);
+                  }
                 }}
               />
             </div>

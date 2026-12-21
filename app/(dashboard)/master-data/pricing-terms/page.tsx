@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, Pencil, Wallet, Users, Percent } from "lucide-react";
+import { Plus, Trash2, Pencil, Wallet, Users, Percent, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import {
   PaymentTermItem,
   CustomerTypeItem,
   TaxRateItem,
+  DeliveryTermItem,
 } from "@/lib/api/pricing";
 
 export default function PricingTermsPage() {
@@ -21,6 +22,7 @@ export default function PricingTermsPage() {
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
   const [customerTypes, setCustomerTypes] = React.useState<CustomerTypeItem[]>([]);
   const [taxRates, setTaxRates] = React.useState<TaxRateItem[]>([]);
+  const [deliveryTerms, setDeliveryTerms] = React.useState<DeliveryTermItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
@@ -30,6 +32,8 @@ export default function PricingTermsPage() {
   const [trName, setTrName] = React.useState("");
   const [trRate, setTrRate] = React.useState(11);
   const [trIsDefault, setTrIsDefault] = React.useState(false);
+  const [dtName, setDtName] = React.useState("");
+  const [dtDescription, setDtDescription] = React.useState("");
 
   const [editingPaymentTerm, setEditingPaymentTerm] = React.useState<PaymentTermItem | null>(null);
   const [editPtName, setEditPtName] = React.useState("");
@@ -49,13 +53,25 @@ export default function PricingTermsPage() {
   const [editTrError, setEditTrError] = React.useState<string | null>(null);
   const [isEditTrSubmitting, setIsEditTrSubmitting] = React.useState(false);
 
+  const [editingDeliveryTerm, setEditingDeliveryTerm] = React.useState<DeliveryTermItem | null>(null);
+  const [editDtName, setEditDtName] = React.useState("");
+  const [editDtDescription, setEditDtDescription] = React.useState("");
+  const [editDtError, setEditDtError] = React.useState<string | null>(null);
+  const [isEditDtSubmitting, setIsEditDtSubmitting] = React.useState(false);
+
   const loadData = React.useCallback(() => {
     setIsLoading(true);
-    Promise.all([pricingApi.listPaymentTerms(), pricingApi.listCustomerTypes(), pricingApi.listTaxRates()])
-      .then(([ptRes, ctRes, trRes]) => {
+    Promise.all([
+      pricingApi.listPaymentTerms(),
+      pricingApi.listCustomerTypes(),
+      pricingApi.listTaxRates(),
+      pricingApi.listDeliveryTerms(),
+    ])
+      .then(([ptRes, ctRes, trRes, dtRes]) => {
         setPaymentTerms(ptRes.data || []);
         setCustomerTypes(ctRes.data || []);
         setTaxRates(trRes.data || []);
+        setDeliveryTerms(dtRes.data || []);
       })
       .catch((err) => {
         console.error("Failed to load pricing & terms", err);
@@ -251,11 +267,71 @@ export default function PricingTermsPage() {
     }
   };
 
+  const handleAddDeliveryTerm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dtName.trim()) return;
+    try {
+      await pricingApi.createDeliveryTerm(dtName.trim(), dtDescription.trim());
+      setDtName("");
+      setDtDescription("");
+      loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal menambah delivery term.");
+    }
+  };
+
+  const handleDeleteDeliveryTerm = async (id: string) => {
+    const ok = await confirm({
+      title: "Hapus Delivery Term",
+      message: "Yakin ingin menghapus delivery term ini?",
+      variant: "destructive",
+      confirmText: "Hapus",
+    });
+    if (!ok) return;
+    try {
+      await pricingApi.deleteDeliveryTerm(id);
+      setDeliveryTerms((prev) => prev.filter((d) => d.id !== id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal menghapus delivery term.");
+    }
+  };
+
+  const openEditDeliveryTerm = (d: DeliveryTermItem) => {
+    setEditingDeliveryTerm(d);
+    setEditDtName(d.name);
+    setEditDtDescription(d.description || "");
+    setEditDtError(null);
+  };
+
+  const handleUpdateDeliveryTerm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDeliveryTerm || !editDtName.trim()) return;
+    setIsEditDtSubmitting(true);
+    setEditDtError(null);
+    try {
+      await pricingApi.updateDeliveryTerm(editingDeliveryTerm.id, editDtName.trim(), editDtDescription.trim());
+      setDeliveryTerms((prev) =>
+        prev
+          .map((d) =>
+            d.id === editingDeliveryTerm.id
+              ? { ...d, name: editDtName.trim(), description: editDtDescription.trim() }
+              : d
+          )
+          .sort((a, b) => a.name.localeCompare(b.name))
+      );
+      setEditingDeliveryTerm(null);
+    } catch (err) {
+      setEditDtError(err instanceof Error ? err.message : "Gagal memperbarui delivery term.");
+    } finally {
+      setIsEditDtSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Master Harga & Ketentuan"
-        description="Termin pembayaran, jenis pelanggan, dan tarif pajak yang dipakai di seluruh transaksi Penjualan & Pembelian."
+        description="Termin pembayaran, delivery term (incoterm), jenis pelanggan, dan tarif pajak yang dipakai di seluruh transaksi Penjualan & Pembelian."
       />
 
       {loadError && (
@@ -267,7 +343,7 @@ export default function PricingTermsPage() {
       {isLoading ? (
         <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <Card className="border-border shadow-2xs">
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
@@ -297,6 +373,70 @@ export default function PricingTermsPage() {
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button onClick={() => handleDeletePaymentTerm(p.id)} className="text-muted-foreground hover:text-rose-600 cursor-pointer" title="Hapus">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border shadow-2xs">
+            <CardContent className="p-4 space-y-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Truck className="h-3.5 w-3.5 text-brand-primary" />
+                <span>Delivery Term (Incoterm)</span>
+              </div>
+              <form onSubmit={handleAddDeliveryTerm} className="space-y-2">
+                <Input
+                  value={dtName}
+                  maxLength={100}
+                  onChange={(e) => setDtName(e.target.value)}
+                  placeholder="Nama (mis. FOB, CIF, Franco Semarang)"
+                  className="h-8 text-xs"
+                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={dtDescription}
+                    maxLength={255}
+                    onChange={(e) => setDtDescription(e.target.value)}
+                    placeholder="Keterangan singkat (opsional)"
+                    className="h-8 text-xs"
+                  />
+                  <Button type="submit" size="sm" variant="gradient" className="h-8 gap-1 text-xs font-bold shrink-0">
+                    <Plus className="h-3.5 w-3.5" /> Tambah
+                  </Button>
+                </div>
+              </form>
+              <div className="space-y-1.5 max-h-72 overflow-y-auto">
+                {deliveryTerms.length === 0 && (
+                  <p className="text-xs text-muted-foreground py-4 text-center">Belum ada delivery term.</p>
+                )}
+                {deliveryTerms.map((d) => (
+                  <div
+                    key={d.id}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-semibold text-foreground block truncate">{d.name}</span>
+                      {d.description && (
+                        <span className="text-[11px] text-muted-foreground block truncate">{d.description}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => openEditDeliveryTerm(d)}
+                        className="text-muted-foreground hover:text-brand-primary cursor-pointer"
+                        title="Edit"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteDeliveryTerm(d.id)}
+                        className="text-muted-foreground hover:text-rose-600 cursor-pointer"
+                        title="Hapus"
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -474,6 +614,43 @@ export default function PricingTermsPage() {
             </GlobalModalFooter>
           </form>
         </GlobalModal>
+
+      <GlobalModal
+        open={Boolean(editingDeliveryTerm)}
+        onOpenChange={(open) => !open && setEditingDeliveryTerm(null)}
+        size="sm"
+        title="Edit Delivery Term"
+      >
+        <form onSubmit={handleUpdateDeliveryTerm} className="space-y-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-foreground">Nama *</label>
+            <Input
+              value={editDtName}
+              maxLength={100}
+              onChange={(e) => setEditDtName(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-foreground">Keterangan</label>
+            <Input
+              value={editDtDescription}
+              maxLength={255}
+              onChange={(e) => setEditDtDescription(e.target.value)}
+              placeholder="Opsional"
+            />
+          </div>
+          {editDtError && <p className="text-rose-600 font-semibold">{editDtError}</p>}
+          <GlobalModalFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditingDeliveryTerm(null)}>
+              Batal
+            </Button>
+            <Button type="submit" variant="gradient" size="sm" disabled={isEditDtSubmitting}>
+              {isEditDtSubmitting ? "Menyimpan..." : "Simpan"}
+            </Button>
+          </GlobalModalFooter>
+        </form>
+      </GlobalModal>
     </div>
   );
 }

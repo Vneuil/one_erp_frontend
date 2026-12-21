@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, Coins, TrendingUp } from "lucide-react";
+import { Plus, Trash2, Coins, TrendingUp, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { currencyApi, CurrencyItem, ExchangeRateItem } from "@/lib/api/currency";
+import { customersApi, CountryItem } from "@/lib/api/customers";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 
 export default function CurrenciesPage() {
@@ -14,6 +15,7 @@ export default function CurrenciesPage() {
   const alert = useAlert();
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [rates, setRates] = React.useState<ExchangeRateItem[]>([]);
+  const [countries, setCountries] = React.useState<CountryItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
@@ -21,16 +23,26 @@ export default function CurrenciesPage() {
   const [newName, setNewName] = React.useState("");
   const [newSymbol, setNewSymbol] = React.useState("");
 
+  const [newCountryName, setNewCountryName] = React.useState("");
+  const [newCountryCurrencyId, setNewCountryCurrencyId] = React.useState("");
+  const [addingCountry, setAddingCountry] = React.useState(false);
+  const [savingCountryId, setSavingCountryId] = React.useState<string | null>(null);
+
   const [rateCurrency, setRateCurrency] = React.useState("");
   const [rateValue, setRateValue] = React.useState(0);
   const [rateDate, setRateDate] = React.useState(() => new Date().toISOString().slice(0, 10));
 
   const loadData = React.useCallback(() => {
     setIsLoading(true);
-    Promise.all([currencyApi.list(), currencyApi.listRates()])
-      .then(([curRes, rateRes]) => {
+    Promise.all([
+      currencyApi.list(),
+      currencyApi.listRates(),
+      customersApi.listCountries().catch(() => ({ data: [] as CountryItem[] })),
+    ])
+      .then(([curRes, rateRes, countryRes]) => {
         setCurrencies(curRes.data || []);
         setRates(rateRes.data || []);
+        setCountries([...(countryRes.data || [])].sort((a, b) => a.name.localeCompare(b.name)));
         const nonBase = (curRes.data || []).find((c) => !c.isBase);
         if (nonBase && !rateCurrency) setRateCurrency(nonBase.code);
       })
@@ -94,6 +106,47 @@ export default function CurrenciesPage() {
     }
   };
 
+  const handleAddCountry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newCountryName.trim();
+    if (!name) return;
+    setAddingCountry(true);
+    try {
+      const res = await customersApi.createCountry(name, newCountryCurrencyId || undefined);
+      setCountries((prev) => [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)));
+      setNewCountryName("");
+      setNewCountryCurrencyId("");
+    } catch (err) {
+      await alert({
+        title: "Gagal Menambahkan Negara",
+        message: err instanceof Error ? err.message : "Gagal menambahkan negara.",
+        variant: "destructive",
+      });
+    } finally {
+      setAddingCountry(false);
+    }
+  };
+
+  const handleUpdateCountryCurrency = async (country: CountryItem, nextCurrencyId: string) => {
+    setSavingCountryId(country.id);
+    try {
+      const res = await customersApi.updateCountry(country.id, country.name, nextCurrencyId);
+      setCountries((prev) =>
+        prev.map((c) => (c.id === country.id ? res.data : c)).sort((a, b) => a.name.localeCompare(b.name))
+      );
+    } catch (err) {
+      await alert({
+        title: "Gagal Memperbarui Koneksi Negara",
+        message: err instanceof Error ? err.message : "Gagal menyimpan mata uang negara.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingCountryId(null);
+    }
+  };
+
+  const activeCurrencies = currencies.filter((c) => c.isActive !== false);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -128,19 +181,33 @@ export default function CurrenciesPage() {
                 </div>
               </form>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
-                {currencies.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs">
-                    <span className="font-semibold text-foreground flex items-center gap-1.5">
-                      {c.code} <span className="text-muted-foreground font-normal">({c.name})</span>
-                      {c.isBase && <span className="px-1.5 py-0.5 rounded text-[10px] bg-brand-tint text-brand-primary font-bold">Base</span>}
-                    </span>
-                    {!c.isBase && (
-                      <button onClick={() => handleDeleteCurrency(c)} className="text-muted-foreground hover:text-rose-600 cursor-pointer">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+                {currencies.map((c) => {
+                  const linked = countries.filter((co) => co.currencyId === c.id || co.currencyCode === c.code);
+                  return (
+                    <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs">
+                      <div className="min-w-0 space-y-1">
+                        <span className="font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
+                          {c.code} <span className="text-muted-foreground font-normal">({c.name})</span>
+                          {c.isBase && <span className="px-1.5 py-0.5 rounded text-[10px] bg-brand-tint text-brand-primary font-bold">Base</span>}
+                        </span>
+                        {linked.length > 0 && (
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {linked.map((co) => (
+                              <span key={co.id} className="px-1.5 py-0.5 rounded text-[10px] bg-white border border-border text-muted-foreground">
+                                {co.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      {!c.isBase && (
+                        <button onClick={() => handleDeleteCurrency(c)} className="text-muted-foreground hover:text-rose-600 cursor-pointer shrink-0">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -190,6 +257,66 @@ export default function CurrenciesPage() {
                     <span className="font-bold text-brand-primary">
                       1 = {r.rateToBase.toLocaleString("id-ID")} {baseCurrency?.code}
                     </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border shadow-2xs lg:col-span-2">
+            <CardContent className="p-4 space-y-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <Globe className="h-3.5 w-3.5 text-brand-primary" />
+                  <span>Koneksi Negara &amp; Mata Uang</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Hubungkan setiap negara dengan mata uang default-nya. Saat memilih pelanggan di transaksi, mata uang akan otomatis mengikuti negara pelanggan.
+                </p>
+              </div>
+              <form onSubmit={handleAddCountry} className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  value={newCountryName}
+                  onChange={(e) => setNewCountryName(e.target.value)}
+                  placeholder="Tambah negara baru (mis. Vietnam)"
+                  className="h-8 text-xs flex-1"
+                />
+                <select
+                  value={newCountryCurrencyId}
+                  onChange={(e) => setNewCountryCurrencyId(e.target.value)}
+                  className="flex h-8 sm:w-56 rounded-md border border-input bg-white px-2 text-xs"
+                >
+                  <option value="">-- Mata Uang (opsional) --</option>
+                  {activeCurrencies.map((cur) => (
+                    <option key={cur.id} value={cur.id}>
+                      {cur.code} — {cur.name}
+                    </option>
+                  ))}
+                </select>
+                <Button type="submit" size="sm" variant="gradient" className="h-8 gap-1 text-xs font-bold shrink-0" disabled={addingCountry || !newCountryName.trim()}>
+                  <Plus className="h-3.5 w-3.5" /> Tambah
+                </Button>
+              </form>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-80 overflow-y-auto">
+                {countries.length === 0 && (
+                  <p className="text-xs text-muted-foreground py-4 text-center col-span-full">Belum ada data negara.</p>
+                )}
+                {countries.map((co) => (
+                  <div key={co.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs">
+                    <span className="font-medium text-foreground truncate">{co.name}</span>
+                    <select
+                      value={co.currencyId || ""}
+                      disabled={savingCountryId === co.id}
+                      onChange={(e) => void handleUpdateCountryCurrency(co, e.target.value)}
+                      aria-label={`Mata uang untuk ${co.name}`}
+                      className="h-7 w-32 shrink-0 rounded-md border border-input bg-white px-1.5 text-[11px] disabled:opacity-50"
+                    >
+                      <option value="">-- Belum diatur --</option>
+                      {activeCurrencies.map((cur) => (
+                        <option key={cur.id} value={cur.id}>
+                          {cur.code}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 ))}
               </div>
