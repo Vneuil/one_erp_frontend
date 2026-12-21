@@ -8,6 +8,7 @@ import {
   Wallet,
   Landmark,
   BookOpen,
+  BookUser,
   Settings,
   UserCheck,
   Building2,
@@ -318,6 +319,11 @@ export const navigationConfig: NavGroup[] = [
   {
     group: "Administrasi",
     items: [
+      {
+        title: "Buku Tamu",
+        href: "/guestbook",
+        icon: BookUser,
+      },
       {
         title: "Pengaturan",
         icon: Settings,
