@@ -183,7 +183,7 @@ export default function PublicGuestBookPage() {
               <label>Website<input tabIndex={-1} autoComplete="off" value={values.website} onChange={set("website")} /></label>
             </div>
             {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-            <button type="submit" disabled={busy} className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Sending… / Mengirim…" : "Submit / Kirim"}</button>
+            <button type="submit" disabled={busy} className="w-full rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">{busy ? "Sending… / Mengirim…" : "Submit / Kirim"}</button>
           </form>
         )}
       </div>

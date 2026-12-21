@@ -219,12 +219,16 @@ export default function GuestBookPage() {
                   </div>
                   {canEdit && (
                     <details className="text-[11px]">
-                      <summary className="cursor-pointer font-semibold text-muted-foreground">Ubah petunjuk &amp; peraturan</summary>
+                      <summary className="cursor-pointer font-semibold text-muted-foreground">Ubah sambutan, pesan sukses &amp; peraturan</summary>
+                      <p className="mt-1 font-semibold">Pesan sambutan (tampil di atas form)</p>
+                      <textarea key={b.id + b.welcomeMessage} defaultValue={b.welcomeMessage} rows={2} maxLength={500} id={`welcome-${b.id}`} className="w-full rounded border border-input bg-white p-2 text-[11px]" />
+                      <p className="mt-1 font-semibold">Pesan sukses (tampil setelah tamu mengirim)</p>
+                      <textarea key={b.id + b.successMessage} defaultValue={b.successMessage} rows={2} maxLength={500} id={`success-${b.id}`} className="w-full rounded border border-input bg-white p-2 text-[11px]" />
                       <p className="mt-1 font-semibold">English</p>
                       <textarea key={b.id + b.rulesEn} defaultValue={b.rulesEn} rows={7} id={`rules-en-${b.id}`} className="w-full rounded border border-input bg-white p-2 text-[11px]" />
                       <p className="mt-1 font-semibold">Bahasa Indonesia</p>
                       <textarea key={b.id + b.rules} defaultValue={b.rules} rows={7} id={`rules-${b.id}`} className="w-full rounded border border-input bg-white p-2 text-[11px]" />
-                      <Button size="sm" variant="outline" disabled={busy} className="mt-1 h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.updateBook(b.id, { rules: (document.getElementById(`rules-${b.id}`) as HTMLTextAreaElement).value, rulesEn: (document.getElementById(`rules-en-${b.id}`) as HTMLTextAreaElement).value }), "Peraturan disimpan.")}>Simpan peraturan</Button>
+                      <Button size="sm" variant="outline" disabled={busy} className="mt-1 h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.updateBook(b.id, { welcomeMessage: (document.getElementById(`welcome-${b.id}`) as HTMLTextAreaElement).value, successMessage: (document.getElementById(`success-${b.id}`) as HTMLTextAreaElement).value, rules: (document.getElementById(`rules-${b.id}`) as HTMLTextAreaElement).value, rulesEn: (document.getElementById(`rules-en-${b.id}`) as HTMLTextAreaElement).value }), "Pengaturan disimpan.")}>Simpan</Button>
                     </details>
                   )}
                   <div className="flex flex-wrap gap-1.5">
