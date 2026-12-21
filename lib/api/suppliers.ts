@@ -9,7 +9,7 @@ export interface SupplierItem {
   email: string;
   phone: string;
   address: string;
-  /** PRD | PCK | ATK ... the family the code VD-<type>-<seq> is built from. */
+  /** PRD | PCK | ATK ... kategori yang menjadi awal kode <type>-<5 digit>, mis. ATK-00001. */
   vendorType?: string;
   country?: string;
   city?: string;
@@ -22,6 +22,11 @@ export interface SupplierItem {
   nik?: string;
   category: string;
   status: string;
+  /** YYYY-MM-DD */
+  firstPurchaseDate?: string;
+  joinedSystemDate?: string;
+  /** Pengelompokan manual: vendor baru / lama. */
+  vendorGroup?: "baru" | "lama";
   codes?: SupplierCodeItem[];
   createdAt?: string;
   updatedAt?: string;
@@ -63,7 +68,7 @@ export interface VendorTypeOption {
 }
 
 export interface CreateSupplierInput {
-  /** Leave empty to auto-generate VD-<vendorType>-NNN. */
+  /** Diabaikan server: kode dibuat otomatis dari vendorType. */
   code?: string;
   vendorType?: string;
   country?: string;
@@ -81,6 +86,9 @@ export interface CreateSupplierInput {
   nik?: string;
   category: string;
   status?: string;
+  firstPurchaseDate?: string;
+  joinedSystemDate?: string;
+  vendorGroup?: "baru" | "lama";
 }
 
 export const suppliersApi = {
@@ -159,6 +167,7 @@ export interface SupplierCertificateItem {
   scheme: string;
   number: string;
   issuer?: string;
+  issuerId?: string;
   validFrom?: string;
   validUntil?: string;
   status: SupplierCertificateStatus;
@@ -177,6 +186,8 @@ export interface SupplierCertificateInput {
   scheme?: string;
   number?: string;
   issuer?: string;
+  /** Lembaga Sertifikasi dari master; menggantikan teks issuer. */
+  issuerId?: string;
   validFrom?: string;
   validUntil?: string;
   attachment?: string;
@@ -193,6 +204,9 @@ export const supplierCertificatesApi = {
     apiClient<SupplierCertificateItem[]>("/supplier-certificates", { params }),
   create: async (data: SupplierCertificateInput): Promise<ApiResponse<SupplierCertificateItem>> =>
     apiClient<SupplierCertificateItem>("/supplier-certificates", { method: "POST", body: JSON.stringify(data) }),
+  /** Daftarkan beberapa sertifikat (satu per jenis) untuk satu vendor sekaligus; hasilnya berurutan sama dengan items. */
+  createBatch: async (data: { supplierId: string; issuerId?: string; items: SupplierCertificateInput[] }): Promise<ApiResponse<SupplierCertificateItem[]>> =>
+    apiClient<SupplierCertificateItem[]>("/supplier-certificates/batch", { method: "POST", body: JSON.stringify(data) }),
   update: async (id: string, data: SupplierCertificateInput): Promise<ApiResponse<SupplierCertificateItem>> =>
     apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   setStatus: async (id: string, action: "suspend" | "resume" | "revoke", reason?: string): Promise<ApiResponse<SupplierCertificateItem>> =>
@@ -205,4 +219,27 @@ export const supplierCertificatesApi = {
   downloadFile: async (id: string): Promise<{ blob: Blob; filename: string | null } | ApiResponse<unknown>> =>
     apiClientDownload(`/supplier-certificates/${id}/file`),
   delete: async (id: string): Promise<ApiResponse<null>> => apiClient<null>(`/supplier-certificates/${id}`, { method: "DELETE" }),
+};
+
+/** Lembaga Sertifikasi (master penerbit sertifikat). */
+export interface CertificationBodyItem {
+  id: string;
+  name: string;
+  shortName?: string;
+  country?: string;
+  website?: string;
+  contact?: string;
+  notes?: string;
+  isActive: boolean;
+}
+
+export type CertificationBodyInput = Partial<Omit<CertificationBodyItem, "id">>;
+
+export const certificationBodiesApi = {
+  list: async (): Promise<ApiResponse<CertificationBodyItem[]>> => apiClient<CertificationBodyItem[]>("/certification-bodies"),
+  create: async (data: CertificationBodyInput): Promise<ApiResponse<CertificationBodyItem>> =>
+    apiClient<CertificationBodyItem>("/certification-bodies", { method: "POST", body: JSON.stringify(data) }),
+  update: async (id: string, data: CertificationBodyInput): Promise<ApiResponse<CertificationBodyItem>> =>
+    apiClient<CertificationBodyItem>(`/certification-bodies/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  delete: async (id: string): Promise<ApiResponse<null>> => apiClient<null>(`/certification-bodies/${id}`, { method: "DELETE" }),
 };

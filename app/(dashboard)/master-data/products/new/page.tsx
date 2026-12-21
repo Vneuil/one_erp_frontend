@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/shared/page-header";
 
 import {
   productsApi,
+  PRODUCT_ITEM_TYPES,
   productCategoriesApi,
   unitsOfMeasureApi,
   certificationsApi,
@@ -66,7 +67,7 @@ export default function NewProductPage() {
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [exchangeRates, setExchangeRates] = React.useState<ExchangeRateItem[]>([]);
   const [formData, setFormData] = React.useState({
-    sku: "PRD-RAW-",
+    itemType: "",
     barcode: "",
     name: "",
     grade: "",
@@ -102,25 +103,7 @@ export default function NewProductPage() {
         const names = (res.data || []).map((c) => c.name);
         setAvailableCategories(names);
         if (names.length > 0) {
-          setFormData((prev) => {
-            const currentCatValid = names.includes(prev.category);
-            const chosen = currentCatValid ? prev.category : names[0];
-            let nextSku = prev.sku;
-            if (prev.sku === "PRD-RAW-" || prev.sku === "PRD-") {
-              const lower = chosen.toLowerCase();
-              if (lower.includes("raw") || lower.includes("bahan")) nextSku = "PRD-RAW-";
-              else if (lower.includes("finish") || lower.includes("jadi")) nextSku = "PRD-FG-";
-              else if (lower.includes("pack") || lower.includes("kemas")) nextSku = "PRD-PKG-";
-              else if (lower.includes("comp")) nextSku = "PRD-CMP-";
-              else if (lower.includes("wip") || lower.includes("brontol")) nextSku = "PRD-WIP-";
-              else nextSku = `PRD-${chosen.replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase()}-`;
-            }
-            return {
-              ...prev,
-              category: chosen,
-              sku: nextSku,
-            };
-          });
+          setFormData((prev) => ({ ...prev, category: names.includes(prev.category) ? prev.category : names[0] }));
         }
       })
       .catch((err) => console.error("Failed to load product categories", err))
@@ -157,17 +140,6 @@ export default function NewProductPage() {
 
   // When category changes, auto adjust defaults
   const handleCategoryChange = (cat: string) => {
-    let nextSku = formData.sku;
-    if (formData.sku.startsWith("PRD-")) {
-      const lower = cat.toLowerCase();
-      if (lower.includes("raw") || lower.includes("bahan")) nextSku = "PRD-RAW-";
-      else if (lower.includes("finish") || lower.includes("jadi")) nextSku = "PRD-FG-";
-      else if (lower.includes("pack") || lower.includes("kemas")) nextSku = "PRD-PKG-";
-      else if (lower.includes("comp")) nextSku = "PRD-CMP-";
-      else if (lower.includes("wip") || lower.includes("brontol")) nextSku = "PRD-WIP-";
-      else nextSku = `PRD-${cat.replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase()}-`;
-    }
-
     // Default currency: IDR for Raw Material & Packaging
     const lower = cat.toLowerCase();
     const nextCurrency = (lower.includes("raw") || lower.includes("bahan") || lower.includes("pack") || lower.includes("kemas")) ? "IDR" : formData.currency;
@@ -175,7 +147,6 @@ export default function NewProductPage() {
     setFormData((prev) => ({
       ...prev,
       category: cat,
-      sku: nextSku,
       currency: nextCurrency,
     }));
   };
@@ -196,10 +167,10 @@ export default function NewProductPage() {
     try {
       const certificationsStr = selectedCertifications.join(", ");
       await productsApi.create({
-        sku: formData.sku,
         barcode: formData.barcode,
         name: formData.name,
         category: formData.category,
+        itemType: formData.itemType,
         unit: formData.unit,
         stock: Number(formData.minStock) || 0,
         costPrice: canShowPrices ? Number(formData.costPrice) || 0 : 0,
@@ -266,13 +237,9 @@ export default function NewProductPage() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground">SKU / Item Code *</label>
-                <Input
-                  value={formData.sku}
-                  onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                  placeholder="mis. PRD-RAW-005 atau PRD-FG-001"
-                  required
-                />
+                <label className="text-xs font-semibold text-foreground">Kode Produk</label>
+                <Input value="" readOnly disabled placeholder="Dibuat otomatis saat disimpan" />
+                <p className="text-[11px] text-muted-foreground">Format: Kategori-Kategori 2-TanggalMasuk(yyyymmdd)-No. urut 5 digit, mis. GS-SJ-20261221-00001.</p>
               </div>
 
               <div className="space-y-2">
@@ -362,6 +329,21 @@ export default function NewProductPage() {
                     ))}
                   </select>
                 )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-foreground">Kategori 2 *</label>
+                <select
+                  value={formData.itemType}
+                  onChange={(e) => setFormData({ ...formData, itemType: e.target.value })}
+                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                  required
+                >
+                  <option value="">Pilih Kategori 2...</option>
+                  {PRODUCT_ITEM_TYPES.map((t) => (
+                    <option key={t.code} value={t.code}>{t.label}</option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-2">

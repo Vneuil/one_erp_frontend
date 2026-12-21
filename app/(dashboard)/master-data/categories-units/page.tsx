@@ -25,6 +25,8 @@ export default function CategoriesUnitsPage() {
 
   // Quick inline add
   const [newCategory, setNewCategory] = React.useState("");
+  const [newCategoryCode, setNewCategoryCode] = React.useState("");
+  const [editCategoryCode, setEditCategoryCode] = React.useState("");
   const [isAddingCategory, setIsAddingCategory] = React.useState(false);
   const [newUnitName, setNewUnitName] = React.useState("");
   const [newUnitSymbol, setNewUnitSymbol] = React.useState("");
@@ -66,8 +68,9 @@ export default function CategoriesUnitsPage() {
     if (!newCategory.trim()) return;
     setIsAddingCategory(true);
     try {
-      await productCategoriesApi.create(newCategory.trim());
+      await productCategoriesApi.create(newCategory.trim(), newCategoryCode.trim() || undefined);
       setNewCategory("");
+      setNewCategoryCode("");
       loadData();
     } catch (err) {
       await alert({
@@ -103,6 +106,7 @@ export default function CategoriesUnitsPage() {
   const openEditCategory = (c: ProductCategoryItem) => {
     setEditingCategory(c);
     setEditCategoryName(c.name);
+    setEditCategoryCode(c.code || "");
     setEditCategoryError(null);
   };
 
@@ -112,9 +116,9 @@ export default function CategoriesUnitsPage() {
     setIsEditCategorySubmitting(true);
     setEditCategoryError(null);
     try {
-      await productCategoriesApi.update(editingCategory.id, editCategoryName.trim());
+      const res = await productCategoriesApi.update(editingCategory.id, editCategoryName.trim(), editCategoryCode.trim() || undefined);
       setCategories((prev) =>
-        prev.map((c) => (c.id === editingCategory.id ? { ...c, name: editCategoryName.trim() } : c))
+        prev.map((c) => (c.id === editingCategory.id ? { ...c, name: editCategoryName.trim(), code: res.data?.code ?? editCategoryCode.trim().toUpperCase() } : c))
       );
       setEditingCategory(null);
     } catch (err) {
@@ -223,6 +227,14 @@ export default function CategoriesUnitsPage() {
                   className="h-8 text-xs"
                   disabled={isAddingCategory}
                 />
+                <Input
+                  value={newCategoryCode}
+                  onChange={(e) => setNewCategoryCode(e.target.value.toUpperCase())}
+                  placeholder="Kode (GS)"
+                  maxLength={5}
+                  className="h-8 text-xs w-24 shrink-0 font-mono"
+                  disabled={isAddingCategory}
+                />
                 <Button
                   type="submit"
                   size="sm"
@@ -243,7 +255,7 @@ export default function CategoriesUnitsPage() {
                     key={c.id}
                     className="flex items-center justify-between px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs"
                   >
-                    <span className="font-semibold text-foreground">{c.name}</span>
+                    <span className="font-semibold text-foreground">{c.name} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">{c.code}</span></span>
                     <div className="flex items-center gap-2.5">
                       <button
                         onClick={() => openEditCategory(c)}
@@ -346,6 +358,11 @@ export default function CategoriesUnitsPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
               <Input value={editCategoryName} onChange={(e) => setEditCategoryName(e.target.value)} required />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Kode Kategori</label>
+              <Input value={editCategoryCode} onChange={(e) => setEditCategoryCode(e.target.value.toUpperCase())} maxLength={5} className="font-mono" placeholder="mis. GS" />
+              <p className="text-[11px] text-muted-foreground">Awal kode produk (GS-SJ-20261221-00001). Mengubahnya tidak mengubah kode produk yang sudah ada.</p>
             </div>
             {editCategoryError && <p className="text-rose-600 font-semibold">{editCategoryError}</p>}
             <GlobalModalFooter>

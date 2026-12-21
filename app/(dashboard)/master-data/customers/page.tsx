@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { customersApi, CustomerItem, CustomerAddress, CustomerType, CountryItem, CityItem, NIL_UUID } from "@/lib/api/customers";
+import { customersApi, CustomerItem, CustomerAddress, CustomerType, CUSTOMER_TYPE_OPTIONS, CountryItem, CityItem, NIL_UUID } from "@/lib/api/customers";
 import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
@@ -20,9 +20,12 @@ const DEFAULT_CITY = "Semarang";
 const LEGACY_CITY = "__legacy";
 
 function extractCustomerTypeFromCode(code: string): CustomerType | null {
-  const m = code.trim().toUpperCase().match(/^(B2B|B2C)-/);
-  return m ? (m[1] as CustomerType) : null;
+  const m = code.trim().toUpperCase().match(/^(B2BC|B2B|B2C)-/);
+  if (!m) return null;
+  return m[1] === "B2BC" ? "B2B&B2C" : (m[1] as CustomerType);
 }
+
+const CUSTOMER_TYPE_LABEL: Record<CustomerType, string> = { B2B: "Perusahaan (B2B)", B2C: "Perorangan (B2C)", "B2B&B2C": "Campuran (B2B & B2C)" };
 
 interface FormState {
   code: string;
@@ -142,7 +145,8 @@ export default function CustomersPage() {
   const [saving, setSaving] = React.useState(false);
 
   const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
-  const isB2B = form.customerType === "B2B";
+  // Perusahaan atau campuran: wajib contact person.
+  const isB2B = form.customerType === "B2B" || form.customerType === "B2B&B2C";
 
   const fetchCustomers = React.useCallback(() => {
     customersApi
@@ -236,12 +240,11 @@ export default function CustomersPage() {
       if (editingId) {
         const res = await customersApi.update(editingId, {
           ...payload,
-          code: form.code.trim() || undefined,
           ...(canManageMasterData ? { status: form.status } : {}),
         });
         setCustomers((prev) => prev.map((c) => (c.id === editingId ? { ...c, ...res.data } : c)));
       } else {
-        await customersApi.create({ ...payload, code: form.code.trim() || undefined });
+        await customersApi.create(payload);
         fetchCustomers();
       }
       setDialogOpen(false);
@@ -319,7 +322,7 @@ export default function CustomersPage() {
             )}
           </div>
           <span className="text-[11px] text-muted-foreground">
-            {c.customerType === "B2C" ? "Perorangan (B2C)" : "Perusahaan (B2B)"}
+            {CUSTOMER_TYPE_LABEL[c.customerType] ?? c.customerType}
           </span>
         </div>
       ),
@@ -437,36 +440,25 @@ export default function CustomersPage() {
       >
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Tipe Pelanggan *" hint="B2B-0001 / B2C-0001">
-                <div className="flex gap-2">
-                  {(["B2B", "B2C"] as CustomerType[]).map((t) => (
-                    <Button
-                      key={t}
-                      type="button"
-                      size="sm"
-                      variant={form.customerType === t ? "gradient" : "outline"}
-                      onClick={() => set({ customerType: t })}
-                      className="flex-1"
-                    >
-                      {t === "B2B" ? "B2B · Perusahaan" : "B2C · Perorangan"}
-                    </Button>
+              <Field label="Tipe Pelanggan *" hint="menentukan awalan kode">
+                <select
+                  value={form.customerType}
+                  onChange={(e) => set({ customerType: e.target.value as CustomerType })}
+                  className="flex h-9 w-full rounded-lg border border-border bg-white px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                  required
+                >
+                  {CUSTOMER_TYPE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
-                </div>
+                </select>
               </Field>
-              <Field label="Kode" hint={editingId ? "format B2B/B2C-NNNN" : "kosongkan = otomatis"}>
+              <Field label="Kode Pelanggan" hint="otomatis">
                 <Input
-                  value={form.code}
-                  onChange={(e) => {
-                    const nextCode = e.target.value.toUpperCase();
-                    const derived = extractCustomerTypeFromCode(nextCode);
-                    set({
-                      code: nextCode,
-                      ...(derived ? { customerType: derived } : {}),
-                    });
-                  }}
-                  placeholder={`${form.customerType}-####`}
+                  value={editingId ? form.code : ""}
+                  readOnly
+                  disabled
+                  placeholder="Dibuat otomatis, mis. B2B-00001"
                   className="font-mono"
-                  required={!!editingId}
                 />
               </Field>
             </div>

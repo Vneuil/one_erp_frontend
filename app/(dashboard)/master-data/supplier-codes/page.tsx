@@ -123,7 +123,6 @@ export default function SupplierCodesPage() {
     try {
       if (editingItem) {
         await supplierCodesApi.update(editingItem.id, {
-          code: formCode.trim() || undefined,
           vendorType: formVendorType,
           batchCode: formBatchCode.trim() || undefined,
           description: formDescription.trim() || undefined,
@@ -131,7 +130,6 @@ export default function SupplierCodesPage() {
       } else {
         await supplierCodesApi.create({
           supplierId: formSupplierId,
-          code: formCode.trim() || undefined,
           vendorType: formVendorType,
           batchCode: formBatchCode.trim() || undefined,
           description: formDescription.trim() || undefined,
@@ -494,12 +492,13 @@ export default function SupplierCodesPage() {
               <div className="space-y-1">
                 <label className="font-semibold text-foreground flex items-center justify-between">
                   <span>Kode Vendor</span>
-                  <span className="text-[10px] text-brand-primary font-normal">kosongkan = otomatis</span>
+                  <span className="text-[10px] text-brand-primary font-normal">otomatis, tidak dapat diubah</span>
                 </label>
                 <Input
                   value={formCode}
-                  onChange={(e) => setFormCode(e.target.value.toUpperCase())}
-                  placeholder={`VD-${formVendorType || "PRD"}-###`}
+                  readOnly
+                  disabled
+                  placeholder={`${formVendorType || "PRD"}-00001`}
                   maxLength={20}
                   className="h-9 font-mono uppercase font-bold text-xs"
                 />

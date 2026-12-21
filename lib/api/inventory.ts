@@ -12,7 +12,8 @@ export interface WarehouseItem {
 }
 
 export interface CreateWarehouseInput {
-  code: string;
+  /** Diabaikan server: kode gudang dibuat otomatis (WH-01, WH-02, ...). */
+  code?: string;
   name: string;
   address?: string;
   isActive?: boolean;

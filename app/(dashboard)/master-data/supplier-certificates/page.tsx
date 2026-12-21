@@ -10,7 +10,7 @@ import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 import { ReportState, selectCls, td, th } from "@/components/reports/report-ui";
-import { suppliersApi, supplierCertificatesApi, SupplierItem, SupplierCertificateItem } from "@/lib/api/suppliers";
+import { suppliersApi, supplierCertificatesApi, certificationBodiesApi, SupplierItem, SupplierCertificateItem, CertificationBodyItem } from "@/lib/api/suppliers";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
@@ -22,11 +22,21 @@ interface FormState {
   scheme: string;
   number: string;
   issuer: string;
+  issuerId: string;
   validFrom: string;
   validUntil: string;
   notes: string;
 }
-const EMPTY: FormState = { supplierId: "", scheme: "", number: "", issuer: "", validFrom: "", validUntil: "", notes: "" };
+/** Satu baris isian per Jenis Sertifikat yang dicentang (mode tambah banyak sekaligus). */
+interface SchemeRow {
+  number: string;
+  validFrom: string;
+  validUntil: string;
+  file: File | null;
+}
+const EMPTY_ROW: SchemeRow = { number: "", validFrom: "", validUntil: "", file: null };
+
+const EMPTY: FormState = { supplierId: "", scheme: "", number: "", issuer: "", issuerId: "", validFrom: "", validUntil: "", notes: "" };
 
 export default function SupplierCertificatesPage() {
   const confirm = useConfirm();
@@ -47,6 +57,10 @@ export default function SupplierCertificatesPage() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [uploadingId, setUploadingId] = React.useState<string | null>(null);
+  const [bodies, setBodies] = React.useState<CertificationBodyItem[]>([]);
+  const [selectedSchemes, setSelectedSchemes] = React.useState<string[]>([]);
+  const [schemeRows, setSchemeRows] = React.useState<Record<string, SchemeRow>>({});
+  const [customScheme, setCustomScheme] = React.useState("");
 
   const fetchItems = React.useCallback(
     () =>
@@ -64,6 +78,7 @@ export default function SupplierCertificatesPage() {
 
   React.useEffect(() => {
     fetchItems();
+    certificationBodiesApi.list().then((res) => setBodies(res.data || [])).catch(() => undefined);
     fetchAllPages((p) => suppliersApi.list(p))
       .then((all) => setSuppliers(all.filter((s) => s.status?.toLowerCase() !== "inactive").sort((a, b) => a.name.localeCompare(b.name))))
       .catch(() => undefined);
@@ -79,36 +94,91 @@ export default function SupplierCertificatesPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY);
+    setSelectedSchemes([]);
+    setSchemeRows({});
+    setCustomScheme("");
     setSelectedFile(null);
     setFormError(null);
     setOpen(true);
   };
   const openEdit = (c: SupplierCertificateItem) => {
     setEditingId(c.id);
-    setForm({ supplierId: c.supplierId, scheme: c.scheme, number: c.number, issuer: c.issuer || "", validFrom: c.validFrom || "", validUntil: c.validUntil || "", notes: c.notes || "" });
+    setForm({ supplierId: c.supplierId, scheme: c.scheme, number: c.number, issuer: c.issuer || "", issuerId: c.issuerId || "", validFrom: c.validFrom || "", validUntil: c.validUntil || "", notes: c.notes || "" });
     setSelectedFile(null);
     setFormError(null);
     setOpen(true);
   };
 
+  const toggleScheme = (scheme: string) => {
+    setSelectedSchemes((prev) => (prev.includes(scheme) ? prev.filter((x) => x !== scheme) : [...prev, scheme]));
+    setSchemeRows((prev) => (prev[scheme] ? prev : { ...prev, [scheme]: { ...EMPTY_ROW } }));
+  };
+  const addCustomScheme = () => {
+    const v = customScheme.trim();
+    if (!v) return;
+    if (!selectedSchemes.some((x) => x.toLowerCase() === v.toLowerCase())) toggleScheme(v);
+    setCustomScheme("");
+  };
+  const setRow = (scheme: string, patch: Partial<SchemeRow>) =>
+    setSchemeRows((prev) => ({ ...prev, [scheme]: { ...(prev[scheme] ?? EMPTY_ROW), ...patch } }));
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.supplierId) return setFormError("Pilih vendor.");
+    setFormError(null);
+
+    // Tambah: banyak sertifikat sekaligus, satu per Jenis Sertifikat yang dicentang.
+    if (!editingId) {
+      if (selectedSchemes.length === 0) return setFormError("Centang minimal satu jenis sertifikat.");
+      for (const scheme of selectedSchemes) {
+        const row = schemeRows[scheme] ?? EMPTY_ROW;
+        if (!row.number.trim()) return setFormError(`No. sertifikat ${scheme} wajib diisi.`);
+        if (row.validFrom && row.validUntil && row.validUntil < row.validFrom) return setFormError(`Tanggal berakhir ${scheme} tidak boleh sebelum tanggal mulai.`);
+      }
+      setSaving(true);
+      try {
+        const res = await supplierCertificatesApi.createBatch({
+          supplierId: form.supplierId,
+          issuerId: form.issuerId || undefined,
+          items: selectedSchemes.map((scheme) => {
+            const row = schemeRows[scheme] ?? EMPTY_ROW;
+            return { scheme, number: row.number.trim(), validFrom: row.validFrom || undefined, validUntil: row.validUntil || undefined, notes: form.notes || undefined };
+          }),
+        });
+        // Hasil berurutan sama dengan items: unggah lampiran tiap sertifikat.
+        const created = res.data || [];
+        const failed: string[] = [];
+        for (let i = 0; i < selectedSchemes.length; i++) {
+          const file = (schemeRows[selectedSchemes[i]] ?? EMPTY_ROW).file;
+          if (file && created[i]) {
+            try {
+              await supplierCertificatesApi.uploadFile(created[i].id, file);
+            } catch {
+              failed.push(selectedSchemes[i]);
+            }
+          }
+        }
+        setOpen(false);
+        await load();
+        if (failed.length) {
+          await alert({ title: "Sebagian lampiran gagal diunggah", message: `Sertifikat tersimpan, tetapi lampiran ${failed.join(", ")} gagal diunggah. Unggah ulang dari tabel.`, variant: "destructive" });
+        }
+      } catch (err) {
+        setFormError(getUserFriendlyErrorMessage(err, "Gagal menyimpan sertifikat."));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     if (!form.scheme.trim() || !form.number.trim()) return setFormError("Jenis sertifikat dan nomor wajib diisi.");
     if (form.validFrom && form.validUntil && form.validUntil < form.validFrom) return setFormError("Tanggal berakhir tidak boleh sebelum tanggal mulai.");
     setSaving(true);
-    setFormError(null);
     try {
-      let savedId = editingId;
-      if (editingId) {
-        const { supplierId: _ignored, ...rest } = form;
-        void _ignored;
-        const res = await supplierCertificatesApi.update(editingId, rest);
-        savedId = res.data?.id ?? editingId;
-      } else {
-        const res = await supplierCertificatesApi.create(form);
-        savedId = res.data?.id ?? null;
-      }
+      const { supplierId: _ignored, ...rest } = form;
+      void _ignored;
+      const res = await supplierCertificatesApi.update(editingId, { ...rest, issuerId: form.issuerId || undefined });
+      const savedId = res.data?.id ?? editingId;
       if (selectedFile && savedId) {
         await supplierCertificatesApi.uploadFile(savedId, selectedFile);
       }
@@ -283,31 +353,89 @@ export default function SupplierCertificatesPage() {
         </CardContent></Card>
       )}
 
-      <GlobalModal open={open} onOpenChange={setOpen} size="lg" title={editingId ? "Edit Sertifikat Vendor" : "Tambah Sertifikat Vendor"}>
+      <GlobalModal open={open} onOpenChange={setOpen} size="lg" title={editingId ? "Edit Sertifikat Vendor" : "Tambah Sertifikat Vendor (bisa banyak sekaligus)"}>
         <form onSubmit={submit} className="space-y-3">
           {formError && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">{formError}</div>}
           <div className="space-y-1">
             <label className="text-xs font-semibold">Vendor *</label>
             <SearchableSupplierSelect suppliers={suppliers} value={form.supplierId} onChange={(s) => setForm({ ...form, supplierId: s?.id ?? "" })} disabled={!!editingId} />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1 text-xs font-semibold">Jenis Sertifikat *
-              <Input list="cert-scheme-options" value={form.scheme} onChange={(e) => setForm({ ...form, scheme: e.target.value })} placeholder="mis. Halal, Organik EU" />
-              <datalist id="cert-scheme-options">{CERT_SCHEME_SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
-            </label>
-            <label className="space-y-1 text-xs font-semibold">No. Sertifikat *<Input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
-            <label className="space-y-1 text-xs font-semibold">Lembaga Penerbit<Input value={form.issuer} onChange={(e) => setForm({ ...form, issuer: e.target.value })} /></label>
-            <label className="space-y-1 text-xs font-semibold">Catatan<Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
-            <label className="space-y-1 text-xs font-semibold">Berlaku Mulai<Input type="date" value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
-            <label className="space-y-1 text-xs font-semibold">Berlaku Sampai<Input type="date" value={form.validUntil} min={form.validFrom || undefined} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} /></label>
-          </div>
-          <label className="block space-y-1 text-xs font-semibold">
-            <span>Lampiran Sertifikat (PDF/Gambar)</span>
-            <div className="flex items-center gap-2">
-              <Input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
-              {selectedFile && <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap"><Paperclip className="h-3 w-3" /> {selectedFile.name}</span>}
-            </div>
+          <label className="block space-y-1 text-xs font-semibold">Lembaga Sertifikasi
+            <select
+              className={selectCls}
+              value={form.issuerId}
+              onChange={(e) => {
+                const b = bodies.find((x) => x.id === e.target.value);
+                setForm({ ...form, issuerId: e.target.value, issuer: b ? b.name : form.issuer });
+              }}
+            >
+              <option value="">{editingId && form.issuer && !form.issuerId ? `${form.issuer} (teks lama)` : "Pilih lembaga..."}</option>
+              {bodies.filter((b) => b.isActive || b.id === form.issuerId).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+            <span className="block text-[10px] font-normal text-muted-foreground">Kelola daftar di Master Data › Lembaga Sertifikasi.</span>
           </label>
+
+          {editingId ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1 text-xs font-semibold">Jenis Sertifikat *
+                  <Input list="cert-scheme-options" value={form.scheme} onChange={(e) => setForm({ ...form, scheme: e.target.value })} />
+                  <datalist id="cert-scheme-options">{CERT_SCHEME_SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
+                </label>
+                <label className="space-y-1 text-xs font-semibold">No. Sertifikat *<Input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
+                <label className="space-y-1 text-xs font-semibold">Berlaku Mulai<Input type="date" value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
+                <label className="space-y-1 text-xs font-semibold">Berlaku Sampai<Input type="date" value={form.validUntil} min={form.validFrom || undefined} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} /></label>
+              </div>
+              <label className="block space-y-1 text-xs font-semibold">Catatan<Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
+              <label className="block space-y-1 text-xs font-semibold">
+                <span>Lampiran Sertifikat (PDF/Gambar)</span>
+                <div className="flex items-center gap-2">
+                  <Input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
+                  {selectedFile && <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap"><Paperclip className="h-3 w-3" /> {selectedFile.name}</span>}
+                </div>
+              </label>
+            </>
+          ) : (
+            <>
+              <fieldset className="space-y-2 rounded-lg border border-border p-3">
+                <legend className="px-1 text-xs font-semibold">Jenis Sertifikat * (centang satu atau lebih)</legend>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5">
+                  {[...CERT_SCHEME_SUGGESTIONS, ...selectedSchemes.filter((x) => !CERT_SCHEME_SUGGESTIONS.includes(x))].map((scheme) => (
+                    <label key={scheme} className="flex items-center gap-2 text-xs font-medium">
+                      <input type="checkbox" checked={selectedSchemes.includes(scheme)} onChange={() => toggleScheme(scheme)} />
+                      {scheme}
+                    </label>
+                  ))}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Input value={customScheme} onChange={(e) => setCustomScheme(e.target.value)} placeholder="Jenis lain..." className="h-8 text-xs" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomScheme(); } }} />
+                  <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={addCustomScheme}>Tambah</Button>
+                </div>
+              </fieldset>
+
+              {selectedSchemes.map((scheme) => {
+                const row = schemeRows[scheme] ?? EMPTY_ROW;
+                return (
+                  <div key={scheme} className="space-y-2 rounded-lg border border-border bg-slate-50/60 p-3">
+                    <div className="text-xs font-bold">{scheme}</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <label className="space-y-1 text-xs font-semibold">No. Sertifikat *<Input value={row.number} onChange={(e) => setRow(scheme, { number: e.target.value })} /></label>
+                      <label className="space-y-1 text-xs font-semibold">Berlaku Mulai<Input type="date" value={row.validFrom} onChange={(e) => setRow(scheme, { validFrom: e.target.value })} /></label>
+                      <label className="space-y-1 text-xs font-semibold">Berlaku Sampai<Input type="date" value={row.validUntil} min={row.validFrom || undefined} onChange={(e) => setRow(scheme, { validUntil: e.target.value })} /></label>
+                    </div>
+                    <label className="block space-y-1 text-xs font-semibold">
+                      <span>Lampiran (PDF/Gambar)</span>
+                      <div className="flex items-center gap-2">
+                        <Input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setRow(scheme, { file: e.target.files?.[0] ?? null })} />
+                        {row.file && <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap"><Paperclip className="h-3 w-3" /> {row.file.name}</span>}
+                      </div>
+                    </label>
+                  </div>
+                );
+              })}
+              <label className="block space-y-1 text-xs font-semibold">Catatan (berlaku untuk semua)<Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
+            </>
+          )}
           <p className="text-[11px] text-muted-foreground">Kosongkan tanggal berakhir bila sertifikat tanpa batas waktu.</p>
           <GlobalModalFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} disabled={saving}>Batal</Button>
