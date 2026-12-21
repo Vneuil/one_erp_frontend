@@ -1,4 +1,4 @@
-import { apiClient, ApiResponse } from "./client";
+import { apiClient, apiClientDownload, ApiResponse } from "./client";
 import { CompanyInfo, UserInfo } from "@/stores/app-store";
 import type { UserThemePreferences } from "@/lib/theme/theme-presets";
 
@@ -7,6 +7,13 @@ export interface CompanyMembership {
   code: string;
   name: string;
   role: string;
+}
+
+export interface CompanySigner {
+  id: string;
+  name: string;
+  email: string;
+  hasSignature: boolean;
 }
 
 export interface SwitchCompanyResult {
@@ -72,6 +79,68 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ companyId }),
     });
+  },
+
+  uploadMySignature: async (file: File): Promise<ApiResponse<UserInfo>> => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient<UserInfo>("/auth/me/signature", {
+      method: "POST",
+      body: form,
+    });
+  },
+
+  deleteMySignature: async (): Promise<ApiResponse<UserInfo>> => {
+    return apiClient<UserInfo>("/auth/me/signature", {
+      method: "DELETE",
+    });
+  },
+
+  fetchMySignatureBlobUrl: async (): Promise<string | null> => {
+    try {
+      const res = await apiClientDownload("/auth/me/signature");
+      if ("blob" in res) {
+        return URL.createObjectURL(res.blob);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  fetchUserSignatureBlobUrl: async (userId: string): Promise<string | null> => {
+    if (!userId) return null;
+    try {
+      const res = await apiClientDownload(`/auth/users/${userId}/signature`);
+      if ("blob" in res) {
+        return URL.createObjectURL(res.blob);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  fetchUserSignatureDataUrl: async (userId: string): Promise<string | null> => {
+    if (!userId) return null;
+    try {
+      const res = await apiClientDownload(`/auth/users/${userId}/signature`);
+      if (!("blob" in res)) {
+        return null;
+      }
+      return await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(res.blob);
+      });
+    } catch {
+      return null;
+    }
+  },
+
+  listCompanySigners: async (): Promise<ApiResponse<CompanySigner[]>> => {
+    return apiClient<CompanySigner[]>("/auth/company-signers");
   },
 };
 

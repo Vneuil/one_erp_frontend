@@ -11,6 +11,7 @@ export interface UserItem {
   roleNames?: string[];
   isActive: boolean;
   hasLoggedIn?: boolean;
+  signatureKey?: string;
   employeeId?: string | null;
   employeeNip?: string;
   department?: string;
@@ -51,6 +52,19 @@ export const usersApi = {
     return apiClient<UserItem>(`/users/${id}/roles`, {
       method: "PUT",
       body: JSON.stringify({ roleIds: roleId ? [roleId] : [] }),
+    });
+  },
+  uploadSignature: async (userId: string, file: File): Promise<ApiResponse<UserItem>> => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient<UserItem>(`/users/${userId}/signature`, {
+      method: "POST",
+      body: form,
+    });
+  },
+  deleteSignature: async (userId: string): Promise<ApiResponse<UserItem>> => {
+    return apiClient<UserItem>(`/users/${userId}/signature`, {
+      method: "DELETE",
     });
   },
 };

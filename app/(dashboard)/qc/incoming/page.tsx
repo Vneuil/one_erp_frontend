@@ -33,6 +33,7 @@ import {
   CreateIncomingCheckInput,
 } from "@/lib/api/qc";
 import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
+import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 import { SupplierSelect, ProductSelect } from "@/components/qc/master-pickers";
 import { exportPBDExcel } from "@/lib/utils/export-qc-excel";
 import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
@@ -197,6 +198,7 @@ export default function IncomingGoodsQualityPage() {
         .then((r) => r.data || [])
   );
   const checks: IncomingCheckItem[] = rawChecks ?? [];
+  const [showSignature, setShowSignature] = React.useState(true);
 
   const filteredChecks = React.useMemo(() => {
     if (!searchKeyword.trim()) return checks;
@@ -370,6 +372,10 @@ export default function IncomingGoodsQualityPage() {
 
     const itemsToPrint = item ? [item] : filteredChecks;
     const sample = itemsToPrint[0];
+    const sigMap = showSignature
+      ? await resolveUserSignaturesByNames([sample?.qaName, ...itemsToPrint.map((d) => d.qcName)])
+      : new Map<string, string>();
+    const qaSig = showSignature ? lookupSignature(sigMap, sample?.qaName) : null;
     const periodSource = filterMonth || sample?.checkMonth || currentMonthStr;
     const { monthLabel, yearLabel } = formatMonthYearID(periodSource);
 
@@ -415,7 +421,12 @@ export default function IncomingGoodsQualityPage() {
           <td style="text-align:center; border:1px solid #000; padding:2px;">${c.passRatePercent ?? 100}%</td>
           <td style="text-align:center; border:1px solid #000; padding:2px;">${c.sampleBags || 0}</td>
           <td style="border:1px solid #000; padding:2px 4px; font-weight:bold;">${escHtml(ket)}</td>
-          <td style="text-align:center; border:1px solid #000; padding:2px 3px;">${escHtml(c.qcName || "")}</td>
+          <td style="text-align:center; border:1px solid #000; padding:2px 3px;">${(() => {
+            const qcSig = showSignature ? lookupSignature(sigMap, c.qcName) : null;
+            return qcSig
+              ? `<img src="${qcSig}" alt="${escHtml(c.qcName || "")}" style="max-height:18px;max-width:42px;object-fit:contain;display:block;margin:0 auto;" />`
+              : escHtml(c.qcName || "");
+          })()}</td>
         </tr>
       `;
     }).join("");
@@ -517,6 +528,7 @@ export default function IncomingGoodsQualityPage() {
             <div class="qa-head">Diverifikasi Oleh :</div>
             <div class="qa-body">
               <div>Tgl. ${escHtml(sample?.qaDate ? sample.qaDate.slice(0, 10) : "")}</div>
+              ${qaSig ? `<div style="text-align:center;line-height:0;"><img src="${qaSig}" alt="" style="max-height:26px;max-width:120px;object-fit:contain;" /></div>` : ""}
               <div style="text-align:center; font-weight:bold;">${escHtml(sample?.qaName || "")}</div>
             </div>
             <div class="qa-foot">QA</div>
@@ -723,6 +735,15 @@ export default function IncomingGoodsQualityPage() {
         description="Form QC-002-PBD Rev. 05 — Pemeriksaan kualitas organoleptik, fisik, kadar air, Brix, pH, kelarutan, label kemasan, dan sampling AQL 0,1 & 2,5."
       >
         <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+            <input
+              type="checkbox"
+              checked={showSignature}
+              onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Tampilkan Tanda Tangan
+          </label>
           <Button
             variant="outline"
             size="sm"
@@ -1390,14 +1411,25 @@ export default function IncomingGoodsQualityPage() {
             </div>
 
             <GlobalModalFooter className="flex justify-between sm:justify-between">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 text-xs"
-                onClick={() => handlePrintDocument(viewItem)}
-              >
-                <Printer className="h-3.5 w-3.5" /> Cetak QC-002-PBD
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+                  <input
+                    type="checkbox"
+                    checked={showSignature}
+                    onChange={(e) => setShowSignature(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  Tampilkan Tanda Tangan
+                </label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => handlePrintDocument(viewItem)}
+                >
+                  <Printer className="h-3.5 w-3.5" /> Cetak QC-002-PBD
+                </Button>
+              </div>
               <Button variant="default" size="sm" onClick={() => setViewItem(null)}>
                 Tutup
               </Button>

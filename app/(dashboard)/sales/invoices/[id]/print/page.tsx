@@ -8,6 +8,7 @@ import { InvoiceItem, SalesOrderItem, salesApi } from "@/lib/api/sales";
 import { CustomerItem, customersApi } from "@/lib/api/customers";
 import { ProductItem, productsApi } from "@/lib/api/products";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { SalesInvoicePrintView } from "@/components/sales/print/sales-invoice-print-view";
 import { printElementViaIframe } from "@/lib/utils/print-document";
 
@@ -19,7 +20,6 @@ export default function SalesInvoicePrintPage() {
   const {
     company,
     logoUrl,
-    signatureUrl,
     bankAccounts,
     resolveBankAccount,
     loading: assetsLoading,
@@ -35,6 +35,16 @@ export default function SalesInvoicePrintPage() {
   const [selectedBankId, setSelectedBankId] = React.useState<string>("");
   const [showSignature, setShowSignature] = React.useState(true);
   const printDocRef = React.useRef<HTMLDivElement>(null);
+
+  const { signers } = useDocumentSignatures({
+    enabled: !!invoice,
+    approvalDocumentType: "sales_invoice",
+    documentId: invoice?.id,
+    fallbackSigner:
+      invoice?.approvedById || invoice?.approvedByName
+        ? { userId: invoice.approvedById, name: invoice.approvedByName }
+        : null,
+  });
 
   React.useEffect(() => {
     if (!id) return;
@@ -166,13 +176,14 @@ export default function SalesInvoicePrintPage() {
               ))}
           </select>
 
-          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700 select-none">
             <input
               type="checkbox"
               checked={showSignature}
               onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
             />
-            TTD Digital
+            Tampilkan Tanda Tangan
           </label>
 
           <Button
@@ -201,7 +212,7 @@ export default function SalesInvoicePrintPage() {
             invoice={invoice}
             company={company}
             logoUrl={logoUrl}
-            signatureUrl={signatureUrl}
+            signers={signers}
             customer={customer}
             salesOrder={salesOrder}
             products={products}

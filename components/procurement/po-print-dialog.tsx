@@ -11,6 +11,7 @@ import { ProductItem } from "@/lib/api/products";
 import { SupplierItem } from "@/lib/api/suppliers";
 import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
 
 interface PoPrintDialogProps {
@@ -81,7 +82,17 @@ function formatTanggalIndonesia(dateStr?: string): string {
 }
 
 export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: PoPrintDialogProps) {
-  const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
+  const { company, logoUrl } = useCompanyPrintAssets();
+  const [showSignature, setShowSignature] = React.useState(true);
+  const { signers } = useDocumentSignatures({
+    enabled: open && !!po,
+    approvalDocumentType: "purchase_order",
+    documentId: po?.id,
+    fallbackSigner:
+      po?.approvedById || po?.approvedByName
+        ? { userId: po.approvedById, name: po.approvedByName }
+        : null,
+  });
   const printDocRef = React.useRef<HTMLDivElement>(null);
   if (!po) return null;
 
@@ -243,21 +254,51 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
         <p className="mt-4">Hormat kami,</p>
         {company?.name && <p className="font-semibold">{company.name}</p>}
 
-        {/* Signature line / stamp */}
-        <div className="h-16 flex items-center pl-2 my-1 select-none">
-          {signatureUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={signatureUrl}
-              alt="Signature"
-              className="h-14 w-auto object-contain"
-            />
-          )}
-        </div>
-        <div className="w-48 border-b border-black"></div>
-        <p className="font-bold text-xs text-black mt-1">
-          {po.ownerApprovedBy || company?.signerName || ""}
-        </p>
+        {signers.length > 1 ? (
+          <div className="flex flex-wrap gap-8 mt-2">
+            {signers.map((signer, idx) => (
+              <div key={`${signer.userId || signer.name}-${idx}`} className="w-48">
+                {signer.title && (
+                  <p className="text-[10px] text-slate-600 mb-1">{signer.title}</p>
+                )}
+                <div className="h-16 flex items-center pl-2 my-1 select-none">
+                  {showSignature && signer.signatureUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={signer.signatureUrl}
+                      alt={`Signature ${signer.name}`}
+                      className="h-14 w-auto object-contain"
+                    />
+                  ) : null}
+                </div>
+                <div className="w-48 border-b border-black"></div>
+                <p className="font-bold text-xs text-black mt-1">
+                  {signer.name || po.ownerApprovedBy || company?.signerName || ""}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div>
+            <div className="h-16 flex items-center pl-2 my-1 select-none">
+              {showSignature && signers[0]?.signatureUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={signers[0].signatureUrl}
+                  alt="Signature"
+                  className="h-14 w-auto object-contain"
+                />
+              ) : null}
+            </div>
+            <div className="w-48 border-b border-black"></div>
+            <p className="font-bold text-xs text-black mt-1">
+              {signers[0]?.name || po.ownerApprovedBy || company?.signerName || ""}
+            </p>
+            {signers[0]?.title && (
+              <p className="text-[10px] text-slate-600">{signers[0].title}</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -285,7 +326,16 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
               Approved
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
             <Button
               variant="gradient"
               size="sm"

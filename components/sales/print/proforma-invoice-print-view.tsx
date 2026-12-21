@@ -5,6 +5,7 @@ import { TradeInvoice } from "@/lib/api/sales";
 import { CompanyProfile } from "@/lib/api/companies";
 import { CustomerItem } from "@/lib/api/customers";
 import { ResolvedBankAccount } from "@/hooks/use-company-print-assets";
+import { DocumentSigner } from "@/hooks/use-document-signatures";
 import { formatAccountingNumber, formatDocDateShort } from "@/lib/utils/document-format";
 import { CompanyLetterhead, formatCompanyLocationLine } from "./company-letterhead";
 import { BankDetailsBlock } from "./bank-details-block";
@@ -13,7 +14,7 @@ interface ProformaInvoicePrintViewProps {
   invoice: TradeInvoice;
   company: CompanyProfile | null;
   logoUrl?: string | null;
-  signatureUrl?: string | null;
+  signer?: DocumentSigner | null;
   customer?: CustomerItem | null;
   bankAccount: ResolvedBankAccount | null;
   showSignature?: boolean;
@@ -23,7 +24,7 @@ export function ProformaInvoicePrintView({
   invoice,
   company,
   logoUrl,
-  signatureUrl,
+  signer,
   customer,
   bankAccount,
   showSignature = true,
@@ -302,19 +303,19 @@ export function ProformaInvoicePrintView({
           <p>Manufactured &amp; Supplied by,</p>
           <p className="font-bold">{company?.name || ""}</p>
           <div className="h-16 flex items-center">
-            {showSignature && signatureUrl ? (
+            {showSignature && signer?.signatureUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={signatureUrl}
+                src={signer.signatureUrl}
                 alt="Signature"
                 className="max-h-14 max-w-[160px] object-contain"
               />
             ) : null}
           </div>
-          <p className="font-bold">{company?.signerName || ""}</p>
-          {company?.signerTitle && (
+          <p className="font-bold">{signer?.name || company?.signerName || ""}</p>
+          {(signer?.title || company?.signerTitle) && (
             <p className="text-[10px] text-slate-600">
-              {company.signerTitle}
+              {signer?.title || company?.signerTitle}
               {formatCompanyLocationLine(company) ? "" : ""}
             </p>
           )}

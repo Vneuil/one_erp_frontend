@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Building2,
   Save,
@@ -10,6 +11,7 @@ import {
   Trash2,
   FileText,
   Image as ImageIcon,
+  PenTool,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,8 +36,7 @@ export default function CompanySettingsPage() {
   const [profile, setProfile] = React.useState<CompanyProfile | null>(null);
 
   const [logoPreview, setLogoPreview] = React.useState<string | null>(null);
-  const [signaturePreview, setSignaturePreview] = React.useState<string | null>(null);
-  const [uploadingKind, setUploadingKind] = React.useState<"logo" | "signature" | null>(null);
+  const [uploadingLogo, setUploadingLogo] = React.useState(false);
 
   const [form, setForm] = React.useState({
     name: "",
@@ -66,19 +67,6 @@ export default function CompanySettingsPage() {
       });
     } else {
       setLogoPreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return null;
-      });
-    }
-
-    if (comp?.signatureKey) {
-      const url = await companiesApi.fetchSignatureBlobUrl();
-      setSignaturePreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return url;
-      });
-    } else {
-      setSignaturePreview((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
       });
@@ -195,44 +183,36 @@ export default function CompanySettingsPage() {
     }
   };
 
-  const handleUploadAsset = async (kind: "logo" | "signature", file: File | undefined) => {
+  const handleUploadLogo = async (file: File | undefined) => {
     if (!file) return;
     setErrorMsg(null);
-    setUploadingKind(kind);
+    setUploadingLogo(true);
     try {
-      const res =
-        kind === "logo"
-          ? await companiesApi.uploadLogo(file)
-          : await companiesApi.uploadSignature(file);
+      const res = await companiesApi.uploadLogo(file);
       setProfile(res.data);
       invalidateDocumentCompanyHeaderCache();
       await refreshAssets(res.data);
-      setSavedMsg(
-        kind === "logo" ? "Logo perusahaan berhasil diunggah." : "Tanda tangan digital berhasil diunggah."
-      );
+      setSavedMsg("Logo perusahaan berhasil diunggah.");
       setTimeout(() => setSavedMsg(null), 3500);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Gagal mengunggah gambar.");
     } finally {
-      setUploadingKind(null);
+      setUploadingLogo(false);
     }
   };
 
-  const handleDeleteAsset = async (kind: "logo" | "signature") => {
+  const handleDeleteLogo = async () => {
     setErrorMsg(null);
-    setUploadingKind(kind);
+    setUploadingLogo(true);
     try {
-      const res =
-        kind === "logo"
-          ? await companiesApi.deleteLogo()
-          : await companiesApi.deleteSignature();
+      const res = await companiesApi.deleteLogo();
       setProfile(res.data);
       invalidateDocumentCompanyHeaderCache();
       await refreshAssets(res.data);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Gagal menghapus gambar.");
     } finally {
-      setUploadingKind(null);
+      setUploadingLogo(false);
     }
   };
 
@@ -240,7 +220,7 @@ export default function CompanySettingsPage() {
     <div className="space-y-6 max-w-4xl">
       <PageHeader
         title="Profil Perusahaan & Pengaturan Cetak Dokumen"
-        description="Atur identitas resmi perusahaan, NPWP 16/15 digit, logo, tanda tangan, dan rekening default untuk kop surat Invoice, PI, CI, PO, dan Quotation."
+        description="Atur identitas resmi perusahaan, NPWP 16/15 digit, logo, dan rekening default untuk kop surat Invoice, PI, CI, PO, dan Quotation."
       />
 
       {savedMsg && (
@@ -434,10 +414,10 @@ export default function CompanySettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-bold flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-brand-primary" /> Logo & Tanda Tangan Dokumen
+                <ImageIcon className="h-4 w-4 text-brand-primary" /> Logo Perusahaan
               </CardTitle>
               <CardDescription>
-                Unggah gambar PNG atau JPG (maks. 5 MB). Gambar tersimpan aman dan otomatis tampil di semua cetakan dokumen.
+                Unggah gambar PNG atau JPG (maks. 5 MB). Logo tersimpan aman dan otomatis tampil di semua kop surat dokumen.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -450,8 +430,8 @@ export default function CompanySettingsPage() {
                       variant="ghost"
                       size="sm"
                       className="h-7 px-2 text-red-600 hover:text-red-700"
-                      disabled={uploadingKind === "logo"}
-                      onClick={() => void handleDeleteAsset("logo")}
+                      disabled={uploadingLogo}
+                      onClick={() => void handleDeleteLogo()}
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-1" /> Hapus
                     </Button>
@@ -467,64 +447,39 @@ export default function CompanySettingsPage() {
                 </div>
                 <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-brand-primary hover:underline">
                   <Upload className="h-3.5 w-3.5" />
-                  {uploadingKind === "logo" ? "Mengunggah..." : "Pilih File Logo (PNG/JPG)"}
+                  {uploadingLogo ? "Mengunggah..." : "Pilih File Logo (PNG/JPG)"}
                   <input
                     type="file"
                     accept="image/png,image/jpeg"
                     className="hidden"
-                    disabled={uploadingKind === "logo"}
+                    disabled={uploadingLogo}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       e.target.value = "";
-                      void handleUploadAsset("logo", f);
+                      void handleUploadLogo(f);
                     }}
                   />
                 </label>
               </div>
 
-              <div className="space-y-3 p-4 rounded-lg border border-border bg-slate-50/50">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">Tanda Tangan Penandatangan</span>
-                  {profile?.signatureKey && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-red-600 hover:text-red-700"
-                      disabled={uploadingKind === "signature"}
-                      onClick={() => void handleDeleteAsset("signature")}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 mr-1" /> Hapus
-                    </Button>
-                  )}
+              <div className="flex flex-col justify-between gap-3 p-4 rounded-lg border border-blue-200 bg-blue-50/60">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-blue-900">
+                    <PenTool className="h-4 w-4 text-blue-700" />
+                    Tanda Tangan Kini Per Akun Pengguna
+                  </div>
+                  <p className="text-xs text-blue-800 leading-relaxed">
+                    Tanda tangan dokumen kini dikelola per akun pengguna di halaman Profil Saya dan otomatis tampil sesuai penandatangan/approver dokumen.
+                  </p>
                 </div>
-                <div className="h-24 rounded-md border border-dashed border-border bg-white flex items-center justify-center overflow-hidden p-2">
-                  {signaturePreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={signaturePreview}
-                      alt="Tanda Tangan"
-                      className="max-h-20 max-w-full object-contain"
-                    />
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Belum ada tanda tangan diunggah</span>
-                  )}
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild type="button" variant="outline" size="sm" className="h-8 text-xs bg-white">
+                    <Link href="/profile">Buka Profil Saya</Link>
+                  </Button>
+                  <Button asChild type="button" variant="ghost" size="sm" className="h-8 text-xs text-blue-800 hover:text-blue-900">
+                    <Link href="/settings/users">Kelola Pengguna</Link>
+                  </Button>
                 </div>
-                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-brand-primary hover:underline">
-                  <Upload className="h-3.5 w-3.5" />
-                  {uploadingKind === "signature" ? "Mengunggah..." : "Pilih File Tanda Tangan (PNG/JPG)"}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    className="hidden"
-                    disabled={uploadingKind === "signature"}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      void handleUploadAsset("signature", f);
-                    }}
-                  />
-                </label>
               </div>
             </CardContent>
           </Card>

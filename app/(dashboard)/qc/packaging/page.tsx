@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { exportPBKExcel } from "@/lib/utils/export-qc-excel";
 import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -135,6 +136,7 @@ export default function PackagingQualityPage() {
 
   // Detail View Modal
   const [viewItem, setViewItem] = React.useState<PackagingCheckItem | null>(null);
+  const [showSignature, setShowSignature] = React.useState(true);
 
   // Form State
   const [formData, setFormData] = React.useState<CreatePackagingCheckInput>({
@@ -350,6 +352,9 @@ export default function PackagingQualityPage() {
     }).join("");
 
     const latestSig = [...itemsToPrint].reverse().find((x) => x.qcName || x.qaName) || sample;
+    const sigMap = await resolveUserSignaturesByNames([latestSig?.qcName, latestSig?.qaName]);
+    const qcSig = lookupSignature(sigMap, latestSig?.qcName);
+    const qaSig = lookupSignature(sigMap, latestSig?.qaName);
     const qcDateStr = latestSig?.qcDate ? formatDateID(latestSig.qcDate) : "";
     const qaDateStr = latestSig?.qaDate ? formatDateID(latestSig.qaDate) : "";
 
@@ -546,6 +551,10 @@ export default function PackagingQualityPage() {
             <span style="color:#475569; margin-left:8px;">Pilih tujuan <em>Save as PDF</em> pada dialog cetak browser.</span>
           </div>
           <div class="no-print-actions">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+              <input type="checkbox" ${showSignature ? "checked" : ""} onchange="document.querySelectorAll('.sig-img-wrap').forEach(function(el){el.style.display=this.checked?'block':'none';}.bind(this))" />
+              Tampilkan Tanda Tangan
+            </label>
             <button class="btn-pdf" onclick="window.print()">Simpan PDF / Cetak</button>
             <button class="btn-close" onclick="window.close()">Tutup</button>
           </div>
@@ -657,12 +666,14 @@ export default function PackagingQualityPage() {
                 <td class="sig-space">
                   <div class="sig-cell-inner">
                     <div>Tgl. ${escHtml(qcDateStr)}</div>
+                    ${qcSig ? `<div class="sig-img-wrap" style="text-align:center;line-height:0;${showSignature ? "" : "display:none;"}"><img src="${qcSig}" alt="" style="max-height:22px;max-width:95px;object-fit:contain;" /></div>` : ""}
                     <div class="sig-name">${escHtml(latestSig?.qcName || "")}</div>
                   </div>
                 </td>
                 <td class="sig-space">
                   <div class="sig-cell-inner">
                     <div>Tgl. ${escHtml(qaDateStr)}</div>
+                    ${qaSig ? `<div class="sig-img-wrap" style="text-align:center;line-height:0;${showSignature ? "" : "display:none;"}"><img src="${qaSig}" alt="" style="max-height:22px;max-width:95px;object-fit:contain;" /></div>` : ""}
                     <div class="sig-name">${escHtml(latestSig?.qaName || "")}</div>
                   </div>
                 </td>
@@ -860,6 +871,15 @@ export default function PackagingQualityPage() {
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export Excel (PBK)
           </Button>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+            <input
+              type="checkbox"
+              checked={showSignature}
+              onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Tampilkan Tanda Tangan
+          </label>
           <Button
             variant="outline"
             size="sm"
@@ -1389,6 +1409,15 @@ export default function PackagingQualityPage() {
             </div>
 
             <GlobalModalFooter>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none mr-auto print:hidden">
+                <input
+                  type="checkbox"
+                  checked={showSignature}
+                  onChange={(e) => setShowSignature(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                Tampilkan Tanda Tangan
+              </label>
               <Button variant="outline" size="sm" onClick={() => handleExportPdf(viewItem)} className="gap-1.5">
                 <Printer className="h-3.5 w-3.5" />
                 Export PDF

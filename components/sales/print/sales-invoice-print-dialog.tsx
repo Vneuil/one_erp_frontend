@@ -11,6 +11,7 @@ import { InvoiceItem, SalesOrderItem, salesApi } from "@/lib/api/sales";
 import { ProductItem, productsApi } from "@/lib/api/products";
 import { CustomerItem, customersApi } from "@/lib/api/customers";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { SalesInvoicePrintView } from "./sales-invoice-print-view";
 
 interface SalesInvoicePrintDialogProps {
@@ -24,7 +25,7 @@ export function SalesInvoicePrintDialog({
   onOpenChange,
   invoice,
 }: SalesInvoicePrintDialogProps) {
-  const { company, logoUrl, signatureUrl, bankAccounts, resolveBankAccount } =
+  const { company, logoUrl, bankAccounts, resolveBankAccount } =
     useCompanyPrintAssets();
   const [customer, setCustomer] = React.useState<CustomerItem | null>(null);
   const [salesOrder, setSalesOrder] = React.useState<SalesOrderItem | null>(null);
@@ -36,6 +37,16 @@ export function SalesInvoicePrintDialog({
   const [selectedBankId, setSelectedBankId] = React.useState<string>("");
   const [showSignature, setShowSignature] = React.useState(true);
   const printDocRef = React.useRef<HTMLDivElement>(null);
+
+  const { signers } = useDocumentSignatures({
+    enabled: open && !!invoice,
+    approvalDocumentType: "sales_invoice",
+    documentId: invoice?.id,
+    fallbackSigner:
+      invoice?.approvedById || invoice?.approvedByName
+        ? { userId: invoice.approvedById, name: invoice.approvedByName }
+        : null,
+  });
 
   React.useEffect(() => {
     if (!open || !invoice) return;
@@ -134,7 +145,7 @@ export function SalesInvoicePrintDialog({
       invoice={invoice}
       company={company}
       logoUrl={logoUrl}
-      signatureUrl={signatureUrl}
+      signers={signers}
       customer={customer}
       salesOrder={salesOrder}
       products={products}
@@ -166,6 +177,15 @@ export function SalesInvoicePrintDialog({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none mr-1">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
             <Button
               type="button"
               variant="outline"
@@ -229,17 +249,6 @@ export function SalesInvoicePrintDialog({
                     </option>
                   ))}
               </select>
-            </div>
-            <div className="flex items-end pb-1">
-              <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={showSignature}
-                  onChange={(e) => setShowSignature(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                Tampilkan Tanda Tangan Digital
-              </label>
             </div>
           </div>
         )}

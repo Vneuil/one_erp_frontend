@@ -26,6 +26,7 @@ export interface UserInfo {
   roleNames?: string[];
   companyId?: string;
   hasLoggedIn?: boolean;
+  signatureKey?: string;
   themePreferences?: Partial<UserThemePreferences>;
 }
 

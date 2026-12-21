@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Plus, Users, Power } from "lucide-react";
+import { Plus, Users, Power, PenTool, Upload, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -10,6 +10,7 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { usersApi, UserItem } from "@/lib/api/users";
+import { authApi } from "@/lib/api/auth";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { MultiRoleSelect } from "@/components/shared/multi-role-select";
@@ -27,6 +28,11 @@ export default function UsersSettingsPage() {
   const [roleIds, setRoleIds] = React.useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [sigUser, setSigUser] = React.useState<UserItem | null>(null);
+  const [sigPreview, setSigPreview] = React.useState<string | null>(null);
+  const [sigLoading, setSigLoading] = React.useState(false);
+  const [sigBusy, setSigBusy] = React.useState(false);
+  const [sigError, setSigError] = React.useState<string | null>(null);
 
   const fetchUsers = React.useCallback(() => {
     usersApi
@@ -37,6 +43,72 @@ export default function UsersSettingsPage() {
         setLoadError("Gagal memuat daftar pengguna dari server.");
       });
   }, []);
+
+  React.useEffect(() => {
+    let mounted = true;
+    const created: string[] = [];
+    setSigError(null);
+    if (!sigUser || !sigUser.signatureKey) {
+      setSigPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      setSigLoading(false);
+      return;
+    }
+    setSigLoading(true);
+    authApi
+      .fetchUserSignatureBlobUrl(sigUser.id)
+      .then((url) => {
+        if (!mounted) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        if (url) created.push(url);
+        setSigPreview((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return url;
+        });
+      })
+      .finally(() => {
+        if (mounted) setSigLoading(false);
+      });
+    return () => {
+      mounted = false;
+      created.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [sigUser]);
+
+  const handleUploadUserSignature = async (file: File | undefined) => {
+    if (!file || !sigUser) return;
+    setSigError(null);
+    setSigBusy(true);
+    try {
+      const res = await usersApi.uploadSignature(sigUser.id, file);
+      const updated = res.data;
+      setSigUser(updated);
+      fetchUsers();
+    } catch (err) {
+      setSigError(err instanceof Error ? err.message : "Gagal mengunggah tanda tangan.");
+    } finally {
+      setSigBusy(false);
+    }
+  };
+
+  const handleDeleteUserSignature = async () => {
+    if (!sigUser) return;
+    setSigError(null);
+    setSigBusy(true);
+    try {
+      const res = await usersApi.deleteSignature(sigUser.id);
+      setSigUser(res.data);
+      fetchUsers();
+    } catch (err) {
+      setSigError(err instanceof Error ? err.message : "Gagal menghapus tanda tangan.");
+    } finally {
+      setSigBusy(false);
+    }
+  };
 
   React.useEffect(() => {
     fetchUsers();
@@ -180,6 +252,30 @@ export default function UsersSettingsPage() {
       ),
     },
     {
+      key: "signatureKey",
+      header: "Tanda Tangan",
+      hiddenBelow: "sm",
+      render: (u) => (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 text-[11px] gap-1"
+          onClick={() => setSigUser(u)}
+        >
+          <PenTool className="h-3 w-3" />
+          <span
+            className={
+              u.signatureKey
+                ? "text-emerald-700 font-semibold"
+                : "text-muted-foreground"
+            }
+          >
+            {u.signatureKey ? "Ada" : "Belum"}
+          </span>
+        </Button>
+      ),
+    },
+    {
       key: "actions",
       header: "Aksi",
       render: (u) => (
@@ -292,6 +388,72 @@ export default function UsersSettingsPage() {
             </GlobalModalFooter>
           </form>
         </GlobalModal>
+
+      <GlobalModal
+        open={!!sigUser}
+        onOpenChange={(open) => {
+          if (!open) setSigUser(null);
+        }}
+        size="md"
+        title={sigUser ? `Tanda Tangan — ${sigUser.name}` : "Tanda Tangan Pengguna"}
+        description="Unggah gambar PNG atau JPG (maks. 5 MB). Tanda tangan ini akan tampil saat akun ini menyetujui atau menerbitkan dokumen."
+      >
+        <div className="space-y-4">
+          {sigError && (
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+              {sigError}
+            </div>
+          )}
+          <div className="h-28 rounded-md border border-dashed border-border bg-slate-50 flex items-center justify-center overflow-hidden p-3">
+            {sigLoading ? (
+              <span className="text-xs text-muted-foreground">Memuat tanda tangan...</span>
+            ) : sigPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={sigPreview}
+                alt={`Tanda tangan ${sigUser?.name || ""}`}
+                className="max-h-24 max-w-full object-contain"
+              />
+            ) : (
+              <span className="text-xs text-muted-foreground">Belum ada tanda tangan diunggah</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-brand-primary hover:underline">
+              <Upload className="h-3.5 w-3.5" />
+              {sigBusy ? "Memproses..." : "Pilih File Tanda Tangan (PNG/JPG)"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                disabled={sigBusy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  void handleUploadUserSignature(f);
+                }}
+              />
+            </label>
+            {sigUser?.signatureKey && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs text-red-600 hover:text-red-700"
+                disabled={sigBusy}
+                onClick={() => void handleDeleteUserSignature()}
+              >
+                <Trash2 className="h-3.5 w-3.5 mr-1" /> Hapus Tanda Tangan
+              </Button>
+            )}
+          </div>
+          <GlobalModalFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setSigUser(null)}>
+              Tutup
+            </Button>
+          </GlobalModalFooter>
+        </div>
+      </GlobalModal>
     </div>
   );
 }

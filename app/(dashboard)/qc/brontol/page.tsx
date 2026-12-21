@@ -53,6 +53,7 @@ import { exportMBBExcel, exportMPBExcel, exportAllQC011MasterSuite, exportBronto
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+import { useResolvedSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 
 const MPB_CONDITIONS = ["Baik", "Tumpul", "Gompal", "Retak", "Patah"] as const;
 const isMpbAbnormal = (cond?: string) => !!cond && cond !== "Baik";
@@ -91,6 +92,15 @@ export default function BrontolAndReturnPage() {
   const [isUpdateReturnOpen, setIsUpdateReturnOpen] = React.useState<boolean>(false);
   const [isDetailOpen, setIsDetailOpen] = React.useState<boolean>(false);
   const [selectedReport, setSelectedReport] = React.useState<BrontolReportItem | null>(null);
+  const [showSignature, setShowSignature] = React.useState<boolean>(true);
+  const brontolSignatures = useResolvedSignaturesByNames(
+    [
+      selectedReport?.operatorName,
+      selectedReport?.qcInspectorName,
+      selectedReport?.returnReport?.approvedBy || selectedReport?.postedBy,
+    ],
+    isDetailOpen && !!selectedReport
+  );
   const [selectedReturn, setSelectedReturn] = React.useState<RejectReturnItem | null>(null);
   const [editBrontol, setEditBrontol] = React.useState<BrontolReportItem | null>(null);
   const [editMbb, setEditMbb] = React.useState<MeshBoltMonitoringItem | null>(null);
@@ -2100,21 +2110,51 @@ export default function BrontolAndReturnPage() {
                 <div>
                   <p className="text-muted-foreground">Operator Lantai</p>
                   <div className="h-12 flex items-center justify-center font-serif text-sm">
-                    {selectedReport.operatorName || "( ... )"}
+                    {showSignature && lookupSignature(brontolSignatures, selectedReport.operatorName) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={lookupSignature(brontolSignatures, selectedReport.operatorName) || ""}
+                        alt=""
+                        className="max-h-11 max-w-[140px] object-contain"
+                      />
+                    ) : null}
                   </div>
                   <p className="font-medium">{selectedReport.operatorName || "Operator"}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Pemeriksa QC</p>
                   <div className="h-12 flex items-center justify-center font-serif text-sm">
-                    {selectedReport.qcInspectorName || "( ... )"}
+                    {showSignature && lookupSignature(brontolSignatures, selectedReport.qcInspectorName) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={lookupSignature(brontolSignatures, selectedReport.qcInspectorName) || ""}
+                        alt=""
+                        className="max-h-11 max-w-[140px] object-contain"
+                      />
+                    ) : null}
                   </div>
                   <p className="font-medium">{selectedReport.qcInspectorName || "Quality Control"}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Kepala Produksi / QA</p>
                   <div className="h-12 flex items-center justify-center font-serif text-sm">
-                    ( Disetujui )
+                    {showSignature &&
+                    lookupSignature(
+                      brontolSignatures,
+                      selectedReport.returnReport?.approvedBy || selectedReport.postedBy
+                    ) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={
+                          lookupSignature(
+                            brontolSignatures,
+                            selectedReport.returnReport?.approvedBy || selectedReport.postedBy
+                          ) || ""
+                        }
+                        alt=""
+                        className="max-h-11 max-w-[140px] object-contain"
+                      />
+                    ) : null}
                   </div>
                   <p className="font-medium">QA / Kepala Produksi</p>
                 </div>
@@ -2133,6 +2173,15 @@ export default function BrontolAndReturnPage() {
           )}
 
           <GlobalModalFooter className="border-t pt-3">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none mr-auto print:hidden">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
             <Button variant="outline" onClick={() => window.print()} className="flex items-center gap-1">
               <Printer className="h-4 w-4" /> Cetak
             </Button>

@@ -54,6 +54,7 @@ interface DataTableProps<T> {
   pageSize?: number;
   mobileLayout?: "cards" | "scroll";
   stickyFirstColumn?: boolean;
+  compact?: boolean;
 }
 
 export function DataTable<T extends object>({
@@ -69,6 +70,7 @@ export function DataTable<T extends object>({
   pageSize = 8,
   mobileLayout = "cards",
   stickyFirstColumn = false,
+  compact = false,
 }: DataTableProps<T>) {
   const { t, isIndonesian } = useTranslation();
   const [search, setSearch] = React.useState("");
@@ -170,6 +172,7 @@ export function DataTable<T extends object>({
                     key={col.key}
                     className={cn(
                       col.align === "right" ? "text-right" : col.align === "center" ? "text-center" : "text-left",
+                      compact && "h-9 sm:h-9 px-2.5 sm:px-3 py-1.5 text-xs",
                       visibility,
                       sticky,
                       col.className
@@ -239,6 +242,11 @@ export function DataTable<T extends object>({
                             : col.align === "center"
                             ? "text-center"
                             : "text-left",
+                          compact &&
+                            (mobileLayout === "cards"
+                              ? "px-0 py-1.5 sm:px-0 sm:py-1.5 md:px-3 md:py-1.5"
+                              : "px-2 py-1.5 sm:px-2.5 sm:py-1.5 md:px-3 md:py-1.5"),
+                          compact && isActionCol && mobileLayout === "cards" && "pt-2 md:pt-1.5",
                           visibility,
                           sticky,
                           col.className

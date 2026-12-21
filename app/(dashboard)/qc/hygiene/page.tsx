@@ -27,6 +27,7 @@ import { errText, useReport } from "@/components/reports/report-ui";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { qcApi, PersonalHygieneCheckItem, CreateHygieneCheckInput } from "@/lib/api/qc";
 import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+import { useResolvedSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
@@ -43,6 +44,15 @@ export default function PersonalHygienePage() {
     () => qcApi.listHygieneChecks({ date: filterDate || undefined, line: filterLine || undefined }).then((r) => r.data || [])
   );
   const checks: PersonalHygieneCheckItem[] = rawChecks ?? [];
+  const [showSignature, setShowSignature] = React.useState(true);
+  const cphSignatures = useResolvedSignaturesByNames(
+    [
+      checks[0]?.picResponsible,
+      checks[0]?.monitorName || checks[0]?.inspectorName,
+      checks[0]?.qaVerifiedBy,
+    ],
+    checks.length > 0
+  );
 
   // Dialog State
   const [isOpen, setIsOpen] = React.useState(false);
@@ -330,7 +340,16 @@ export default function PersonalHygienePage() {
           title="Catatan Personal Hygiene (QC-027-CPH)"
           description="Pemeriksaan 8 indikator kebersihan personal karyawan produksi sesuai Form QC-027-CPH Revisi 01."
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
             <Button variant="outline" size="sm" onClick={() => exportCPHExcel(checks, filterDate?.slice(0, 7))} className="gap-1.5 text-xs">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
               Export Excel
@@ -522,22 +541,46 @@ export default function PersonalHygienePage() {
         <div className="grid grid-cols-3 mt-8 pt-4 text-center text-xs gap-4">
           <div>
             <p>Paraf Pelaksana:</p>
-            <div className="h-14 flex items-end justify-center font-bold underline">
-              ( {checks[0]?.picResponsible || "....................."} )
+            <div className="h-14 flex flex-col items-center justify-end font-bold underline">
+              {showSignature && lookupSignature(cphSignatures, checks[0]?.picResponsible) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lookupSignature(cphSignatures, checks[0]?.picResponsible) || ""}
+                  alt=""
+                  className="max-h-9 max-w-[120px] object-contain mb-0.5"
+                />
+              )}
+              <span>( {checks[0]?.picResponsible || "....................."} )</span>
             </div>
             <p className="text-[10px] text-gray-600">Penanggung Jawab Area</p>
           </div>
           <div>
             <p>Paraf Monitoring (QC):</p>
-            <div className="h-14 flex items-end justify-center font-bold underline">
-              ( {checks[0]?.monitorName || checks[0]?.inspectorName || "Tim QC"} )
+            <div className="h-14 flex flex-col items-center justify-end font-bold underline">
+              {showSignature && lookupSignature(cphSignatures, checks[0]?.monitorName || checks[0]?.inspectorName) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lookupSignature(cphSignatures, checks[0]?.monitorName || checks[0]?.inspectorName) || ""}
+                  alt=""
+                  className="max-h-9 max-w-[120px] object-contain mb-0.5"
+                />
+              )}
+              <span>( {checks[0]?.monitorName || checks[0]?.inspectorName || "Tim QC"} )</span>
             </div>
             <p className="text-[10px] text-gray-600">QC Inspector</p>
           </div>
           <div>
             <div>Diketahui Oleh (QA):</div>
-            <div className="h-14 flex items-end justify-center font-bold underline">
-              ( {checks[0]?.qaVerifiedBy || "QA"} )
+            <div className="h-14 flex flex-col items-center justify-end font-bold underline">
+              {showSignature && lookupSignature(cphSignatures, checks[0]?.qaVerifiedBy) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lookupSignature(cphSignatures, checks[0]?.qaVerifiedBy) || ""}
+                  alt=""
+                  className="max-h-9 max-w-[120px] object-contain mb-0.5"
+                />
+              )}
+              <span>( {checks[0]?.qaVerifiedBy || "QA"} )</span>
             </div>
             <p className="text-[10px] text-gray-600">Quality Assurance</p>
           </div>

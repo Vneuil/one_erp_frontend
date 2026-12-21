@@ -105,6 +105,9 @@ export interface PurchaseOrderItem {
   currency?: string;
   baseAmount?: number;
   createdByEmail?: string;
+  approvedById?: string | null;
+  approvedByName?: string;
+  approvedAt?: string;
   freightScheme?: string;
   freightCost?: number;
   additionalCost?: number;

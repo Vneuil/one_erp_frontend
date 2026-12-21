@@ -11,6 +11,8 @@ import { productsApi, ProductItem } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { useDocumentSignatures } from "@/hooks/use-document-signatures";
+import { useAppStore } from "@/stores/app-store";
 import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
 import { printElementViaIframe } from "@/lib/utils/print-document";
 
@@ -47,7 +49,23 @@ export default function QuotationPrintPage() {
   const [products, setProducts] = React.useState<ProductItem[]>([]);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [error, setError] = React.useState<string | null>(null);
-  const { company, logoUrl, signatureUrl } = useCompanyPrintAssets();
+  const { company, logoUrl } = useCompanyPrintAssets();
+  const currentUser = useAppStore((s) => s.currentUser);
+  const [showSignature, setShowSignature] = React.useState(true);
+  const fallbackSigner = React.useMemo(() => {
+    if (!quotation) return null;
+    if (quotation.createdById || quotation.createdByName) {
+      return { userId: quotation.createdById ?? null, name: quotation.createdByName || "" };
+    }
+    if (currentUser?.id) {
+      return { userId: currentUser.id, name: currentUser.name };
+    }
+    return null;
+  }, [quotation, currentUser?.id, currentUser?.name]);
+  const { primarySigner } = useDocumentSignatures({
+    enabled: !!quotation,
+    fallbackSigner,
+  });
   const printDocRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -157,7 +175,16 @@ export default function QuotationPrintPage() {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none">
+            <input
+              type="checkbox"
+              checked={showSignature}
+              onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Tampilkan Tanda Tangan
+          </label>
           <Button
             size="sm"
             onClick={() =>
@@ -334,10 +361,10 @@ export default function QuotationPrintPage() {
 
               {/* Signature image */}
               <div className="h-16 flex items-center pl-2 my-1 select-none">
-                {signatureUrl && (
+                {showSignature && primarySigner?.signatureUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={signatureUrl}
+                    src={primarySigner.signatureUrl}
                     alt="Signature"
                     className="h-14 w-auto object-contain"
                   />
@@ -345,7 +372,7 @@ export default function QuotationPrintPage() {
               </div>
               <div className="w-48 border-b border-black"></div>
               <p className="font-bold text-xs text-black mt-1 underline">
-                {company?.signerName || ""}
+                {primarySigner?.name || company?.signerName || ""}
               </p>
             </div>
           </div>

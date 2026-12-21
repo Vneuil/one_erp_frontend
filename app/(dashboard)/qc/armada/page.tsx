@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { exportCASExcel } from "@/lib/utils/export-qc-excel";
 import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -118,6 +119,7 @@ export default function SupplierArmadaPage() {
   const rejectedArmada = checks.filter((c) => c.overallStatus === "rejected").length;
 
   // Dialog State (Create / Edit)
+  const [showSignature, setShowSignature] = React.useState(true);
   const [isOpen, setIsOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<ArmadaCheckItem | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -299,6 +301,11 @@ export default function SupplierArmadaPage() {
       return;
     }
     const comp = await getDocumentCompanyHeader().catch(() => null);
+    const sigMap = showSignature
+      ? await resolveUserSignaturesByNames([item.qcName, item.qaName])
+      : new Map<string, string>();
+    const qcSig = showSignature ? lookupSignature(sigMap, item.qcName) : null;
+    const qaSig = showSignature ? lookupSignature(sigMap, item.qaName) : null;
     const certHtml = (comp?.certificationCodes || "")
       .split(/\r?\n|•|\//)
       .map((s) => s.trim())
@@ -350,7 +357,7 @@ export default function SupplierArmadaPage() {
           .catatan-box { font-size: 8pt; border: 1px solid #777; padding: 8px; margin-top: 15px; }
           .signatures { display: flex; justify-content: space-around; margin-top: 30px; }
           .sig-box { width: 180px; text-align: center; }
-          .sig-line { margin-top: 55px; border-bottom: 1px solid #000; }
+          .sig-line { height: 55px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #000; padding-bottom: 2px; }
           .rev { position: fixed; left: 0; right: 0; bottom: 0; text-align: center; font-size: 7.5pt; }
         </style>
       </head>
@@ -438,13 +445,13 @@ export default function SupplierArmadaPage() {
           <div class="sig-box">
             <div>Dibuat Oleh,</div>
             <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl. ${escHtml(item.checkDate)}</div>
-            <div class="sig-line"></div>
+            <div class="sig-line">${qcSig ? `<img src="${qcSig}" alt="" style="max-height:50px;max-width:150px;object-fit:contain;" />` : ""}</div>
             <div style="font-weight: bold; margin-top: 4px;">QC (${escHtml(item.qcName || "-")})</div>
           </div>
           <div class="sig-box">
             <div>Diverifikasi Oleh,</div>
             <div style="font-size: 8pt; color: #555; margin-top: 2px;">Tgl. ${escHtml(item.qaDate || item.checkDate)}</div>
-            <div class="sig-line"></div>
+            <div class="sig-line">${qaSig ? `<img src="${qaSig}" alt="" style="max-height:50px;max-width:150px;object-fit:contain;" />` : ""}</div>
             <div style="font-weight: bold; margin-top: 4px;">QA (${escHtml(item.qaName || "-")})</div>
           </div>
         </div>
@@ -627,7 +634,16 @@ export default function SupplierArmadaPage() {
         title="Checklist Armada Supplier (CAS)"
         description="Dokumen QC-007-CAS. 02 — Verifikasi keamanan muatan, deteksi barang mencurigakan, dan sanitasi armada pengangkut sebelum bongkar."
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+            <input
+              type="checkbox"
+              checked={showSignature}
+              onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Tampilkan Tanda Tangan
+          </label>
           <Button
             variant="outline"
             size="sm"
@@ -1275,14 +1291,25 @@ export default function SupplierArmadaPage() {
             </div>
 
             <GlobalModalFooter className="flex justify-between sm:justify-between">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 text-xs"
-                onClick={() => handlePrintSingleCheck(viewItem)}
-              >
-                <Printer className="h-3.5 w-3.5" /> Cetak Form
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+                  <input
+                    type="checkbox"
+                    checked={showSignature}
+                    onChange={(e) => setShowSignature(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  Tampilkan Tanda Tangan
+                </label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => handlePrintSingleCheck(viewItem)}
+                >
+                  <Printer className="h-3.5 w-3.5" /> Cetak Form
+                </Button>
+              </div>
               <Button variant="default" size="sm" onClick={() => setViewItem(null)}>
                 Tutup
               </Button>

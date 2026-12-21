@@ -30,6 +30,7 @@ import {
 import { exportPLKExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
+import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 import {
   useAlert,
   useConfirm,
@@ -130,6 +131,7 @@ export default function QCLabelInspectionPage() {
   const [editTarget, setEditTarget] = React.useState<PackagingLabelCheckItem | null>(null);
   const [viewReport, setViewReport] = React.useState<PackagingLabelCheckItem | null>(null);
   const [postingId, setPostingId] = React.useState<string | null>(null);
+  const [showSignature, setShowSignature] = React.useState(true);
 
   // Form States
   const today = new Date().toISOString().slice(0, 10);
@@ -350,6 +352,9 @@ export default function QCLabelInspectionPage() {
     const flatRows = listToPrint.flatMap((rep) =>
       (rep.items && rep.items.length > 0 ? rep.items : []).map((it) => ({ rep, it }))
     );
+    const sigMap = showSignature
+      ? await resolveUserSignaturesByNames(flatRows.map(({ rep, it }) => it.qcPicName || rep.qcInspectorName))
+      : new Map<string, string>();
     const minRows = Math.max(14, flatRows.length);
 
     const rowsHtml = Array.from({ length: minRows }, (_, idx) => {
@@ -381,7 +386,13 @@ export default function QCLabelInspectionPage() {
           <td style="text-align:center; border:1px solid #000; padding:2px;">${ck(it.isLineCheckPassed)}</td>
           <td style="text-align:center; border:1px solid #000; padding:2px; font-weight:bold;">${decisionLabel}</td>
           <td style="border:1px solid #000; padding:2px 3px;">${escHtml(it.notes || rep.notes || "")}</td>
-          <td style="text-align:center; border:1px solid #000; padding:2px;">${escHtml(it.qcPicName || rep.qcInspectorName || "")}</td>
+          <td style="text-align:center; border:1px solid #000; padding:2px;">${(() => {
+            const signerName = it.qcPicName || rep.qcInspectorName || "";
+            const sig = showSignature ? lookupSignature(sigMap, signerName) : null;
+            return sig
+              ? `<img src="${sig}" alt="" style="max-height:18px;max-width:42px;object-fit:contain;display:block;margin:0 auto;" />`
+              : escHtml(signerName);
+          })()}</td>
         </tr>
       `;
     }).join("");
@@ -483,7 +494,16 @@ export default function QCLabelInspectionPage() {
         title="Pemeriksaan Label Kemasan QC (PLK)"
         description="Formulir QC-016-PLK. 01 (Revisi 01 — Penambahan Line Check) untuk verifikasi kesesuaian label, kemasan, tanggal produksi/expired, allergen, dan line check sebelum masuk gudang produk jadi."
       >
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+            <input
+              type="checkbox"
+              checked={showSignature}
+              onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Tampilkan Tanda Tangan
+          </label>
           <Button
             variant="outline"
             size="sm"
@@ -1098,7 +1118,16 @@ export default function QCLabelInspectionPage() {
           }
           footer={
             <GlobalModalFooter className="flex justify-between sm:justify-between w-full">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+                  <input
+                    type="checkbox"
+                    checked={showSignature}
+                    onChange={(e) => setShowSignature(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  Tampilkan Tanda Tangan
+                </label>
                 <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => handlePrintDocument(viewReport)}>
                   <Printer className="h-3.5 w-3.5" /> Cetak QC-016-PLK
                 </Button>

@@ -52,6 +52,7 @@ export interface ApprovalStep {
   approverRole: string;
   stepName?: string;
   status: "pending" | "approved" | "rejected";
+  actedById?: string | null;
   actedByName?: string;
   actedAt?: string;
   comments?: string;

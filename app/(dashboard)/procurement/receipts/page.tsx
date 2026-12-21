@@ -2,9 +2,16 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Printer, FileSpreadsheet, Scale, Info, CheckCircle2, Eye } from "lucide-react";
+import { Plus, Printer, FileSpreadsheet, Scale, Info, CheckCircle2, Eye, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -566,20 +573,33 @@ export default function ReceiptsPage() {
       header: "No. LBM / GRN",
       sortable: true,
       render: (gr) => (
-        <div>
-          <span className="font-mono text-xs font-bold text-brand-primary">{gr.grNumber}</span>
-          <span className="block text-[10px] font-mono text-muted-foreground">{gr.documentCode || "GDG-001-LBM"}</span>
+        <div className="flex flex-col items-end md:items-start leading-none gap-0.5">
+          <button
+            type="button"
+            onClick={() => router.push(`/procurement/receipts/${gr.id}`)}
+            className="font-mono text-xs font-bold leading-[14px] text-brand-primary hover:underline cursor-pointer whitespace-nowrap"
+          >
+            {gr.grNumber}
+          </button>
+          <span className="text-[10px] leading-[12px] font-mono text-muted-foreground whitespace-nowrap">
+            {gr.documentCode || "GDG-001-LBM"}
+          </span>
         </div>
       ),
     },
     {
       key: "poNumber",
-      header: "Referensi PO & Surat Jalan",
+      header: "PO & Surat Jalan",
       render: (gr) => (
-        <div>
-          <span className="font-mono text-xs text-brand-indigo">{gr.poNumber}</span>
+        <div className="flex flex-col items-end md:items-start leading-none gap-0.5">
+          <span className="font-mono text-xs leading-[14px] text-brand-indigo whitespace-nowrap">{gr.poNumber}</span>
           {gr.deliveryNoteNo && (
-            <span className="block text-[11px] text-muted-foreground">SJ: {gr.deliveryNoteNo}</span>
+            <span
+              className="text-[10px] leading-[12px] text-muted-foreground md:max-w-[160px] md:truncate"
+              title={`SJ: ${gr.deliveryNoteNo}`}
+            >
+              SJ: {gr.deliveryNoteNo}
+            </span>
           )}
         </div>
       ),
@@ -588,65 +608,93 @@ export default function ReceiptsPage() {
       key: "vendorName",
       header: "Vendor",
       sortable: true,
-      render: (gr) => <span className="text-xs font-semibold text-foreground">{gr.vendorName}</span>,
+      render: (gr) => (
+        <span
+          className="block text-xs font-semibold leading-4 text-foreground md:max-w-[180px] xl:max-w-[240px] md:truncate"
+          title={gr.vendorName}
+        >
+          {gr.vendorName}
+        </span>
+      ),
     },
     {
       key: "receivedDate",
       header: "Tgl Kedatangan",
-      render: (gr) => <span className="text-xs text-muted-foreground">{gr.receivedDate}</span>,
+      render: (gr) => (
+        <span className="text-xs leading-4 text-muted-foreground whitespace-nowrap tabular-nums">
+          {gr.receivedDate}
+        </span>
+      ),
     },
     {
       key: "warehouse",
       header: "Gudang",
-      render: (gr) => <span className="text-xs text-foreground font-medium">{gr.warehouse}</span>,
+      render: (gr) => (
+        <span
+          className="block text-xs font-medium leading-4 text-foreground md:max-w-[150px] xl:max-w-[200px] md:truncate"
+          title={gr.warehouse}
+        >
+          {gr.warehouse}
+        </span>
+      ),
     },
     {
       key: "status",
       header: "Status QC",
-      render: (gr) => <StatusBadge status={gr.status} />,
+      render: (gr) => (
+        <div className="inline-flex whitespace-nowrap">
+          <StatusBadge status={gr.status} />
+        </div>
+      ),
     },
     {
       key: "actions",
       header: "Dokumen & Aksi",
       align: "right",
       render: (gr) => (
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1.5 flex-wrap md:flex-nowrap">
           <Button
             variant="outline"
             size="sm"
-            className="h-7 text-xs gap-1 text-indigo-700 hover:text-indigo-800 border-indigo-200 hover:bg-indigo-50"
+            className="h-7 px-2 text-xs gap-1 text-indigo-700 hover:text-indigo-800 border-indigo-200 hover:bg-indigo-50"
             onClick={() => router.push(`/procurement/receipts/${gr.id}`)}
             title="Buka Halaman Detail LBM & Timbangan Karung"
           >
-            <Eye className="h-3 w-3" /> Detail LBM
+            <Eye className="h-3.5 w-3.5" /> Detail
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs gap-1 text-emerald-700 hover:text-emerald-800 border-emerald-300 hover:bg-emerald-50"
-            onClick={() => handleExportExcel(gr)}
-            title="Download Berkas Excel LBM (.xlsx) Sesuai Format GDG-001"
-          >
-            <FileSpreadsheet className="h-3 w-3" /> Export Excel
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs gap-1 text-slate-700 hover:text-brand-primary"
-            onClick={() => handlePrintSupplierSlip(gr)}
-            title="Cetak Nota Tanda Terima untuk Supir/Vendor"
-          >
-            <Printer className="h-3 w-3" /> Nota Supplier
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs gap-1 text-slate-700 hover:text-brand-primary"
-            onClick={() => handlePrintDetailedLBM(gr)}
-            title="Cetak Laporan Resmi LBM GDG-001 sesuai format Excel referensi"
-          >
-            <Printer className="h-3 w-3" /> Cetak LBM
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs gap-1 text-slate-700 hover:text-brand-primary"
+                title="Menu Ekspor & Cetak Dokumen LBM"
+              >
+                <Printer className="h-3.5 w-3.5" /> Dokumen <ChevronDown className="h-3 w-3 opacity-70" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem
+                className="text-xs gap-2"
+                onClick={() => handleExportExcel(gr)}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" /> Export Excel (.xlsx)
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-xs gap-2"
+                onClick={() => handlePrintSupplierSlip(gr)}
+              >
+                <Printer className="h-3.5 w-3.5 text-slate-600" /> Nota Supplier
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-xs gap-2"
+                onClick={() => handlePrintDetailedLBM(gr)}
+              >
+                <Printer className="h-3.5 w-3.5 text-slate-600" /> Cetak LBM
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ),
     },
@@ -687,8 +735,9 @@ export default function ReceiptsPage() {
       <DataTable
         columns={columns}
         data={receipts}
-        searchKey="grNumber"
+        searchKeys={["grNumber", "poNumber", "vendorName", "deliveryNoteNo"]}
         searchPlaceholder="Cari nomor LBM, PO, atau vendor..."
+        compact
       />
 
       <GlobalModal

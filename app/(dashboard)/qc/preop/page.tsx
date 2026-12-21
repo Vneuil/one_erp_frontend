@@ -28,6 +28,7 @@ import { errText, useReport } from "@/components/reports/report-ui";
 import { qcApi, PreOpSanitationCheckItem, CreatePreOpCheckInput } from "@/lib/api/qc";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+import { useResolvedSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
@@ -78,6 +79,11 @@ export default function PreOpSanitationPage() {
     () => qcApi.listPreOpChecks({ date: filterDate || undefined, room: filterRoom || undefined }).then((r) => r.data || [])
   );
   const checks: PreOpSanitationCheckItem[] = rawChecks ?? [];
+  const [showSignature, setShowSignature] = React.useState(true);
+  const ssoSignatures = useResolvedSignaturesByNames(
+    [checks[0]?.inspectorName, checks[0]?.supervisorName],
+    checks.length > 0
+  );
 
   // Dialog State
   const [isOpen, setIsOpen] = React.useState(false);
@@ -374,7 +380,16 @@ export default function PreOpSanitationPage() {
           title="Sarana Produksi Sebelum Operasional (PRO-006-SSO)"
           description="Pemeriksaan sanitasi 5 area produksi & verifikasi Magnet Trap (>= 7000 Gauss / 700 mT) sesuai Form PRO-006-SSO Revisi 00."
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
             <Button variant="outline" size="sm" onClick={() => exportSSOExcel(checks, filterDate?.slice(0, 7))} className="gap-1.5 text-xs">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
               Export Excel
@@ -574,15 +589,31 @@ export default function PreOpSanitationPage() {
         <div className="grid grid-cols-2 mt-8 pt-4 text-center text-xs">
           <div>
             <p>Diperiksa Oleh (QC Inspector):</p>
-            <div className="h-16 flex items-end justify-center font-bold underline">
-              ( {checks[0]?.inspectorName || "Tim QC"} )
+            <div className="h-16 flex flex-col items-center justify-end font-bold underline">
+              {showSignature && lookupSignature(ssoSignatures, checks[0]?.inspectorName) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lookupSignature(ssoSignatures, checks[0]?.inspectorName) || ""}
+                  alt=""
+                  className="max-h-11 max-w-[140px] object-contain mb-0.5"
+                />
+              )}
+              <span>( {checks[0]?.inspectorName || "Tim QC"} )</span>
             </div>
             <p className="text-[10px] text-gray-600">QC & Food Safety Supervisor</p>
           </div>
           <div>
             <div>Disetujui Oleh (Kepala Bagian Produksi):</div>
-            <div className="h-16 flex items-end justify-center font-bold underline">
-              ( {checks[0]?.supervisorName || "Supervisor Produksi"} )
+            <div className="h-16 flex flex-col items-center justify-end font-bold underline">
+              {showSignature && lookupSignature(ssoSignatures, checks[0]?.supervisorName) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lookupSignature(ssoSignatures, checks[0]?.supervisorName) || ""}
+                  alt=""
+                  className="max-h-11 max-w-[140px] object-contain mb-0.5"
+                />
+              )}
+              <span>( {checks[0]?.supervisorName || "Supervisor Produksi"} )</span>
             </div>
             <p className="text-[10px] text-gray-600">Kepala Bagian Produksi</p>
           </div>

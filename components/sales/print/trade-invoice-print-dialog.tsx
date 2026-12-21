@@ -10,6 +10,8 @@ import { printElementViaIframe } from "@/lib/utils/print-document";
 import { TradeInvoice } from "@/lib/api/sales";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { useDocumentSignatures } from "@/hooks/use-document-signatures";
+import { useAppStore } from "@/stores/app-store";
 import { ProformaInvoicePrintView } from "./proforma-invoice-print-view";
 import { CommercialInvoicePrintView } from "./commercial-invoice-print-view";
 
@@ -24,14 +26,34 @@ export function TradeInvoicePrintDialog({
   onOpenChange,
   invoice,
 }: TradeInvoicePrintDialogProps) {
-  const { company, logoUrl, signatureUrl, bankAccounts, resolveBankAccount } =
+  const { company, logoUrl, bankAccounts, resolveBankAccount } =
     useCompanyPrintAssets();
+  const currentUser = useAppStore((s) => s.currentUser);
   const [customer, setCustomer] = React.useState<CustomerItem | null>(null);
   const [showOptions, setShowOptions] = React.useState(false);
   const [selectedBankId, setSelectedBankId] = React.useState<string>("");
   const [copyLabel, setCopyLabel] = React.useState<"ORIGINAL" | "COPY" | "">("ORIGINAL");
   const [showSignature, setShowSignature] = React.useState(true);
   const printDocRef = React.useRef<HTMLDivElement>(null);
+
+  const fallbackSigner = React.useMemo(() => {
+    if (!invoice) return null;
+    if (invoice.issuedById || invoice.issuedByName) {
+      return { userId: invoice.issuedById ?? null, name: invoice.issuedByName || invoice.issuedBy || "" };
+    }
+    if (invoice.createdById || invoice.createdByName) {
+      return { userId: invoice.createdById ?? null, name: invoice.createdByName || "" };
+    }
+    if (currentUser?.id) {
+      return { userId: currentUser.id, name: currentUser.name };
+    }
+    return null;
+  }, [invoice, currentUser?.id, currentUser?.name]);
+
+  const { primarySigner } = useDocumentSignatures({
+    enabled: open && !!invoice,
+    fallbackSigner,
+  });
 
   React.useEffect(() => {
     if (!open || !invoice) return;
@@ -77,7 +99,7 @@ export function TradeInvoicePrintDialog({
         invoice={invoice}
         company={company}
         logoUrl={logoUrl}
-        signatureUrl={signatureUrl}
+        signer={primarySigner}
         customer={customer}
         bankAccount={resolvedBank}
         copyLabel={copyLabel}
@@ -88,7 +110,7 @@ export function TradeInvoicePrintDialog({
         invoice={invoice}
         company={company}
         logoUrl={logoUrl}
-        signatureUrl={signatureUrl}
+        signer={primarySigner}
         customer={customer}
         bankAccount={resolvedBank}
         showSignature={showSignature}
@@ -118,6 +140,15 @@ export function TradeInvoicePrintDialog({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none mr-1">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
             <Button
               type="button"
               variant="outline"
@@ -200,18 +231,6 @@ export function TradeInvoicePrintDialog({
                 </select>
               </div>
             )}
-
-            <div className="flex items-end pb-1">
-              <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={showSignature}
-                  onChange={(e) => setShowSignature(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                Tampilkan Tanda Tangan Digital
-              </label>
-            </div>
           </div>
         )}
       </div>

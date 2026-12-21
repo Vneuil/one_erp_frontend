@@ -11,7 +11,6 @@ export interface ResolvedBankAccount extends BankAccountItem {
 export function useCompanyPrintAssets() {
   const [company, setCompany] = React.useState<CompanyProfile | null>(null);
   const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
-  const [signatureUrl, setSignatureUrl] = React.useState<string | null>(null);
   const [bankAccounts, setBankAccounts] = React.useState<ResolvedBankAccount[]>([]);
   const [loading, setLoading] = React.useState(true);
 
@@ -47,14 +46,10 @@ export function useCompanyPrintAssets() {
         }));
         setBankAccounts(merged);
 
-        const [lUrl, sUrl] = await Promise.all([
-          comp?.logoKey ? companiesApi.fetchLogoBlobUrl() : Promise.resolve(null),
-          comp?.signatureKey ? companiesApi.fetchSignatureBlobUrl() : Promise.resolve(null),
-        ]);
+        const lUrl = comp?.logoKey ? await companiesApi.fetchLogoBlobUrl() : null;
 
         if (!mounted) {
           if (lUrl) URL.revokeObjectURL(lUrl);
-          if (sUrl) URL.revokeObjectURL(sUrl);
           return;
         }
         if (lUrl) {
@@ -62,12 +57,6 @@ export function useCompanyPrintAssets() {
           setLogoUrl(lUrl);
         } else {
           setLogoUrl(null);
-        }
-        if (sUrl) {
-          createdUrls.push(sUrl);
-          setSignatureUrl(sUrl);
-        } else {
-          setSignatureUrl(null);
         }
       } finally {
         if (mounted) setLoading(false);
@@ -115,7 +104,6 @@ export function useCompanyPrintAssets() {
   return {
     company,
     logoUrl,
-    signatureUrl,
     bankAccounts,
     resolveBankAccount,
     loading,

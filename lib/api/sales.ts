@@ -178,6 +178,8 @@ export interface QuotationItem {
   parentQuotationNumber?: string;
   revisionNumber?: number;
   isSuperseded?: boolean;
+  createdById?: string | null;
+  createdByName?: string;
   createdAt?: string;
 }
 
@@ -329,6 +331,9 @@ export interface InvoiceItem {
   outstanding: number;
   status: string;
   createdByEmail?: string;
+  approvedById?: string | null;
+  approvedByName?: string;
+  approvedAt?: string;
   rejectionReason?: string;
   salesOrderId?: string | null;
   bankAccountId?: string | null;
@@ -799,7 +804,11 @@ export interface TradeInvoice {
   vatAmount: number;
   total: number;
   status: "draft" | "issued" | "cancelled";
+  createdById?: string | null;
+  createdByName?: string;
   issuedBy?: string;
+  issuedById?: string | null;
+  issuedByName?: string;
   issuedAt?: string;
   createdBy?: string;
   lines: TradeInvoiceLine[];

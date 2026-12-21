@@ -24,6 +24,7 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
+import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -113,11 +114,22 @@ const fmtDate = (d?: string) => {
   return `${day}/${m}/${y}`;
 };
 
-async function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[], month: string) {
+async function printCPPForm(
+  groups: { key: CPPSheetKey; rows: MetalCleaningItem[] }[],
+  month: string,
+  showSignature: boolean
+) {
   const w = window.open("", "_blank");
   if (!w) return;
   const companyHeader = await getDocumentCompanyHeader();
   const headerLeftHtml = formatHtmlHeaderLeft(companyHeader);
+  const qaNames = groups.map(({ rows }) => {
+    const lastQA = [...rows].reverse().find((x) => x.qaVerifiedBy || x.qcInspectorName);
+    return lastQA?.qaVerifiedBy || lastQA?.qcInspectorName || "";
+  });
+  const sigMap = showSignature
+    ? await resolveUserSignaturesByNames(qaNames)
+    : new Map<string, string>();
   const pages = groups
     .map(({ key, rows }) => {
       const minRows = 12;
@@ -166,7 +178,11 @@ async function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[
         </table>
         <div class="foot">
           <div class="notes"><b>Catatan :</b><br/> - Isi sebelum dan sesudah penggunaan alat<br/> - Bersihkan alat setiap selesai penggunaan<br/> - Jika ada temuan, catat hasil temuan, hasil analisa, dan tindakan yang dilakukan</div>
-          <div class="sign"><div>Diketahui Oleh:</div><div class="sp">Tgl. ${escapeHtml(fmtDate(lastQA?.qaVerifiedDate))}<br/>${escapeHtml(lastQA?.qaVerifiedBy || lastQA?.qcInspectorName)}</div><div><b>QA</b></div></div>
+          <div class="sign"><div>Diketahui Oleh:</div><div class="sp"><span>Tgl. ${escapeHtml(fmtDate(lastQA?.qaVerifiedDate))}</span>${(() => {
+            const qaName = lastQA?.qaVerifiedBy || lastQA?.qcInspectorName || "";
+            const qaSig = showSignature ? lookupSignature(sigMap, qaName) : null;
+            return qaSig ? `<img src="${qaSig}" alt="" style="max-height:22px;max-width:110px;object-fit:contain;" />` : "";
+          })()}<span>${escapeHtml(lastQA?.qaVerifiedBy || lastQA?.qcInspectorName)}</span></div><div><b>QA</b></div></div>
         </div>
         <div class="rev">Revisi 01</div>
       </section>`;
@@ -190,7 +206,7 @@ async function printCPPForm(groups: { key: CPPSheetKey; rows: MetalCleaningItem[
     .grid td.l { text-align: left; }
     .foot { display: flex; justify-content: space-between; margin-top: 8px; font-size: 9px; }
     .sign { width: 21%; text-align: center; }
-    .sign .sp { height: 46px; padding-top: 4px; }
+    .sign .sp { height: 46px; padding-top: 4px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
     .rev { text-align: center; font-size: 9px; margin-top: 8px; }
   </style></head><body>${pages}<script>window.onload=()=>{window.print();}</script></body></html>`);
   w.document.close();
@@ -204,6 +220,7 @@ export default function QCMetalDetectorPage() {
   const [month, setMonth] = React.useState<string>(new Date().toISOString().slice(0, 7));
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
+  const [showSignature, setShowSignature] = React.useState<boolean>(true);
 
   // Data states
   const [cleaningLogs, setCleaningLogs] = React.useState<MetalCleaningItem[]>([]);
@@ -416,7 +433,7 @@ export default function QCMetalDetectorPage() {
     const groups = keys
       .map((key) => ({ key, rows: filteredCleaningLogs.filter((l) => cppSheetKey(l) === key) }))
       .filter((g) => g.rows.length > 0 || cppSheet !== "all");
-    void printCPPForm(groups.length ? groups : [{ key: "MD", rows: [] }], month);
+    void printCPPForm(groups.length ? groups : [{ key: "MD", rows: [] }], month, showSignature);
   };
 
   const cppStatusBadge = (status: string) => {
@@ -543,12 +560,23 @@ export default function QCMetalDetectorPage() {
         title="Metal Detector CCP Control"
         description="Catatan pemakaian & pembersihan alat (PRO-007-CPP) & verifikasi rutin test piece sensor (VMD) untuk Critical Control Point keamanan pangan"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {activeTab === "cpp" ? (
-            <Button variant="outline" size="sm" onClick={handlePrintCPP} className="flex items-center gap-1.5">
-              <Printer className="h-4 w-4" />
-              Cetak Form
-            </Button>
+            <>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none print:hidden">
+                <input
+                  type="checkbox"
+                  checked={showSignature}
+                  onChange={(e) => setShowSignature(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                Tampilkan Tanda Tangan
+              </label>
+              <Button variant="outline" size="sm" onClick={handlePrintCPP} className="flex items-center gap-1.5">
+                <Printer className="h-4 w-4" />
+                Cetak Form
+              </Button>
+            </>
           ) : (
             <Button
               variant="outline"

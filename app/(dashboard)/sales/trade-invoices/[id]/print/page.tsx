@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { tradeInvoicesApi, TradeInvoice } from "@/lib/api/sales";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
+import { useDocumentSignatures } from "@/hooks/use-document-signatures";
+import { useAppStore } from "@/stores/app-store";
 import { ProformaInvoicePrintView } from "@/components/sales/print/proforma-invoice-print-view";
 import { CommercialInvoicePrintView } from "@/components/sales/print/commercial-invoice-print-view";
 import { printElementViaIframe } from "@/lib/utils/print-document";
@@ -19,11 +21,11 @@ export default function TradeInvoicePrintPage() {
   const {
     company,
     logoUrl,
-    signatureUrl,
     bankAccounts,
     resolveBankAccount,
     loading: assetsLoading,
   } = useCompanyPrintAssets();
+  const currentUser = useAppStore((s) => s.currentUser);
 
   const [invoice, setInvoice] = React.useState<TradeInvoice | null>(null);
   const [customer, setCustomer] = React.useState<CustomerItem | null>(null);
@@ -33,6 +35,25 @@ export default function TradeInvoicePrintPage() {
   const [copyLabel, setCopyLabel] = React.useState<"ORIGINAL" | "COPY" | "">("ORIGINAL");
   const [showSignature, setShowSignature] = React.useState(true);
   const printDocRef = React.useRef<HTMLDivElement>(null);
+
+  const fallbackSigner = React.useMemo(() => {
+    if (!invoice) return null;
+    if (invoice.issuedById || invoice.issuedByName) {
+      return { userId: invoice.issuedById ?? null, name: invoice.issuedByName || invoice.issuedBy || "" };
+    }
+    if (invoice.createdById || invoice.createdByName) {
+      return { userId: invoice.createdById ?? null, name: invoice.createdByName || "" };
+    }
+    if (currentUser?.id) {
+      return { userId: currentUser.id, name: currentUser.name };
+    }
+    return null;
+  }, [invoice, currentUser?.id, currentUser?.name]);
+
+  const { primarySigner } = useDocumentSignatures({
+    enabled: !!invoice,
+    fallbackSigner,
+  });
 
   React.useEffect(() => {
     if (!id) return;
@@ -136,13 +157,14 @@ export default function TradeInvoicePrintPage() {
             </select>
           )}
 
-          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700 select-none">
             <input
               type="checkbox"
               checked={showSignature}
               onChange={(e) => setShowSignature(e.target.checked)}
+              className="rounded border-slate-300"
             />
-            TTD Digital
+            Tampilkan Tanda Tangan
           </label>
 
           <Button
@@ -172,7 +194,7 @@ export default function TradeInvoicePrintPage() {
               invoice={invoice}
               company={company}
               logoUrl={logoUrl}
-              signatureUrl={signatureUrl}
+              signer={primarySigner}
               customer={customer}
               bankAccount={resolvedBank}
               copyLabel={copyLabel}
@@ -183,7 +205,7 @@ export default function TradeInvoicePrintPage() {
               invoice={invoice}
               company={company}
               logoUrl={logoUrl}
-              signatureUrl={signatureUrl}
+              signer={primarySigner}
               customer={customer}
               bankAccount={resolvedBank}
               showSignature={showSignature}

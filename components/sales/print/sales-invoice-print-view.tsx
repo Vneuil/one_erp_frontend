@@ -6,6 +6,7 @@ import { ProductItem } from "@/lib/api/products";
 import { CompanyProfile } from "@/lib/api/companies";
 import { CustomerItem } from "@/lib/api/customers";
 import { ResolvedBankAccount } from "@/hooks/use-company-print-assets";
+import { DocumentSigner } from "@/hooks/use-document-signatures";
 import { formatAccountingNumber, formatDocDateShort } from "@/lib/utils/document-format";
 import {
   terbilangCurrency,
@@ -19,7 +20,7 @@ interface SalesInvoicePrintViewProps {
   invoice: InvoiceItem;
   company: CompanyProfile | null;
   logoUrl?: string | null;
-  signatureUrl?: string | null;
+  signers?: DocumentSigner[];
   customer?: CustomerItem | null;
   salesOrder?: SalesOrderItem | null;
   products: ProductItem[];
@@ -32,7 +33,7 @@ export function SalesInvoicePrintView({
   invoice,
   company,
   logoUrl,
-  signatureUrl,
+  signers = [],
   customer,
   salesOrder,
   products,
@@ -321,26 +322,55 @@ export function SalesInvoicePrintView({
 
       {/* Signature */}
       <div className="mt-6 flex justify-end break-inside-avoid">
-        <div className="w-[220px] text-center">
-          <p>Hormat kami,</p>
-          {company?.name && <p className="font-bold">{company.name}</p>}
-          <div className="h-16 flex items-center justify-center">
-            {showSignature && signatureUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={signatureUrl}
-                alt="Signature"
-                className="max-h-14 max-w-[160px] object-contain"
-              />
-            ) : null}
+        {signers.length > 1 ? (
+          <div className="flex flex-wrap justify-end gap-8">
+            {signers.map((signer, idx) => (
+              <div key={`${signer.userId || signer.name}-${idx}`} className="w-[200px] text-center">
+                <p>{signer.title || "Disetujui oleh,"}</p>
+                {company?.name && <p className="font-bold">{company.name}</p>}
+                <div className="h-16 flex items-center justify-center">
+                  {showSignature && signer.signatureUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={signer.signatureUrl}
+                      alt={`Signature ${signer.name}`}
+                      className="max-h-14 max-w-[160px] object-contain"
+                    />
+                  ) : null}
+                </div>
+                <p className="font-bold border-t border-black pt-1 inline-block min-w-[160px]">
+                  {signer.name || company?.signerName || company?.name || ""}
+                </p>
+                {signer.title && (
+                  <p className="text-[10px] text-slate-600">{signer.title}</p>
+                )}
+              </div>
+            ))}
           </div>
-          <p className="font-bold border-t border-black pt-1 inline-block min-w-[160px]">
-            {company?.signerName || company?.name || ""}
-          </p>
-          {company?.signerTitle && (
-            <p className="text-[10px] text-slate-600">{company.signerTitle}</p>
-          )}
-        </div>
+        ) : (
+          <div className="w-[220px] text-center">
+            <p>Hormat kami,</p>
+            {company?.name && <p className="font-bold">{company.name}</p>}
+            <div className="h-16 flex items-center justify-center">
+              {showSignature && signers[0]?.signatureUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={signers[0].signatureUrl}
+                  alt="Signature"
+                  className="max-h-14 max-w-[160px] object-contain"
+                />
+              ) : null}
+            </div>
+            <p className="font-bold border-t border-black pt-1 inline-block min-w-[160px]">
+              {signers[0]?.name || company?.signerName || company?.name || ""}
+            </p>
+            {(signers[0]?.title || company?.signerTitle) && (
+              <p className="text-[10px] text-slate-600">
+                {signers[0]?.title || company?.signerTitle}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
