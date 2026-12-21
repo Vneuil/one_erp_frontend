@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api/client";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
@@ -10,10 +11,10 @@ interface BookInfo {
   welcomeMessage: string;
   successMessage: string;
   enableCheckout: boolean;
+  rules: string;
 }
 
-const EMPTY = { name: "", company: "", phone: "", email: "", purpose: "", meetWho: "", notes: "", website: "" };
-const PURPOSES = ["Meeting / Pertemuan", "Pengiriman / Antar Barang", "Interview", "Audit / Inspeksi", "Vendor / Supplier", "Lainnya"];
+const EMPTY = { name: "", idNumber: "", company: "", meetWho: "", purpose: "", phone: "", notes: "", hasAppointment: "" as "" | "yes" | "no", acknowledged: false, website: "" };
 
 /** Public guest book. No sign-in; the company is resolved from the key on the server. */
 export default function PublicGuestBookPage() {
@@ -69,7 +70,7 @@ export default function PublicGuestBookPage() {
     };
   }, [key]);
 
-  const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const set = (k: "name" | "idNumber" | "company" | "meetWho" | "purpose" | "phone" | "notes" | "website") => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setValues((v) => ({ ...v, [k]: e.target.value }));
 
   const submit = async (e: React.FormEvent) => {
@@ -80,7 +81,7 @@ export default function PublicGuestBookPage() {
       const res = await fetch(`${API_BASE_URL}/public/guestbook/${encodeURIComponent(key)}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, hasAppointment: values.hasAppointment === "yes" }),
       });
       let body: { error?: { message?: string }; data?: { checkoutToken?: string } } | null = null;
       try {
@@ -108,6 +109,7 @@ export default function PublicGuestBookPage() {
   return (
     <main className="min-h-screen bg-slate-50 flex items-start justify-center px-4 py-8">
       <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <Image src="/logo.png" alt="Manna" width={109} height={43} priority className="mb-4 h-10 w-auto object-contain" />
         {state === "loading" && <p className="text-sm text-slate-500">Memuat…</p>}
         {state === "missing" && <p className="text-sm text-slate-700">Buku tamu tidak ditemukan atau sudah tidak aktif.</p>}
         {state === "sent" && (
@@ -141,19 +143,31 @@ export default function PublicGuestBookPage() {
         {state === "ready" && info && (
           <form onSubmit={submit} className="space-y-3">
             <h1 className="text-lg font-bold text-slate-900">{info.name}</h1>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Form Kedatangan Tamu</p>
             <p className="text-sm text-slate-600">{info.welcomeMessage}</p>
-            <label className={label}>Nama *<input required className={field} value={values.name} onChange={set("name")} maxLength={255} autoComplete="name" /></label>
-            <label className={label}>Instansi / Perusahaan<input className={field} value={values.company} onChange={set("company")} maxLength={255} autoComplete="organization" /></label>
-            <label className={label}>No. Telepon / WhatsApp *<input required type="tel" inputMode="tel" className={field} value={values.phone} onChange={set("phone")} autoComplete="tel" /></label>
-            <label className={label}>Email<input type="email" className={field} value={values.email} onChange={set("email")} autoComplete="email" /></label>
-            <label className={label}>Keperluan
-              <select className={field} value={values.purpose} onChange={set("purpose")}>
-                <option value="">Pilih keperluan…</option>
-                {PURPOSES.map((p) => <option key={p}>{p}</option>)}
-              </select>
+            <label className={label}>Nama Pengunjung / Tamu *<input required className={field} value={values.name} onChange={set("name")} maxLength={255} autoComplete="name" /></label>
+            <label className={label}>No KTP / SIM *<input required className={field} value={values.idNumber} onChange={set("idNumber")} maxLength={50} inputMode="text" autoComplete="off" /></label>
+            <label className={label}>Nama Perusahaan<input className={field} value={values.company} onChange={set("company")} maxLength={255} autoComplete="organization" /></label>
+            <label className={label}>Nama yang ingin dikunjungi *<input required className={field} value={values.meetWho} onChange={set("meetWho")} maxLength={255} /></label>
+            <label className={label}>Keperluan *<textarea required rows={2} className={field} value={values.purpose} onChange={set("purpose")} maxLength={500} /></label>
+            <label className={label}>No. Telepon / WhatsApp<input type="tel" inputMode="tel" className={field} value={values.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
+            <label className={label}>Catatan<textarea rows={2} className={field} value={values.notes} onChange={set("notes")} maxLength={2000} /></label>
+            <fieldset className="space-y-1">
+              <legend className={label}>Sudah ada janji dengan yang dikunjungi? *</legend>
+              {([["yes", "Sudah"], ["no", "Belum"]] as const).map(([v, l]) => (
+                <label key={v} className="mr-4 inline-flex items-center gap-1.5 text-sm text-slate-700">
+                  <input type="radio" name="appt" required checked={values.hasAppointment === v} onChange={() => setValues((x) => ({ ...x, hasAppointment: v }))} />{l}
+                </label>
+              ))}
+            </fieldset>
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-bold text-slate-800 mb-1">Petunjuk dan Peraturan Memasuki Lingkungan</p>
+              <div className="max-h-48 overflow-y-auto whitespace-pre-line text-xs text-slate-700">{info.rules}</div>
+            </div>
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input type="checkbox" required className="mt-1" checked={values.acknowledged} onChange={(e) => setValues((x) => ({ ...x, acknowledged: e.target.checked }))} />
+              <span>Saya telah membaca dan mengetahui petunjuk dan peraturan di atas. *</span>
             </label>
-            <label className={label}>Ingin bertemu dengan<input className={field} value={values.meetWho} onChange={set("meetWho")} maxLength={255} /></label>
-            <label className={label}>Catatan<textarea rows={3} className={field} value={values.notes} onChange={set("notes")} maxLength={2000} /></label>
             {/* Honeypot: hidden from people, tempting to bots. */}
             <div aria-hidden="true" style={{ position: "absolute", left: "-10000px" }}>
               <label>Website<input tabIndex={-1} autoComplete="off" value={values.website} onChange={set("website")} /></label>

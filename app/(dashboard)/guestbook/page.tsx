@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { guestbookApi, GuestBookItem, GuestEntryItem } from "@/lib/api/guestbook";
+import { useAppStore } from "@/stores/app-store";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { useConfirm } from "@/components/shared/confirm-modal";
 
@@ -16,6 +17,7 @@ const td = "px-3 py-2 text-xs align-top";
 
 export default function GuestBookPage() {
   const confirm = useConfirm();
+  const currentUser = useAppStore((s) => s.currentUser);
   const { canCreate, canEdit, canDelete } = usePermission("guestbook");
   const [tab, setTab] = React.useState<"entries" | "qr">("entries");
   const [books, setBooks] = React.useState<GuestBookItem[]>([]);
@@ -69,8 +71,10 @@ export default function GuestBookPage() {
 
   const exportCsv = () => {
     const esc = (v: string) => `"${(v || "").replace(/"/g, '""')}"`;
-    const rows = [["Masuk", "Keluar", "Lokasi", "Nama", "Instansi", "Telepon", "Email", "Keperluan", "Bertemu", "Catatan"].join(",")].concat(
-      entries.map((e) => [new Date(e.visitedAt).toLocaleString("id-ID"), e.checkedOutAt ? new Date(e.checkedOutAt).toLocaleString("id-ID") : "", e.bookName, e.name, e.company, e.phone, e.email, e.purpose, e.meetWho, e.notes].map(esc).join(","))
+    const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("id-ID") : "");
+    const appr = { pending: "Menunggu", approved: "Disetujui", rejected: "Tidak setuju" } as const;
+    const rows = [["No", "Masuk", "Keluar", "Lokasi", "Nama", "No KTP/SIM", "Telepon", "Perusahaan", "Dikunjungi", "Keperluan", "Catatan", "Janji", "Persetujuan", "Disetujui oleh"].join(",")].concat(
+      entries.map((e) => [String(e.number), fmt(e.visitedAt), fmt(e.checkedOutAt), e.bookName, e.name, `'${e.idNumber}`, e.phone, e.company, e.meetWho, e.purpose, e.notes, e.hasAppointment ? "Sudah" : "Belum", appr[e.approval], e.approvedBy].map(esc).join(","))
     );
     const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -111,7 +115,7 @@ export default function GuestBookPage() {
         <div className="space-y-3">
           <Card className="border-border shadow-2xs">
             <CardContent className="p-3 grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
-              <label className="space-y-1 text-xs font-semibold sm:col-span-2">Cari<Input value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Nama, instansi, telepon, bertemu…" /></label>
+              <label className="space-y-1 text-xs font-semibold sm:col-span-2">Cari<Input value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Nama, KTP/SIM, perusahaan, telepon, dikunjungi…" /></label>
               <label className="space-y-1 text-xs font-semibold">Lokasi
                 <select value={bookId} onChange={(e) => { setPage(1); setBookId(e.target.value); }} className="flex h-9 w-full rounded-md border border-input bg-white px-3 text-xs">
                   <option value="">Semua</option>
@@ -130,23 +134,40 @@ export default function GuestBookPage() {
             <CardContent className="p-0">
               <table className="w-full text-left">
                 <thead className="bg-slate-50 text-[11px] uppercase text-muted-foreground">
-                  <tr>{["Masuk", "Keluar", "Nama", "Instansi", "Kontak", "Keperluan", "Bertemu", "Lokasi", ""].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+                  <tr>{["No", "Masuk", "Keluar", "Nama / KTP-SIM", "Perusahaan", "Keperluan", "Dikunjungi", "Janji", "Persetujuan", "Lokasi", ""].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {entries.length === 0 && <tr><td colSpan={9} className="px-3 py-8 text-center text-xs text-muted-foreground">Belum ada tamu.</td></tr>}
+                  {entries.length === 0 && <tr><td colSpan={11} className="px-3 py-8 text-center text-xs text-muted-foreground">Belum ada tamu.</td></tr>}
                   {entries.map((e) => (
                     <tr key={e.id} className="border-t border-border">
+                      <td className={td}>{e.number}</td>
                       <td className={td}>{new Date(e.visitedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</td>
                       <td className={td}>
                         {e.checkedOutAt ? new Date(e.checkedOutAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : canEdit ? (
                           <Button size="sm" variant="outline" disabled={busy} className="h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.checkoutEntry(e.id), "Tamu di-check-out.")}>Check-out</Button>
                         ) : "-"}
                       </td>
-                      <td className={`${td} font-semibold`}>{e.name}{e.notes && <div className="font-normal text-[11px] text-muted-foreground">{e.notes}</div>}</td>
+                      <td className={`${td} font-semibold`}>{e.name}<div className="font-normal text-[11px] text-muted-foreground">{e.idNumber}</div>{e.phone && <div className="font-normal text-[11px] text-muted-foreground">{e.phone}</div>}</td>
                       <td className={td}>{e.company || "-"}</td>
-                      <td className={td}>{e.phone}{e.email && <div className="text-[11px] text-muted-foreground">{e.email}</div>}</td>
-                      <td className={td}>{e.purpose || "-"}</td>
-                      <td className={td}>{e.meetWho || "-"}</td>
+                      <td className={td}>{e.purpose}{e.notes && <div className="text-[11px] text-muted-foreground">Catatan: {e.notes}</div>}</td>
+                      <td className={td}>{e.meetWho}</td>
+                      <td className={td}>{e.hasAppointment ? "Sudah" : "Belum"}</td>
+                      <td className={td}>
+                        {e.approval === "pending" ? (
+                          canEdit ? (
+                            <div className="flex gap-1">
+                              <Button size="sm" variant="outline" disabled={busy} className="h-7 px-2 text-[11px] text-emerald-700 border-emerald-200" onClick={() => run(() => guestbookApi.decide(e.id, "approved", currentUser.name), "Tamu disetujui.")}>Setuju</Button>
+                              <Button size="sm" variant="outline" disabled={busy} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200" onClick={() => run(() => guestbookApi.decide(e.id, "rejected", currentUser.name), "Tamu ditolak.")}>Tidak</Button>
+                            </div>
+                          ) : "Menunggu"
+                        ) : (
+                          <div>
+                            <span className={e.approval === "approved" ? "font-semibold text-emerald-700" : "font-semibold text-rose-600"}>{e.approval === "approved" ? "Disetujui" : "Tidak setuju"}</span>
+                            {e.approvedBy && <div className="text-[11px] text-muted-foreground">oleh {e.approvedBy}</div>}
+                            {canEdit && <button className="text-[11px] underline text-muted-foreground" onClick={() => run(() => guestbookApi.decide(e.id, "pending", ""))}>Reset</button>}
+                          </div>
+                        )}
+                      </td>
                       <td className={td}>{e.bookName}</td>
                       <td className={td}>
                         {canDelete && (
@@ -193,6 +214,19 @@ export default function GuestBookPage() {
                     <input readOnly value={url(b.key)} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-0 rounded border border-input bg-slate-50 px-2 py-1 text-[11px] font-mono" aria-label="Tautan buku tamu" />
                     <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(url(b.key)).then(() => setNotice("Tautan disalin."))} className="h-7 px-2 text-[11px]">Salin</Button>
                   </div>
+                  {canEdit && (
+                    <details className="text-[11px]">
+                      <summary className="cursor-pointer font-semibold text-muted-foreground">Ubah petunjuk &amp; peraturan</summary>
+                      <textarea
+                        key={b.id + b.rules}
+                        defaultValue={b.rules}
+                        rows={8}
+                        id={`rules-${b.id}`}
+                        className="mt-1 w-full rounded border border-input bg-white p-2 text-[11px]"
+                      />
+                      <Button size="sm" variant="outline" disabled={busy} className="mt-1 h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.updateBook(b.id, { rules: (document.getElementById(`rules-${b.id}`) as HTMLTextAreaElement).value }), "Peraturan disimpan.")}>Simpan peraturan</Button>
+                    </details>
+                  )}
                   <div className="flex flex-wrap gap-1.5">
                     <Button size="sm" variant="outline" onClick={() => printQr(b)} className="h-7 px-2 text-[11px] gap-1"><Printer className="h-3 w-3" />Cetak QR</Button>
                     {canEdit && <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => guestbookApi.updateBook(b.id, { enableCheckout: !b.enableCheckout }))} className="h-7 px-2 text-[11px]">{b.enableCheckout ? "Matikan check-out tamu" : "Aktifkan check-out tamu"}</Button>}
