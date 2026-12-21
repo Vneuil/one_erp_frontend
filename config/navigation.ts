@@ -325,6 +325,11 @@ export const navigationConfig: NavGroup[] = [
         icon: BookUser,
       },
       {
+        title: "Higiene Tamu",
+        href: "/guesthygiene",
+        icon: ClipboardCheck,
+      },
+      {
         title: "Pengaturan",
         icon: Settings,
         items: [
