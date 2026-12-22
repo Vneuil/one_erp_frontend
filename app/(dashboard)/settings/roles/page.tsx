@@ -12,11 +12,13 @@ import { PageHeader } from "@/components/shared/page-header";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { usePermission } from "@/lib/hooks/use-permission";
+import { useNavigationAccess } from "@/providers/navigation-access";
 
 export default function RolesSettingsPage() {
   const confirm = useConfirm();
   const alert = useAlert();
   const rbacPerm = usePermission("rbac");
+  const { refreshMenuAccess } = useNavigationAccess();
   const isSuperAdmin = rbacPerm.canCreate || rbacPerm.canEdit || rbacPerm.canDelete;
   const [roles, setRoles] = React.useState<RoleItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -132,6 +134,7 @@ export default function RolesSettingsPage() {
     if (!ok) return;
     try {
       await rbacApi.deleteRole(role.id);
+      refreshMenuAccess();
       loadRoles();
     } catch (err) {
       await alert({

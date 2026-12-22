@@ -294,7 +294,6 @@ export function Step1LBMInbound({
           .header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
           .title { font-size: 16px; font-weight: bold; margin: 0; }
           .badge { border: 1px solid #000; padding: 4px 8px; font-size: 12px; font-weight: bold; }
-          .confidential { background: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 8px; font-size: 11px; margin-bottom: 15px; text-align: center; font-weight: bold; }
           .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; margin-bottom: 15px; }
           table { width: 100%; border-collapse: collapse; margin-top: 15px; }
           th, td { border: 1px solid #ccc; padding: 8px; font-size: 12px; text-align: left; }
@@ -311,9 +310,6 @@ export function Step1LBMInbound({
             <div style="font-size: 12px; color: #555;">Gudang Bahan Baku & Penerimaan Inbound</div>
           </div>
           <div class="badge">FORM: GDG-001-LBM</div>
-        </div>
-        <div class="confidential">
-          DOKUMEN OPERASIONAL: INFORMASI HARGA PEMBELIAN DIRAHASIAKAN (CONFIDENTIAL PRICING)
         </div>
         <div class="meta-grid">
           <div><strong>Nomor Referensi PO:</strong> ${batch.poNo || "-"}</div>
@@ -675,17 +671,14 @@ export function Step1LBMInbound({
         {/* Database & Slip Print Action */}
         <Card className="border border-slate-200">
           <CardContent className="p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-rose-600" />
-                <h5 className="text-xs font-bold text-foreground">
-                  Dokumen Operasional GDG-001-LBM
-                </h5>
-              </div>
-              <Badge variant="destructive" className="text-[10px]">Confidential Pricing</Badge>
+            <div className="flex items-center gap-2">
+              <Printer className="h-4 w-4 text-slate-600" />
+              <h5 className="text-xs font-bold text-foreground">
+                Dokumen Operasional GDG-001-LBM
+              </h5>
             </div>
             <p className="text-xs text-muted-foreground">
-              Harga pembelian dirahasiakan dari dokumen supir dan staf timbang gudang.
+              Cetak slip tanda terima bahan baku atau simpan LBM ke database gudang.
             </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">

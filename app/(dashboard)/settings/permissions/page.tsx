@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { rbacApi, RoleItem, PermissionItem } from "@/lib/api/rbac";
+import { useNavigationAccess } from "@/providers/navigation-access";
 
 const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   sales: {
@@ -113,6 +114,7 @@ export default function PermissionsMatrixPage() {
 }
 
 function PermissionsMatrixContent() {
+  const { refreshMenuAccess } = useNavigationAccess();
   const searchParams = useSearchParams();
   const preselectedRoleId = searchParams.get("role");
 
@@ -265,6 +267,7 @@ function PermissionsMatrixContent() {
       });
 
       await rbacApi.setRolePermissions(selectedRoleId, payload);
+      refreshMenuAccess();
       setSaveMessage("Izin akses granular berhasil disimpan.");
       setTimeout(() => setSaveMessage(null), 3000);
     } catch (err) {

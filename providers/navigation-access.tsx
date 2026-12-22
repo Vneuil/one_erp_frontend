@@ -3,7 +3,7 @@
 import * as React from "react";
 import { navigationConfig, type NavGroup } from "@/config/navigation";
 import { apiClient } from "@/lib/api/client";
-import { rbacApi, type PermissionItem } from "@/lib/api/rbac";
+import { rbacApi, type MenuAccessUser, type PermissionItem } from "@/lib/api/rbac";
 import { useAppStore, type UserInfo, type CompanyInfo } from "@/stores/app-store";
 import { useTranslation } from "@/lib/i18n/translations";
 import {
@@ -17,7 +17,9 @@ import {
   canApproveModule,
   canViewPricesModule,
   canEditPricesModule,
+  buildMenuPicsIndex,
   type AccessAccount,
+  type MenuPicItem,
 } from "@/lib/navigation-access";
 
 interface AccessContextType {
@@ -31,6 +33,10 @@ interface AccessContextType {
   canApprove: (module: string) => boolean;
   canViewPrices: (module: string) => boolean;
   canEditPrices: (module: string) => boolean;
+  getRoutePics: (href: string) => MenuPicItem[];
+  getMenuItemPics: (title: string, href?: string) => MenuPicItem[];
+  menuPicsLoaded: boolean;
+  refreshMenuAccess: () => void;
   roleName: string | null;
   roleNames: string[];
   roleIds: string[];
@@ -47,6 +53,10 @@ const AccessContext = React.createContext<AccessContextType>({
   canApprove: () => false,
   canViewPrices: () => false,
   canEditPrices: () => false,
+  getRoutePics: () => [],
+  getMenuItemPics: () => [],
+  menuPicsLoaded: false,
+  refreshMenuAccess: () => {},
   roleName: null,
   roleNames: [],
   roleIds: [],
@@ -63,6 +73,13 @@ export function NavigationAccessProvider({ children }: { children: React.ReactNo
   const [ready, setReady] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
+  const [menuAccessUsers, setMenuAccessUsers] = React.useState<MenuAccessUser[]>([]);
+  const [menuPicsLoaded, setMenuPicsLoaded] = React.useState(false);
+  const [menuAccessVersion, setMenuAccessVersion] = React.useState(0);
+
+  const refreshMenuAccess = React.useCallback(() => {
+    setMenuAccessVersion((v) => v + 1);
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -121,6 +138,31 @@ export function NavigationAccessProvider({ children }: { children: React.ReactNo
     };
   }, [token, attempt, setUser, setCompany]);
 
+  React.useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    rbacApi
+      .getMenuAccess()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success && res.data?.users) {
+          setMenuAccessUsers(res.data.users);
+          setMenuPicsLoaded(true);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: sidebar keeps working even if PIC metadata fails to load.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, token, menuAccessVersion]);
+
+  const picsIndex = React.useMemo(
+    () => buildMenuPicsIndex(navigationConfig, menuAccessUsers),
+    [menuAccessUsers]
+  );
+
   const value = React.useMemo<AccessContextType>(
     () => ({
       navigation: filterNavigation(navigationConfig, permissions),
@@ -133,11 +175,17 @@ export function NavigationAccessProvider({ children }: { children: React.ReactNo
       canApprove: (module: string) => canApproveModule(module, account, permissions),
       canViewPrices: (module: string) => canViewPricesModule(module, account, permissions),
       canEditPrices: (module: string) => canEditPricesModule(module, account, permissions),
+      getRoutePics: (href: string) => picsIndex.byHref[href] ?? picsIndex.byHref[href.split("?")[0]] ?? [],
+      getMenuItemPics: (title: string, href?: string) =>
+        picsIndex.byItemTitle[title] ??
+        (href ? (picsIndex.byHref[href] ?? picsIndex.byHref[href.split("?")[0]] ?? []) : []),
+      menuPicsLoaded,
+      refreshMenuAccess,
       roleName: roleNames[0] ?? null,
       roleNames,
       roleIds,
     }),
-    [permissions, account, roleNames, roleIds]
+    [permissions, account, roleNames, roleIds, picsIndex, menuPicsLoaded, refreshMenuAccess]
   );
 
   if (failed)

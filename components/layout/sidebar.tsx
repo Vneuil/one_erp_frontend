@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
+import { MenuPicTooltip } from "@/components/layout/menu-pic-tooltip";
 import { translatedNavTitle } from "@/lib/i18n/navigation";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { useAppStore } from "@/stores/app-store";
@@ -34,7 +35,7 @@ const NAV_VIEW_OPTIONS: { id: NavViewMode; label: string; icon: React.ComponentT
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { navigation: navigationConfig } = useNavigationAccess();
+  const { navigation: navigationConfig, getRoutePics, getMenuItemPics, menuPicsLoaded } = useNavigationAccess();
   const { isCollapsed, toggleCollapse, isMobileOpen, setMobileOpen, setCollapsed } = useSidebarStore();
   const { currentCompany } = useAppStore();
   const navViewMode = useThemeStore((s) => s.preferences.navViewMode);
@@ -308,79 +309,91 @@ export function Sidebar() {
 
                     if (!hasChildren && item.href) {
                       return (
-                        <Link
+                        <MenuPicTooltip
                           key={item.title}
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          data-sidebar-tile={isItemActive ? "active" : "inactive"}
                           title={label}
-                          className={cn(
-                            "flex flex-col items-center justify-center rounded-lg border transition-all text-center group",
-                            navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
-                            isItemActive
-                              ? "bg-brand-primary text-white border-brand-primary shadow-xs"
-                              : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
-                          )}
+                          pics={getRoutePics(item.href)}
+                          loaded={menuPicsLoaded}
+                          side="right"
                         >
-                          <Icon
+                          <Link
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            data-sidebar-tile={isItemActive ? "active" : "inactive"}
                             className={cn(
-                              "shrink-0 transition-transform group-hover:scale-105",
-                              navViewMode === "tiles" ? "h-5 w-5" : "h-4.5 w-4.5",
-                              isItemActive ? "text-white" : "text-brand-primary"
-                            )}
-                          />
-                          <span
-                            className={cn(
-                              "leading-tight font-semibold line-clamp-2",
-                              navViewMode === "tiles" ? "text-[11px]" : "text-[9.5px]"
+                              "flex flex-col items-center justify-center rounded-lg border transition-all text-center group",
+                              navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
+                              isItemActive
+                                ? "bg-brand-primary text-white border-brand-primary shadow-xs"
+                                : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
                             )}
                           >
-                            {label}
-                          </span>
-                        </Link>
+                            <Icon
+                              className={cn(
+                                "shrink-0 transition-transform group-hover:scale-105",
+                                navViewMode === "tiles" ? "h-5 w-5" : "h-4.5 w-4.5",
+                                isItemActive ? "text-white" : "text-brand-primary"
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                "leading-tight font-semibold line-clamp-2",
+                                navViewMode === "tiles" ? "text-[11px]" : "text-[9.5px]"
+                              )}
+                            >
+                              {label}
+                            </span>
+                          </Link>
+                        </MenuPicTooltip>
                       );
                     }
 
                     return (
                       <React.Fragment key={item.title}>
-                        <button
-                          type="button"
-                          onClick={() => toggleGroup(item.title)}
-                          aria-expanded={!!isOpen}
-                          data-sidebar-tile={isItemActive || isOpen ? "active" : "inactive"}
+                        <MenuPicTooltip
                           title={label}
-                          className={cn(
-                            "flex flex-col items-center justify-center rounded-lg border transition-all text-center group cursor-pointer relative",
-                            navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
-                            isOpen
-                              ? "bg-brand-primary text-white border-brand-primary shadow-xs"
-                              : isItemActive
-                                ? "bg-brand-tint text-brand-primary border-brand-primary/40"
-                                : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
-                          )}
+                          pics={getMenuItemPics(item.title, item.href)}
+                          loaded={menuPicsLoaded}
+                          side="right"
                         >
-                          <Icon
+                          <button
+                            type="button"
+                            onClick={() => toggleGroup(item.title)}
+                            aria-expanded={!!isOpen}
+                            data-sidebar-tile={isItemActive || isOpen ? "active" : "inactive"}
                             className={cn(
-                              "shrink-0 transition-transform group-hover:scale-105",
-                              navViewMode === "tiles" ? "h-5 w-5" : "h-4.5 w-4.5",
-                              isOpen ? "text-white" : "text-brand-primary"
-                            )}
-                          />
-                          <span
-                            className={cn(
-                              "leading-tight font-semibold line-clamp-2",
-                              navViewMode === "tiles" ? "text-[11px]" : "text-[9.5px]"
+                              "flex flex-col items-center justify-center rounded-lg border transition-all text-center group cursor-pointer relative",
+                              navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
+                              isOpen
+                                ? "bg-brand-primary text-white border-brand-primary shadow-xs"
+                                : isItemActive
+                                  ? "bg-brand-tint text-brand-primary border-brand-primary/40"
+                                  : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
                             )}
                           >
-                            {label}
-                          </span>
-                          <ChevronDown
-                            className={cn(
-                              "h-2.5 w-2.5 absolute right-1 top-1 transition-transform opacity-70",
-                              isOpen && "rotate-180 opacity-100"
-                            )}
-                          />
-                        </button>
+                            <Icon
+                              className={cn(
+                                "shrink-0 transition-transform group-hover:scale-105",
+                                navViewMode === "tiles" ? "h-5 w-5" : "h-4.5 w-4.5",
+                                isOpen ? "text-white" : "text-brand-primary"
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                "leading-tight font-semibold line-clamp-2",
+                                navViewMode === "tiles" ? "text-[11px]" : "text-[9.5px]"
+                              )}
+                            >
+                              {label}
+                            </span>
+                            <ChevronDown
+                              className={cn(
+                                "h-2.5 w-2.5 absolute right-1 top-1 transition-transform opacity-70",
+                                isOpen && "rotate-180 opacity-100"
+                              )}
+                            />
+                          </button>
+                        </MenuPicTooltip>
 
                         {isOpen && hasChildren && (
                           <div
@@ -396,25 +409,33 @@ export function Sidebar() {
                               {item.items?.map((sub) => {
                                 const isSubActive =
                                   pathname === sub.href || pathname.startsWith(sub.href + "/");
+                                const subLabel = getTranslatedTitle(sub.title);
                                 return (
-                                  <Link
+                                  <MenuPicTooltip
                                     key={sub.href}
-                                    href={sub.href}
-                                    onClick={() => setMobileOpen(false)}
-                                    className={cn(
-                                      "flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-all",
-                                      isSubActive
-                                        ? "bg-brand-primary text-white font-semibold"
-                                        : "bg-white/70 text-foreground hover:bg-brand-tint hover:text-brand-primary"
-                                    )}
+                                    title={subLabel}
+                                    pics={getRoutePics(sub.href)}
+                                    loaded={menuPicsLoaded}
+                                    side="right"
                                   >
-                                    <span className="truncate">{getTranslatedTitle(sub.title)}</span>
-                                    {sub.badge && (
-                                      <span className="px-1 rounded text-[9px] bg-black/15 font-bold shrink-0">
-                                        {sub.badge}
-                                      </span>
-                                    )}
-                                  </Link>
+                                    <Link
+                                      href={sub.href}
+                                      onClick={() => setMobileOpen(false)}
+                                      className={cn(
+                                        "flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-all",
+                                        isSubActive
+                                          ? "bg-brand-primary text-white font-semibold"
+                                          : "bg-white/70 text-foreground hover:bg-brand-tint hover:text-brand-primary"
+                                      )}
+                                    >
+                                      <span className="truncate">{subLabel}</span>
+                                      {sub.badge && (
+                                        <span className="px-1 rounded text-[9px] bg-black/15 font-bold shrink-0">
+                                          {sub.badge}
+                                        </span>
+                                      )}
+                                    </Link>
+                                  </MenuPicTooltip>
                                 );
                               })}
                             </div>
@@ -436,69 +457,83 @@ export function Sidebar() {
                     const isCompact = !effectiveCollapsed && navViewMode === "compact";
 
                     if (!hasChildren && item.href) {
+                      const itemLabel = getTranslatedTitle(item.title);
                       return (
-                        <Link
+                        <MenuPicTooltip
                           key={item.title}
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={cn(
-                            "flex items-center gap-2.5 rounded-lg font-medium transition-all group",
-                            isCompact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
-                            isItemActive
-                              ? "bg-brand-tint text-brand-primary font-semibold shadow-xs"
-                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                            effectiveCollapsed && "justify-center px-2"
-                          )}
-                          title={getTranslatedTitle(item.title)}
+                          title={itemLabel}
+                          pics={getRoutePics(item.href)}
+                          loaded={menuPicsLoaded}
+                          side="right"
                         >
-                          <Icon
+                          <Link
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
                             className={cn(
-                              "shrink-0 transition-colors",
-                              isCompact ? "h-4 w-4" : "h-5 w-5",
-                              isItemActive ? "text-brand-primary" : "text-muted-foreground group-hover:text-foreground"
+                              "flex items-center gap-2.5 rounded-lg font-medium transition-all group",
+                              isCompact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
+                              isItemActive
+                                ? "bg-brand-tint text-brand-primary font-semibold shadow-xs"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                              effectiveCollapsed && "justify-center px-2"
                             )}
-                          />
-                          {!effectiveCollapsed && (
-                            <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
-                          )}
-                        </Link>
+                          >
+                            <Icon
+                              className={cn(
+                                "shrink-0 transition-colors",
+                                isCompact ? "h-4 w-4" : "h-5 w-5",
+                                isItemActive ? "text-brand-primary" : "text-muted-foreground group-hover:text-foreground"
+                              )}
+                            />
+                            {!effectiveCollapsed && (
+                              <span className="flex-1 truncate">{itemLabel}</span>
+                            )}
+                          </Link>
+                        </MenuPicTooltip>
                       );
                     }
 
+                    const itemLabel = getTranslatedTitle(item.title);
                     return (
                       <div key={item.title} className="space-y-0.5">
-                        <button
-                          type="button"
-                          onClick={() => toggleGroup(item.title)}
-                          aria-expanded={!effectiveCollapsed && !!isOpen}
-                          className={cn(
-                            "w-full flex items-center rounded-lg font-medium transition-all group cursor-pointer text-left",
-                            isCompact ? "px-2.5 py-1.5 text-xs gap-2.5" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
-                            isItemActive
-                              ? "text-brand-indigo font-semibold"
-                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                            effectiveCollapsed && "justify-center px-2"
-                          )}
-                          title={getTranslatedTitle(item.title)}
+                        <MenuPicTooltip
+                          title={itemLabel}
+                          pics={getMenuItemPics(item.title, item.href)}
+                          loaded={menuPicsLoaded}
+                          side="right"
                         >
-                          <Icon
+                          <button
+                            type="button"
+                            onClick={() => toggleGroup(item.title)}
+                            aria-expanded={!effectiveCollapsed && !!isOpen}
                             className={cn(
-                              "shrink-0 transition-colors",
-                              isCompact ? "h-4 w-4" : "h-5 w-5",
-                              isItemActive ? "text-brand-indigo" : "text-muted-foreground group-hover:text-foreground"
+                              "w-full flex items-center rounded-lg font-medium transition-all group cursor-pointer text-left",
+                              isCompact ? "px-2.5 py-1.5 text-xs gap-2.5" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
+                              isItemActive
+                                ? "text-brand-indigo font-semibold"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                              effectiveCollapsed && "justify-center px-2"
                             )}
-                          />
-                          {!effectiveCollapsed && (
-                            <>
-                              <span className="flex-1 truncate">{getTranslatedTitle(item.title)}</span>
-                              {isOpen ? (
-                                <ChevronDown className={cn("text-muted-foreground shrink-0", isCompact ? "h-3.5 w-3.5" : "h-4 w-4")} />
-                              ) : (
-                                <ChevronRight className={cn("text-muted-foreground shrink-0", isCompact ? "h-3.5 w-3.5" : "h-4 w-4")} />
+                          >
+                            <Icon
+                              className={cn(
+                                "shrink-0 transition-colors",
+                                isCompact ? "h-4 w-4" : "h-5 w-5",
+                                isItemActive ? "text-brand-indigo" : "text-muted-foreground group-hover:text-foreground"
                               )}
-                            </>
-                          )}
-                        </button>
+                            />
+                            {!effectiveCollapsed && (
+                              <>
+                                <span className="flex-1 truncate">{itemLabel}</span>
+                                {isOpen ? (
+                                  <ChevronDown className={cn("text-muted-foreground shrink-0", isCompact ? "h-3.5 w-3.5" : "h-4 w-4")} />
+                                ) : (
+                                  <ChevronRight className={cn("text-muted-foreground shrink-0", isCompact ? "h-3.5 w-3.5" : "h-4 w-4")} />
+                                )}
+                              </>
+                            )}
+                          </button>
+                        </MenuPicTooltip>
 
                         {/* Submenu items */}
                         {!effectiveCollapsed && isOpen && hasChildren && (
@@ -506,26 +541,34 @@ export function Sidebar() {
                             {item.items?.map((sub) => {
                               const isSubActive =
                                 pathname === sub.href || pathname.startsWith(sub.href + "/");
+                              const subLabel = getTranslatedTitle(sub.title);
                               return (
-                                <Link
+                                <MenuPicTooltip
                                   key={sub.href}
-                                  href={sub.href}
-                                  onClick={() => setMobileOpen(false)}
-                                  className={cn(
-                                    "flex items-center justify-between rounded-md font-medium transition-all",
-                                    isCompact ? "px-2 py-1 text-[11px]" : "px-2.5 py-2 sm:py-1.5 text-xs",
-                                    isSubActive
-                                      ? "bg-brand-tint text-brand-primary font-semibold"
-                                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                                  )}
+                                  title={subLabel}
+                                  pics={getRoutePics(sub.href)}
+                                  loaded={menuPicsLoaded}
+                                  side="right"
                                 >
-                                  <span className="truncate">{getTranslatedTitle(sub.title)}</span>
-                                  {sub.badge && (
-                                    <span className="px-1.5 py-0.2 rounded text-[10px] bg-brand-primary text-white font-bold">
-                                      {sub.badge}
-                                    </span>
-                                  )}
-                                </Link>
+                                  <Link
+                                    href={sub.href}
+                                    onClick={() => setMobileOpen(false)}
+                                    className={cn(
+                                      "flex items-center justify-between rounded-md font-medium transition-all",
+                                      isCompact ? "px-2 py-1 text-[11px]" : "px-2.5 py-2 sm:py-1.5 text-xs",
+                                      isSubActive
+                                        ? "bg-brand-tint text-brand-primary font-semibold"
+                                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                                    )}
+                                  >
+                                    <span className="truncate">{subLabel}</span>
+                                    {sub.badge && (
+                                      <span className="px-1.5 py-0.2 rounded text-[10px] bg-brand-primary text-white font-bold">
+                                        {sub.badge}
+                                      </span>
+                                    )}
+                                  </Link>
+                                </MenuPicTooltip>
                               );
                             })}
                           </div>

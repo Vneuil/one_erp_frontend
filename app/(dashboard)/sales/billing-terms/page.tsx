@@ -18,8 +18,8 @@ interface DraftTerm {
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const PRESETS: { name: string; terms: DraftTerm[] }[] = [
-  { name: "50% / 50%", terms: [{ label: "Uang muka", percent: 50, dueInDays: 0 }, { label: "Pelunasan", percent: 50, dueInDays: 30 }] },
-  { name: "30% / 40% / 30%", terms: [{ label: "Uang muka", percent: 30, dueInDays: 0 }, { label: "Progres", percent: 40, dueInDays: 30 }, { label: "Pelunasan", percent: 30, dueInDays: 60 }] },
+  { name: "A% / B%", terms: [{ label: "Uang muka", percent: 50, dueInDays: 0 }, { label: "Pelunasan", percent: 50, dueInDays: 30 }] },
+  { name: "A% / B% / C%", terms: [{ label: "Uang muka", percent: 30, dueInDays: 0 }, { label: "Progres", percent: 40, dueInDays: 30 }, { label: "Pelunasan", percent: 30, dueInDays: 60 }] },
   { name: "Lunas sekaligus", terms: [{ label: "Pelunasan", percent: 100, dueInDays: 30 }] },
 ];
 

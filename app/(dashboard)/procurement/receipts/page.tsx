@@ -325,10 +325,6 @@ export default function ReceiptsPage() {
             </tbody>
           </table>
 
-          <div style="font-size: 11px; color: #475569; background: #fffbeb; border: 1px solid #fef3c7; padding: 8px; border-radius: 4px; margin-bottom: 30px;">
-            <strong>Catatan Kepatuhan Finansial:</strong> Berat Netto Aktual pada nota ini merupakan dasar penagihan resmi (Invoice Purchase) dan pencatatan kartu stok gudang. Harga nominal dilindungi oleh ketentuan Confidential Pricing.
-          </div>
-
           <div class="signatures">
             <div>
               <div style="font-size: 11px; color: #64748b;">Pengirim / Supir Vendor</div>

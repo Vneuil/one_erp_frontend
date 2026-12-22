@@ -12,6 +12,7 @@ import { TeladanCongratsPopup } from "@/components/hris/teladan-congrats-popup";
 import { ThemeSync } from "@/components/layout/theme-sync";
 import { ThemePersonalizerModal } from "@/components/layout/theme-personalizer";
 import { AppsLauncherModal } from "@/components/layout/apps-launcher";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
 import { QueryProvider } from "@/providers/query-provider";
 import { useSidebarStore } from "@/stores/sidebar-store";
@@ -56,6 +57,7 @@ export default function DashboardLayout({
 
   return (
     <QueryProvider>
+      <TooltipProvider delayDuration={200} skipDelayDuration={100}>
       <NavigationAccessProvider>
       <div data-app-shell className="min-h-screen bg-[#fafafc] text-foreground flex">
         <ThemeSync />
@@ -93,6 +95,7 @@ export default function DashboardLayout({
         <MobileBottomNav />
       </div>
     </NavigationAccessProvider>
+    </TooltipProvider>
     </QueryProvider>
   );
 }

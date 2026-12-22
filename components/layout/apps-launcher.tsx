@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { useNavigationAccess } from "@/providers/navigation-access";
+import { MenuPicTooltip } from "@/components/layout/menu-pic-tooltip";
 import { translatedNavTitle } from "@/lib/i18n/navigation";
 import { useTranslation } from "@/lib/i18n/translations";
 import { useThemeStore } from "@/stores/theme-store";
@@ -57,7 +58,7 @@ export function AppsMenuGrid({
   maxItems?: number;
   compactHeader?: boolean;
 }) {
-  const { navigation } = useNavigationAccess();
+  const { navigation, getRoutePics, menuPicsLoaded } = useNavigationAccess();
   const { t, isIndonesian } = useTranslation();
   const viewMode = useThemeStore((s) => s.preferences.launcherViewMode);
   const updatePreferences = useThemeStore((s) => s.updatePreferences);
@@ -206,32 +207,39 @@ export function AppsMenuGrid({
             const Icon = item.icon;
             const gradient = TILE_PALETTES[item.groupIndex % TILE_PALETTES.length];
             return (
-              <Link
+              <MenuPicTooltip
                 key={item.key}
-                href={item.href}
-                onClick={onNavigate}
-                className={cn(
-                  "group relative flex flex-col justify-between rounded-xl bg-gradient-to-br p-4 text-white shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 min-h-[104px]",
-                  gradient
-                )}
+                title={item.title}
+                pics={getRoutePics(item.href)}
+                loaded={menuPicsLoaded}
+                side="top"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="rounded-lg bg-white/20 p-2 backdrop-blur-xs">
-                    <Icon className="h-5 w-5 text-white" />
-                  </div>
-                  {item.badge && (
-                    <span className="rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-bold">
-                      {item.badge}
-                    </span>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    "group relative flex flex-col justify-between rounded-xl bg-gradient-to-br p-4 text-white shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 min-h-[104px]",
+                    gradient
                   )}
-                </div>
-                <div className="mt-3 min-w-0">
-                  <div className="text-sm font-bold leading-tight line-clamp-1">{item.title}</div>
-                  <div className="text-[11px] text-white/80 truncate mt-0.5">
-                    {item.parentTitle ? `${item.group} · ${item.parentTitle}` : item.group}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="rounded-lg bg-white/20 p-2 backdrop-blur-xs">
+                      <Icon className="h-5 w-5 text-white" />
+                    </div>
+                    {item.badge && (
+                      <span className="rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-bold">
+                        {item.badge}
+                      </span>
+                    )}
                   </div>
-                </div>
-              </Link>
+                  <div className="mt-3 min-w-0">
+                    <div className="text-sm font-bold leading-tight line-clamp-1">{item.title}</div>
+                    <div className="text-[11px] text-white/80 truncate mt-0.5">
+                      {item.parentTitle ? `${item.group} · ${item.parentTitle}` : item.group}
+                    </div>
+                  </div>
+                </Link>
+              </MenuPicTooltip>
             );
           })}
         </div>
@@ -241,24 +249,31 @@ export function AppsMenuGrid({
             const Icon = item.icon;
             const gradient = TILE_PALETTES[item.groupIndex % TILE_PALETTES.length];
             return (
-              <Link
+              <MenuPicTooltip
                 key={item.key}
-                href={item.href}
-                onClick={onNavigate}
-                className="group flex flex-col items-center gap-2 rounded-xl border border-transparent p-3 text-center transition-all hover:border-border hover:bg-muted/60"
+                title={item.title}
+                pics={getRoutePics(item.href)}
+                loaded={menuPicsLoaded}
+                side="top"
               >
-                <div
-                  className={cn(
-                    "flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-sm transition-transform group-hover:scale-105",
-                    gradient
-                  )}
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  className="group flex flex-col items-center gap-2 rounded-xl border border-transparent p-3 text-center transition-all hover:border-border hover:bg-muted/60"
                 >
-                  <Icon className="h-6 w-6" />
-                </div>
-                <span className="text-[11px] font-semibold leading-tight text-foreground line-clamp-2">
-                  {item.title}
-                </span>
-              </Link>
+                  <div
+                    className={cn(
+                      "flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-sm transition-transform group-hover:scale-105",
+                      gradient
+                    )}
+                  >
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <span className="text-[11px] font-semibold leading-tight text-foreground line-clamp-2">
+                    {item.title}
+                  </span>
+                </Link>
+              </MenuPicTooltip>
             );
           })}
         </div>
@@ -267,22 +282,29 @@ export function AppsMenuGrid({
           {filtered.map((item) => {
             const Icon = item.icon;
             return (
-              <Link
+              <MenuPicTooltip
                 key={item.key}
-                href={item.href}
-                onClick={onNavigate}
-                className="flex items-center gap-3 rounded-xl border border-border bg-white p-3 transition-all hover:border-brand-primary/50 hover:bg-brand-tint/40"
+                title={item.title}
+                pics={getRoutePics(item.href)}
+                loaded={menuPicsLoaded}
+                side="top"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
-                  <Icon className="h-4.5 w-4.5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-bold text-foreground">{item.title}</div>
-                  <div className="truncate text-[11px] text-muted-foreground">
-                    {item.parentTitle ? `${item.group} › ${item.parentTitle}` : item.group}
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-white p-3 transition-all hover:border-brand-primary/50 hover:bg-brand-tint/40"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
+                    <Icon className="h-4.5 w-4.5" />
                   </div>
-                </div>
-              </Link>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold text-foreground">{item.title}</div>
+                    <div className="truncate text-[11px] text-muted-foreground">
+                      {item.parentTitle ? `${item.group} › ${item.parentTitle}` : item.group}
+                    </div>
+                  </div>
+                </Link>
+              </MenuPicTooltip>
             );
           })}
         </div>
@@ -302,14 +324,21 @@ export function AppsMenuGrid({
                 return (
                   <tr key={item.key} className="hover:bg-brand-tint/40 transition-colors">
                     <td className="px-3 py-2">
-                      <Link
-                        href={item.href}
-                        onClick={onNavigate}
-                        className="flex items-center gap-2 font-semibold text-foreground hover:text-brand-primary"
+                      <MenuPicTooltip
+                        title={item.title}
+                        pics={getRoutePics(item.href)}
+                        loaded={menuPicsLoaded}
+                        side="top"
                       >
-                        <Icon className="h-3.5 w-3.5 text-brand-primary shrink-0" />
-                        <span>{item.title}</span>
-                      </Link>
+                        <Link
+                          href={item.href}
+                          onClick={onNavigate}
+                          className="flex items-center gap-2 font-semibold text-foreground hover:text-brand-primary"
+                        >
+                          <Icon className="h-3.5 w-3.5 text-brand-primary shrink-0" />
+                          <span>{item.title}</span>
+                        </Link>
+                      </MenuPicTooltip>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">
                       {item.parentTitle ? `${item.group} › ${item.parentTitle}` : item.group}

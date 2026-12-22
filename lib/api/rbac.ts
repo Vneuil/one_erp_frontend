@@ -44,6 +44,17 @@ export interface MyPermissionsResponse {
   isFullAccess: boolean;
 }
 
+export interface MenuAccessUser {
+  id: string;
+  name: string;
+  isFullAccess: boolean;
+  viewableModules: string[];
+}
+
+export interface CompanyMenuAccessResponse {
+  users: MenuAccessUser[];
+}
+
 export const rbacApi = {
   listRoles: async (): Promise<ApiResponse<RoleItem[]>> => apiClient<RoleItem[]>("/rbac/roles"),
 
@@ -61,6 +72,9 @@ export const rbacApi = {
 
   getMyPermissions: async (): Promise<ApiResponse<MyPermissionsResponse>> =>
     apiClient<MyPermissionsResponse>("/rbac/my-permissions"),
+
+  getMenuAccess: async (): Promise<ApiResponse<CompanyMenuAccessResponse>> =>
+    apiClient<CompanyMenuAccessResponse>("/rbac/menu-access"),
 
   setRolePermissions: async (id: string, permissions: PermissionItem[]): Promise<ApiResponse<PermissionItem[]>> =>
     apiClient<PermissionItem[]>(`/rbac/roles/${id}/permissions`, {

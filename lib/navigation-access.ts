@@ -1,5 +1,5 @@
 import type { NavGroup } from "@/config/navigation";
-import type { PermissionItem } from "@/lib/api/rbac";
+import type { MenuAccessUser, PermissionItem } from "@/lib/api/rbac";
 
 // API path segments mirror the backend RBAC middleware, including legacy exemptions.
 const routeModules: Record<string, string[]> = {
@@ -9,7 +9,7 @@ const routeModules: Record<string, string[]> = {
   "/master-data/products": ["product"], "/master-data/categories-units": ["product-categories", "units-of-measure"],
   "/master-data/certifications": ["product"], "/master-data/currencies": ["finance"],
   "/master-data/pricing-terms": ["payment-terms", "customer-types", "tax-rates"],
-  "/master-data/customers": ["customers"], "/master-data/suppliers": ["suppliers"], "/master-data/supplier-certificates": ["suppliers"], "/master-data/certification-bodies": ["suppliers"],
+  "/master-data/customers": ["customers"], "/master-data/suppliers": ["suppliers"], "/master-data/supplier-codes": ["suppliers"], "/master-data/supplier-certificates": ["suppliers"], "/master-data/certification-bodies": ["suppliers"],
   "/master-data/salesmen": ["salesmen"], "/master-data/warehouses": ["warehouse"],
   "/master-data/shipping-methods": ["shipping-methods"],
   "/tools/chat": ["collaboration"], "/tools/drive": ["collaboration"],
@@ -40,6 +40,7 @@ const moduleParentFallback: Record<string, string> = {
 const moduleAliases: Record<string, string> = {
   products: "product",
   warehouses: "warehouse",
+  reports: "report",
 };
 
 function findPermission(permissions: PermissionItem[] | null | undefined, module: string): PermissionItem | undefined {
@@ -74,10 +75,78 @@ const exempt = [
   "/hrm/team-approvals",
 ];
 
+export interface MenuPicItem {
+  id: string;
+  name: string;
+}
+
 export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {
-  if (permissions === null || exempt.includes(href)) return true;
-  const modules = routeModules[href] ?? [href.split("/")[1]];
+  const cleanHref = href.split("?")[0];
+  if (permissions === null || exempt.includes(cleanHref)) return true;
+  const modules = routeModules[cleanHref] ?? [cleanHref.split("/")[1]];
   return modules.every((module) => Boolean(findPermission(permissions, module)?.canView));
+}
+
+export function userCanViewRoute(href: string, user: MenuAccessUser): boolean {
+  const cleanHref = href.split("?")[0];
+  if (user.isFullAccess || exempt.includes(cleanHref)) return true;
+  const viewable = new Set(user.viewableModules ?? []);
+  const modules = routeModules[cleanHref] ?? [cleanHref.split("/")[1]];
+  return modules.every((module) => {
+    const canonical = moduleAliases[module] ?? module;
+    if (viewable.has(canonical) || viewable.has(module)) return true;
+    const parent = moduleParentFallback[canonical];
+    return Boolean(parent && viewable.has(parent));
+  });
+}
+
+function sortPics(items: MenuPicItem[]): MenuPicItem[] {
+  return [...items].sort((a, b) =>
+    a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.name.localeCompare(b.name)
+  );
+}
+
+export function buildMenuPicsIndex(
+  navigation: NavGroup[],
+  users: MenuAccessUser[],
+): { byHref: Record<string, MenuPicItem[]>; byItemTitle: Record<string, MenuPicItem[]> } {
+  const byHref: Record<string, MenuPicItem[]> = {};
+  const byItemTitle: Record<string, MenuPicItem[]> = {};
+
+  const resolveHref = (href: string): MenuPicItem[] => {
+    const cleanHref = href.split("?")[0];
+    if (byHref[href]) return byHref[href];
+    if (byHref[cleanHref]) {
+      byHref[href] = byHref[cleanHref];
+      return byHref[cleanHref];
+    }
+    const matched = sortPics(
+      users
+        .filter((u) => userCanViewRoute(cleanHref, u))
+        .map((u) => ({ id: u.id, name: u.name }))
+    );
+    byHref[cleanHref] = matched;
+    byHref[href] = matched;
+    return matched;
+  };
+
+  for (const group of navigation) {
+    for (const item of group.items) {
+      if (item.items && item.items.length > 0) {
+        const union = new Map<string, MenuPicItem>();
+        for (const sub of item.items) {
+          for (const pic of resolveHref(sub.href)) {
+            if (!union.has(pic.id)) union.set(pic.id, pic);
+          }
+        }
+        byItemTitle[item.title] = sortPics(Array.from(union.values()));
+      } else if (item.href) {
+        byItemTitle[item.title] = resolveHref(item.href);
+      }
+    }
+  }
+
+  return { byHref, byItemTitle };
 }
 
 export function filterNavigation(navigation: NavGroup[], permissions: PermissionItem[] | null): NavGroup[] {

@@ -14,9 +14,11 @@ import { authApi } from "@/lib/api/auth";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { MultiRoleSelect } from "@/components/shared/multi-role-select";
+import { useNavigationAccess } from "@/providers/navigation-access";
 
 export default function UsersSettingsPage() {
   const alert = useAlert();
+  const { refreshMenuAccess } = useNavigationAccess();
   const [users, setUsers] = React.useState<UserItem[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [roles, setRoles] = React.useState<RoleItem[]>([]);
@@ -118,6 +120,7 @@ export default function UsersSettingsPage() {
   const handleAssignRoles = async (userId: string, nextRoleIds: string[]) => {
     try {
       await usersApi.assignRoles(userId, nextRoleIds);
+      refreshMenuAccess();
       fetchUsers();
     } catch (err) {
       await alert(err instanceof Error ? err.message : "Gagal mengubah role.");
@@ -127,6 +130,7 @@ export default function UsersSettingsPage() {
   const handleToggleActive = async (u: UserItem) => {
     try {
       await usersApi.update(u.id, { isActive: !u.isActive });
+      refreshMenuAccess();
       fetchUsers();
     } catch (err) {
       await alert(err instanceof Error ? err.message : "Gagal memperbarui status akun.");
@@ -147,6 +151,7 @@ export default function UsersSettingsPage() {
         role,
         ...(roleIds.length > 0 ? { roleIds, roleId: roleIds[0] } : {}),
       });
+      refreshMenuAccess();
       fetchUsers();
       setIsInviteOpen(false);
       setName("");
