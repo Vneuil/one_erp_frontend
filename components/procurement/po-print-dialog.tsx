@@ -228,6 +228,21 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
         <span className="italic">{terbilangCurrency(po.totalAmount, po.currency)}</span>
       </div>
 
+      {/* Termin bertahap */}
+      {po.paymentSchedule && po.paymentSchedule.length > 0 && (
+        <div className="mt-3 text-xs text-black">
+          <p className="font-bold">Term of Payment :</p>
+          <ul>
+            {po.paymentSchedule.map((step, i) => (
+              <li key={i}>
+                {step.label} {step.percent}% : {Math.round((po.totalAmount * step.percent) / 100).toLocaleString("en-US")}
+                {step.dueDate ? ` (jatuh tempo ${formatTanggalIndonesia(step.dueDate)})` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Notes / NB */}
       {(po.qualityNotes || po.freightScheme || po.notes) && (
         <div className="mt-6 text-xs text-black space-y-1">

@@ -28,6 +28,8 @@ import {
   customerPosApi,
   TradeInvoice,
   TradeKind,
+  TRADE_KIND_LABEL,
+  isContractKind,
   SalesOrderItem,
   QuotationItem,
 } from "@/lib/api/sales";
@@ -161,10 +163,11 @@ export default function TradeInvoicesPage() {
     Promise.all([
       tradeInvoicesApi.list({ kind: tab, perPage: 100 }),
       tradeInvoicesApi.list({ kind: "PI", perPage: 100 }),
+      tradeInvoicesApi.list({ kind: "SC", perPage: 100 }),
     ])
-      .then(([cur, pis]) => {
+      .then(([cur, pis, scs]) => {
         setItems(cur.data || []);
-        setAllPi(pis.data || []);
+        setAllPi([...(pis.data || []), ...(scs.data || [])]);
         setError(null);
       })
       .catch((e) =>
@@ -302,7 +305,7 @@ export default function TradeInvoicesPage() {
     setEditingId(null);
     setCopyPiId("");
     setTab(kind);
-    setSource(fromPi ? "pi" : kind === "PI" ? "po" : "order");
+    setSource(fromPi ? "pi" : isContractKind(kind) ? "po" : "order");
     setPoCustomerId(fromPi?.customerId || "");
     setCustomerNameInput(fromPi?.customerName || "");
     setContactPerson(fromPi?.contactPerson || "");
@@ -768,7 +771,7 @@ export default function TradeInvoicesPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Proforma / Commercial Invoice (PI/CI)"
+          title="PI / Sales Contract / Commercial Invoice"
           description="Menu ini khusus superadmin, admin, tim sales, dan akuntan."
         />
         <div
@@ -912,8 +915,8 @@ export default function TradeInvoicesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Proforma / Commercial Invoice (PI/CI)"
-        description="Catat PO Masuk dari pembeli untuk terbitkan Proforma Invoice (PI) & tagih DP (0-100%), atau terbitkan Commercial Invoice (CI) saat barang siap kirim."
+        title="PI / Sales Contract / Commercial Invoice"
+        description="Catat PO Masuk dari pembeli untuk terbitkan Proforma Invoice (PI) atau Sales Contract (SC) & tagih DP (0-100%), atau terbitkan Commercial Invoice (CI) saat barang siap kirim."
       >
         <Button
           onClick={() => openCreate(tab)}
@@ -926,14 +929,14 @@ export default function TradeInvoicesPage() {
       </PageHeader>
 
       <div className="flex gap-2">
-        {(["PI", "CI"] as TradeKind[]).map((k) => (
+        {(["PI", "SC", "CI"] as TradeKind[]).map((k) => (
           <Button
             key={k}
             size="sm"
             variant={tab === k ? "gradient" : "outline"}
             onClick={() => setTab(k)}
           >
-            {k === "PI" ? "Proforma Invoice (PI)" : "Commercial Invoice (CI)"}
+            {TRADE_KIND_LABEL[k]}
           </Button>
         ))}
       </div>
@@ -961,7 +964,7 @@ export default function TradeInvoicesPage() {
         title={
           <>
             {editingId ? "Edit Draft" : "Buat"}{" "}
-            {tab === "PI" ? "Proforma Invoice (PI)" : "Commercial Invoice (CI)"}
+            {TRADE_KIND_LABEL[tab]}
           </>
         }
       >
@@ -977,13 +980,13 @@ export default function TradeInvoicesPage() {
                   setSourceId("");
                 }}
               >
-                {tab === "PI" && (
+                {isContractKind(tab) && (
                   <option value="po">PO Masuk dari pelanggan (alur utama)</option>
                 )}
                 <option value="order">Pesanan Penjualan</option>
                 <option value="quotation">Penawaran (Quotation)</option>
                 {tab === "CI" && (
-                  <option value="pi">Proforma Invoice (PI) yang sudah terbit</option>
+                  <option value="pi">PI / Sales Contract yang sudah terbit</option>
                 )}
               </select>
             </div>
@@ -1038,7 +1041,7 @@ export default function TradeInvoicesPage() {
                 </div>
               )}
 
-              {!editingId && tab === "PI" && source === "po" && (
+              {!editingId && isContractKind(tab) && source === "po" && (
                 <div className="space-y-1 rounded-lg border border-sky-200 bg-sky-50 p-2.5">
                   <label className="font-semibold">
                     Salin dari PI sebelumnya (opsional)
@@ -1662,7 +1665,7 @@ export default function TradeInvoicesPage() {
                   </Button>
                 </>
               )}
-              {view.kind === "PI" &&
+              {isContractKind(view.kind) &&
                 view.status === "issued" &&
                 !view.salesOrderId && (
                   <>
@@ -1684,19 +1687,19 @@ export default function TradeInvoicesPage() {
                     </Button>
                   </>
                 )}
-              {view.kind === "PI" && view.salesOrderId && (
+              {isContractKind(view.kind) && view.salesOrderId && (
                 <span className="text-[11px] text-emerald-700 self-center">
-                  SO sudah dibuat dari PI ini
+                  SO sudah dibuat dari {view.kind} ini
                 </span>
               )}
-              {view.kind === "PI" && view.status === "issued" && (
+              {isContractKind(view.kind) && view.status === "issued" && (
                 <Button
                   size="sm"
                   variant="outline"
                   className="gap-1"
                   onClick={() => openCreate("CI", view)}
                 >
-                  <FilePlus2 className="h-3 w-3" /> Buat CI dari PI ini
+                  <FilePlus2 className="h-3 w-3" /> Buat CI dari {view.kind} ini
                 </Button>
               )}
               {view.kind === "CI" && canCreatePackingList && (

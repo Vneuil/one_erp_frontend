@@ -35,8 +35,9 @@ export default function QCInspectionsPage() {
   );
   const inspections: QCInspectionItem[] = rawInspections ?? [];
   const { data: stats } = useReport(`qc-stats|${reload}`, () => qcApi.getStats().then((res) => res.data));
+  // Atribut mutu per lini produk dikelola di master parameter, bukan bagian checklist inspeksi ini.
   const { data: rawParameters } = useReport("qc-params-cache", () => qcApi.listParameters().then((res) => res.data || []));
-  const parameters = rawParameters ?? [];
+  const parameters = (rawParameters ?? []).filter((p) => !p.productLine);
   const { data: rawActiveOrders } = useReport("active-mfg-orders", () =>
     manufacturingApi.listProductionOrders({ perPage: 50 }).then((res) => (res.data || []).filter((o) => o.status === "released" || o.status === "in_progress"))
   );

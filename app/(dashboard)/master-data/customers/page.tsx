@@ -21,9 +21,9 @@ const DEFAULT_CITY = "Semarang";
 const LEGACY_CITY = "__legacy";
 
 function extractCustomerTypeFromCode(code: string): CustomerType | null {
-  const m = code.trim().toUpperCase().match(/^(B2BC|B2B|B2C)-/);
+  const m = code.trim().toUpperCase().match(/^(MIX|B2BC|B2B|B2C)-/);
   if (!m) return null;
-  return m[1] === "B2BC" ? "B2B&B2C" : (m[1] as CustomerType);
+  return m[1] === "B2BC" || m[1] === "MIX" ? "B2B&B2C" : (m[1] as CustomerType);
 }
 
 const CUSTOMER_TYPE_LABEL: Record<CustomerType, string> = { B2B: "Perusahaan (B2B)", B2C: "Perorangan (B2C)", "B2B&B2C": "Campuran (B2B & B2C)" };
@@ -117,6 +117,9 @@ const fromItem = (c: CustomerItem): FormState => ({
   status: c.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
 });
 
+const yearOf = (iso?: string) => (iso ? String(new Date(iso).getFullYear()) : "");
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
@@ -137,6 +140,8 @@ export default function CustomersPage() {
   const isSuperAdmin = canDeleteCustomer;
 
   const [customers, setCustomers] = React.useState<CustomerItem[]>([]);
+  // Filter tahun pendaftaran untuk melacak buyer baru per tahun.
+  const [createdYear, setCreatedYear] = React.useState("");
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
   const [customerTypes, setCustomerTypes] = React.useState<CustomerTypeItem[]>([]);
   const [countries, setCountries] = React.useState<CountryItem[]>([]);
@@ -303,11 +308,14 @@ export default function CustomersPage() {
     }
   };
 
+  const createdYears = Array.from(new Set(customers.map((c) => yearOf(c.createdAt)).filter(Boolean))).sort().reverse();
+  const visibleCustomers = createdYear ? customers.filter((c) => yearOf(c.createdAt) === createdYear) : customers;
+
   const handleExport = () => {
     downloadCsv(
       "pelanggan.csv",
-      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Mata Uang", "Status"],
-      customers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.currencyCode ?? "", c.status])
+      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Mata Uang", "Status", "Tanggal Dibuat"],
+      visibleCustomers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.currencyCode ?? "", c.status, c.createdAt ? formatDate(c.createdAt) : ""])
     );
   };
 
@@ -401,6 +409,12 @@ export default function CustomersPage() {
       render: (c) => <span className="text-xs text-muted-foreground">{c.shippingAddresses?.length ?? 0} alamat</span>,
     },
     {
+      key: "createdAt",
+      header: "Tgl Dibuat",
+      sortable: true,
+      render: (c) => <span className="text-xs text-muted-foreground whitespace-nowrap">{c.createdAt ? formatDate(c.createdAt) : "-"}</span>,
+    },
+    {
       key: "status",
       header: "Status",
       render: (c) => <StatusBadge status={c.status?.toLowerCase() === "active" ? "active" : "inactive"} />,
@@ -452,7 +466,19 @@ export default function CustomersPage() {
       {isLoading ? (
         <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div>
       ) : (
-        <DataTable columns={columns} data={customers} isLoading={isLoading} searchKey="name" searchPlaceholder="Cari pelanggan berdasarkan nama atau kode..." />
+        <>
+        <div className="flex items-center gap-2 px-3 pt-3 text-xs">
+          <label className="font-semibold text-foreground" htmlFor="customer-year">Buyer baru tahun</label>
+          <select id="customer-year" value={createdYear} onChange={(e) => setCreatedYear(e.target.value)} className="h-8 rounded-lg border border-border bg-white px-2">
+            <option value="">Semua tahun</option>
+            {createdYears.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+          <span className="text-muted-foreground">{visibleCustomers.length} pelanggan</span>
+        </div>
+        <DataTable columns={columns} data={visibleCustomers} isLoading={isLoading} searchKey="name" searchPlaceholder="Cari pelanggan berdasarkan nama atau kode..." />
+        </>
       )}
 
       <GlobalModal
@@ -480,7 +506,7 @@ export default function CustomersPage() {
                   value={editingId ? form.code : ""}
                   readOnly
                   disabled
-                  placeholder="Dibuat otomatis, mis. B2B-00001"
+                  placeholder="Dibuat otomatis, mis. B2B-0001"
                   className="font-mono"
                 />
               </Field>

@@ -18,6 +18,8 @@ export interface WorkflowLevel {
 }
 
 export interface Workflow {
+  /** "" = semua dokumen, "sales_order" / "non_sales_order". */
+  condition?: string;
   id: string;
   documentType: string;
   name: string;
@@ -29,6 +31,8 @@ export interface Workflow {
 }
 
 export interface CreateWorkflowInput {
+  /** "" = semua dokumen, "sales_order" / "non_sales_order". */
+  condition?: string;
   documentType: string;
   name: string;
   minAmount: number;
@@ -37,6 +41,8 @@ export interface CreateWorkflowInput {
 }
 
 export interface UpdateWorkflowInput {
+  /** "" = semua dokumen, "sales_order" / "non_sales_order". */
+  condition?: string;
   documentType: string;
   name: string;
   minAmount: number;
@@ -59,6 +65,8 @@ export interface ApprovalStep {
 }
 
 export interface ApprovalRequest {
+  /** Sub-kelompok di Pusat Persetujuan, mis. "ATK". */
+  category?: string;
   id: string;
   workflowId: string;
   documentType: string;

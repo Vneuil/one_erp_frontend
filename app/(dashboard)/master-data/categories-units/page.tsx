@@ -27,6 +27,8 @@ export default function CategoriesUnitsPage() {
   const [newCategory, setNewCategory] = React.useState("");
   const [newCategoryCode, setNewCategoryCode] = React.useState("");
   const [editCategoryCode, setEditCategoryCode] = React.useState("");
+  const [newCategoryParent, setNewCategoryParent] = React.useState("");
+  const [editCategoryParent, setEditCategoryParent] = React.useState("");
   const [isAddingCategory, setIsAddingCategory] = React.useState(false);
   const [newUnitName, setNewUnitName] = React.useState("");
   const [newUnitSymbol, setNewUnitSymbol] = React.useState("");
@@ -68,7 +70,7 @@ export default function CategoriesUnitsPage() {
     if (!newCategory.trim()) return;
     setIsAddingCategory(true);
     try {
-      await productCategoriesApi.create(newCategory.trim(), newCategoryCode.trim() || undefined);
+      await productCategoriesApi.create(newCategory.trim(), newCategoryCode.trim() || undefined, newCategoryParent || undefined);
       setNewCategory("");
       setNewCategoryCode("");
       loadData();
@@ -107,6 +109,7 @@ export default function CategoriesUnitsPage() {
     setEditingCategory(c);
     setEditCategoryName(c.name);
     setEditCategoryCode(c.code || "");
+    setEditCategoryParent(c.parentId || "");
     setEditCategoryError(null);
   };
 
@@ -116,10 +119,9 @@ export default function CategoriesUnitsPage() {
     setIsEditCategorySubmitting(true);
     setEditCategoryError(null);
     try {
-      const res = await productCategoriesApi.update(editingCategory.id, editCategoryName.trim(), editCategoryCode.trim() || undefined);
-      setCategories((prev) =>
-        prev.map((c) => (c.id === editingCategory.id ? { ...c, name: editCategoryName.trim(), code: res.data?.code ?? editCategoryCode.trim().toUpperCase() } : c))
-      );
+      await productCategoriesApi.update(editingCategory.id, editCategoryName.trim(), editCategoryCode.trim() || undefined, editCategoryParent);
+      // Jalur dan urutan pohon dihitung server.
+      loadData();
       setEditingCategory(null);
     } catch (err) {
       setEditCategoryError(err instanceof Error ? err.message : "Gagal memperbarui kategori.");
@@ -195,6 +197,15 @@ export default function CategoriesUnitsPage() {
     }
   };
 
+  // Induk yang boleh dipilih: tingkat 1-2, bukan dirinya sendiri atau turunannya.
+  const parentOptions = (self?: ProductCategoryItem) =>
+    categories.filter(
+      (c) =>
+        (c.level ?? 1) < 3 &&
+        (!self || (c.id !== self.id && !(c.path ?? "").startsWith(`${self.path ?? self.name} > `)))
+    );
+  const parentSelectCls = "h-8 rounded-lg border border-border bg-white px-2 text-xs text-foreground";
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -219,14 +230,16 @@ export default function CategoriesUnitsPage() {
                 <Tag className="h-3.5 w-3.5 text-brand-primary" />
                 <span>Kategori Barang</span>
               </div>
-              <form onSubmit={handleAddCategory} className="flex items-center gap-2">
-                <Input
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder="Nama kategori baru..."
-                  className="h-8 text-xs"
-                  disabled={isAddingCategory}
-                />
+              <form onSubmit={handleAddCategory} className="flex flex-wrap items-center gap-2">
+                <div className="basis-full">
+                  <Input
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    placeholder="Nama kategori baru..."
+                    className="h-8 text-xs"
+                    disabled={isAddingCategory}
+                  />
+                </div>
                 <Input
                   value={newCategoryCode}
                   onChange={(e) => setNewCategoryCode(e.target.value.toUpperCase())}
@@ -235,6 +248,18 @@ export default function CategoriesUnitsPage() {
                   className="h-8 text-xs w-24 shrink-0 font-mono"
                   disabled={isAddingCategory}
                 />
+                <select
+                  value={newCategoryParent}
+                  onChange={(e) => setNewCategoryParent(e.target.value)}
+                  className={`${parentSelectCls} w-36 shrink-0`}
+                  disabled={isAddingCategory}
+                  aria-label="Kategori induk"
+                >
+                  <option value="">Tanpa induk</option>
+                  {parentOptions().map((c) => (
+                    <option key={c.id} value={c.id}>{c.path ?? c.name}</option>
+                  ))}
+                </select>
                 <Button
                   type="submit"
                   size="sm"
@@ -254,8 +279,9 @@ export default function CategoriesUnitsPage() {
                   <div
                     key={c.id}
                     className="flex items-center justify-between px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs"
+                    style={{ marginLeft: ((c.level ?? 1) - 1) * 20 }}
                   >
-                    <span className="font-semibold text-foreground">{c.name} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">{c.code}</span></span>
+                    <span className="font-semibold text-foreground" title={c.path}>{c.name} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">{c.code}</span></span>
                     <div className="flex items-center gap-2.5">
                       <button
                         onClick={() => openEditCategory(c)}
@@ -358,6 +384,15 @@ export default function CategoriesUnitsPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama *</label>
               <Input value={editCategoryName} onChange={(e) => setEditCategoryName(e.target.value)} required />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Kategori Induk</label>
+              <select value={editCategoryParent} onChange={(e) => setEditCategoryParent(e.target.value)} className={`${parentSelectCls} w-full`}>
+                <option value="">Tanpa induk (kategori utama)</option>
+                {parentOptions(editingCategory ?? undefined).map((c) => (
+                  <option key={c.id} value={c.id}>{c.path ?? c.name}</option>
+                ))}
+              </select>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Kode Kategori</label>

@@ -29,6 +29,8 @@ import { pricingApi, pickDefaultTaxRate, PaymentTermItem, TaxRateItem } from "@/
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
 import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { PoPrintDialog } from "@/components/procurement/po-print-dialog";
+import { PaymentScheduleEditor } from "@/components/procurement/payment-schedule-editor";
+import type { PaymentTermStep } from "@/lib/api/procurement";
 import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
@@ -112,6 +114,8 @@ export default function PurchaseOrdersPage() {
   const [editAdditionalCost, setEditAdditionalCost] = React.useState("0");
   const [editQualityNotes, setEditQualityNotes] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseOrderLineInput[]>([]);
+  const [paymentSchedule, setPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
+  const [editPaymentSchedule, setEditPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
   const [editLineProductId, setEditLineProductId] = React.useState("");
   const [editLineQty, setEditLineQty] = React.useState("1");
   const [editError, setEditError] = React.useState<string | null>(null);
@@ -282,7 +286,7 @@ export default function PurchaseOrdersPage() {
       return {
         productId: l.productId,
         quantity: l.quantity,
-        unitPrice: (product?.costPrice || 0) * lineFactor(l),
+        unitPrice: l.unitPrice || (product?.costPrice || 0) * lineFactor(l),
         unit: l.unit,
         unitFactor: l.unitFactor,
       };
@@ -391,6 +395,7 @@ export default function PurchaseOrdersPage() {
         supplierName: selectedSupplier?.name,
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
+        paymentSchedule,
         taxRateId: taxRateId || undefined,
         vatRate: selectedTr?.rate,
         vatAmount: selectedTr ? Math.round(itemsSubtotal * (selectedTr.rate / 100) * 100) / 100 : undefined,
@@ -428,6 +433,7 @@ export default function PurchaseOrdersPage() {
       setFreightCost("0");
       setAdditionalCost("0");
       setPoLines([]);
+      setPaymentSchedule([]);
       if (res.data?.status === "approved") {
         setNotice("Pesanan Pembelian berhasil dibuat dan langsung disetujui (tidak membutuhkan approval).");
       } else if (res.data?.status === "pending_approval") {
@@ -482,6 +488,7 @@ export default function PurchaseOrdersPage() {
     setEditFreightCost(String(po.freightCost || 0));
     setEditAdditionalCost(String(po.additionalCost || 0));
     setEditQualityNotes(po.qualityNotes || "");
+    setEditPaymentSchedule(po.paymentSchedule || []);
     setEditLines(
       (po.lines || []).map((l) => ({
         productId: l.productId,
@@ -546,6 +553,7 @@ export default function PurchaseOrdersPage() {
         vatRate: editingPo.vatRate,
         vatAmount: editingPo.vatRate && editingPo.vatRate > 0 ? Math.round(editItemsSubtotal * (editingPo.vatRate / 100) * 100) / 100 : editingPo.vatAmount,
         qualityNotes: editQualityNotes,
+        paymentSchedule: editPaymentSchedule,
         lines: editLines,
       });
       fetchPOs();
@@ -1056,6 +1064,8 @@ export default function PurchaseOrdersPage() {
               </div>
             </div>
 
+            <PaymentScheduleEditor value={paymentSchedule} onChange={setPaymentSchedule} />
+
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu / Standar Kualitas</label>
               <Input value={qualityNotes} onChange={(e) => setQualityNotes(e.target.value)} placeholder="Standar mutu..." />
@@ -1248,6 +1258,8 @@ export default function PurchaseOrdersPage() {
                 />
               </div>
             </div>
+
+            <PaymentScheduleEditor value={editPaymentSchedule} onChange={setEditPaymentSchedule} />
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu</label>

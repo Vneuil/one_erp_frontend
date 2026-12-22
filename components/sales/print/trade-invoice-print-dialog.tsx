@@ -91,7 +91,7 @@ export function TradeInvoicePrintDialog({
     selectedBankId || invoice.bankAccountId,
     invoice.currency
   );
-  const docLabel = invoice.kind === "CI" ? "Commercial Invoice" : "Proforma Invoice";
+  const docLabel = invoice.kind === "CI" ? "Commercial Invoice" : invoice.kind === "SC" ? "Sales Contract" : "Proforma Invoice";
 
   const documentContent =
     invoice.kind === "CI" ? (

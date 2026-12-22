@@ -27,7 +27,7 @@ import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-mod
 import {
   buildApprovalModuleTabs,
   getDocumentTypeBadgeClass,
-  resolveApprovalModule,
+  resolveApprovalGroup,
   resolveDocumentDetailHref,
 } from "@/lib/approval-document-types";
 import { useApprovalStore } from "@/stores/approval-store";
@@ -114,7 +114,7 @@ export default function ApprovalCenterPage() {
   const filteredRequests = React.useMemo(() => {
     if (effectiveModule === "all") return requests;
     return requests.filter(
-      (r) => resolveApprovalModule(r.documentType, docTypeMap) === effectiveModule
+      (r) => resolveApprovalGroup(r, docTypeMap) === effectiveModule
     );
   }, [requests, effectiveModule, docTypeMap]);
 
