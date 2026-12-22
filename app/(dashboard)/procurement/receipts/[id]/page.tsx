@@ -39,6 +39,7 @@ import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-s
 import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
 import { printLBMExcelDocument } from "@/lib/utils/print-lbm-excel";
 import { computeBagMarking } from "@/lib/utils/bag-weighing";
+import { BagWeightInput } from "@/components/procurement/bag-weight-input";
 import { printBagStickers } from "@/lib/utils/print-bag-stickers";
 
 const PAGE_SIZE = 25;
@@ -238,10 +239,7 @@ export default function GoodsReceiptDetailPage() {
   };
 
   // Update entry weight manually in the table
-  const handleWeightChange = (lineId: string, rowNumber: number, valueStr: string) => {
-    const parsed = parseFloat(valueStr);
-    const weight = isNaN(parsed) || valueStr.trim() === "" ? null : parsed;
-
+  const handleWeightChange = (lineId: string, rowNumber: number, weight: number | null) => {
     setLines((prev) =>
       prev.map((l) => {
         if (l.lineId !== lineId) return l;
@@ -823,15 +821,13 @@ export default function GoodsReceiptDetailPage() {
                                 #{entry.rowNumber}
                               </td>
                               <td className="px-3 py-1.5">
-                                <Input
-                                  type="number"
-                                  step="0.001"
+                                <BagWeightInput
                                   disabled={receipt.status === "completed"}
-                                  value={entry.weightActual !== null ? entry.weightActual : ""}
-                                  onChange={(e) =>
-                                    handleWeightChange(line.lineId, entry.rowNumber, e.target.value)
+                                  weight={entry.weightActual}
+                                  packageSize={line.packageSize}
+                                  onWeightChange={(weight) =>
+                                    handleWeightChange(line.lineId, entry.rowNumber, weight)
                                   }
-                                  placeholder={line.packageSize ? `≈ ${line.packageSize}` : "0.000"}
                                   className="h-7 text-xs font-mono w-36 font-semibold"
                                   onKeyDown={(e) => {
                                     if (e.key === "Enter" || e.key === "Tab") {

@@ -51,6 +51,8 @@ export default function NewProductPage() {
   const [variantOf, setVariantOf] = React.useState("");
   const [variantLabel, setVariantLabel] = React.useState("");
   const [availableCategories, setAvailableCategories] = React.useState<string[]>([]);
+  // Nama -> jalur lengkap ("Gula > Gula Semut") untuk label pilihan.
+  const [categoryPaths, setCategoryPaths] = React.useState<Record<string, string>>({});
   const [isLoadingCategories, setIsLoadingCategories] = React.useState(true);
   const [availableUnits, setAvailableUnits] = React.useState<{ name: string; symbol: string }[]>([
     { name: "Kilogram", symbol: "KG" },
@@ -102,6 +104,7 @@ export default function NewProductPage() {
       .then((res) => {
         const names = (res.data || []).map((c) => c.name);
         setAvailableCategories(names);
+        setCategoryPaths(Object.fromEntries((res.data || []).map((c) => [c.name, c.path ?? c.name])));
         if (names.length > 0) {
           setFormData((prev) => ({ ...prev, category: names.includes(prev.category) ? prev.category : names[0] }));
         }
@@ -324,7 +327,7 @@ export default function NewProductPage() {
                   >
                     {availableCategories.map((cat) => (
                       <option key={cat} value={cat}>
-                        {cat}
+                        {categoryPaths[cat] ?? cat}
                       </option>
                     ))}
                   </select>

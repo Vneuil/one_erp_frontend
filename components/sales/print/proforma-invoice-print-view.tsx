@@ -109,7 +109,7 @@ export function ProformaInvoicePrintView({
       {/* Document Title */}
       <div className="text-center my-4">
         <h1 className="text-[17px] font-bold tracking-wide underline underline-offset-4 uppercase">
-          PROFORMA INVOICE
+          {invoice.kind === "SC" ? "SALES CONTRACT" : "PROFORMA INVOICE"}
         </h1>
         <p className="text-[12px] font-bold mt-1">{invoice.number}</p>
       </div>

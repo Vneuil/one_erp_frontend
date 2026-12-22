@@ -2,7 +2,7 @@ import { apiClient, ApiResponse } from "./client";
 
 export type CustomerType = "B2B" | "B2C" | "B2B&B2C";
 
-/** Pilihan dropdown Tipe Pelanggan. Kode: B2B-00001, B2C-00001, B2BC-00001 (campuran). */
+/** Pilihan dropdown Tipe Pelanggan. Kode: B2B-0001, B2C-0001, MIX-0001 (campuran). */
 export const CUSTOMER_TYPE_OPTIONS: { value: CustomerType; label: string }[] = [
   { value: "B2B", label: "B2B · Perusahaan" },
   { value: "B2C", label: "B2C · Perorangan" },
@@ -24,7 +24,7 @@ export interface CustomerAddress {
 export interface CustomerItem {
   id: string;
   code: string;
-  /** Kode dibuat otomatis: B2B-00001, B2C-00001, B2BC-00001 (campuran). */
+  /** Kode dibuat otomatis: B2B-0001, B2C-0001, MIX-0001 (campuran). */
   customerType: CustomerType;
   customerTypeId?: string;
   customerTypeName?: string;

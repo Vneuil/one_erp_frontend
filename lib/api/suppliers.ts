@@ -179,6 +179,8 @@ export interface SupplierCertificateItem {
   attachment?: string;
   attachmentName?: string;
   notes?: string;
+  /** Surat pernyataan proses perpanjangan yang sudah diunggah. */
+  renewalLetterName?: string;
 }
 
 export interface SupplierCertificateInput {
@@ -218,6 +220,13 @@ export const supplierCertificatesApi = {
   },
   downloadFile: async (id: string): Promise<{ blob: Blob; filename: string | null } | ApiResponse<unknown>> =>
     apiClientDownload(`/supplier-certificates/${id}/file`),
+  uploadRenewalLetter: async (id: string, file: File): Promise<ApiResponse<SupplierCertificateItem>> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiClient<SupplierCertificateItem>(`/supplier-certificates/${id}/renewal-letter`, { method: "POST", body: formData });
+  },
+  downloadRenewalLetter: async (id: string): Promise<{ blob: Blob; filename: string | null } | ApiResponse<unknown>> =>
+    apiClientDownload(`/supplier-certificates/${id}/renewal-letter`),
   delete: async (id: string): Promise<ApiResponse<null>> => apiClient<null>(`/supplier-certificates/${id}`, { method: "DELETE" }),
 };
 

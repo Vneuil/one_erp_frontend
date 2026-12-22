@@ -1,10 +1,12 @@
 import { apiClient, ApiResponse } from "./client";
 
-export type ParameterType = "numeric" | "boolean";
+export type ParameterType = "numeric" | "boolean" | "text";
 export type InspectionStatus = "pending" | "passed" | "failed" | "hold" | "voided";
 export type TargetType = "goods_receipt" | "production_order" | "production_step";
 
 export interface QCParameterItem {
+  /** Lini produk pemilik parameter (mis. Gula Semut); kosong = umum. */
+  productLine?: string;
   id: string;
   productId?: string;
   processCode: string;
@@ -25,6 +27,8 @@ export interface QCParameterItem {
 }
 
 export interface CreateQCParameterInput {
+  /** Lini produk pemilik parameter (mis. Gula Semut); kosong = umum. */
+  productLine?: string;
   productId?: string;
   processCode: string;
   name: string;
@@ -40,6 +44,8 @@ export interface CreateQCParameterInput {
 }
 
 export interface UpdateQCParameterInput {
+  /** Lini produk pemilik parameter (mis. Gula Semut); kosong = umum. */
+  productLine?: string;
   processCode?: string;
   name?: string;
   paramType?: ParameterType;

@@ -748,7 +748,16 @@ export const salesApi = {
 
 // ---- PI / CI (Proforma / Commercial Invoice) - superadmin only ----
 
-export type TradeKind = "PI" | "CI";
+export type TradeKind = "PI" | "SC" | "CI";
+
+/** PI dan Sales Contract: kesepakatan jual sebelum ditagih (bisa jadi SO dan CI). */
+export const isContractKind = (kind: TradeKind) => kind === "PI" || kind === "SC";
+
+export const TRADE_KIND_LABEL: Record<TradeKind, string> = {
+  PI: "Proforma Invoice (PI)",
+  SC: "Sales Contract (SC)",
+  CI: "Commercial Invoice (CI)",
+};
 
 export interface TradeInvoiceLine {
   id?: string;

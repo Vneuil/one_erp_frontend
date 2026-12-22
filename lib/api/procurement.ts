@@ -12,6 +12,8 @@ export interface PurchaseRequestLineInput {
   unitFactor?: number;
   /** Vendor per baris barang (opsional). */
   supplierId?: string;
+  /** Harga per satuan pesanan (PR); kosong/0 = harga master. */
+  unitPrice?: number;
 }
 
 export interface SupplierUnitSize {
@@ -80,6 +82,7 @@ export interface PurchaseOrderLineItem extends PurchaseOrderLineInput {
 }
 
 export interface PurchaseOrderItem {
+  paymentSchedule?: PaymentTermStep[];
   id: string;
   orderNo: string;
   supplierId: string;
@@ -117,7 +120,14 @@ export interface PurchaseOrderItem {
   createdAt?: string;
 }
 
+export interface PaymentTermStep {
+  label: string;
+  percent: number;
+  dueDate?: string;
+}
+
 export interface CreatePurchaseOrderInput {
+  paymentSchedule?: PaymentTermStep[];
   supplierId: string;
   supplierName?: string;
   notes?: string;
@@ -494,6 +504,9 @@ export const procurementApi = {
   // Purchase orders
   getLastPOPrice: async (supplierId: string, productId: string): Promise<ApiResponse<{ supplierId: string; productId: string; lastPrice: number }>> => {
     return apiClient<{ supplierId: string; productId: string; lastPrice: number }>("/procurement/orders/last-price", { params: { supplierId, productId } });
+  },
+  getLastPurchasePrice: async (productId: string): Promise<ApiResponse<{ productId: string; lastPrice: number }>> => {
+    return apiClient<{ productId: string; lastPrice: number }>("/procurement/requests/last-price", { params: { productId } });
   },
   listPurchaseOrders: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<PurchaseOrderItem[]>> => {
     return apiClient<PurchaseOrderItem[]>("/procurement/orders", { params });

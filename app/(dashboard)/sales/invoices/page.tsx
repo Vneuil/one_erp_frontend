@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Download, Wallet, History, Ban, Printer, Truck, Eye, Edit, Send, Check, X } from "lucide-react";
+import { Plus, Download, Wallet, History, Ban, Printer, Truck, Eye, Edit, Send, Check, X, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -245,6 +245,16 @@ export default function InvoicesPage() {
     setInvoiceNotes(inv.notes || "");
     setFormError(null);
     setIsIssueOpen(true);
+  };
+
+  /** Salin faktur lama menjadi draft baru (repeat order); tanggal dan referensi SO tidak ikut. */
+  const openDuplicateInvoice = (inv: InvoiceItem) => {
+    openEditInvoice(inv);
+    setEditingInv(null);
+    setSalesOrderId("");
+    const term = paymentTerms.find((t) => t.id === inv.paymentTermId);
+    setDueDate(term ? calcDueDate(term.days) : "");
+    void applyInvoiceCurrency(inv.currency || baseCurrencyCode);
   };
 
   const handleIssueInvoice = async (e: React.FormEvent) => {
@@ -565,6 +575,15 @@ export default function InvoicesPage() {
                 <Edit className="h-3.5 w-3.5" />
               </Button>
             )}
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => openDuplicateInvoice(inv)}
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              title="Salin / Duplikat Faktur"
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </Button>
             {(isDraft || isRevised) && (
               <Button
                 size="sm"

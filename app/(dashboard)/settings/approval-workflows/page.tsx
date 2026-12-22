@@ -24,6 +24,14 @@ function rangesOverlap(
   return (!aHasMax || aMax >= bMin) && (!bHasMax || bMax >= aMin);
 }
 
+/** Jenis dokumen yang bisa dibedakan berdasarkan keterkaitan Sales Order. */
+const SO_CONDITION_TYPES = ["purchase_request", "purchase_order"];
+const CONDITION_LABELS: Record<string, string> = {
+  "": "Semua pembelian",
+  sales_order: "Terkait Sales Order",
+  non_sales_order: "Stok internal (tanpa SO)",
+};
+
 function formatRangeText(minAmount: number, maxAmount?: number | null): string {
   const minText = `Rp ${Number(minAmount).toLocaleString("id-ID")}`;
   if (maxAmount === null || maxAmount === undefined) {
@@ -46,6 +54,7 @@ export default function ApprovalWorkflowsPage() {
   const [editingWorkflow, setEditingWorkflow] = React.useState<Workflow | null>(null);
   const [documentType, setDocumentType] = React.useState("");
   const [name, setName] = React.useState("");
+  const [condition, setCondition] = React.useState("");
   const [minAmount, setMinAmount] = React.useState("0");
   const [maxAmount, setMaxAmount] = React.useState("");
   const [noMaxLimit, setNoMaxLimit] = React.useState(false);
@@ -99,6 +108,7 @@ export default function ApprovalWorkflowsPage() {
     setEditingWorkflow(null);
     setDocumentType(activeFilter === "all" ? "" : activeFilter);
     setName("");
+    setCondition("");
     setMinAmount("0");
     setMaxAmount("");
     setNoMaxLimit(false);
@@ -112,6 +122,7 @@ export default function ApprovalWorkflowsPage() {
     setEditingWorkflow(w);
     setDocumentType(w.documentType);
     setName(w.name);
+    setCondition(w.condition || "");
     setMinAmount(String(w.minAmount ?? 0));
     if (w.maxAmount === null || w.maxAmount === undefined) {
       setNoMaxLimit(true);
@@ -206,6 +217,7 @@ export default function ApprovalWorkflowsPage() {
           other.id !== editingWorkflow?.id &&
           other.isActive !== false &&
           other.documentType === documentType &&
+          (other.condition || "") === condition &&
           rangesOverlap(parsedMinAmount, parsedMaxAmount, other.minAmount, other.maxAmount)
       );
       if (conflict) {
@@ -218,7 +230,7 @@ export default function ApprovalWorkflowsPage() {
       }
     }
     return null;
-  }, [requiresAmountRange, parsedMinAmount, parsedMaxAmount, noMaxLimit, documentType, editingWorkflow, isActive, workflows]);
+  }, [requiresAmountRange, parsedMinAmount, parsedMaxAmount, noMaxLimit, documentType, condition, editingWorkflow, isActive, workflows]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,6 +260,7 @@ export default function ApprovalWorkflowsPage() {
         await approvalApi.updateWorkflow(editingWorkflow.id, {
           documentType,
           name: name.trim(),
+          condition: SO_CONDITION_TYPES.includes(documentType) ? condition : "",
           minAmount: requiresAmountRange ? parsedMinAmount : 0,
           maxAmount: requiresAmountRange ? parsedMaxAmount : null,
           isActive,
@@ -257,6 +270,7 @@ export default function ApprovalWorkflowsPage() {
         await approvalApi.createWorkflow({
           documentType,
           name: name.trim(),
+          condition: SO_CONDITION_TYPES.includes(documentType) ? condition : "",
           minAmount: requiresAmountRange ? parsedMinAmount : 0,
           maxAmount: requiresAmountRange ? parsedMaxAmount : null,
           levels: payloadLevels,
@@ -313,7 +327,7 @@ export default function ApprovalWorkflowsPage() {
       for (let j = i + 1; j < active.length; j++) {
         const a = active[i];
         const b = active[j];
-        if (a.documentType === b.documentType && rangesOverlap(a.minAmount, a.maxAmount, b.minAmount, b.maxAmount)) {
+        if (a.documentType === b.documentType && (a.condition || "") === (b.condition || "") && rangesOverlap(a.minAmount, a.maxAmount, b.minAmount, b.maxAmount)) {
           overlaps.add(a.id);
           overlaps.add(b.id);
         }
@@ -459,6 +473,7 @@ export default function ApprovalWorkflowsPage() {
                     </span>
                   )}
                 </div>
+                {w.condition && <p className="text-[11px] font-semibold text-teal-700">Hanya: {CONDITION_LABELS[w.condition] ?? w.condition}</p>}
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                     <GitBranch className="h-3 w-3" /> Urutan Approval
@@ -520,6 +535,17 @@ export default function ApprovalWorkflowsPage() {
                 required
               />
             </div>
+            {SO_CONDITION_TYPES.includes(documentType) && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">Berlaku Untuk</label>
+                <select value={condition} onChange={(e) => setCondition(e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm">
+                  {Object.entries(CONDITION_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-muted-foreground">Aturan khusus SO / tanpa SO didahulukan daripada aturan &quot;Semua pembelian&quot;.</p>
+              </div>
+            )}
             {requiresAmountRange ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

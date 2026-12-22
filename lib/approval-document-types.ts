@@ -18,6 +18,9 @@ export interface ApprovalModuleTab {
 
 export const APPROVAL_MODULE_ORDER = [
   "sales",
+  "pr",
+  "po",
+  "atk",
   "procurement",
   "qc",
   "qa",
@@ -31,7 +34,10 @@ export const APPROVAL_MODULE_ORDER = [
 
 const MODULE_LABELS: Record<string, { id: string; en: string }> = {
   sales: { id: "Penjualan", en: "Sales" },
-  procurement: { id: "Pembelian", en: "Procurement" },
+  pr: { id: "PR", en: "PR" },
+  po: { id: "PO", en: "PO" },
+  atk: { id: "ATK", en: "Office Supplies" },
+  procurement: { id: "Pembelian Lain", en: "Other Procurement" },
   qc: { id: "Quality Control (QC)", en: "Quality Control (QC)" },
   qa: { id: "Quality Assurance (QA)", en: "Quality Assurance (QA)" },
   inventory: { id: "Persediaan", en: "Inventory" },
@@ -70,6 +76,18 @@ export function resolveApprovalModule(
   return "other";
 }
 
+const PURCHASE_GROUPS: Record<string, string> = { purchase_request: "pr", purchase_order: "po" };
+
+/** Kelompok tab Pusat Persetujuan: pembelian dipecah PR / PO / ATK, sisanya per modul. */
+export function resolveApprovalGroup(
+  request: { documentType: string; category?: string },
+  docTypeMap: Record<string, DocumentTypeDescriptor>
+): string {
+  const group = PURCHASE_GROUPS[request.documentType];
+  if (group) return request.category === "ATK" ? "atk" : group;
+  return resolveApprovalModule(request.documentType, docTypeMap);
+}
+
 export function buildApprovalModuleTabs(
   requests: ApprovalRequest[],
   docTypes: DocumentTypeDescriptor[],
@@ -80,14 +98,15 @@ export function buildApprovalModuleTabs(
 
   for (const dt of docTypes) {
     docTypeMap[dt.code] = dt;
-    const mod = dt.module?.trim().toLowerCase();
+    const mod = PURCHASE_GROUPS[dt.code] ?? dt.module?.trim().toLowerCase();
+    if (PURCHASE_GROUPS[dt.code] && !counts.has("atk")) counts.set("atk", 0);
     if (mod && !counts.has(mod)) {
       counts.set(mod, 0);
     }
   }
 
   for (const req of requests) {
-    const mod = resolveApprovalModule(req.documentType, docTypeMap);
+    const mod = resolveApprovalGroup(req, docTypeMap);
     counts.set(mod, (counts.get(mod) ?? 0) + 1);
   }
 

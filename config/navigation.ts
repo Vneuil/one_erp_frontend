@@ -112,7 +112,7 @@ export const navigationConfig: NavGroup[] = [
         items: [
           { title: "PO Masuk", href: "/sales/customer-pos" },
           { title: "Penawaran Harga (Quotation)", href: "/sales/quotations" },
-          { title: "Proforma / Commercial Invoice (PI/CI)", href: "/sales/trade-invoices" },
+          { title: "PI / Sales Contract / CI", href: "/sales/trade-invoices" },
           { title: "Pesanan Penjualan", href: "/sales/sales-orders" },
           { title: "Jadwal Termin Penagihan", href: "/sales/billing-terms" },
           { title: "Nota / Invoice", href: "/sales/invoices" },

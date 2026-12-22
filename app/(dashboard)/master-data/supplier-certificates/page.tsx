@@ -191,11 +191,11 @@ export default function SupplierCertificatesPage() {
     }
   };
 
-  const handleRowFileUpload = async (cert: SupplierCertificateItem, file: File | undefined) => {
+  const handleRowFileUpload = async (cert: SupplierCertificateItem, file: File | undefined, renewal = false) => {
     if (!file) return;
     setUploadingId(cert.id);
     try {
-      await supplierCertificatesApi.uploadFile(cert.id, file);
+      await (renewal ? supplierCertificatesApi.uploadRenewalLetter : supplierCertificatesApi.uploadFile)(cert.id, file);
       await load();
     } catch (err) {
       await alert({ title: "Gagal mengunggah berkas", message: getUserFriendlyErrorMessage(err, "Kesalahan server"), variant: "destructive" });
@@ -204,9 +204,9 @@ export default function SupplierCertificatesPage() {
     }
   };
 
-  const handleDownloadFile = async (cert: SupplierCertificateItem) => {
+  const handleDownloadFile = async (cert: SupplierCertificateItem, renewal = false) => {
     try {
-      const res = await supplierCertificatesApi.downloadFile(cert.id);
+      const res = await (renewal ? supplierCertificatesApi.downloadRenewalLetter : supplierCertificatesApi.downloadFile)(cert.id);
       if (!("blob" in res)) {
         await alert({ title: "Gagal mengunduh berkas", message: "Berkas sertifikat tidak tersedia.", variant: "destructive" });
         return;
@@ -214,7 +214,7 @@ export default function SupplierCertificatesPage() {
       const url = URL.createObjectURL(res.blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = res.filename || cert.attachmentName || `${cert.scheme}-${cert.number}`;
+      a.download = res.filename || (renewal ? cert.renewalLetterName : cert.attachmentName) || `${cert.scheme}-${cert.number}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -329,6 +329,32 @@ export default function SupplierCertificatesPage() {
                 <td data-label="Status" className={td}>
                   <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${CERT_STATUS_CLASS[c.effectiveStatus]}`}>{CERT_STATUS_LABEL[c.effectiveStatus]}</span>
                   {c.statusReason && <div className="text-[10px] text-muted-foreground">{c.statusReason}</div>}
+                  {(c.renewalLetterName || c.effectiveStatus === "expired" || c.effectiveStatus === "expiring_soon") && (
+                    <div className="mt-1.5 space-y-1">
+                      {c.renewalLetterName && (
+                        <button type="button" onClick={() => handleDownloadFile(c, true)} className="flex items-center gap-1 text-[10px] font-semibold text-sky-700 hover:underline cursor-pointer" title={c.renewalLetterName}>
+                          <Paperclip className="h-3 w-3" /> Proses perpanjangan (lihat surat)
+                        </button>
+                      )}
+                      {canManageMasterData && (
+                        <label className="inline-flex items-center gap-1 h-6 px-2 text-[10px] font-medium rounded-md border border-input bg-background hover:bg-accent cursor-pointer">
+                          <Upload className="h-3 w-3" />
+                          <span>{uploadingId === c.id ? "Mengunggah..." : c.renewalLetterName ? "Ganti surat" : "Unggah surat perpanjangan"}</span>
+                          <input
+                            type="file"
+                            className="sr-only"
+                            accept=".pdf,.png,.jpg,.jpeg,.webp"
+                            disabled={uploadingId === c.id}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.currentTarget.value = "";
+                              void handleRowFileUpload(c, f, true);
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </td>
                 <td data-label="Aksi" className={td}>
                   <div className="flex flex-wrap gap-1">

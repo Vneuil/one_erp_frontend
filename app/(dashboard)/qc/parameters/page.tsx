@@ -29,9 +29,10 @@ export default function QCParametersPage() {
   const [notice, setNotice] = React.useState<string | null>(null);
 
   // Form states
+  const [productLine, setProductLine] = React.useState("");
   const [processCode, setProcessCode] = React.useState("CEK_AIR");
   const [name, setName] = React.useState("");
-  const [paramType, setParamType] = React.useState<"numeric" | "boolean">("numeric");
+  const [paramType, setParamType] = React.useState<"numeric" | "boolean" | "text">("numeric");
   const [unitOfMeasure, setUnitOfMeasure] = React.useState("%");
   const [minValue, setMinValue] = React.useState("");
   const [maxValue, setMaxValue] = React.useState("2.0");
@@ -43,6 +44,7 @@ export default function QCParametersPage() {
 
   const resetForm = () => {
     setEditingItem(null);
+    setProductLine("");
     setProcessCode("CEK_AIR");
     setName("");
     setParamType("numeric");
@@ -64,6 +66,7 @@ export default function QCParametersPage() {
 
   const openEdit = (item: QCParameterItem) => {
     setEditingItem(item);
+    setProductLine(item.productLine || "");
     setProcessCode(item.processCode);
     setName(item.name);
     setParamType(item.paramType);
@@ -124,6 +127,7 @@ export default function QCParametersPage() {
     setFormError(null);
 
     const payload: CreateQCParameterInput = {
+      productLine: productLine.trim(),
       processCode: processCode.toUpperCase().trim(),
       name: name.trim(),
       paramType,
@@ -183,6 +187,12 @@ export default function QCParametersPage() {
       ),
     },
     {
+      key: "productLine",
+      header: "Lini Produk",
+      sortable: true,
+      render: (p: QCParameterItem) => <span className="text-xs text-foreground">{p.productLine || "Umum"}</span>,
+    },
+    {
       key: "name",
       header: "Nama Parameter",
       render: (p: QCParameterItem) => (
@@ -199,7 +209,7 @@ export default function QCParametersPage() {
       header: "Tipe Data",
       render: (p: QCParameterItem) => (
         <span className="capitalize text-xs text-muted-foreground font-mono">
-          {p.paramType === "numeric" ? `Numerik (${p.unitOfMeasure || "-"})` : "Boolean (Lulus/Gagal)"}
+          {p.paramType === "numeric" ? `Numerik (${p.unitOfMeasure || "-"})` : p.paramType === "text" ? "Teks / Deskriptif" : "Boolean (Lulus/Gagal)"}
         </span>
       ),
     },
@@ -207,6 +217,9 @@ export default function QCParametersPage() {
       key: "criteria",
       header: "Standar Kelulusan (Kriteria)",
       render: (p: QCParameterItem) => {
+        if (p.paramType === "text") {
+          return <span className="text-xs text-muted-foreground">Dicatat sebagai keterangan</span>;
+        }
         if (p.paramType === "boolean") {
           return <span className="text-xs text-emerald-700 font-medium">Wajib Lulus (True)</span>;
         }
@@ -347,6 +360,23 @@ export default function QCParametersPage() {
               </div>
             </div>
 
+            <div>
+              <label className="block text-xs font-medium text-foreground mb-1">Lini Produk</label>
+              <Input
+                value={productLine}
+                onChange={(e) => setProductLine(e.target.value)}
+                list="qc-product-lines"
+                placeholder="Kosongkan untuk parameter umum"
+              />
+              <datalist id="qc-product-lines">
+                {Array.from(new Set(["Gula Semut", "Gula Cair", "VCO", ...parameters.map((p) => p.productLine || "")]))
+                  .filter(Boolean)
+                  .map((l) => (
+                    <option key={l} value={l} />
+                  ))}
+              </datalist>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Kode Proses</label>
@@ -361,11 +391,12 @@ export default function QCParametersPage() {
                 <label className="block text-xs font-medium text-foreground mb-1">Tipe Parameter</label>
                 <select
                   value={paramType}
-                  onChange={(e) => setParamType(e.target.value as "numeric" | "boolean")}
+                  onChange={(e) => setParamType(e.target.value as "numeric" | "boolean" | "text")}
                   className={selectCls}
                 >
                   <option value="numeric">Numerik (Angka / Nilai)</option>
                   <option value="boolean">Boolean (Lulus / Gagal)</option>
+                  <option value="text">Teks / Deskriptif</option>
                 </select>
               </div>
             </div>

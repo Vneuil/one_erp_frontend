@@ -653,7 +653,7 @@ function ProductDetail() {
                     ?.filter((item) => item.name !== product.category)
                     .map((item) => (
                       <option key={item.id} value={item.name}>
-                        {item.name}
+                        {item.path ?? item.name}
                       </option>
                     ))}
                 </select>
