@@ -230,14 +230,16 @@ export default function CategoriesUnitsPage() {
                 <Tag className="h-3.5 w-3.5 text-brand-primary" />
                 <span>Kategori Barang</span>
               </div>
-              <form onSubmit={handleAddCategory} className="flex items-center gap-2">
-                <Input
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder="Nama kategori baru..."
-                  className="h-8 text-xs"
-                  disabled={isAddingCategory}
-                />
+              <form onSubmit={handleAddCategory} className="flex flex-wrap items-center gap-2">
+                <div className="basis-full">
+                  <Input
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    placeholder="Nama kategori baru..."
+                    className="h-8 text-xs"
+                    disabled={isAddingCategory}
+                  />
+                </div>
                 <Input
                   value={newCategoryCode}
                   onChange={(e) => setNewCategoryCode(e.target.value.toUpperCase())}
