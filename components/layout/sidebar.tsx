@@ -23,8 +23,11 @@ import { translatedNavTitle } from "@/lib/i18n/navigation";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { useAppStore } from "@/stores/app-store";
 import { useThemeStore } from "@/stores/theme-store";
+import { useApprovalStore } from "@/stores/approval-store";
 import { useTranslation } from "@/lib/i18n/translations";
 import type { NavViewMode } from "@/lib/theme/theme-presets";
+
+const APPROVAL_POLL_MS = 60_000;
 
 const NAV_VIEW_OPTIONS: { id: NavViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "list", label: "List", icon: List },
@@ -35,12 +38,39 @@ const NAV_VIEW_OPTIONS: { id: NavViewMode; label: string; icon: React.ComponentT
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { navigation: navigationConfig, getRoutePics, getMenuItemPics, menuPicsLoaded } = useNavigationAccess();
+  const { navigation: navigationConfig, canView, getRoutePics, getMenuItemPics, menuPicsLoaded } = useNavigationAccess();
   const { isCollapsed, toggleCollapse, isMobileOpen, setMobileOpen, setCollapsed } = useSidebarStore();
-  const { currentCompany } = useAppStore();
+  const { currentCompany, token } = useAppStore();
+  const pendingApprovalCount = useApprovalStore((s) => s.pendingCount);
+  const refreshPendingCount = useApprovalStore((s) => s.refreshPendingCount);
   const navViewMode = useThemeStore((s) => s.preferences.navViewMode);
   const updatePreferences = useThemeStore((s) => s.updatePreferences);
   const { t, isIndonesian } = useTranslation();
+
+  const canSeeApprovals = canView("/approvals");
+
+  React.useEffect(() => {
+    if (!canSeeApprovals) return;
+    void refreshPendingCount();
+    const timer = setInterval(() => {
+      void refreshPendingCount();
+    }, APPROVAL_POLL_MS);
+    const onFocus = () => {
+      void refreshPendingCount();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [canSeeApprovals, pathname, token, refreshPendingCount]);
+
+  const getPendingBadge = (href?: string) =>
+    href === "/approvals" && pendingApprovalCount > 0
+      ? pendingApprovalCount > 99
+        ? "99+"
+        : String(pendingApprovalCount)
+      : null;
 
   // Keep mobile drawer expanded even if desktop sidebar was collapsed.
   const effectiveCollapsed = isCollapsed && !isMobileOpen;
@@ -308,6 +338,7 @@ export function Sidebar() {
                     const label = getTranslatedTitle(item.title);
 
                     if (!hasChildren && item.href) {
+                      const pendingBadge = getPendingBadge(item.href);
                       return (
                         <MenuPicTooltip
                           key={item.title}
@@ -321,13 +352,21 @@ export function Sidebar() {
                             onClick={() => setMobileOpen(false)}
                             data-sidebar-tile={isItemActive ? "active" : "inactive"}
                             className={cn(
-                              "flex flex-col items-center justify-center rounded-lg border transition-all text-center group",
+                              "relative flex flex-col items-center justify-center rounded-lg border transition-all text-center group",
                               navViewMode === "tiles" ? "p-2.5 gap-1.5 min-h-[70px]" : "p-2 gap-1 min-h-[62px]",
                               isItemActive
                                 ? "bg-brand-primary text-white border-brand-primary shadow-xs"
                                 : "bg-muted/35 text-foreground border-border/70 hover:bg-brand-tint hover:border-brand-primary/40"
                             )}
                           >
+                            {pendingBadge && (
+                              <span
+                                aria-label={`${pendingApprovalCount} approval menunggu`}
+                                className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-bold flex items-center justify-center shadow-xs"
+                              >
+                                {pendingBadge}
+                              </span>
+                            )}
                             <Icon
                               className={cn(
                                 "shrink-0 transition-transform group-hover:scale-105",
@@ -458,6 +497,7 @@ export function Sidebar() {
 
                     if (!hasChildren && item.href) {
                       const itemLabel = getTranslatedTitle(item.title);
+                      const pendingBadge = getPendingBadge(item.href);
                       return (
                         <MenuPicTooltip
                           key={item.title}
@@ -470,7 +510,7 @@ export function Sidebar() {
                             href={item.href}
                             onClick={() => setMobileOpen(false)}
                             className={cn(
-                              "flex items-center gap-2.5 rounded-lg font-medium transition-all group",
+                              "relative flex items-center gap-2.5 rounded-lg font-medium transition-all group",
                               isCompact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 sm:py-2 text-sm gap-3",
                               isItemActive
                                 ? "bg-brand-tint text-brand-primary font-semibold shadow-xs"
@@ -487,6 +527,22 @@ export function Sidebar() {
                             />
                             {!effectiveCollapsed && (
                               <span className="flex-1 truncate">{itemLabel}</span>
+                            )}
+                            {pendingBadge && !effectiveCollapsed && (
+                              <span
+                                aria-label={`${pendingApprovalCount} approval menunggu`}
+                                className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center"
+                              >
+                                {pendingBadge}
+                              </span>
+                            )}
+                            {pendingBadge && effectiveCollapsed && (
+                              <span
+                                aria-label={`${pendingApprovalCount} approval menunggu`}
+                                className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white"
+                              >
+                                {pendingBadge}
+                              </span>
                             )}
                           </Link>
                         </MenuPicTooltip>

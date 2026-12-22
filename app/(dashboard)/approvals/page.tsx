@@ -24,7 +24,14 @@ import {
   DocumentTypeDescriptor,
 } from "@/lib/api/approval";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
-import { getDocumentTypeBadgeClass, resolveDocumentDetailHref } from "@/lib/approval-document-types";
+import {
+  buildApprovalModuleTabs,
+  getDocumentTypeBadgeClass,
+  resolveApprovalModule,
+  resolveDocumentDetailHref,
+} from "@/lib/approval-document-types";
+import { useApprovalStore } from "@/stores/approval-store";
+import { useTranslation } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
@@ -33,6 +40,8 @@ export default function ApprovalCenterPage() {
   const confirm = useConfirm();
   const alert = useAlert();
   const prompt = usePrompt();
+  const { isIndonesian } = useTranslation();
+  const setPendingCount = useApprovalStore((s) => s.setPendingCount);
   const [requests, setRequests] = React.useState<ApprovalRequest[]>([]);
   const [docTypes, setDocTypes] = React.useState<DocumentTypeDescriptor[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -40,6 +49,7 @@ export default function ApprovalCenterPage() {
   const [actingId, setActingId] = React.useState<string | null>(null);
   const [isBulkActing, setIsBulkActing] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(() => new Set());
+  const [activeModule, setActiveModule] = React.useState<string>("all");
   const [currentPage, setCurrentPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState<number>(10);
   const selectAllCheckboxRef = React.useRef<HTMLInputElement>(null);
@@ -61,6 +71,7 @@ export default function ApprovalCenterPage() {
         const nextRequests = reqRes.data || [];
         setLoadError(null);
         setRequests(nextRequests);
+        setPendingCount(nextRequests.length);
         setDocTypes(dtRes.data || []);
         const validIds = new Set(nextRequests.map((r) => r.id));
         setSelectedIds((prev) => {
@@ -79,20 +90,48 @@ export default function ApprovalCenterPage() {
         return null;
       })
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [setPendingCount]);
 
   React.useEffect(() => {
     loadRequests();
   }, [loadRequests]);
 
-  const totalItems = requests.length;
+  const moduleTabs = React.useMemo(
+    () => buildApprovalModuleTabs(requests, docTypes, isIndonesian),
+    [requests, docTypes, isIndonesian]
+  );
+
+  const effectiveModule = React.useMemo(
+    () => (moduleTabs.some((t) => t.key === activeModule) ? activeModule : "all"),
+    [moduleTabs, activeModule]
+  );
+
+  const activeModuleMeta = React.useMemo(
+    () => moduleTabs.find((t) => t.key === effectiveModule),
+    [moduleTabs, effectiveModule]
+  );
+
+  const filteredRequests = React.useMemo(() => {
+    if (effectiveModule === "all") return requests;
+    return requests.filter(
+      (r) => resolveApprovalModule(r.documentType, docTypeMap) === effectiveModule
+    );
+  }, [requests, effectiveModule, docTypeMap]);
+
+  const handleSelectModule = (moduleKey: string) => {
+    setActiveModule(moduleKey);
+    setCurrentPage(1);
+    setSelectedIds(new Set());
+  };
+
+  const totalItems = filteredRequests.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
   const paginatedRequests = React.useMemo(() => {
     const start = (safePage - 1) * pageSize;
-    return requests.slice(start, start + pageSize);
-  }, [requests, safePage, pageSize]);
+    return filteredRequests.slice(start, start + pageSize);
+  }, [filteredRequests, safePage, pageSize]);
 
   const pageIds = React.useMemo(() => paginatedRequests.map((r) => r.id), [paginatedRequests]);
   const selectedOnPageCount = React.useMemo(
@@ -133,7 +172,7 @@ export default function ApprovalCenterPage() {
   };
 
   const selectAllRequests = () => {
-    setSelectedIds(new Set(requests.map((r) => r.id)));
+    setSelectedIds(new Set(filteredRequests.map((r) => r.id)));
   };
 
   const clearSelection = () => {
@@ -351,9 +390,14 @@ export default function ApprovalCenterPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
+        <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <ClipboardCheck className="h-6 w-6 text-brand-primary" />
           <span>Pusat Persetujuan (Approval Center)</span>
+          {!isLoading && requests.length > 0 && (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200">
+              {requests.length} menunggu
+            </span>
+          )}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground">
           Dokumen yang menunggu persetujuan Anda saat ini.
@@ -366,12 +410,64 @@ export default function ApprovalCenterPage() {
         </div>
       )}
 
+      {!isLoading && moduleTabs.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="Filter modul persetujuan"
+          className="flex items-center gap-1.5 overflow-x-auto pb-1"
+        >
+          <div className="inline-flex items-center gap-1 rounded-xl bg-muted p-1 border border-border/60 min-w-max">
+            {moduleTabs.map((tab) => {
+              const isActive = tab.key === effectiveModule;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelectModule(tab.key)}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                    isActive
+                      ? "bg-white text-brand-dark shadow-xs font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-white/50"
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center justify-center min-w-[20px] h-4.5 px-1.5 rounded-full text-[10px] font-bold",
+                      isActive
+                        ? tab.count > 0
+                          ? "bg-rose-600 text-white"
+                          : "bg-slate-200 text-slate-700"
+                        : tab.count > 0
+                          ? "bg-rose-100 text-rose-700"
+                          : "bg-slate-200/80 text-slate-600"
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {isLoading ? (
         <div className="py-10 text-center text-xs text-muted-foreground">Memuat data...</div>
       ) : requests.length === 0 ? (
         <div className="py-16 text-center text-xs text-muted-foreground space-y-2">
           <Clock className="h-8 w-8 text-muted-foreground/40 mx-auto" />
           <p>Tidak ada dokumen yang menunggu persetujuan Anda.</p>
+        </div>
+      ) : filteredRequests.length === 0 ? (
+        <div className="py-16 text-center text-xs text-muted-foreground space-y-2">
+          <Clock className="h-8 w-8 text-muted-foreground/40 mx-auto" />
+          <p>
+            Tidak ada dokumen modul {activeModuleMeta?.label || effectiveModule} yang menunggu persetujuan Anda.
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -391,7 +487,7 @@ export default function ApprovalCenterPage() {
                 <span>Pilih Semua di Halaman Ini</span>
               </label>
 
-              {requests.length > paginatedRequests.length && !allSelected && (
+              {filteredRequests.length > paginatedRequests.length && !allSelected && (
                 <button
                   type="button"
                   onClick={selectAllRequests}

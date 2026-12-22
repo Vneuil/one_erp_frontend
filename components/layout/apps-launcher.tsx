@@ -18,6 +18,7 @@ import { MenuPicTooltip } from "@/components/layout/menu-pic-tooltip";
 import { translatedNavTitle } from "@/lib/i18n/navigation";
 import { useTranslation } from "@/lib/i18n/translations";
 import { useThemeStore } from "@/stores/theme-store";
+import { useApprovalStore } from "@/stores/approval-store";
 import type { LauncherViewMode } from "@/lib/theme/theme-presets";
 
 interface FlatAppEntry {
@@ -62,6 +63,7 @@ export function AppsMenuGrid({
   const { t, isIndonesian } = useTranslation();
   const viewMode = useThemeStore((s) => s.preferences.launcherViewMode);
   const updatePreferences = useThemeStore((s) => s.updatePreferences);
+  const pendingApprovalCount = useApprovalStore((s) => s.pendingCount);
 
   const [query, setQuery] = React.useState("");
   const [selectedGroup, setSelectedGroup] = React.useState<string>("all");
@@ -80,6 +82,12 @@ export function AppsMenuGrid({
             groupIndex: gIdx,
             href: item.href,
             icon: item.icon,
+            badge:
+              item.href === "/approvals" && pendingApprovalCount > 0
+                ? pendingApprovalCount > 99
+                  ? "99+"
+                  : String(pendingApprovalCount)
+                : item.badge,
           });
         }
         if (item.items && item.items.length > 0) {
@@ -99,7 +107,7 @@ export function AppsMenuGrid({
       });
     });
     return out;
-  }, [navigation, t, isIndonesian]);
+  }, [navigation, t, isIndonesian, pendingApprovalCount]);
 
   const groups = React.useMemo(
     () => Array.from(new Set(entries.map((e) => e.group))),
@@ -298,7 +306,14 @@ export function AppsMenuGrid({
                     <Icon className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-bold text-foreground">{item.title}</div>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="truncate text-xs font-bold text-foreground">{item.title}</span>
+                      {item.badge && (
+                        <span className="shrink-0 min-w-[18px] h-[18px] px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
                     <div className="truncate text-[11px] text-muted-foreground">
                       {item.parentTitle ? `${item.group} › ${item.parentTitle}` : item.group}
                     </div>

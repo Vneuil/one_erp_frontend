@@ -12,41 +12,18 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar-store";
+import { useApprovalStore } from "@/stores/approval-store";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useTranslation } from "@/lib/i18n/translations";
-import { approvalApi } from "@/lib/api/approval";
-
-const POLL_MS = 60_000;
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { isMobileOpen, setMobileOpen } = useSidebarStore();
   const { canView } = useNavigationAccess();
   const { isIndonesian } = useTranslation();
-  const [pendingCount, setPendingCount] = React.useState(0);
+  const pendingCount = useApprovalStore((s) => s.pendingCount);
 
   const canSeeApprovals = canView("/approvals");
-
-  React.useEffect(() => {
-    if (!canSeeApprovals) return;
-    let alive = true;
-    const load = () => {
-      approvalApi
-        .listMyPendingApprovals()
-        .then((res) => {
-          if (alive) setPendingCount((res.data || []).length);
-        })
-        .catch(() => {
-          // Silently ignore background poll failures so the nav never interrupts the user.
-        });
-    };
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [canSeeApprovals, pathname]);
 
   const items = [
     {

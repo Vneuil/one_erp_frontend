@@ -43,10 +43,16 @@ import { inventoryApi, StockLevelItem } from "@/lib/api/inventory";
 import { financeApi, ReceivableItem } from "@/lib/api/finance";
 import { reportsApi, SalesPerformance } from "@/lib/api/reports";
 import { approvalApi, ApprovalRequest, DocumentTypeDescriptor } from "@/lib/api/approval";
-import { getDocumentTypeBadgeClass, resolveDocumentDetailHref } from "@/lib/approval-document-types";
+import {
+  buildApprovalModuleTabs,
+  getDocumentTypeBadgeClass,
+  resolveApprovalModule,
+  resolveDocumentDetailHref,
+} from "@/lib/approval-document-types";
 import { procurementApi, PurchaseOrderItem, PurchaseRequestItem } from "@/lib/api/procurement";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { useAppStore } from "@/stores/app-store";
+import { useApprovalStore } from "@/stores/approval-store";
 
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { fetchAllPages } from "@/lib/api/pagination";
@@ -252,6 +258,7 @@ export default function DashboardPage() {
   const alert = useAlert();
   const prompt = usePrompt();
   const { currentUser } = useAppStore();
+  const setPendingCount = useApprovalStore((s) => s.setPendingCount);
 
   const { canView } = useNavigationAccess();
   const showSales = canView("/sales/sales-orders");
@@ -274,6 +281,7 @@ export default function DashboardPage() {
   const [actingApprovalId, setActingApprovalId] = React.useState<string | null>(null);
   const [actingDraftId, setActingDraftId] = React.useState<string | null>(null);
   const [selectedTab, setSelectedTab] = React.useState<"approvals" | "drafts" | null>(null);
+  const [activeApprovalModule, setActiveApprovalModule] = React.useState<string>("all");
 
   const [ordersError, setOrdersError] = React.useState(false);
   const [stockError, setStockError] = React.useState(false);
@@ -342,6 +350,7 @@ export default function DashboardPage() {
 
       if (appRes.status === "fulfilled") {
         setPendingApprovals(appRes.value);
+        setPendingCount(appRes.value.length);
       }
 
       if (dtRes.status === "fulfilled") {
@@ -361,7 +370,7 @@ export default function DashboardPage() {
     loadData();
 
     return () => { cancelled = true; };
-  }, [attempt, showSales, showStock, showFinance, showReports]);
+  }, [attempt, showSales, showStock, showFinance, showReports, setPendingCount]);
 
   const approvalDocTypeMap = React.useMemo(() => {
     const map: Record<string, DocumentTypeDescriptor> = {};
@@ -374,6 +383,31 @@ export default function DashboardPage() {
   const myPendingApprovals = React.useMemo(() => {
     return [...pendingApprovals].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   }, [pendingApprovals]);
+
+  const approvalModuleTabs = React.useMemo(
+    () => buildApprovalModuleTabs(myPendingApprovals, approvalDocTypes, isIndonesian),
+    [myPendingApprovals, approvalDocTypes, isIndonesian]
+  );
+
+  const effectiveApprovalModule = React.useMemo(
+    () =>
+      approvalModuleTabs.some((t) => t.key === activeApprovalModule)
+        ? activeApprovalModule
+        : "all",
+    [approvalModuleTabs, activeApprovalModule]
+  );
+
+  const activeApprovalModuleMeta = React.useMemo(
+    () => approvalModuleTabs.find((t) => t.key === effectiveApprovalModule),
+    [approvalModuleTabs, effectiveApprovalModule]
+  );
+
+  const filteredPendingApprovals = React.useMemo(() => {
+    if (effectiveApprovalModule === "all") return myPendingApprovals;
+    return myPendingApprovals.filter(
+      (req) => resolveApprovalModule(req.documentType, approvalDocTypeMap) === effectiveApprovalModule
+    );
+  }, [myPendingApprovals, effectiveApprovalModule, approvalDocTypeMap]);
 
   const allDraftDocs = React.useMemo<UnifiedDraftDoc[]>(() => {
     const draftSOs: UnifiedDraftDoc[] = orders
@@ -967,6 +1001,48 @@ export default function DashboardPage() {
         </CardHeader>
 
         <CardContent className="p-0">
+          {activeTab === "approvals" && myPendingApprovals.length > 0 && approvalModuleTabs.length > 1 && (
+            <div
+              role="tablist"
+              aria-label={isIndonesian ? "Filter modul persetujuan" : "Filter approval module"}
+              className="px-3 sm:px-4 pt-2 pb-3 border-b border-border overflow-x-auto"
+            >
+              <div className="inline-flex items-center gap-1 rounded-xl bg-muted p-1 border border-border/60 min-w-max">
+                {approvalModuleTabs.map((tab) => {
+                  const isActive = tab.key === effectiveApprovalModule;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveApprovalModule(tab.key)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-white text-brand-dark shadow-xs font-semibold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-white/50"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={`inline-flex items-center justify-center min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold ${
+                          isActive
+                            ? tab.count > 0
+                              ? "bg-rose-600 text-white"
+                              : "bg-slate-200 text-slate-700"
+                            : tab.count > 0
+                              ? "bg-rose-100 text-rose-700"
+                              : "bg-slate-200/80 text-slate-600"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="erp-table-scroll">
             {activeTab === "approvals" ? (
               myPendingApprovals.length === 0 ? (
@@ -974,6 +1050,15 @@ export default function DashboardPage() {
                   <CheckCircle2 className="h-8 w-8 text-emerald-500/60 mx-auto" />
                   <p className="text-xs font-semibold text-foreground">{copy.noPendingApprovals}</p>
                   <p className="text-[11px] text-muted-foreground">{copy.noPendingApprovalsDesc}</p>
+                </div>
+              ) : filteredPendingApprovals.length === 0 ? (
+                <div className="py-12 px-4 text-center space-y-2">
+                  <CheckCircle2 className="h-8 w-8 text-emerald-500/60 mx-auto" />
+                  <p className="text-xs font-semibold text-foreground">
+                    {isIndonesian
+                      ? `Tidak ada dokumen modul ${activeApprovalModuleMeta?.label || effectiveApprovalModule} yang menunggu persetujuan Anda.`
+                      : `No ${activeApprovalModuleMeta?.label || effectiveApprovalModule} documents awaiting your approval.`}
+                  </p>
                 </div>
               ) : (
                 <table className="erp-table erp-table-cards text-left text-xs">
@@ -989,7 +1074,7 @@ export default function DashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {myPendingApprovals.map((req) => {
+                    {filteredPendingApprovals.map((req) => {
                       const dynamicMeta = approvalDocTypeMap[req.documentType];
                       const fallbackConfig = DOCUMENT_TYPE_LABELS[req.documentType];
                       const typeLabel = dynamicMeta?.label || (fallbackConfig ? (isIndonesian ? fallbackConfig.id : fallbackConfig.en) : req.documentType);
