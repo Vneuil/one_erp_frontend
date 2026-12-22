@@ -182,6 +182,7 @@ export interface GoodsReceiptLineItem extends GoodsReceiptLineInput {
   weightDiffPo?: number;
   lotNumber?: string;
   packageSize?: number;
+  notes?: string;
   bagEntries?: BagEntryItem[];
 }
 
@@ -190,6 +191,7 @@ export interface GoodsReceiptItem {
   receiptNo: string;
   documentCode?: string;
   revisionCode?: string;
+  receiptType?: "lbm" | "lbk" | string;
   purchaseOrderId: string;
   receivedDate: string;
   warehouseId?: string | null;
@@ -201,6 +203,12 @@ export interface GoodsReceiptItem {
   sugarCondition?: string;
   packageCondition?: string;
   plasticTare?: number;
+  defaultBagWeight?: number;
+  palletCapacity?: number;
+  adminSignedBy?: string;
+  adminSignedAt?: string;
+  warehouseSignedBy?: string;
+  warehouseSignedAt?: string;
   notes?: string;
   category?: string;
   supervisorApprovedBy?: string;
@@ -222,6 +230,9 @@ export interface CreateGoodsReceiptInput {
   sugarCondition?: string;
   packageCondition?: string;
   plasticTare?: number;
+  receiptType?: "lbm" | "lbk";
+  defaultBagWeight?: number;
+  palletCapacity?: number;
   notes?: string;
   lines: GoodsReceiptLineInput[];
 }
@@ -235,7 +246,10 @@ export interface UpdateGoodsReceiptInput {
   sugarCondition?: string;
   packageCondition?: string;
   plasticTare?: number;
+  defaultBagWeight?: number;
+  palletCapacity?: number;
   notes?: string;
+  lineNotes?: Record<string, string>;
 }
 
 // Purchase invoices

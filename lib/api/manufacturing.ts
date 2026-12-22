@@ -656,6 +656,8 @@ export interface OvenCycleItem {
   timeIn: string;
   timeOut: string;
   temperature: number;
+  finalTemperature?: number;
+  trayCount?: number;
   trayWeight: number;
   paperWeight: number;
   grossInWeight: number;
@@ -672,6 +674,7 @@ export interface OvenProductionLogItem {
   logNo: string;
   productionOrderId?: string;
   orderNumber?: string;
+  productCode?: string;
   date: string;
   ovenNumber: string;
   operatorName: string;
@@ -694,6 +697,7 @@ export interface OvenProductionLogItem {
 export interface CreateOvenLogInput {
   productionOrderId?: string;
   orderNumber?: string;
+  productCode?: string;
   date: string;
   ovenNumber: string;
   operatorName?: string;
@@ -733,6 +737,8 @@ export interface ProductionOutputReportDetailItem {
   stickerNo?: string;
   remainingStockKg?: number;
   buyerName?: string;
+  pjdId?: string;
+  pjdDocumentNo?: string;
   notes?: string;
 }
 
@@ -781,6 +787,8 @@ export interface CreateLHPItemInput {
   stickerNo?: string;
   remainingStockKg?: number;
   buyerName?: string;
+  pjdId?: string;
+  pjdDocumentNo?: string;
   notes?: string;
 }
 

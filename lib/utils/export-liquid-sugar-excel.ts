@@ -611,7 +611,7 @@ export async function exportPJCExcel(data: LiquidSugarFinishedGoodsItem[], filte
 
   ws.mergeCells("A5:A6"); ws.getCell("A5").value = "Tgl";
   ws.mergeCells("B5:B6"); ws.getCell("B5").value = "Nama Produk";
-  ws.mergeCells("C5:C6"); ws.getCell("C5").value = "Batch Number";
+  ws.mergeCells("C5:C6"); ws.getCell("C5").value = "Kode Barang / Produk";
   ws.mergeCells("D5:D6"); ws.getCell("D5").value = "Kode Bahan";
   ws.mergeCells("E5:O5"); ws.getCell("E5").value = "Pengecekan";
   ws.getCell("E6").value = "Kemasan";
@@ -705,7 +705,7 @@ export async function exportVHCExcel(data: LiquidSugarWashVerificationItem[], fi
 
   ws.getRow(5).values = [
     "Tanggal Pencucian",
-    "Batch",
+    "Kode Barang",
     "1. Suhu Air Tangki (Min 75°C)",
     "2. Sirkulasi Pipa Mulai",
     "2. Sirkulasi Pipa Selesai",
@@ -785,7 +785,7 @@ export async function exportMPNExcel(data: LiquidSugarCoolingItem[], filterMonth
   ws.getCell("A3").font = { name: "Arial", size: 10, bold: true };
 
   ws.getRow(5).values = [
-    "No", "Tanggal", "Batch", "Produk", "Jam Mulai", "Jam Selesai",
+    "No", "Tanggal", "Kode Barang", "Produk", "Jam Mulai", "Jam Selesai",
     "Suhu Awal (°C)", "Suhu Akhir (°C)", "Suhu Ruang (°C)", "Target Maks (°C)", "Status", "PIC / Verifikator",
   ];
   styleHeaderRange(ws, 5, 5, 12);
@@ -836,7 +836,7 @@ export async function exportDrumClosureExcel(data: DrumClosureMonitoringItem[], 
   ws.getCell("A3").font = { name: "Arial", size: 10, bold: true };
 
   ws.getRow(5).values = [
-    "No", "Tanggal", "Batch", "No. Drum", "Kemasan", "Jam Tutup",
+    "No", "Tanggal", "Kode Barang", "No. Drum", "Kemasan", "Jam Tutup",
     "No. Segel", "Suhu Tutup (°C)", "Segel Utuh", "Bersih/Kering", "Label Sesuai", "Status / PIC",
   ];
   styleHeaderRange(ws, 5, 5, 12);

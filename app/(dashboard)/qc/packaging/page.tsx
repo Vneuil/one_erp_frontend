@@ -328,7 +328,7 @@ export default function PackagingQualityPage() {
     const rowsHtml = Array.from({ length: minRows }, (_, idx) => {
       const c = itemsToPrint[idx];
       if (!c) {
-        return `<tr>${Array.from({ length: 15 }, () => `<td class="empty-cell">&nbsp;</td>`).join("")}</tr>`;
+        return `<tr>${Array.from({ length: 17 }, () => `<td class="empty-cell">&nbsp;</td>`).join("")}</tr>`;
       }
       return `
         <tr>
@@ -347,6 +347,8 @@ export default function PackagingQualityPage() {
           <td class="c">${escHtml(c.passedSpec || "-")}</td>
           <td class="c">${c.failedQty > 0 ? c.failedQty.toLocaleString("id-ID") : "-"}</td>
           <td class="l">${escHtml(c.failedCondition || "-")}</td>
+          <td class="c mono">${escHtml(c.lbmNo || "-")}</td>
+          <td class="l">${escHtml(c.notes || "-")}</td>
         </tr>
       `;
     }).join("");
@@ -626,6 +628,8 @@ export default function PackagingQualityPage() {
                 <th colspan="2">Jumlah</th>
                 <th colspan="3">Lolos</th>
                 <th colspan="2">Tidak Lolos</th>
+                <th rowspan="2">No. LBM/LBK</th>
+                <th rowspan="2">Keterangan</th>
               </tr>
               <tr>
                 <th>Kemasan</th>

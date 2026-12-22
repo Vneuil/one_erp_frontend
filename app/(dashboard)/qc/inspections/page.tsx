@@ -205,7 +205,7 @@ export default function QCInspectionsPage() {
     },
     {
       key: "batchNo",
-      header: "Target / Batch",
+      header: "Target / Kode Barang",
       render: (item: QCInspectionItem) => (
         <div>
           <span className="font-mono text-xs font-semibold text-foreground px-1.5 py-0.5 rounded bg-muted">
@@ -449,7 +449,7 @@ export default function QCInspectionsPage() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Nomor Lot / Referensi Penerimaan</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Kode Barang / Referensi Penerimaan</label>
                   <Input value={selectedOrderId} onChange={(e) => setSelectedOrderId(e.target.value)} placeholder="e.g. LBM-001-1126" required />
                 </div>
               )}
@@ -457,7 +457,7 @@ export default function QCInspectionsPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Nomor Batch yang Diuji</label>
+                <label className="block text-xs font-medium text-foreground mb-1">Kode Barang yang Diuji</label>
                 <Input
                   value={batchNo}
                   onChange={(e) => setBatchNo(e.target.value)}
@@ -691,7 +691,7 @@ export default function QCInspectionsPage() {
             <div className="space-y-4 pt-2">
               <div className="grid grid-cols-2 gap-4 text-xs bg-muted/40 p-3 rounded-lg border border-border">
                 <div>
-                  <span className="text-muted-foreground">Nomor Batch:</span>
+                  <span className="text-muted-foreground">Kode Barang:</span>
                   <div className="font-mono font-bold text-foreground mt-0.5">{viewItem.batchNo}</div>
                 </div>
                 <div>

@@ -274,7 +274,7 @@ export default function QCOvenPage() {
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Cari Batch / Produk / Dokumen..."
+            placeholder="Cari Kode Barang / Produk / Dokumen..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-8 pl-8 text-xs w-64"
@@ -292,7 +292,7 @@ export default function QCOvenPage() {
                   <th className="p-3">No. Dokumen</th>
                   <th className="p-3">Tgl</th>
                   <th className="p-3">Oven</th>
-                  <th className="p-3">Batch / Produk</th>
+                  <th className="p-3">Kode Barang / Produk</th>
                   <th className="p-3">Awal (Masuk)</th>
                   <th className="p-3">Stabil (100°C)</th>
                   <th className="p-3">Proses (Berkala)</th>
@@ -443,7 +443,7 @@ export default function QCOvenPage() {
               </select>
             </div>
             <div>
-              <label className="font-semibold">Nomor Batch (Lot dari Ayak Mentah)</label>
+              <label className="font-semibold">Kode Barang (dari Ayak Mentah)</label>
               <Input
                 placeholder="e.g. 26O10PW001"
                 value={formData.batchNo}

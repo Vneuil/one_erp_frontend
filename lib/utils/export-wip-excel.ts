@@ -107,7 +107,7 @@ export async function exportLHPExcel(report: ProductionOutputReportItem): Promis
   ws.mergeCells("C7:C8");
   ws.getCell("C7").value = "NAMA PRODUK";
   ws.mergeCells("D7:D8");
-  ws.getCell("D7").value = "NO. BATCH";
+  ws.getCell("D7").value = "KODE BARANG";
   ws.mergeCells("E7:E8");
   ws.getCell("E7").value = "UNIT (PCS)";
 
@@ -341,7 +341,7 @@ export async function printLHPDocument(report: ProductionOutputReportItem): Prom
     <table>
       <thead>
         <tr>
-          <th rowspan="2">NO</th><th rowspan="2">KODE BAHAN</th><th rowspan="2">NAMA PRODUK</th><th rowspan="2">NO. BATCH</th><th rowspan="2">UNIT (PCS)</th>
+          <th rowspan="2">NO</th><th rowspan="2">KODE BAHAN</th><th rowspan="2">NAMA PRODUK</th><th rowspan="2">KODE BARANG</th><th rowspan="2">UNIT (PCS)</th>
           <th colspan="2">KEMASAN PRIMER</th><th colspan="2">KEMASAN SEKUNDER</th><th colspan="2">BERAT (KG)</th>
           <th rowspan="2">NOMOR STIKER</th><th rowspan="2">SISA (KG)</th><th rowspan="2">NAMA BUYER</th><th rowspan="2">KETERANGAN</th>
         </tr>
@@ -737,7 +737,7 @@ export async function exportPLKExcel(
     ["A", "Tanggal"],
     ["B", "Customer"],
     ["C", "Nama Produk"],
-    ["D", "Batch Number"],
+    ["D", "Kode Barang / Produk"],
     ["E", "Production Date"],
     ["F", "Expired Date"],
     ["P", "Line Check"],
@@ -755,7 +755,7 @@ export async function exportPLKExcel(
 
   const subCheckCols: [string, string][] = [
     ["G", "Nama Produk"],
-    ["H", "Batch Number"],
+    ["H", "Kode Barang / Produk"],
     ["I", "Production Date"],
     ["J", "Best Before Date"],
     ["K", "Negara Asal"],

@@ -89,7 +89,11 @@ export default function StockMovementsPage() {
 
   const fetchMovements = React.useCallback(() => {
     inventoryApi
-      .listMovements({ perPage: 200 })
+      .listMovements({
+        perPage: 200,
+        productId: selectedProductId || undefined,
+        warehouseId: selectedWarehouseId || undefined,
+      })
       .then((res) => {
         setRawMovements(res.data || []);
       })
@@ -97,7 +101,7 @@ export default function StockMovementsPage() {
         console.error("Failed to load movements", err);
         setLoadError("Gagal memuat data mutasi stok dari server.");
       });
-  }, []);
+  }, [selectedProductId, selectedWarehouseId]);
 
   React.useEffect(() => {
     fetchMovements();

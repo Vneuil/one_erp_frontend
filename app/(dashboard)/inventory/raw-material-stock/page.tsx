@@ -1474,61 +1474,14 @@ function RawMaterialStockContent() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  <label className="space-y-1 text-xs font-semibold">
-                    Kadar Air (%)
-                    <Input
-                      type="number"
-                      step="0.01"
-                      disabled={isEditingPosted}
-                      value={formData.moistureContent ?? ""}
-                      onChange={(e) =>
-                        setFormData((p) => ({
-                          ...p,
-                          moistureContent: e.target.value === "" ? undefined : Number(e.target.value),
-                        }))
-                      }
-                      placeholder="≤ 2.0%"
-                      className="h-9 text-xs"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-semibold">
-                    Brix (°Bx)
-                    <Input
-                      type="number"
-                      step="0.1"
-                      disabled={isEditingPosted}
-                      value={formData.brixValue ?? ""}
-                      onChange={(e) =>
-                        setFormData((p) => ({
-                          ...p,
-                          brixValue: e.target.value === "" ? undefined : Number(e.target.value),
-                        }))
-                      }
-                      placeholder="Opsional (cair)"
-                      className="h-9 text-xs"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-semibold">
-                    Mesh Size
-                    <Input
-                      disabled={isEditingPosted}
-                      value={formData.meshSize || ""}
-                      onChange={(e) => setFormData((p) => ({ ...p, meshSize: e.target.value }))}
-                      placeholder="Mesh 16 - 18"
-                      className="h-9 text-xs"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-semibold">
-                    Rekomendasi Alur QC
-                    <Input
-                      disabled={isEditingPosted}
-                      value={formData.qcRecommendation || ""}
-                      onChange={(e) => setFormData((p) => ({ ...p, qcRecommendation: e.target.value }))}
-                      placeholder="Bypass Oven / Wajib Oven"
-                      className="h-9 text-xs"
-                    />
-                  </label>
+                <div className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] text-sky-900">
+                  Parameter mutu (Kadar Air, Brix, Mesh, Rekomendasi QC) dirujuk otomatis dari <strong>QC-002-PBD</strong> — tidak diduplikasi di form stok (S2-11).
+                  <span className="ml-2 font-semibold">
+                    Ringkasan PBD: {formData.moistureContent != null ? `KA ${formData.moistureContent}%` : "KA -"}
+                    {formData.brixValue != null ? ` · Brix ${formData.brixValue} °Bx` : ""}
+                    {formData.meshSize ? ` · Mesh ${formData.meshSize}` : ""}
+                    {formData.qcRecommendation ? ` · ${formData.qcRecommendation}` : ""}
+                  </span>
                 </div>
               </div>
             )}
@@ -1772,6 +1725,35 @@ function RawMaterialStockContent() {
                     placeholder="Contoh: PLT-014"
                     className="h-9 text-xs font-mono"
                   />
+                </label>
+                <label className="space-y-1 text-xs font-semibold">
+                  Kapasitas Palet (Karung/Palet)
+                  <Input
+                    type="number"
+                    min="0"
+                    value={formData.palletCapacity ?? ""}
+                    onChange={(e) =>
+                      setFormData((p) => ({
+                        ...p,
+                        palletCapacity: e.target.value === "" ? 0 : parseInt(e.target.value, 10) || 0,
+                      }))
+                    }
+                    placeholder="Mis. 80 (Palet 1: 1-80)"
+                    className="h-9 text-xs font-mono"
+                  />
+                  {(formData.palletCapacity ?? 0) > 0 && (formData.totalPackages ?? 0) > 0 && (
+                    <span className="text-[10px] text-teal-700 block">
+                      {Array.from(
+                        { length: Math.max(1, Math.ceil((formData.totalPackages ?? 0) / (formData.palletCapacity ?? 1))) },
+                        (_, i) => {
+                          const cap = formData.palletCapacity ?? 1;
+                          const start = i * cap + 1;
+                          const end = Math.min((i + 1) * cap, formData.totalPackages ?? 0);
+                          return `P${i + 1}: ${start}-${end}`;
+                        }
+                      ).join(" · ")}
+                    </span>
+                  )}
                 </label>
                 <label className="space-y-1 text-xs font-semibold">
                   Best Before / Kedaluwarsa (FEFO)

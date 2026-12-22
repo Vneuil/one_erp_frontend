@@ -146,6 +146,8 @@ export default function OvenProductionPage() {
   const addCycle = () => {
     setFormData((prev) => {
       const nextNo = (prev.cycles?.length || 0) + 1;
+      const trayCount = 10;
+      const paperWeight = Number((trayCount * 0.02).toFixed(2));
       return {
         ...prev,
         cycles: [
@@ -155,13 +157,15 @@ export default function OvenProductionPage() {
             timeIn: "12:00",
             timeOut: "15:30",
             temperature: 65,
+            finalTemperature: 70,
+            trayCount,
             trayWeight: 1.5,
-            paperWeight: 0.05,
+            paperWeight,
             grossInWeight: 26.55,
             grossOutWeight: 25.1,
             netWetWeight: 25.0,
-            netDryWeight: 23.55,
-            moistureLossPercent: 5.8,
+            netDryWeight: 23.4,
+            moistureLossPercent: 6.4,
             moistureContent: 1.8,
             notes: "",
           },
@@ -181,14 +185,22 @@ export default function OvenProductionPage() {
     setFormData((prev) => {
       const updated = [...(prev.cycles || [])];
       const cur = { ...updated[idx], ...updates };
-      const netWet = Math.max(0, cur.grossInWeight - cur.trayWeight - cur.paperWeight);
-      const netDry = Math.max(0, cur.grossOutWeight - cur.trayWeight - cur.paperWeight);
-      let lossPct = 0;
-      if (netWet > 0) {
-        lossPct = ((netWet - netDry) / netWet) * 100;
-      }
+      const paperWeight =
+        updates.trayCount !== undefined || (cur.trayCount && cur.trayCount > 0)
+          ? Number(((cur.trayCount || 0) * 0.02).toFixed(4))
+          : cur.paperWeight;
+      // Berat awal (netWetWeight) manual bila diisi langsung; susut dihitung otomatis.
+      const netWet =
+        updates.netWetWeight !== undefined
+          ? Math.max(0, updates.netWetWeight)
+          : cur.netWetWeight > 0
+            ? cur.netWetWeight
+            : Math.max(0, cur.grossInWeight - cur.trayWeight - paperWeight);
+      const netDry = Math.max(0, cur.grossOutWeight - cur.trayWeight - paperWeight);
+      const lossPct = netWet > 0 ? ((netWet - netDry) / netWet) * 100 : 0;
       updated[idx] = {
         ...cur,
+        paperWeight,
         netWetWeight: netWet,
         netDryWeight: netDry,
         moistureLossPercent: lossPct,
@@ -491,7 +503,7 @@ export default function OvenProductionPage() {
             </div>
             <div className="text-right">
               <div><strong>Operator Oven:</strong> {printLog.operatorName}</div>
-              <div><strong>No. SPK:</strong> {printLog.orderNumber || "REGULER"}</div>
+              <div><strong>Kode Barang:</strong> {printLog.productCode || printLog.orderNumber || "-"}</div>
               <div><strong>Target Kadar Air:</strong> &lt; 2.0% (Standar SNI & Organik)</div>
             </div>
           </div>
@@ -502,7 +514,8 @@ export default function OvenProductionPage() {
               <tr className="bg-gray-200 text-center">
                 <th className="border border-black p-1.5 w-7" rowSpan={2}>Siklus</th>
                 <th className="border border-black p-1 w-14" colSpan={2}>Waktu (WIB)</th>
-                <th className="border border-black p-1.5 w-12" rowSpan={2}>Suhu (°C)</th>
+                <th className="border border-black p-1.5 w-12" rowSpan={2}>Suhu Awal (°C)</th>
+                <th className="border border-black p-1.5 w-12" rowSpan={2}>Suhu Akhir (°C)</th>
                 <th className="border border-black p-1 w-20" colSpan={2}>Tare (KG)</th>
                 <th className="border border-black p-1 w-24" colSpan={2}>Sebelum Oven</th>
                 <th className="border border-black p-1 w-24" colSpan={2}>Setelah Oven</th>
@@ -527,6 +540,7 @@ export default function OvenProductionPage() {
                   <td className="border border-black p-1">{c.timeIn}</td>
                   <td className="border border-black p-1">{c.timeOut}</td>
                   <td className="border border-black p-1">{c.temperature}°C</td>
+                  <td className="border border-black p-1">{c.finalTemperature ? `${c.finalTemperature}°C` : "-"}</td>
                   <td className="border border-black p-1">{c.trayWeight.toFixed(2)}</td>
                   <td className="border border-black p-1">{c.paperWeight.toFixed(2)}</td>
                   <td className="border border-black p-1">{c.grossInWeight.toFixed(2)}</td>
@@ -540,7 +554,7 @@ export default function OvenProductionPage() {
             </tbody>
             <tfoot>
               <tr className="bg-gray-200 font-bold text-center">
-                <td className="border border-black p-1" colSpan={7}>TOTAL AKUMULASI HARIAN</td>
+                <td className="border border-black p-1" colSpan={8}>TOTAL AKUMULASI HARIAN</td>
                 <td className="border border-black p-1">{printLog.totalWetWeight.toFixed(2)} KG</td>
                 <td className="border border-black p-1"></td>
                 <td className="border border-black p-1 bg-yellow-100">{printLog.totalDryWeight.toFixed(2)} KG</td>
@@ -649,12 +663,12 @@ export default function OvenProductionPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-foreground">No. Order / SPK (Opsional)</label>
+                <label className="text-xs font-semibold text-foreground">Kode Barang</label>
                 <Input
-                  placeholder="Misal: PRD-001-1126"
-                  value={formData.orderNumber || ""}
-                  onChange={(e) => setFormData({ ...formData, orderNumber: e.target.value })}
-                  className="mt-1 h-9 text-xs"
+                  placeholder="Misal: GS-SJ-20261221-00001"
+                  value={formData.productCode || formData.orderNumber || ""}
+                  onChange={(e) => setFormData({ ...formData, productCode: e.target.value })}
+                  className="mt-1 h-9 text-xs font-mono"
                 />
               </div>
             </div>
@@ -706,7 +720,7 @@ export default function OvenProductionPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Suhu (°C)</label>
+                        <label className="text-[10px] text-muted-foreground block">Suhu Awal (°C)</label>
                         <Input
                           type="number"
                           value={c.temperature}
@@ -715,64 +729,89 @@ export default function OvenProductionPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Tare Loyang (kg)</label>
+                        <label className="text-[10px] text-muted-foreground block">Suhu Akhir (°C)</label>
                         <Input
                           type="number"
-                          step="0.01"
-                          value={c.trayWeight}
-                          onChange={(e) => updateCycleCalculation(idx, { trayWeight: Number(e.target.value) })}
+                          value={c.finalTemperature ?? ""}
+                          onChange={(e) => updateCycleCalculation(idx, { finalTemperature: Number(e.target.value) })}
                           className="h-8 text-xs"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Tare Kertas (kg)</label>
+                        <label className="text-[10px] text-muted-foreground block">Jumlah Loyang (×0,02 kg kertas)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={c.trayCount ?? ""}
+                          onChange={(e) => updateCycleCalculation(idx, { trayCount: parseInt(e.target.value, 10) || 0 })}
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-muted-foreground block">Berat Kertas Auto (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
                           value={c.paperWeight}
-                          onChange={(e) => updateCycleCalculation(idx, { paperWeight: Number(e.target.value) })}
-                          className="h-8 text-xs"
+                          readOnly
+                          className="h-8 text-xs bg-slate-50 font-mono"
                         />
                       </div>
                     </div>
 
+                    {/* Side-by-side: Berat Kotor Sesudah Oven (kiri) & Berat Loyang (kanan) — S2-17 */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end pt-1 border-t border-border">
                       <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Gross Masuk (kg)</label>
+                        <label className="text-[10px] text-blue-700 font-bold block">Berat Awal Manual (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
-                          value={c.grossInWeight}
-                          onChange={(e) => updateCycleCalculation(idx, { grossInWeight: Number(e.target.value) })}
-                          className="h-8 text-xs"
+                          value={c.netWetWeight || ""}
+                          onChange={(e) => updateCycleCalculation(idx, { netWetWeight: Number(e.target.value) })}
+                          className="h-8 text-xs font-mono"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-blue-700 font-bold block">Netto Basah (kg)</label>
-                        <div className="h-8 px-2 flex items-center font-bold text-xs bg-blue-50 border border-blue-200 rounded">
-                          {c.netWetWeight.toFixed(2)}
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Gross Keluar (kg)</label>
+                        <label className="text-[10px] font-semibold text-foreground block">Berat Kotor Sesudah Oven (kg)</label>
                         <Input
                           type="number"
                           step="0.01"
                           value={c.grossOutWeight}
                           onChange={(e) => updateCycleCalculation(idx, { grossOutWeight: Number(e.target.value) })}
-                          className="h-8 text-xs"
+                          className="h-8 text-xs font-mono"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-emerald-700 font-bold block">Netto Kering (kg)</label>
+                        <label className="text-[10px] font-semibold text-foreground block">Berat Loyang (kg)</label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={c.trayWeight}
+                          onChange={(e) => updateCycleCalculation(idx, { trayWeight: Number(e.target.value) })}
+                          className="h-8 text-xs font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-emerald-700 font-bold block">Netto Kering Auto (kg)</label>
                         <div className="h-8 px-2 flex items-center font-bold text-xs bg-emerald-50 border border-emerald-200 rounded">
                           {c.netDryWeight.toFixed(2)}
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-amber-700 font-bold block">Susut Air (%)</label>
-                        <div className="h-8 px-2 flex items-center font-bold text-xs bg-amber-50 border border-amber-200 rounded text-amber-900">
-                          {c.moistureLossPercent.toFixed(2)}%
+                        <label className="text-[10px] text-amber-700 font-bold block">Susut Air Auto (%) / KA (%)</label>
+                        <div className="flex gap-1.5 items-center">
+                          <div className="h-8 px-2 flex-1 flex items-center font-bold text-xs bg-amber-50 border border-amber-200 rounded text-amber-900">
+                            {c.moistureLossPercent.toFixed(2)}%
+                          </div>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            max="2"
+                            value={c.moistureContent ?? ""}
+                            onChange={(e) => updateCycleCalculation(idx, { moistureContent: Number(e.target.value) })}
+                            title="Kadar Air Akhir (%)"
+                            className="h-8 w-16 text-xs font-mono"
+                          />
                         </div>
                       </div>
                     </div>

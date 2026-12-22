@@ -37,7 +37,7 @@ export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<v
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
   ws.getRow(1).height = 24;
 
-  ws.mergeCells("A2:R2");
+  ws.mergeCells("A2:Q2");
   const subCell = ws.getCell("A2");
   subCell.value = `${certPrefix}Dicetak: ${new Date().toLocaleString("id-ID")}`;
   subCell.font = { name: "Arial", size: 9, italic: true, color: { argb: "FF475569" } };
@@ -51,10 +51,9 @@ export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<v
     "Ref. LBM",
     "Supplier",
     "Nama Bahan Baku",
-    "Kode Lot / Batch",
+    "Kode Barang / Produk",
     "Organik / Sertifikasi",
     "Status QC (CAS/PBD/PBK)",
-    "Kadar Air (%)",
     "Gudang",
     "Zona / Rak / Pallet",
     "Best Before",
@@ -107,7 +106,6 @@ export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<v
       item.batchNo,
       certText,
       qcText,
-      item.moistureContent !== undefined && item.moistureContent !== null ? item.moistureContent : "-",
       item.warehouseName || "-",
       locText || "-",
       item.expiryDate || "-",
@@ -126,9 +124,9 @@ export async function exportSBBToExcel(items: RawMaterialStockItem[]): Promise<v
         bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
         right: { style: "thin", color: { argb: "FFCBD5E1" } },
       };
-      if (colNumber === 1 || colNumber === 3 || colNumber === 13 || colNumber === 18) {
+      if (colNumber === 1 || colNumber === 3 || colNumber === 12 || colNumber === 17) {
         cell.alignment = { vertical: "middle", horizontal: "center" };
-      } else if (colNumber >= 14 && colNumber <= 16) {
+      } else if (colNumber >= 13 && colNumber <= 15) {
         cell.alignment = { vertical: "middle", horizontal: "right" };
         cell.numFmt = "#,##0.00";
       } else {

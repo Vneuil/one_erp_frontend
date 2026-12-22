@@ -140,7 +140,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
             <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
               <tr>
                 <th className="p-2.5">No. Dokumen</th>
-                <th className="p-2.5">Tgl & Batch</th>
+                <th className="p-2.5">Tgl & Kode Barang</th>
                 <th className="p-2.5">Produk & Kode Bahan</th>
                 <th className="p-2.5">Organoleptik (Kms/Brt/Btk/Arm/Rs/Klr/Bba)</th>
                 <th className="p-2.5 text-center">Warna</th>
@@ -227,7 +227,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Batch Number *</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang *</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Nama Produk *</label><Input value={form.productName} onChange={(e) => setForm({ ...form, productName: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Kode Bahan</label><Input value={form.rawMaterialCode} onChange={(e) => setForm({ ...form, rawMaterialCode: e.target.value })} className="mt-1" /></div>
 

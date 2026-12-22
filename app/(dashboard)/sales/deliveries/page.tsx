@@ -166,10 +166,6 @@ function DeliveriesContent() {
 
   const handleCreateDelivery = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!containerChecklistId) {
-      setFormError("Checklist Container (CCO) yang lolos wajib dipilih sebelum membuat Surat Jalan.");
-      return;
-    }
     if (!customerName || !salesOrderId || isMarketplaceOrder) return;
     if (
       lines.length === 0 ||
@@ -187,7 +183,7 @@ function DeliveriesContent() {
     try {
       await salesApi.createDelivery({
         salesOrderId,
-        containerChecklistId,
+        ...(containerChecklistId ? { containerChecklistId } : {}),
         customerName,
         carrier,
         deliveryDate,
@@ -377,7 +373,7 @@ function DeliveriesContent() {
     <div className="space-y-6">
       <PageHeader
         title="Pengiriman Barang & Surat Jalan"
-        description="Surat Jalan / Delivery Order dibuat setelah proses Checklist Container (CCO) lolos pemeriksaan QC-008-CCO.02."
+        description="Buat Surat Jalan / Delivery Order untuk pengiriman lokal maupun ekspor. Referensi Checklist Container (CCO) bersifat opsional."
       >
         <Button
           variant="gradient"
@@ -440,12 +436,12 @@ function DeliveriesContent() {
             </div>
           )}
 
-          {/* Mandatory CCO Prerequisite Selector */}
+          {/* Optional CCO Reference Selector */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <Container className="h-3.5 w-3.5 text-blue-700" />
-                Referensi Checklist Container (CCO — Lolos) *
+                Referensi Checklist Container (CCO — Opsional)
               </label>
               <Link href="/qc/container" className="text-[11px] text-brand-primary font-medium hover:underline">
                 Kelola CCO →
@@ -453,17 +449,17 @@ function DeliveriesContent() {
             </div>
 
             {!ccoLoading && passedCcos.length === 0 ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+              <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900 space-y-2">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <Container className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold">Belum ada Checklist Container (CCO) yang berstatus Lolos (Layak Muat).</p>
-                    <p className="text-[11px] text-amber-800 mt-0.5">
-                      Surat Jalan hanya dapat dibuat setelah proses Checklist Container (QC-008-CCO.02) selesai dan lolos pemeriksaan.
+                    <p className="font-semibold">Tidak ada Checklist Container (CCO) berstatus Lolos.</p>
+                    <p className="text-[11px] text-sky-800 mt-0.5">
+                      Anda tetap dapat membuat Surat Jalan untuk pengiriman non-kontainer / lokal tanpa CCO. Untuk pengiriman kontainer ekspor, selesaikan pemeriksaan CCO terlebih dahulu.
                     </p>
                   </div>
                 </div>
-                <Button asChild variant="outline" size="sm" className="h-7 text-xs border-amber-300 bg-white hover:bg-amber-100">
+                <Button asChild variant="outline" size="sm" className="h-7 text-xs border-sky-300 bg-white hover:bg-sky-100">
                   <Link href="/qc/container">
                     Buka Checklist Container (CCO) <ArrowRight className="h-3.5 w-3.5 ml-1" />
                   </Link>
@@ -475,10 +471,9 @@ function DeliveriesContent() {
                   value={containerChecklistId}
                   onChange={(e) => applyCcoSelection(e.target.value, passedCcos)}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-xs"
-                  required
                 >
                   <option value="">
-                    {ccoLoading ? "Memuat Checklist Container (CCO)..." : "Pilih Checklist Container (CCO) yang lolos..."}
+                    {ccoLoading ? "Memuat Checklist Container (CCO)..." : "-- Tanpa CCO (Pengiriman Non-Kontainer / Lokal) --"}
                   </option>
                   {passedCcos.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -647,7 +642,7 @@ function DeliveriesContent() {
               type="submit"
               variant="gradient"
               size="sm"
-              disabled={isSubmitting || isMarketplaceOrder || passedCcos.length === 0 || !containerChecklistId}
+              disabled={isSubmitting || isMarketplaceOrder}
             >
               {isSubmitting ? "Menyimpan..." : "Simpan Surat Jalan"}
             </Button>

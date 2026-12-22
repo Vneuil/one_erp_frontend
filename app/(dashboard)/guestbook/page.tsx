@@ -73,8 +73,8 @@ export default function GuestBookPage() {
     const esc = (v: string) => `"${(v || "").replace(/"/g, '""')}"`;
     const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("id-ID") : "");
     const appr = { pending: "Menunggu", approved: "Disetujui", rejected: "Tidak setuju" } as const;
-    const rows = [["No", "Masuk", "Keluar", "Lokasi", "Nama", "No KTP/SIM", "Telepon", "Perusahaan", "Dikunjungi", "Keperluan", "Catatan", "Janji", "Persetujuan", "Disetujui oleh"].join(",")].concat(
-      entries.map((e) => [String(e.number), fmt(e.visitedAt), fmt(e.checkedOutAt), e.bookName, e.name, `'${e.idNumber}`, e.phone, e.company, e.meetWho, e.purpose, e.notes, e.hasAppointment ? "Sudah" : "Belum", appr[e.approval], e.approvedBy].map(esc).join(","))
+    const rows = [["No", "Masuk", "Keluar", "Lokasi", "Nama", "No KTP/SIM", "Telepon", "Email", "Instansi", "Dikunjungi", "Keperluan", "Catatan", "Janji", "Persetujuan", "Disetujui oleh"].join(",")].concat(
+      entries.map((e) => [String(e.number), fmt(e.visitedAt), fmt(e.checkedOutAt), e.bookName, e.name, e.idNumber ? `'${e.idNumber}` : "", e.phone, e.email || "", e.company, e.meetWho, e.purpose, e.notes, e.hasAppointment ? "Sudah" : "Belum", appr[e.approval], e.approvedBy].map(esc).join(","))
     );
     const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -102,14 +102,14 @@ export default function GuestBookPage() {
           <BookUser className="h-6 w-6 text-brand-primary" />
           <span>Buku Tamu</span>
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground">Tamu scan QR, isi formulir tanpa login, dan datanya langsung masuk ke sini.</p>
+        <p className="text-xs sm:text-sm text-muted-foreground">1 QR utama Factory untuk tamu tanpa login (terpisah dari form pemeriksaan kesehatan tamu / HKT). Nama &amp; No. Telepon wajib; instansi &amp; email opsional.</p>
       </div>
 
       {error && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{error}</div>}
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}
 
       <div className="flex gap-2">
-        {([["entries", "Daftar Tamu"], ["qr", "QR & Lokasi"]] as const).map(([k, l]) => (
+        {([["entries", "Daftar Tamu"], ["qr", "QR Utama (Factory)"]] as const).map(([k, l]) => (
           <Button key={k} size="sm" variant={tab === k ? "gradient" : "outline"} onClick={() => setTab(k)} className="h-8 text-xs font-bold">{l}</Button>
         ))}
       </div>
@@ -150,7 +150,7 @@ export default function GuestBookPage() {
                           <Button size="sm" variant="outline" disabled={busy} className="h-7 px-2 text-[11px]" onClick={() => run(() => guestbookApi.checkoutEntry(e.id), "Tamu di-check-out.")}>Check-out</Button>
                         ) : "-"}
                       </td>
-                      <td className={`${td} font-semibold`}>{e.name}<div className="font-normal text-[11px] text-muted-foreground">{e.idNumber}</div>{e.phone && <div className="font-normal text-[11px] text-muted-foreground">{e.phone}</div>}</td>
+                      <td className={`${td} font-semibold`}>{e.name}{e.phone && <div className="font-normal text-[11px] text-foreground">{e.phone}</div>}{e.email && <div className="font-normal text-[11px] text-muted-foreground">{e.email}</div>}{e.idNumber && <div className="font-normal text-[11px] text-muted-foreground">KTP/SIM: {e.idNumber}</div>}</td>
                       <td className={td}>{e.company || "-"}</td>
                       <td className={td}>{e.purpose}{e.notes && <div className="text-[11px] text-muted-foreground">Catatan: {e.notes}</div>}</td>
                       <td className={td}>{e.meetWho}</td>
@@ -194,16 +194,16 @@ export default function GuestBookPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {canCreate && (
+          {canCreate && books.length === 0 && (
             <Card className="border-border shadow-2xs">
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                <label className="space-y-1 text-xs font-semibold sm:col-span-2">Nama lokasi / acara<Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Resepsionis Kantor Pusat" /></label>
+                <label className="space-y-1 text-xs font-semibold sm:col-span-2">Nama QR Utama<Input value={name || "Factory"} onChange={(e) => setName(e.target.value)} placeholder="Factory" /></label>
                 <label className="space-y-1 text-xs font-semibold">Email notifikasi (opsional)<Input type="email" value={notifyEmail} onChange={(e) => setNotifyEmail(e.target.value)} /></label>
-                <Button size="sm" disabled={busy || !name.trim()} onClick={() => run(async () => { await guestbookApi.createBook({ name, notifyEmail: notifyEmail || undefined }); setName(""); setNotifyEmail(""); }, "Buku tamu dibuat.")} className="h-9 text-xs font-bold">Buat Buku Tamu</Button>
+                <Button size="sm" disabled={busy} onClick={() => run(async () => { await guestbookApi.createBook({ name: (name || "Factory").trim(), notifyEmail: notifyEmail || undefined }); setName(""); setNotifyEmail(""); }, "QR Utama Factory dibuat.")} className="h-9 text-xs font-bold">Buat QR Factory</Button>
               </CardContent>
             </Card>
           )}
-          {books.length === 0 && <p className="text-xs text-muted-foreground">Belum ada buku tamu. Buat satu untuk mendapatkan QR code.</p>}
+          {books.length === 0 && <p className="text-xs text-muted-foreground">Belum ada QR utama buku tamu. Klik Buat QR Factory untuk membuat.</p>}
           {books.map((b) => (
             <Card key={b.id} className="border-border shadow-2xs">
               <CardContent className="p-4 flex flex-col sm:flex-row gap-4">

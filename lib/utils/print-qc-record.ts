@@ -13,7 +13,7 @@ const LABELS: Record<string, string> = {
   machineNo: "No. Mesin",
   sewingMachineNo: "No. Mesin Jahit",
   productName: "Nama Produk",
-  batchNo: "No. Batch / Lot",
+  batchNo: "Kode Barang / Produk",
   supplierName: "Supplier",
   itemName: "Nama Barang",
   materialType: "Jenis Bahan",

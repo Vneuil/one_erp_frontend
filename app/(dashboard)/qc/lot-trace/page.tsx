@@ -94,7 +94,7 @@ export default function LotTracePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Penelusuran Lot / Batch End-to-End (QA-044-LST)"
+        title="Penelusuran Kode Barang / Produk End-to-End (QA-044-LST)"
         description="Form QA-044-LST Rev. 00 — Traceability dua arah (Backward Bahan Baku & Forward Ekspor/DO) lintas C.1 s/d C.6."
       >
         {report && (
@@ -155,7 +155,7 @@ export default function LotTracePage() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="rounded-xl border bg-white p-3">
-              <div className="text-[11px] text-muted-foreground">Lot / Batch Terhubung</div>
+              <div className="text-[11px] text-muted-foreground">Kode Barang Terhubung</div>
               <div className="text-sm font-mono font-bold mt-0.5">{report.relatedBatches.join(", ")}</div>
             </div>
             <div className="rounded-xl border bg-white p-3">

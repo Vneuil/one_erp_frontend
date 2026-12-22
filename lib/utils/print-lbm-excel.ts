@@ -36,10 +36,24 @@ export function buildLBMPrintHtml({
     .filter(Boolean)
     .map(esc)
     .join("<br/>");
-  const docCode = receipt.documentCode || "GDG-001-LBM";
+  const isLBK = (receipt.receiptType || "").toLowerCase() === "lbk" || (receipt.receiptNo || "").toUpperCase().startsWith("LBK");
+  const docCode = receipt.documentCode || (isLBK ? "GDG-001-LBK" : "GDG-001-LBM");
   const revCode = receipt.revisionCode || "00";
 
-  const plasticTare = receipt.plasticTare ?? 0.03;
+  const plasticTare = receipt.plasticTare ?? 0;
+  const palletCapacity = receipt.palletCapacity && receipt.palletCapacity > 0 ? receipt.palletCapacity : 0;
+  const adminSigned = receipt.adminSignedBy || receipt.receivedBy || ".........................";
+  const adminTime = receipt.adminSignedAt ? new Date(receipt.adminSignedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }) : "";
+  const whSigned = receipt.warehouseSignedBy || ".........................";
+  const whTime = receipt.warehouseSignedAt ? new Date(receipt.warehouseSignedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }) : "";
+  const palletSummary =
+    !isLBK && palletCapacity > 0
+      ? (() => {
+          const maxB = Math.max(0, ...lines.map((l) => (l.entries?.length || l.bagCount || 0)));
+          const totalP = Math.max(1, Math.ceil(maxB / palletCapacity));
+          return Array.from({ length: totalP }, (_, i) => `Palet ${i + 1}: ${i * palletCapacity + 1}-${Math.min((i + 1) * palletCapacity, maxB || (i + 1) * palletCapacity)}`).join(" | ");
+        })()
+      : "";
   const COLS = 6;
   const ROWS_PER_COL = 50; // Standar form GDG-001: 50 baris x 6 kolom = 300 karung per halaman
   const SACKS_PER_SHEET = COLS * ROWS_PER_COL; // 300
@@ -159,18 +173,31 @@ export function buildLBMPrintHtml({
               </tr>
             </table>
 
-            <!-- Komparasi Surat Jalan & Dibuat Oleh -->
+            <!-- Komparasi Surat Jalan & 2 Kotak Tanda Tangan + Timestamp (S2-07) -->
+            ${receipt.notes ? `<div style="margin-top:6px;font-size:8pt;border:1px solid #cbd5e1;padding:4px 6px;background:#f8fafc;"><strong>Keterangan:</strong> ${esc(receipt.notes)}</div>` : ""}
+            ${palletSummary ? `<div style="margin-top:4px;font-size:7.5pt;color:#0f766e;"><strong>Pembagian Palet (kapasitas ${palletCapacity}/palet):</strong> ${esc(palletSummary)}</div>` : ""}
             <table class="footer-compare-table">
               <tr>
-                <td>
+                <td colspan="2">
                   <strong>Bandingkan dengan surat jalan : </strong>
                   <span style="font-weight: bold; color: ${matchLabel === "TIDAK SESUAI" ? "#dc2626" : isSesuai ? "#16a34a" : "#0f172a"};">
                     ${esc(matchLabel)}
                   </span>
-                  ${sjWeight > 0 ? `<span style="color: #475569; font-size: 7.5pt;"> (Kuantitas SJ: ${sjWeight.toLocaleString("id-ID")} kg, Selisih: ${diffSj.toFixed(2)} kg)</span>` : ""}
+                  ${sjWeight > 0 ? `<span style="color: #475569; font-size: 7.5pt;"> (Kuantitas SJ: ${sjWeight.toLocaleString("id-ID")} ${isLBK ? "pcs" : "kg"}, Selisih: ${diffSj.toFixed(2)})</span>` : ""}
                 </td>
-                <td style="text-align: right;">
-                  Dibuat Oleh : <strong>${esc(receipt.receivedBy || ".........................")}</strong>
+              </tr>
+              <tr>
+                <td style="width:50%;border:1px solid #94a3b8;padding:6px 8px;vertical-align:top;">
+                  <div style="font-size:7.5pt;color:#475569;">Admin (Verifikasi SJ / Dokumen Awal)</div>
+                  <div style="height:26px;"></div>
+                  <div style="font-size:8pt;"><strong>${esc(adminSigned)}</strong></div>
+                  <div style="font-size:7pt;color:#64748b;">${adminTime ? `Timestamp: ${esc(adminTime)}` : "Timestamp: -"}</div>
+                </td>
+                <td style="width:50%;border:1px solid #94a3b8;padding:6px 8px;vertical-align:top;">
+                  <div style="font-size:7.5pt;color:#475569;">Gudang (Input Karung / Penerimaan)</div>
+                  <div style="height:26px;"></div>
+                  <div style="font-size:8pt;"><strong>${esc(whSigned)}</strong></div>
+                  <div style="font-size:7pt;color:#64748b;">${whTime ? `Timestamp: ${esc(whTime)}` : "Timestamp: -"}</div>
                 </td>
               </tr>
             </table>

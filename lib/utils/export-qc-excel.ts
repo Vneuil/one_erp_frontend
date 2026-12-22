@@ -470,6 +470,97 @@ export async function exportCMTExcel(data: MagnetTrapItem[]): Promise<void> {
   triggerDownload(buffer, `Form-QC-038-CMT-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
+/** Export dedicated Rekap Bulanan CMT (separate from daily log export and QC-011 Master Suite). */
+export async function exportCMTMonthlyRecapExcel(
+  month: string,
+  verifications: Array<{
+    documentNo: string;
+    room?: string;
+    totalLogs: number;
+    monitoredLogs: number;
+    pendingLogs: number;
+    rejectedLogs: number;
+    warningLogs: number;
+    minGauss: number;
+    avgGauss: number;
+    maxGauss: number;
+    approvalStatus?: string;
+    preparedBy?: string;
+    verifiedBy?: string;
+    verifiedAt?: string;
+    notes?: string;
+  }>,
+  logs: MagnetTrapItem[],
+  unit = "mT"
+): Promise<void> {
+  const workbook = new ExcelJS.Workbook();
+  const wsSummary = workbook.addWorksheet(`Rekap Bulanan ${month}`);
+  wsSummary.mergeCells("A1:K1");
+  wsSummary.getCell("A1").value = `REKAP BULANAN PEMAKAIAN MAGNET TRAP (QC-038-CMT) — PERIODE ${month}`;
+  wsSummary.getCell("A1").font = { name: "Arial", size: 12, bold: true };
+  wsSummary.getCell("A1").alignment = { horizontal: "center", vertical: "middle" };
+
+  const headers = [
+    "No. Rekap",
+    "Cakupan / Ruangan",
+    "Total Log",
+    "Sudah Dimonitor",
+    "Pending",
+    "Ditolak",
+    "Alert < Standar",
+    `Min / Avg / Max (${unit})`,
+    "Status",
+    "Disiapkan Oleh",
+    "Diverifikasi QA",
+  ];
+  const hr = wsSummary.addRow(headers);
+  hr.eachCell((cell) => {
+    cell.font = { bold: true, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+    cell.border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+  });
+  for (const v of verifications) {
+    const r = wsSummary.addRow([
+      v.documentNo,
+      v.room || "Semua Ruangan",
+      v.totalLogs,
+      v.monitoredLogs,
+      v.pendingLogs,
+      v.rejectedLogs,
+      v.warningLogs,
+      `${v.minGauss} / ${v.avgGauss} / ${v.maxGauss}`,
+      v.approvalStatus || "draft",
+      v.preparedBy || "-",
+      v.verifiedBy ? `${v.verifiedBy}${v.verifiedAt ? ` (${v.verifiedAt.slice(0, 10)})` : ""}` : "-",
+    ]);
+    r.eachCell((cell) => {
+      cell.border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+    });
+  }
+  headers.forEach((_, idx) => { wsSummary.getColumn(idx + 1).width = idx === 1 ? 22 : idx === 7 ? 22 : 16; });
+
+  const wsLogs = workbook.addWorksheet(`Detail Log ${month}`);
+  wsLogs.addRow(["No. Dokumen", "Tanggal", "Ruangan", "Mesin", `Rata-rata (${unit})`, "Standar Min", "Operator", "Monitoring QC", "Verifikasi QA", "Status"]);
+  for (const l of logs) {
+    wsLogs.addRow([
+      l.documentNo,
+      l.checkDate,
+      l.room,
+      l.machineNo,
+      l.gaussAverage,
+      l.minGaussThreshold || "-",
+      l.picName || "-",
+      l.qcName ? `${l.qcName}${l.qcMonitoredAt ? ` (${l.qcMonitoredAt.slice(0, 16)})` : ""}` : "-",
+      l.qaVerifiedBy ? `${l.qaVerifiedBy}${l.qaVerifiedAt ? ` (${l.qaVerifiedAt.slice(0, 16)})` : ""}` : "-",
+      l.approvalStatus || l.documentStatus || "draft",
+    ]);
+  }
+  for (let i = 1; i <= 10; i++) wsLogs.getColumn(i).width = 18;
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  triggerDownload(buffer, `Rekap-Bulanan-CMT-${month}.xlsx`);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. Form-QC-011 Multi-Form Suite Exporters (MNM, MNB, MBB, MPB, MNP, MMV, MNJ, MNG)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1972,7 +2063,7 @@ export async function printMNODocument(
     <thead>
       <tr>
         <th rowspan="3">HARI/<br/>TANGGAL</th>
-        <th rowspan="3">KODE PRODUK /<br/>BATCH</th>
+        <th rowspan="3">KODE PRODUK /<br/>BARANG</th>
         <th colspan="2">AWAL</th>
         <th rowspan="3">STABIL<br/>WAKTU<br/>(WIB)</th>
         <th colspan="5">PROSES</th>
@@ -2189,7 +2280,7 @@ export async function exportCPPExcel(data: MetalCleaningItem[], filterMonth?: st
     ];
     merges.forEach((m) => ws.mergeCells(m));
     const headers: Record<string, string> = {
-      A6: "No", B6: "Tanggal", C6: "Nama Produk", D6: "No. Batch", E6: "Customer", F6: "Jumlah",
+      A6: "No", B6: "Tanggal", C6: "Nama Produk", D6: "Kode Barang", E6: "Customer", F6: "Jumlah",
       G6: "Pemakaian", G7: "Jam (WIB)", G8: "Mulai", H8: "Selesai",
       I7: "Temuan", J7: "Hasil Analisa", K7: "Tindakan Perbaikan",
       L6: "Pembersihan ", L7: "Jam (WIB)", L8: "Mulai", M8: "Selesai", N6: "PIC",
@@ -2512,7 +2603,7 @@ export async function exportFinishedGoodsToExcel(data: FinishedGoodsInspectionIt
   ws.mergeCells("B5:B6");
   ws.getCell("B5").value = "Nama Produk";
   ws.mergeCells("C5:C6");
-  ws.getCell("C5").value = "Batch Number";
+  ws.getCell("C5").value = "Kode Barang / Produk";
   ws.mergeCells("D5:D6");
   ws.getCell("D5").value = "Kode Bahan";
 
@@ -3167,11 +3258,16 @@ export async function exportPBKExcel(
   ws.getCell("N7").value = "Jumlah";
   ws.getCell("O7").value = "Kondisi";
 
+  ws.mergeCells("P6:P7");
+  ws.getCell("P6").value = "No. LBM/LBK";
+  ws.mergeCells("Q6:Q7");
+  ws.getCell("Q6").value = "Keterangan";
+
   for (let r = 6; r <= 7; r++) {
     const hdr = ws.getRow(r);
     hdr.font = { name: "Arial", size: 8, bold: true };
     hdr.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    for (let c = 1; c <= 15; c++) {
+    for (let c = 1; c <= 17; c++) {
       hdr.getCell(c).border = thinBorder;
       hdr.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
     }
@@ -3196,12 +3292,14 @@ export async function exportPBKExcel(
       item.passedSpec || "-",
       item.failedQty,
       item.failedCondition || "-",
+      item.lbmNo || "-",
+      item.notes || "-",
     ];
     row.font = { name: "Arial", size: 8 };
-    for (let c = 1; c <= 15; c++) {
+    for (let c = 1; c <= 17; c++) {
       row.getCell(c).border = thinBorder;
       row.getCell(c).alignment = {
-        horizontal: [3, 4, 6].includes(c) ? "left" : "center",
+        horizontal: [3, 4, 6, 17].includes(c) ? "left" : "center",
         vertical: "middle",
         wrapText: true,
       };
@@ -3310,7 +3408,18 @@ export async function exportCASExcel(
       item.undercarriageSafe ? "Aman" : "Temuan",
       item.cargoAreaSafe ? "Aman" : "Temuan",
       cleanStr,
-      `${item.overallStatus.toUpperCase()}${item.rowRemarks ? ` (${item.rowRemarks})` : ""}`,
+      (() => {
+        let remarksText = item.notes || "";
+        if (!remarksText && item.rowRemarks) {
+          try {
+            const parsed = JSON.parse(item.rowRemarks) as Record<string, string>;
+            remarksText = Object.values(parsed).filter((v) => String(v || "").trim()).join("; ");
+          } catch {
+            remarksText = item.rowRemarks;
+          }
+        }
+        return `${item.overallStatus.toUpperCase()}${remarksText ? ` (${remarksText})` : ""}`;
+      })(),
     ];
     row.font = { name: "Arial", size: 8 };
     for (let c = 1; c <= 15; c++) {
@@ -3554,7 +3663,7 @@ export async function exportQA044LSTExcel(report: QA044LSTReport): Promise<void>
   applyMannaExcelHeaderFooter(ws, { docCode: "QA-044-LST", revision: report.revisionCode || "00", company });
 
   ws.mergeCells("A1:I1");
-  ws.getCell("A1").value = `LAPORAN TRACEABILITY LOT / BATCH (${report.documentCode} Rev. ${report.revisionCode})`;
+  ws.getCell("A1").value = `LAPORAN TRACEABILITY KODE BARANG (${report.documentCode} Rev. ${report.revisionCode})`;
   ws.getCell("A1").font = { name: "Arial", size: 13, bold: true };
   ws.getCell("A1").alignment = { horizontal: "center", vertical: "middle" };
 

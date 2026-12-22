@@ -4,6 +4,7 @@ import type { MenuAccessUser, PermissionItem } from "@/lib/api/rbac";
 // API path segments mirror the backend RBAC middleware, including legacy exemptions.
 const routeModules: Record<string, string[]> = {
   "/sales/trade-invoices": ["trade-invoices"],
+  "/sales/packing-lists": ["packing-lists"],
   "/crm/whatsapp": ["omnichannel"], "/pos/loyalty": ["loyalty"],
   "/manufacturing/bom": ["bom"],
   "/master-data/products": ["product"], "/master-data/categories-units": ["product-categories", "units-of-measure"],
@@ -30,7 +31,7 @@ const routeModules: Record<string, string[]> = {
   "/settings/approval-workflows": ["rbac"], "/settings/currencies": ["finance"],
   "/settings/integration": ["integration"],
   "/settings/roles": ["rbac"], "/settings/permissions": ["rbac"],
-  "/qc/parameters": ["qa"], "/qc/lot-trace": ["qa"], "/qc/reports": ["qa"],
+  "/qc/parameters": ["qa"], "/qc/coa": ["qa"], "/qc/lot-trace": ["qa"], "/qc/reports": ["qa"],
 };
 const moduleParentFallback: Record<string, string> = {
   bom: "manufacturing",

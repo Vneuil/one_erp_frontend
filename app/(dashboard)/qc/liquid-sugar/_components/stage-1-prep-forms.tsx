@@ -525,7 +525,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
                 <tr>
                   <th className="p-2.5">No. Dokumen</th>
-                  <th className="p-2.5">Tanggal & Batch</th>
+                  <th className="p-2.5">Tanggal & Kode Barang</th>
                   <th className="p-2.5">Kemasan</th>
                   <th className="p-2.5">Awal (WIB / °C)</th>
                   <th className="p-2.5">
@@ -608,7 +608,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
                 <tr>
                   <th className="p-2.5">No. Dokumen</th>
-                  <th className="p-2.5">Tanggal & Batch</th>
+                  <th className="p-2.5">Tanggal & Kode Barang</th>
                   <th className="p-2.5">Jenis Kemasan</th>
                   <th className="p-2.5 text-right">Jumlah</th>
                   <th className="p-2.5">Buyer</th>
@@ -786,7 +786,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
                 <tr>
                   <th className="p-2.5">No. Dokumen</th>
                   <th className="p-2.5">Tanggal</th>
-                  <th className="p-2.5">Produk & Batch</th>
+                  <th className="p-2.5">Produk & Kode Barang</th>
                   <th className="p-2.5">Pemakaian (WIB)</th>
                   <th className="p-2.5">Pembersihan (WIB)</th>
                   <th className="p-2.5">Temuan & Tindakan</th>
@@ -868,7 +868,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input type="date" value={mssForm.checkDate} onChange={(e) => setMssForm({ ...mssForm, checkDate: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <label className="font-semibold">Batch Number</label>
+              <label className="font-semibold">Kode Barang / Produk</label>
               <Input value={mssForm.batchNo} onChange={(e) => setMssForm({ ...mssForm, batchNo: e.target.value })} placeholder="Misal: GC-2611-001" className="mt-1" />
             </div>
             <div className="col-span-2">
@@ -955,7 +955,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input type="date" value={pvkForm.checkDate} onChange={(e) => setPvkForm({ ...pvkForm, checkDate: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <label className="font-semibold">Batch Number</label>
+              <label className="font-semibold">Kode Barang / Produk</label>
               <Input value={pvkForm.batchNo} onChange={(e) => setPvkForm({ ...pvkForm, batchNo: e.target.value })} className="mt-1" />
             </div>
             <div>
@@ -1048,7 +1048,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input type="time" value={vmdForm.checkTime} onChange={(e) => setVmdForm({ ...vmdForm, checkTime: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <label className="font-semibold">Batch Number</label>
+              <label className="font-semibold">Kode Barang / Produk</label>
               <Input value={vmdForm.batchNo} onChange={(e) => setVmdForm({ ...vmdForm, batchNo: e.target.value })} className="mt-1" />
             </div>
             <div>
@@ -1142,7 +1142,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
               <Input value={cppForm.productName} onChange={(e) => setCppForm({ ...cppForm, productName: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <label className="font-semibold">No. Batch</label>
+              <label className="font-semibold">Kode Barang</label>
               <Input value={cppForm.batchNo} onChange={(e) => setCppForm({ ...cppForm, batchNo: e.target.value })} className="mt-1" />
             </div>
             <div>

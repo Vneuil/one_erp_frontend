@@ -113,7 +113,7 @@ export default function QCLiquidSugarPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-muted-foreground">Batch No:</span>
+              <span className="font-semibold text-muted-foreground">Kode Barang:</span>
               <Input
                 placeholder="Semua / Ketik Batch (misal: GC-2611-001)"
                 value={batchNo}

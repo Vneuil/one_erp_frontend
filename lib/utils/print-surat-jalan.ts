@@ -47,6 +47,26 @@ export async function printSuratJalan(
           .join("")
       : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Belum ada rincian item barang</td></tr>`;
 
+  const hasCco = Boolean(delivery.ccoDocumentNo || delivery.containerNumber);
+  const ccoRowsHtml = hasCco
+    ? `<div>
+      <div class="meta-row"><span class="meta-label">Ref. Checklist (CCO)</span>: <strong style="font-family:monospace;">${esc(delivery.ccoDocumentNo || "-")}</strong></div>
+      <div class="meta-row"><span class="meta-label">No. Kontainer</span>: ${esc(delivery.containerNumber || "-")}</div>
+      <div class="meta-row"><span class="meta-label">No. Seal / CAP</span>: ${esc(delivery.sealNumber || "-")}</div>
+      <div class="meta-row"><span class="meta-label">Pengemudi / Nopol</span>: ${esc(delivery.driverName || "-")}${delivery.vehicleLicensePlate ? ` (${esc(delivery.vehicleLicensePlate)})` : ""}</div>
+    </div>`
+    : `<div>
+      <div class="meta-row"><span class="meta-label">Jenis Pengiriman</span>: Non-Kontainer / Lokal</div>
+      <div class="meta-row"><span class="meta-label">No. Kontainer</span>: -</div>
+      <div class="meta-row"><span class="meta-label">Pengemudi / Nopol</span>: ${esc(delivery.driverName || "-")}${delivery.vehicleLicensePlate ? ` (${esc(delivery.vehicleLicensePlate)})` : ""}</div>
+    </div>`;
+
+  const ccoBannerHtml = hasCco
+    ? `<div class="cco-note">
+    <strong>Verifikasi Kelayakan Kontainer (CCO):</strong> Kontainer dan segel telah melewati pemeriksaan QC-008-CCO.02 (${esc(delivery.ccoDocumentNo || "Tercatat")}) sebelum penerbitan Surat Jalan ini.
+  </div>`
+    : "";
+
   const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -142,12 +162,7 @@ export async function printSuratJalan(
       <div class="meta-row"><span class="meta-label">Ref. Sales Order</span>: <span style="font-family:monospace;">${esc(delivery.soNumber || "-")}</span></div>
       <div class="meta-row"><span class="meta-label">Ekspedisi / Carrier</span>: ${esc(delivery.carrier || "-")}</div>
     </div>
-    <div>
-      <div class="meta-row"><span class="meta-label">Ref. Checklist (CCO)</span>: <strong style="font-family:monospace;">${esc(delivery.ccoDocumentNo || "-")}</strong></div>
-      <div class="meta-row"><span class="meta-label">No. Kontainer</span>: ${esc(delivery.containerNumber || "-")}</div>
-      <div class="meta-row"><span class="meta-label">No. Seal / CAP</span>: ${esc(delivery.sealNumber || "-")}</div>
-      <div class="meta-row"><span class="meta-label">Pengemudi / Nopol</span>: ${esc(delivery.driverName || "-")}${delivery.vehicleLicensePlate ? ` (${esc(delivery.vehicleLicensePlate)})` : ""}</div>
-    </div>
+    ${ccoRowsHtml}
   </div>
 
   <table>
@@ -165,9 +180,7 @@ export async function printSuratJalan(
     </tbody>
   </table>
 
-  <div class="cco-note">
-    <strong>Verifikasi Kelayakan Kontainer (CCO):</strong> Kontainer dan segel telah melewati pemeriksaan QC-008-CCO.02 (${esc(delivery.ccoDocumentNo || "Tercatat")}) sebelum penerbitan Surat Jalan ini.
-  </div>
+  ${ccoBannerHtml}
 
   <div class="signatures">
     <div>

@@ -14,11 +14,31 @@ import { downloadCsv } from "@/lib/utils/csv";
 import { parseCountSheet, RowError } from "@/lib/utils/opname-count-sheet";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 
+const OPNAME_SCOPE_LABELS: Record<string, string> = {
+  "": "Semua Barang",
+  all: "Semua Barang",
+  raw_material: "Bahan Baku (BM)",
+  finished_goods: "Produk Jadi (BJ)",
+  semi_finished: "Setengah Jadi (SJ)",
+  packaging: "Kemasan (KM)",
+};
+
+function matchesLineScope(filter: string, itemType?: string, category?: string): boolean {
+  if (filter === "all") return true;
+  const t = (itemType || "").toUpperCase().trim();
+  const c = (category || "").toLowerCase().trim();
+  if (filter === "raw_material") return t === "BM" || /raw|bahan baku|bahan mentah|baku/.test(c);
+  if (filter === "finished_goods") return t === "BJ" || /finished|barang jadi|produk jadi|jadi/.test(c);
+  if (filter === "other") return !matchesLineScope("raw_material", t, c) && !matchesLineScope("finished_goods", t, c);
+  return true;
+}
+
 interface StockOpname {
   id: string;
   opnameNumber: string;
   warehouse: string;
   scheduleDate: string;
+  itemScope: string;
   totalSKUs: number;
   varianceCount: number;
   status: string;
@@ -35,6 +55,10 @@ export default function StockOpnamePage() {
   const [startError, setStartError] = React.useState<string | null>(null);
   const [isNewAuditOpen, setIsNewAuditOpen] = React.useState(false);
   const [newAuditWarehouseId, setNewAuditWarehouseId] = React.useState("");
+  const [newAuditScope, setNewAuditScope] = React.useState("");
+  const [listScopeFilter, setListScopeFilter] = React.useState<"all" | "raw_material" | "finished_goods" | "other">("all");
+  const [lineScopeFilter, setLineScopeFilter] = React.useState<"all" | "raw_material" | "finished_goods" | "other">("all");
+  const [lineSearch, setLineSearch] = React.useState("");
 
   const [activeOpname, setActiveOpname] = React.useState<OpnameItem | null>(null);
   const [countDrafts, setCountDrafts] = React.useState<Record<string, string>>({});
@@ -49,6 +73,7 @@ export default function StockOpnamePage() {
     opnameNumber: o.opnameNo || `SO-AUD-${o.auditDate}-${o.id.slice(0, 4).toUpperCase()}`,
     warehouse: o.warehouseName,
     scheduleDate: o.auditDate,
+    itemScope: o.itemScope || "",
     totalSKUs: o.lines.length,
     varianceCount: o.lines.filter((l) => l.variance !== 0).length,
     status: o.status,
@@ -75,10 +100,14 @@ export default function StockOpnamePage() {
     setIsStarting(true);
     setStartError(null);
     try {
-      const res = await inventoryApi.createOpname({ warehouseId: newAuditWarehouseId });
+      const res = await inventoryApi.createOpname({
+        warehouseId: newAuditWarehouseId,
+        itemScope: newAuditScope || undefined,
+      });
       setAudits([mapOpname(res.data), ...audits]);
       setIsNewAuditOpen(false);
       setNewAuditWarehouseId("");
+      setNewAuditScope("");
     } catch (err) {
       setStartError(err instanceof Error ? err.message : "Gagal membuat sesi stock opname");
     } finally {
@@ -89,6 +118,8 @@ export default function StockOpnamePage() {
   const openDetail = async (opnameId: string) => {
     setDetailError(null);
     setImportReport(null);
+    setLineScopeFilter("all");
+    setLineSearch("");
     try {
       const res = await inventoryApi.getOpname(opnameId);
       setActiveOpname(res.data);
@@ -202,6 +233,15 @@ export default function StockOpnamePage() {
       render: (op) => <span className="text-xs font-semibold text-foreground">{op.warehouse}</span>,
     },
     {
+      key: "itemScope",
+      header: "Jenis Barang",
+      render: (op) => (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
+          {OPNAME_SCOPE_LABELS[op.itemScope] || "Semua Barang"}
+        </span>
+      ),
+    },
+    {
       key: "scheduleDate",
       header: "Audit Date",
       render: (op) => <span className="text-xs text-muted-foreground">{op.scheduleDate}</span>,
@@ -229,6 +269,22 @@ export default function StockOpnamePage() {
     },
   ];
 
+  const filteredAudits = React.useMemo(() => {
+    if (listScopeFilter === "all") return audits;
+    if (listScopeFilter === "other") return audits.filter((a) => a.itemScope !== "raw_material" && a.itemScope !== "finished_goods");
+    return audits.filter((a) => a.itemScope === listScopeFilter);
+  }, [audits, listScopeFilter]);
+
+  const filteredLines = React.useMemo(() => {
+    if (!activeOpname) return [];
+    const q = lineSearch.trim().toLowerCase();
+    return activeOpname.lines.filter((l) => {
+      if (!matchesLineScope(lineScopeFilter, l.itemType, l.category)) return false;
+      if (q && !`${l.productSku} ${l.productName} ${l.category || ""}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [activeOpname, lineScopeFilter, lineSearch]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -245,9 +301,29 @@ export default function StockOpnamePage() {
         </Button>
       </PageHeader>
 
+      <div className="flex flex-wrap items-center gap-1.5">
+        {([
+          ["all", "Semua Audit"],
+          ["raw_material", "Bahan Baku (BM)"],
+          ["finished_goods", "Produk Jadi (BJ)"],
+          ["other", "Setengah Jadi / Kemasan / Campuran"],
+        ] as const).map(([key, label]) => (
+          <Button
+            key={key}
+            type="button"
+            size="sm"
+            variant={listScopeFilter === key ? "gradient" : "outline"}
+            className="h-8 text-xs"
+            onClick={() => setListScopeFilter(key)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
       <DataTable
         columns={columns}
-        data={audits}
+        data={filteredAudits}
         searchKey="opnameNumber"
         searchPlaceholder="Search audit batch..."
         onRowClick={(op) => openDetail(op.id)}
@@ -283,8 +359,22 @@ export default function StockOpnamePage() {
                 ))}
               </select>
             </div>
+            <div className="space-y-1">
+              <label className="font-bold text-foreground">Jenis Barang (Filter Opname)</label>
+              <select
+                value={newAuditScope}
+                onChange={(e) => setNewAuditScope(e.target.value)}
+                className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
+              >
+                <option value="">Semua Barang</option>
+                <option value="raw_material">Bahan Baku (BM)</option>
+                <option value="finished_goods">Produk Jadi (BJ)</option>
+                <option value="semi_finished">Setengah Jadi (SJ)</option>
+                <option value="packaging">Kemasan (KM)</option>
+              </select>
+            </div>
             <p className="text-[11px] text-muted-foreground">
-              Sesi audit akan dibuat untuk semua SKU dengan stok aktif di gudang ini.
+              Sesi audit akan dibuat untuk SKU dengan stok aktif di gudang ini sesuai jenis barang yang dipilih.
             </p>
             <GlobalModalFooter className="pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewAuditOpen(false)} className="h-9 text-xs">
@@ -344,6 +434,34 @@ export default function StockOpnamePage() {
                 </div>
               )}
 
+              <div className="flex flex-wrap items-center gap-2 justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {([
+                    ["all", "Semua"],
+                    ["raw_material", "Bahan Baku"],
+                    ["finished_goods", "Produk Jadi"],
+                    ["other", "Lainnya"],
+                  ] as const).map(([key, label]) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      size="sm"
+                      variant={lineScopeFilter === key ? "gradient" : "outline"}
+                      className="h-7 px-2.5 text-[11px]"
+                      onClick={() => setLineScopeFilter(key)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+                <Input
+                  value={lineSearch}
+                  onChange={(e) => setLineSearch(e.target.value)}
+                  placeholder="Cari SKU / nama barang..."
+                  className="h-7 w-full sm:w-56 text-[11px]"
+                />
+              </div>
+
               <div className="max-h-[420px] overflow-auto border border-border rounded-lg">
                 <table className="erp-table w-full text-xs">
                   <thead className="bg-slate-50 sticky top-0">
@@ -357,7 +475,7 @@ export default function StockOpnamePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {activeOpname.lines.map((line) => (
+                    {filteredLines.map((line) => (
                       <tr key={line.id} className="border-t border-border/70">
                         <td className="p-2.5 font-mono font-bold text-brand-primary">{line.productSku}</td>
                         <td className="p-2.5 font-semibold text-foreground">{line.productName}</td>
@@ -402,10 +520,10 @@ export default function StockOpnamePage() {
                         </td>
                       </tr>
                     ))}
-                    {activeOpname.lines.length === 0 && (
+                    {filteredLines.length === 0 && (
                       <tr>
                         <td colSpan={6} className="p-6 text-center text-muted-foreground">
-                          Tidak ada SKU untuk gudang ini.
+                          Tidak ada SKU yang sesuai filter untuk gudang ini.
                         </td>
                       </tr>
                     )}

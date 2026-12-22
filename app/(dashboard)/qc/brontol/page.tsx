@@ -886,7 +886,7 @@ export default function BrontolAndReturnPage() {
             <div className="relative w-64">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Cari Batch, Produk, Supplier..."
+                placeholder="Cari Kode Barang, Produk, Supplier..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-8 text-sm"
@@ -956,7 +956,7 @@ export default function BrontolAndReturnPage() {
                     <tr>
                       <th className="px-4 py-3">No. Laporan & Tanggal</th>
                       <th className="px-4 py-3">Sumber Flow QC</th>
-                      <th className="px-4 py-3">Produk & Batch</th>
+                      <th className="px-4 py-3">Produk & Kode Barang</th>
                       <th className="px-4 py-3">Kategori</th>
                       <th className="px-4 py-3 text-right">Jumlah Reject</th>
                       <th className="px-4 py-3">Alasan Gagal QC</th>
@@ -1115,7 +1115,7 @@ export default function BrontolAndReturnPage() {
                     <tr>
                       <th className="px-4 py-3">No. Retur & Tanggal</th>
                       <th className="px-4 py-3">Supplier Tujuan</th>
-                      <th className="px-4 py-3">Produk & Batch</th>
+                      <th className="px-4 py-3">Produk & Kode Barang</th>
                       <th className="px-4 py-3 text-right">Kuantitas Retur</th>
                       <th className="px-4 py-3">Alasan Retur / Gagal QC</th>
                       <th className="px-4 py-3">Informasi Pengiriman</th>
@@ -1259,7 +1259,7 @@ export default function BrontolAndReturnPage() {
                   <thead>
                     <tr className="bg-muted text-gray-700 font-semibold border-b text-center">
                       <th rowSpan={2} className="border px-2 py-2 w-10">NO</th>
-                      <th rowSpan={2} className="border px-3 py-2">KODE BAHAN / BATCH</th>
+                      <th rowSpan={2} className="border px-3 py-2">KODE BARANG / PRODUK</th>
                       <th colSpan={2} className="border px-2 py-1">KATEGORI</th>
                       <th colSpan={2} className="border px-3 py-1 bg-emerald-50 text-emerald-900">MASUK (REJECT QC)</th>
                       <th colSpan={2} className="border px-3 py-1 bg-rose-50 text-rose-900">KELUAR (RETUR/REPROSES)</th>
@@ -1627,7 +1627,7 @@ export default function BrontolAndReturnPage() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-gray-700">Nomor Batch *</label>
+              <label className="text-xs font-medium text-gray-700">Kode Barang *</label>
               <Input
                 value={formData.batchNo}
                 onChange={(e) => setFormData({ ...formData, batchNo: e.target.value })}
@@ -1797,7 +1797,7 @@ export default function BrontolAndReturnPage() {
                   <span className="font-mono font-bold">{selectedReport.reportNo}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Produk & Batch:</span>{" "}
+                  <span className="text-muted-foreground">Produk & Kode Barang:</span>{" "}
                   <span className="font-semibold">{selectedReport.productName}</span> (Batch: {selectedReport.batchNo})
                 </div>
                 <div>
@@ -2031,7 +2031,7 @@ export default function BrontolAndReturnPage() {
                   <div className="font-semibold text-gray-900">{selectedReport.productName}</div>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Nomor Batch:</span>
+                  <span className="text-muted-foreground">Kode Barang:</span>
                   <div className="font-mono font-bold text-gray-900">{selectedReport.batchNo}</div>
                 </div>
                 <div>

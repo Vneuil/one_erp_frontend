@@ -63,7 +63,7 @@ function escHtml(v: unknown): string {
 
 const CHECK_PARAMS: { key: keyof PackagingLabelCheckLineItem; label: string; shortLabel: string; isLineCheck?: boolean }[] = [
   { key: "isProductNameMatch", label: "Nama Produk", shortLabel: "Produk" },
-  { key: "isBatchMatch", label: "Batch Number", shortLabel: "Batch" },
+  { key: "isBatchMatch", label: "Kode Barang / Produk", shortLabel: "Batch" },
   { key: "isProductionDateMatch", label: "Production Date", shortLabel: "Prod Date" },
   { key: "isExpiryMatch", label: "Best Before Date", shortLabel: "Best Before" },
   { key: "isOriginCountryMatch", label: "Negara Asal", shortLabel: "Asal" },
@@ -261,7 +261,7 @@ export default function QCLabelInspectionPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.some((it) => !it.itemName.trim() || !it.batchNo.trim())) {
-      await alert("Nama Produk dan Batch Number pada setiap baris wajib diisi.");
+      await alert("Nama Produk dan Kode Barang / Produk pada setiap baris wajib diisi.");
       return;
     }
 
@@ -439,7 +439,7 @@ export default function QCLabelInspectionPage() {
               <th rowspan="2" style="width: 56px;">Tanggal</th>
               <th rowspan="2" style="width: 78px;">Customer</th>
               <th rowspan="2" style="width: 92px;">Nama Produk</th>
-              <th rowspan="2" style="width: 78px;">Batch Number</th>
+              <th rowspan="2" style="width: 78px;">Kode Barang / Produk</th>
               <th rowspan="2" style="width: 56px;">Production Date</th>
               <th rowspan="2" style="width: 56px;">Expired Date</th>
               <th colspan="9">Kesesuaian Label &amp; Kemasan*</th>
@@ -450,7 +450,7 @@ export default function QCLabelInspectionPage() {
             </tr>
             <tr>
               <th style="width: 20px;"><div class="vtext">Nama Produk</div></th>
-              <th style="width: 20px;"><div class="vtext">Batch Number</div></th>
+              <th style="width: 20px;"><div class="vtext">Kode Barang / Produk</div></th>
               <th style="width: 20px;"><div class="vtext">Production Date</div></th>
               <th style="width: 20px;"><div class="vtext">Best Before Date</div></th>
               <th style="width: 20px;"><div class="vtext">Negara Asal</div></th>
@@ -620,7 +620,7 @@ export default function QCLabelInspectionPage() {
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Cari customer, nama produk, batch, dokumen..."
+                  placeholder="Cari customer, nama produk, kode barang, dokumen..."
                   className="pl-8 h-9 text-xs"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -663,7 +663,7 @@ export default function QCLabelInspectionPage() {
                 <tr>
                   <th className="py-3 px-4 text-left">No. Dokumen &amp; Tanggal</th>
                   <th className="py-3 px-4 text-left">Customer &amp; Produk</th>
-                  <th className="py-3 px-4 text-left">Batch / Prod / Exp Date</th>
+                  <th className="py-3 px-4 text-left">Kode Barang / Prod / Exp Date</th>
                   <th className="py-3 px-4 text-center">Kesesuaian Label (9 Poin) &amp; Line Check</th>
                   <th className="py-3 px-4 text-center">Lolos / Tidak</th>
                   <th className="py-3 px-4 text-left">Paraf QC</th>
@@ -944,7 +944,7 @@ export default function QCLabelInspectionPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700">Batch Number *</label>
+                      <label className="text-[11px] font-semibold text-slate-700">Kode Barang / Produk *</label>
                       <Input
                         placeholder="26N48PW01"
                         className="h-8 text-xs font-mono"

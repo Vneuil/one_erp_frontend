@@ -172,6 +172,7 @@ export interface RawMaterialStockItem {
   storageZone: string;
   rackLocation?: string;
   palletNo?: string;
+  palletCapacity?: number;
   productionDate?: string;
   expiryDate?: string;
   expiryStatus: "expired" | "expiring_soon" | "ok" | "no_expiry" | string;
@@ -249,6 +250,7 @@ export interface CreateRawMaterialStockInput {
   storageZone?: string;
   rackLocation?: string;
   palletNo?: string;
+  palletCapacity?: number;
   productionDate?: string;
   expiryDate?: string;
   storageCondition?: string;
@@ -282,6 +284,7 @@ export interface UpdateRawMaterialStockInput {
   storageZone?: string;
   rackLocation?: string;
   palletNo?: string;
+  palletCapacity?: number;
   productionDate?: string;
   expiryDate?: string;
   storageCondition?: string;

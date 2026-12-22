@@ -353,7 +353,7 @@ export function BatchSelect({ onChange, ...rest }: BatchSelectProps) {
       {...rest}
       options={options}
       loading={loading}
-      placeholder={rest.placeholder || "-- Pilih No. Batch / Lot --"}
+      placeholder={rest.placeholder || "-- Pilih Kode Barang / Produk --"}
       emptyHint="Belum ada batch dari Pemeriksaan Barang Datang. Pilih 'Lainnya' untuk mengetik."
       onChange={(v, o) => {
         const c = o?.data as IncomingCheckItem | undefined;

@@ -448,7 +448,7 @@ export interface DeliveryItem {
 
 export interface CreateDeliveryInput {
   salesOrderId: string;
-  containerChecklistId: string;
+  containerChecklistId?: string;
   customerName: string;
   carrier?: string;
   deliveryDate?: string;
@@ -924,4 +924,122 @@ export const customerPosApi = {
     apiClient<CustomerPOItem>(`/sales/customer-pos/${id}/negotiate`, { method: "POST" }),
   cancel: (id: string): Promise<ApiResponse<CustomerPOItem>> =>
     apiClient<CustomerPOItem>(`/sales/customer-pos/${id}/cancel`, { method: "POST" }),
+};
+
+// Packing List (PL)
+
+export type PackingListStatus = "draft" | "issued" | "cancelled";
+
+export interface PackingListLine {
+  id?: string;
+  packingListId?: string;
+  sortOrder?: number;
+  productId?: string;
+  itemCode?: string;
+  description: string;
+  batchNumber?: string;
+  quantity: number;
+  unit: string;
+  netWeightKg: number;
+  grossWeightKg: number;
+  totalLabel?: string;
+  isSample?: boolean;
+}
+
+export interface PackingList {
+  id: string;
+  number: string;
+  tradeInvoiceId?: string;
+  tradeInvoiceNumber?: string;
+  salesOrderId?: string;
+  customerId?: string;
+  customerName?: string;
+  issueDate: string;
+  refNumber?: string;
+  invoiceTo?: string;
+  deliverTo?: string;
+  consigneeTaxId?: string;
+  consigneePhone?: string;
+  notifyParty?: string;
+  purchaseContract?: string;
+  unloadingPort?: string;
+  destination?: string;
+  containerNumber?: string;
+  sealNumber?: string;
+  psSummary?: string;
+  notes?: string;
+  totalNetWeightKg: number;
+  totalGrossWeightKg: number;
+  sayTotalText?: string;
+  status: PackingListStatus;
+  createdById?: string | null;
+  createdBy?: string;
+  issuedById?: string | null;
+  issuedBy?: string;
+  issuedAt?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
+  lines?: PackingListLine[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreatePackingListInput {
+  number?: string;
+  tradeInvoiceId?: string;
+  tradeInvoiceNumber?: string;
+  salesOrderId?: string;
+  customerId?: string;
+  customerName?: string;
+  issueDate?: string;
+  refNumber?: string;
+  invoiceTo?: string;
+  deliverTo?: string;
+  consigneeTaxId?: string;
+  consigneePhone?: string;
+  notifyParty?: string;
+  purchaseContract?: string;
+  unloadingPort?: string;
+  destination?: string;
+  containerNumber?: string;
+  sealNumber?: string;
+  psSummary?: string;
+  notes?: string;
+  sayTotalText?: string;
+  lines?: PackingListLine[];
+}
+
+export type UpdatePackingListInput = Partial<CreatePackingListInput>;
+
+export const packingListsApi = {
+  list: (params?: {
+    page?: number;
+    perPage?: number;
+    search?: string;
+    status?: string;
+    customerId?: string;
+    tradeInvoiceId?: string;
+  }): Promise<ApiResponse<PackingList[]>> =>
+    apiClient<PackingList[]>("/sales/packing-lists", { params }),
+  get: (id: string): Promise<ApiResponse<PackingList>> =>
+    apiClient<PackingList>(`/sales/packing-lists/${id}`),
+  create: (data: CreatePackingListInput): Promise<ApiResponse<PackingList>> =>
+    apiClient<PackingList>("/sales/packing-lists", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  update: (id: string, data: UpdatePackingListInput): Promise<ApiResponse<PackingList>> =>
+    apiClient<PackingList>(`/sales/packing-lists/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  issue: (id: string): Promise<ApiResponse<PackingList>> =>
+    apiClient<PackingList>(`/sales/packing-lists/${id}/issue`, { method: "POST" }),
+  cancel: (id: string, reason?: string): Promise<ApiResponse<PackingList>> =>
+    apiClient<PackingList>(`/sales/packing-lists/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || "" }),
+    }),
+  delete: (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/sales/packing-lists/${id}`, { method: "DELETE" }),
 };

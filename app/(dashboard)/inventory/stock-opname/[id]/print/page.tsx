@@ -34,6 +34,7 @@ export default function OpnamePrintPage() {
             <div><span className="inline-block w-28 text-muted-foreground">Tanggal audit</span>: {data.auditDate}</div>
             <div><span className="inline-block w-28 text-muted-foreground">No. dokumen</span>: SO-AUD-{data.auditDate}-{data.id.slice(0, 4).toUpperCase()}</div>
             <div><span className="inline-block w-28 text-muted-foreground">Jumlah SKU</span>: {data.lines.length}</div>
+            <div><span className="inline-block w-28 text-muted-foreground">Jenis audit</span>: {data.itemScope === "raw_material" ? "Bahan Baku (BM)" : data.itemScope === "finished_goods" ? "Produk Jadi (BJ)" : data.itemScope === "semi_finished" ? "Setengah Jadi (SJ)" : data.itemScope === "packaging" ? "Kemasan (KM)" : "Semua Barang"}</div>
           </div>
           <div className="erp-table-scroll">
           <table className="w-full border-collapse">

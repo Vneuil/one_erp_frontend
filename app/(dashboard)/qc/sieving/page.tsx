@@ -35,7 +35,7 @@ import {
   MeshBoltMonitoringItem,
   CreateMeshBoltInput,
 } from "@/lib/api/qc";
-import { exportMNAExcel, exportCMTExcel, exportMNMExcel, exportAllQC011MasterSuite } from "@/lib/utils/export-qc-excel";
+import { exportMNAExcel, exportCMTExcel, exportCMTMonthlyRecapExcel, exportMNMExcel, exportAllQC011MasterSuite } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAppStore } from "@/stores/app-store";
 import { useNavigationAccess } from "@/providers/navigation-access";
@@ -61,6 +61,7 @@ export default function QCSievingPage() {
   const canDeleteQC = canDelete("qc");
   const canSubmitQC = canSubmit("qc");
   const canApproveQC = canApprove("qc") || canApprove("qa");
+  const canVerifyQA = canApprove("qa");
 
   const [activeTab, setActiveTab] = React.useState<"mna" | "cmt" | "mnm">("mna");
   const [stage, setStage] = React.useState<"mentah" | "matang">("mentah");
@@ -665,20 +666,35 @@ export default function QCSievingPage() {
               else if (activeTab === "mnm") exportMNMExcel(mnmList, stage);
             }}
             className="flex items-center gap-1.5"
+            title={`Export log harian ${activeTab.toUpperCase()} sesuai filter aktif`}
           >
             <Download className="h-4 w-4 text-emerald-600" />
-            Export {activeTab.toUpperCase()}
+            Export Log {activeTab.toUpperCase()}
           </Button>
+          {activeTab === "cmt" && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={cmtMonthlyList.length === 0}
+              onClick={() => exportCMTMonthlyRecapExcel(month, cmtMonthlyList, cmtList, cmtUnit)}
+              className="flex items-center gap-1.5 border-indigo-400 text-indigo-700 hover:bg-indigo-50"
+              title="Export Rekap Bulanan CMT (terpisah dari Export Log Harian & Master QC-011)"
+            >
+              <Download className="h-4 w-4" />
+              Export Rekap Bulanan CMT
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
             onClick={() => exportAllQC011MasterSuite(month)}
             className="flex items-center gap-1.5 border-emerald-500 text-emerald-700 hover:bg-emerald-50"
-            title="Download Master Workbook 9 Sheet (MNJ, MNG, MNP, MNB, MNM Mentah/Matang, MMV, MBB, MPB)"
+            title="Download Master Workbook 9 Sheet (MNJ, MNG, MNP, MNB, MNM Mentah/Matang, MMV, MBB, MPB) — tidak termasuk rekap bulanan CMT"
           >
             <Download className="h-4 w-4" />
             Export Master QC-011 (9 Sheet)
           </Button>
+          {canCreateQC && (
           <Button
             size="sm"
             onClick={() => {
@@ -691,6 +707,7 @@ export default function QCSievingPage() {
             <Plus className="h-4 w-4" />
             Catat {activeTab.toUpperCase()} Baru
           </Button>
+          )}
         </div>
       </PageHeader>
 
@@ -810,7 +827,7 @@ export default function QCSievingPage() {
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              placeholder="Cari Batch / Produk..."
+              placeholder="Cari Kode Barang / Produk..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-8 pl-8 text-xs w-48"
@@ -830,7 +847,7 @@ export default function QCSievingPage() {
                     <th className="p-3">No. Dokumen</th>
                     <th className="p-3">Tgl</th>
                     <th className="p-3">Mesin</th>
-                    <th className="p-3">Produk & Batch</th>
+                    <th className="p-3">Produk & Kode Barang</th>
                     <th className="p-3">Mesh</th>
                     <th className="p-3">Pemeriksaan Awal (Mesh)</th>
                     <th className="p-3">Pemeriksaan Akhir (Mesh)</th>
@@ -873,7 +890,8 @@ export default function QCSievingPage() {
                         </td>
                         <td className="p-3">
                           <div>PIC: {item.finalPicName || item.initialPicName}</div>
-                          <div className="text-muted-foreground text-[11px]">QC: {item.finalQcName || "-"}</div>
+                          <div className="text-muted-foreground text-[11px]">QC: {item.qcMonitoredBy || item.finalQcName || "-"}</div>
+                          <div className="text-indigo-700 text-[10px]">QA: {item.qaVerifiedBy || "-"}</div>
                         </td>
                         <td className="p-3 text-center">
                           <span
@@ -903,15 +921,53 @@ export default function QCSievingPage() {
                           />
                         </td>
                         <td className="p-3 text-right">
-                          <DocumentRowActions
-                            status={item.documentStatus}
-                            posting={postingId === item.id}
-                            onPost={() => handlePostMna(item.id)}
-                            onEdit={() => handleOpenEditMna(item)}
-                          onCopy={() => { handleOpenEditMna(item); setEditMna(null); setMnaForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Mesin Ayak (MNA)", docCode: "QC-009-MNA", revision: item.revisionCode || "01", record: item })}
-                            onDelete={() => handleDeleteMna(item.id)}
-                          />
+                          <div className="inline-flex items-center gap-1 flex-wrap justify-end">
+                            {(item.approvalStatus === "draft" || item.approvalStatus === "rejected" || !item.approvalStatus) && item.documentStatus !== "posted" && canSubmitQC && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] font-semibold text-teal-700 border-teal-300"
+                                onClick={async () => {
+                                  try { await qcApi.submitSievingLog(item.id); fetchData(); } catch (err) { await alert(formatActionError("Gagal submit MNA", err)); }
+                                }}
+                              >
+                                <Send className="h-3 w-3 mr-1" /> Submit
+                              </Button>
+                            )}
+                            {(item.approvalStatus === "pending_qc" || item.approvalStatus === "pending_approval") && canApproveQC && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] font-semibold text-amber-700 border-amber-300"
+                                onClick={async () => {
+                                  try { await qcApi.approveSievingLog(item.id, "Monitoring QC selesai"); fetchData(); } catch (err) { await alert(formatActionError("Gagal monitoring QC MNA", err)); }
+                                }}
+                              >
+                                Monitor QC
+                              </Button>
+                            )}
+                            {item.approvalStatus === "qc_monitored" && (canVerifyQA || canApproveQC) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] font-semibold text-indigo-700 border-indigo-300"
+                                onClick={async () => {
+                                  try { await qcApi.approveSievingLog(item.id, "Verifikasi QA akhir"); fetchData(); } catch (err) { await alert(formatActionError("Gagal verifikasi QA MNA", err)); }
+                                }}
+                              >
+                                Verifikasi QA
+                              </Button>
+                            )}
+                            <DocumentRowActions
+                              status={item.documentStatus}
+                              posting={postingId === item.id}
+                              hidePost
+                              onEdit={canEditQC ? () => handleOpenEditMna(item) : undefined}
+                              onCopy={canCreateQC ? () => { handleOpenEditMna(item); setEditMna(null); setMnaForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); } : undefined}
+                              onPrint={() => printQcRecord({ title: "Monitoring Mesin Ayak (MNA)", docCode: "QC-009-MNA", revision: item.revisionCode || "01", record: item })}
+                              onDelete={canDeleteQC ? () => handleDeleteMna(item.id) : undefined}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1218,7 +1274,8 @@ export default function QCSievingPage() {
                         </td>
                         <td className="p-3">
                           <div>PIC: {item.finalPicName || item.initialPicName}</div>
-                          <div className="text-muted-foreground text-[11px]">QA: {item.qaVerifiedBy || "-"}</div>
+                          <div className="text-muted-foreground text-[11px]">QC: {item.qcMonitoredBy || item.finalQcName || "-"}</div>
+                          <div className="text-indigo-700 text-[10px]">QA: {item.qaVerifiedBy || "-"}</div>
                         </td>
                         <td className="p-3 text-center">
                           <span
@@ -1243,15 +1300,53 @@ export default function QCSievingPage() {
                           />
                         </td>
                         <td className="p-3 text-right">
-                          <DocumentRowActions
-                            status={item.documentStatus}
-                            posting={postingId === item.id}
-                            onPost={() => handlePostMnm(item.id)}
-                            onEdit={() => handleOpenEditMnm(item)}
-                          onCopy={() => { handleOpenEditMnm(item); setEditMnm(null); setMnmForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
-                          onPrint={() => printQcRecord({ title: "Monitoring Mesh & Baut (MNM)", docCode: item.documentCode || "QC-049-MNM", revision: item.revisionCode || "01", record: item })}
-                            onDelete={() => handleDeleteMnm(item.id)}
-                          />
+                          <div className="inline-flex items-center gap-1 flex-wrap justify-end">
+                            {(item.approvalStatus === "draft" || item.approvalStatus === "rejected" || !item.approvalStatus) && item.documentStatus !== "posted" && canSubmitQC && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] font-semibold text-teal-700 border-teal-300"
+                                onClick={async () => {
+                                  try { await qcApi.submitMeshBoltLog(item.id); fetchData(); } catch (err) { await alert(formatActionError("Gagal submit MNM", err)); }
+                                }}
+                              >
+                                <Send className="h-3 w-3 mr-1" /> Submit
+                              </Button>
+                            )}
+                            {(item.approvalStatus === "pending_qc" || item.approvalStatus === "pending_approval") && canApproveQC && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] font-semibold text-amber-700 border-amber-300"
+                                onClick={async () => {
+                                  try { await qcApi.approveMeshBoltLog(item.id, "Monitoring QC selesai"); fetchData(); } catch (err) { await alert(formatActionError("Gagal monitoring QC MNM", err)); }
+                                }}
+                              >
+                                Monitor QC
+                              </Button>
+                            )}
+                            {item.approvalStatus === "qc_monitored" && (canVerifyQA || canApproveQC) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] font-semibold text-indigo-700 border-indigo-300"
+                                onClick={async () => {
+                                  try { await qcApi.approveMeshBoltLog(item.id, "Verifikasi QA akhir"); fetchData(); } catch (err) { await alert(formatActionError("Gagal verifikasi QA MNM", err)); }
+                                }}
+                              >
+                                Verifikasi QA
+                              </Button>
+                            )}
+                            <DocumentRowActions
+                              status={item.documentStatus}
+                              posting={postingId === item.id}
+                              hidePost
+                              onEdit={canEditQC ? () => handleOpenEditMnm(item) : undefined}
+                              onCopy={canCreateQC ? () => { handleOpenEditMnm(item); setEditMnm(null); setMnmForm((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); } : undefined}
+                              onPrint={() => printQcRecord({ title: "Monitoring Mesh & Baut (MNM)", docCode: item.documentCode || "QC-049-MNM", revision: item.revisionCode || "01", record: item })}
+                              onDelete={canDeleteQC ? () => handleDeleteMnm(item.id) : undefined}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1302,7 +1397,7 @@ export default function QCSievingPage() {
               </div>
             </div>
             <div>
-              <label className="font-semibold">Nomor Batch / Lot</label>
+              <label className="font-semibold">Nomor Kode Barang / Produk</label>
               <div className="mt-1">
                 <BatchSelect
                   value={mnaForm.batchNo}
@@ -1333,7 +1428,7 @@ export default function QCSievingPage() {
             </div>
 
             <div className="col-span-2 border-t pt-3 font-semibold text-primary">
-              Pemeriksaan AWAL (Sebelum Pengayakan / Pergantian Lot)
+              Pemeriksaan AWAL (Sebelum Pengayakan / Pergantian Kode Barang)
             </div>
             <div>
               <label className="font-medium">Kondisi Mesh Awal</label>
@@ -1656,11 +1751,12 @@ export default function QCSievingPage() {
               </div>
             </div>
             <div>
-              <label className="font-medium">Verifikasi QA</label>
+              <label className="font-medium">Verifikasi QA (otomatis lewat tombol Verifikasi QA)</label>
               <Input
-                value={mnmForm.qaVerifiedBy}
-                onChange={(e) => setMnmForm({ ...mnmForm, qaVerifiedBy: e.target.value })}
-                className="mt-1"
+                value={mnmForm.qaVerifiedBy || "Belum diverifikasi QA"}
+                readOnly
+                disabled
+                className="mt-1 bg-slate-50"
               />
             </div>
             <div className="col-span-2">

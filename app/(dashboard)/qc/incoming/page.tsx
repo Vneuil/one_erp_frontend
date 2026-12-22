@@ -1029,7 +1029,7 @@ export default function IncomingGoodsQualityPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 mb-1 block">Kode Barang / Lot</label>
+                  <label className="text-xs font-semibold text-slate-700 mb-1 block">Kode Barang / Produk</label>
                   <Input
                     placeholder="Cth: 26N48PW01"
                     value={formData.itemCode || ""}

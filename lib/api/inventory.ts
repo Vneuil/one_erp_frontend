@@ -112,6 +112,7 @@ export interface TransferItem {
 export interface CreateOpnameInput {
   warehouseId: string;
   auditDate?: string;
+  itemScope?: string;
   productIds?: string[];
 }
 
@@ -125,6 +126,8 @@ export interface OpnameLineItem {
   productId: string;
   productSku: string;
   productName: string;
+  itemType?: string;
+  category?: string;
   systemQty: number;
   countedQty: number;
   variance: number;
@@ -137,6 +140,7 @@ export interface OpnameItem {
   warehouseId: string;
   warehouseName: string;
   auditDate: string;
+  itemScope?: string;
   status: "draft" | "in_progress" | "completed";
   lines: OpnameLineItem[];
   createdAt?: string;
@@ -280,7 +284,7 @@ export const inventoryApi = {
   },
 
   // Movements
-  listMovements: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<MovementItem[]>> => {
+  listMovements: async (params?: { page?: number; perPage?: number; search?: string; productId?: string; warehouseId?: string }): Promise<ApiResponse<MovementItem[]>> => {
     return apiClient<MovementItem[]>("/inventory/movements", { params });
   },
 

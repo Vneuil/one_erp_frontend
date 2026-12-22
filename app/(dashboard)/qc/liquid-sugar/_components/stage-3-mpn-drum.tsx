@@ -183,7 +183,7 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
               <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
                 <tr>
                   <th className="p-2.5">No. Dokumen</th>
-                  <th className="p-2.5">Tanggal / Batch</th>
+                  <th className="p-2.5">Tanggal / Kode Barang</th>
                   <th className="p-2.5">Waktu Pendinginan</th>
                   <th className="p-2.5">Suhu Awal / Akhir</th>
                   <th className="p-2.5">PIC / QC</th>
@@ -242,7 +242,7 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
         <GlobalModal open={isMpnOpen} onOpenChange={setIsMpnOpen} size="xl" title={<span className="text-base">{editMpn ? `Edit MPN (${editMpn.documentNo})` : "Catat Monitoring Pendinginan (QC-051-MPN)"}</span>}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs py-2">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mpnForm.checkDate} onChange={(e) => setMpnForm({ ...mpnForm, checkDate: e.target.value })} className="mt-1 h-8" /></div>
-            <div><label className="font-semibold">Batch *</label><Input value={mpnForm.batchNo} onChange={(e) => setMpnForm({ ...mpnForm, batchNo: e.target.value })} className="mt-1 h-8" /></div>
+            <div><label className="font-semibold">Kode Barang *</label><Input value={mpnForm.batchNo} onChange={(e) => setMpnForm({ ...mpnForm, batchNo: e.target.value })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Produk</label><Input value={mpnForm.productName || ""} onChange={(e) => setMpnForm({ ...mpnForm, productName: e.target.value })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Jam Mulai *</label><Input type="time" value={mpnForm.coolingStartTime} onChange={(e) => setMpnForm({ ...mpnForm, coolingStartTime: e.target.value })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Jam Selesai *</label><Input type="time" value={mpnForm.coolingEndTime} onChange={(e) => setMpnForm({ ...mpnForm, coolingEndTime: e.target.value })} className="mt-1 h-8" /></div>
@@ -289,7 +289,7 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
             <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
               <tr>
                 <th className="p-2.5">No. Dokumen</th>
-                <th className="p-2.5">Tanggal / Batch</th>
+                <th className="p-2.5">Tanggal / Kode Barang</th>
                 <th className="p-2.5">No. Drum & Segel</th>
                 <th className="p-2.5">Jam / Suhu Tutup</th>
                 <th className="p-2.5">Checklist (Segel/Bersih/Label)</th>
@@ -346,7 +346,7 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
       <GlobalModal open={isDrumOpen} onOpenChange={setIsDrumOpen} size="xl" title={<span className="text-base">{editDrum ? `Edit Penutupan Drum (${editDrum.documentNo})` : "Catat Penutupan Drum (QC-052-MPD)"}</span>}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs py-2">
           <div><label className="font-semibold">Tanggal *</label><Input type="date" value={drumForm.checkDate} onChange={(e) => setDrumForm({ ...drumForm, checkDate: e.target.value })} className="mt-1 h-8" /></div>
-          <div><label className="font-semibold">Batch *</label><Input value={drumForm.batchNo} onChange={(e) => setDrumForm({ ...drumForm, batchNo: e.target.value })} className="mt-1 h-8" /></div>
+          <div><label className="font-semibold">Kode Barang *</label><Input value={drumForm.batchNo} onChange={(e) => setDrumForm({ ...drumForm, batchNo: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">No. Drum *</label><Input value={drumForm.drumNo} onChange={(e) => setDrumForm({ ...drumForm, drumNo: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">Jenis Kemasan</label><Input value={drumForm.packagingType || ""} onChange={(e) => setDrumForm({ ...drumForm, packagingType: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">Jam Penutupan *</label><Input type="time" value={drumForm.closureTime} onChange={(e) => setDrumForm({ ...drumForm, closureTime: e.target.value })} className="mt-1 h-8" /></div>

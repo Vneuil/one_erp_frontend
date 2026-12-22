@@ -169,7 +169,7 @@ async function printCPPForm(
             .map((w) => `<col style="width:${w}%"/>`)
             .join("")}</colgroup>
           <thead>
-            <tr><th rowspan="3">No</th><th rowspan="3">Tanggal</th><th rowspan="3">Nama Produk</th><th rowspan="3">No. Batch</th>
+            <tr><th rowspan="3">No</th><th rowspan="3">Tanggal</th><th rowspan="3">Nama Produk</th><th rowspan="3">Kode Barang</th>
               <th rowspan="3">Customer</th><th rowspan="3">Jumlah</th><th colspan="5">Pemakaian</th><th colspan="2">Pembersihan</th><th rowspan="3">PIC</th></tr>
             <tr><th colspan="2">Jam (WIB)</th><th rowspan="2">Temuan</th><th rowspan="2">Hasil Analisa</th><th rowspan="2">Tindakan Perbaikan</th><th colspan="2">Jam (WIB)</th></tr>
             <tr><th>Mulai</th><th>Selesai</th><th>Mulai</th><th>Selesai</th></tr>
@@ -928,7 +928,7 @@ export default function QCMetalDetectorPage() {
                     <th rowSpan={2} className="py-2 px-2">Tanggal</th>
                     <th rowSpan={2} className="py-2 px-2">Alat / Lokasi</th>
                     <th rowSpan={2} className="py-2 px-2">Nama Produk</th>
-                    <th rowSpan={2} className="py-2 px-2">No. Batch</th>
+                    <th rowSpan={2} className="py-2 px-2">Kode Barang</th>
                     <th rowSpan={2} className="py-2 px-2">Customer</th>
                     <th rowSpan={2} className="py-2 px-2 text-center">Jumlah</th>
                     <th colSpan={4} className="py-1 px-2 text-center border-l border-border">Pemakaian</th>
@@ -1398,7 +1398,7 @@ export default function QCMetalDetectorPage() {
               />
             </div>
             <div>
-              <label className="font-semibold block mb-1">No. Batch</label>
+              <label className="font-semibold block mb-1">Kode Barang</label>
               <Input
                 value={cleaningForm.batchNo || ""}
                 onChange={(e) => setCleaningForm({ ...cleaningForm, batchNo: e.target.value })}

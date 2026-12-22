@@ -293,7 +293,7 @@ export default function QCFinishedGoodsPage() {
         <div className="relative">
           <Search className="h-4 w-4 absolute left-2.5 top-2.5 text-muted-foreground" />
           <Input
-            placeholder="Cari produk / batch / dokumen..."
+            placeholder="Cari produk / kode barang / dokumen..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-8 text-xs h-9 w-[260px]"
@@ -311,7 +311,7 @@ export default function QCFinishedGoodsPage() {
                   <th className="py-2.5 px-3">No. Dokumen</th>
                   <th className="py-2.5 px-3">Tanggal</th>
                   <th className="py-2.5 px-3">Nama Produk</th>
-                  <th className="py-2.5 px-3">Batch Number</th>
+                  <th className="py-2.5 px-3">Kode Barang / Produk</th>
                   <th className="py-2.5 px-3">Kemasan (P/S)</th>
                   <th className="py-2.5 px-3 text-right">Netto / Bruto</th>
                   <th className="py-2.5 px-3">Warna / Rasa</th>
@@ -499,7 +499,7 @@ export default function QCFinishedGoodsPage() {
             </div>
 
             <div>
-              <label className="font-semibold block mb-1">Batch Number</label>
+              <label className="font-semibold block mb-1">Kode Barang / Produk</label>
               <Input
                 value={formData.batchNo}
                 onChange={(e) => setFormData({ ...formData, batchNo: e.target.value })}

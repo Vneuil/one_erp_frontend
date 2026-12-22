@@ -64,6 +64,7 @@ const emptyLine = (): DraftLine => ({
 
 export default function TradeInvoicesPage() {
   const { canView: canUseTradeDocs } = usePermission("trade-invoices");
+  const { canCreate: canCreatePackingList } = usePermission("packing-lists");
   const confirm = useConfirm();
   const alert = useAlert();
 
@@ -863,6 +864,19 @@ export default function TradeInvoicesPage() {
           >
             <Printer className="h-3 w-3" /> PDF
           </Button>
+          {i.kind === "CI" && canCreatePackingList && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-[11px] gap-1"
+              onClick={() => {
+                window.location.href = `/sales/packing-lists?fromCiId=${encodeURIComponent(i.id)}`;
+              }}
+              title="Buat Packing List dari CI ini"
+            >
+              <FilePlus2 className="h-3 w-3" /> Buat PL
+            </Button>
+          )}
         </div>
       ),
     },
@@ -1683,6 +1697,18 @@ export default function TradeInvoicesPage() {
                   onClick={() => openCreate("CI", view)}
                 >
                   <FilePlus2 className="h-3 w-3" /> Buat CI dari PI ini
+                </Button>
+              )}
+              {view.kind === "CI" && canCreatePackingList && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1"
+                  onClick={() => {
+                    window.location.href = `/sales/packing-lists?fromCiId=${encodeURIComponent(view.id)}`;
+                  }}
+                >
+                  <FilePlus2 className="h-3 w-3" /> Buat Packing List
                 </Button>
               )}
               {view.status !== "cancelled" && (

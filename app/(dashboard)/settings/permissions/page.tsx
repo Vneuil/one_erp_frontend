@@ -26,7 +26,7 @@ import { useNavigationAccess } from "@/providers/navigation-access";
 const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   sales: {
     label: "Penjualan",
-    modules: ["sales", "trade-invoices", "pos", "loyalty", "crm", "omnichannel", "marketplace"],
+    modules: ["sales", "trade-invoices", "packing-lists", "pos", "loyalty", "crm", "omnichannel", "marketplace"],
   },
   procurement: {
     label: "Pembelian",
@@ -87,6 +87,7 @@ const MODULE_LABELS: Record<string, string> = {
   bom: "Bill of Materials (BOM)",
   qa: "Quality Assurance (QA)",
   "trade-invoices": "Proforma / Commercial Invoice (PI/CI)",
+  "packing-lists": "Packing List (PL)",
   "delivery-terms": "Master Delivery Term (Incoterm)",
   payroll: "Payroll & Gaji",
   backup: "Backup & Restore (R2)",

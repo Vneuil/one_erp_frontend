@@ -27,6 +27,7 @@ import {
   CreateLHPInput,
   CreateLHPItemInput,
 } from "@/lib/api/manufacturing";
+import { qcApi, FinishedGoodsInspectionItem } from "@/lib/api/qc";
 import { exportLHPExcel, printLHPDocument } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -41,6 +42,11 @@ export default function ManufacturingLHPPage() {
   const [statusFilter, setStatusFilter] = React.useState<string>("");
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
+  const [pjdLogs, setPjdLogs] = React.useState<FinishedGoodsInspectionItem[]>([]);
+
+  React.useEffect(() => {
+    qcApi.listFinishedGoodsLogs?.({}).then((res) => setPjdLogs(res.data || [])).catch(() => {});
+  }, []);
 
   // Dialog state
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
@@ -113,20 +119,20 @@ export default function ManufacturingLHPPage() {
     setItems([
       {
         itemNo: 1,
-        rawMaterialCode: "RM-GSO-01",
-        productName: "Organic Coconut Sugar 25kg",
-        batchNo: "BATCH-202611-001",
-        unitPcs: 40,
+        rawMaterialCode: "",
+        productName: "",
+        batchNo: "",
+        unitPcs: 1,
         primaryPackagingType: "Plastik PE Food Grade",
-        primaryPackagingCode: "PE-25KG",
+        primaryPackagingCode: "",
         secondaryPackagingType: "Sak Kertas Kraft",
-        secondaryPackagingCode: "SAK-KRAFT-01",
+        secondaryPackagingCode: "",
         weightPerPackKg: 25.0,
-        totalWeightKg: 1000.0,
-        stickerNo: "STK-001 s/d STK-040",
-        remainingStockKg: 12.5,
-        buyerName: "Eco Organic BV",
-        notes: "Kualitas baik, kadar air 1.8%",
+        totalWeightKg: 25.0,
+        stickerNo: "",
+        remainingStockKg: 0,
+        buyerName: "",
+        notes: "",
       },
     ]);
     setIsOpen(true);
@@ -675,11 +681,48 @@ export default function ManufacturingLHPPage() {
 
             {/* Dynamic Items Table */}
             <div className="space-y-2">
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap justify-between items-center gap-2">
                 <h4 className="text-sm font-semibold">Daftar Hasil Packing Barang Jadi</h4>
-                <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="gap-1 text-xs">
-                  <Plus className="h-3.5 w-3.5" /> Tambah Baris
-                </Button>
+                <div className="flex items-center gap-2">
+                  {pjdLogs.length > 0 && (
+                    <select
+                      className="h-8 rounded-md border border-input bg-white px-2 text-xs"
+                      defaultValue=""
+                      onChange={(e) => {
+                        const found = pjdLogs.find((p) => p.id === e.target.value);
+                        if (!found) return;
+                        setItems((prev) => [
+                          ...prev.filter((x) => x.productName || x.batchNo),
+                          {
+                            itemNo: prev.length + 1,
+                            rawMaterialCode: found.productName || "",
+                            productName: found.productName || "",
+                            batchNo: found.batchNo || "",
+                            unitPcs: 1,
+                            primaryPackagingType: "Plastik PE",
+                            weightPerPackKg: 25,
+                            totalWeightKg: 25,
+                            buyerName: "",
+                            pjdId: found.id,
+                            pjdDocumentNo: found.documentNo,
+                            notes: `Tarik dari PJD ${found.documentNo}`,
+                          },
+                        ]);
+                        e.target.value = "";
+                      }}
+                    >
+                      <option value="">+ Tarik dari PJD (Opsional)...</option>
+                      {pjdLogs.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.documentNo} — {p.productName} ({p.batchNo}) [{p.inspectionDecision}]
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="gap-1 text-xs">
+                    <Plus className="h-3.5 w-3.5" /> Tambah Baris
+                  </Button>
+                </div>
               </div>
 
               <div className="space-y-3">

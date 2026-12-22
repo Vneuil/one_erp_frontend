@@ -522,10 +522,109 @@ export default function GoodsReceiptDetailPage() {
             Kemasan: <strong>{receipt.packageCondition || "Dari QC"}</strong>
           </span>
           <span className="text-slate-600 block mt-0.5 font-mono">
-            Plastik: {receipt.plasticTare ?? 0.03} kg/karung
+            Plastik: {receipt.plasticTare ?? 0} kg/karung
           </span>
+          {receipt.palletCapacity ? (
+            <span className="text-teal-700 block mt-0.5 text-[11px] font-semibold">
+              Kapasitas Palet: {receipt.palletCapacity} karung/palet
+            </span>
+          ) : null}
+          {receipt.notes && (
+            <span className="text-slate-700 block mt-0.5 text-[11px]">
+              Ket: {receipt.notes}
+            </span>
+          )}
         </div>
       </div>
+
+      {/* 2 Kotak Tanda Tangan & Timestamp (S2-07) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase">Admin (Dokumen / SJ Awal)</div>
+          <div className="font-bold text-slate-900 mt-1">{receipt.adminSignedBy || receipt.receivedBy || "-"}</div>
+          <div className="text-[11px] text-muted-foreground">
+            {receipt.adminSignedAt ? new Date(receipt.adminSignedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : receipt.createdAt ? new Date(receipt.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "Belum tercatat"}
+          </div>
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase">Gudang (Input Karung / Penerimaan)</div>
+          <div className="font-bold text-slate-900 mt-1">{receipt.warehouseSignedBy || "Menunggu input gudang"}</div>
+          <div className="text-[11px] text-muted-foreground">
+            {receipt.warehouseSignedAt ? new Date(receipt.warehouseSignedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "Belum ada timestamp"}
+          </div>
+        </div>
+      </div>
+
+      {/* Draft Header Controls (S2-06, S2-10, S2-15) */}
+      {receipt.status !== "completed" && (
+        <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-3 text-xs grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
+          <label className="space-y-1">
+            <span className="text-[11px] font-semibold text-slate-700">Berat Default Karung (kg)</span>
+            <Input
+              type="number"
+              step="0.1"
+              min="0"
+              defaultValue={receipt.defaultBagWeight || 10}
+              onBlur={async (e) => {
+                const v = parseFloat(e.target.value);
+                if (Number.isFinite(v) && v > 0 && v !== (receipt.defaultBagWeight || 10)) {
+                  const res = await procurementApi.updateGoodsReceipt(receipt.id, { defaultBagWeight: v });
+                  if (res.data) setReceipt(res.data);
+                }
+              }}
+              className="h-8 bg-white text-xs font-mono"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-semibold text-slate-700">Tara Plastik (kg, boleh 0)</span>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              defaultValue={receipt.plasticTare ?? 0}
+              onBlur={async (e) => {
+                const v = e.target.value === "" ? 0 : parseFloat(e.target.value);
+                if (Number.isFinite(v) && v >= 0 && v !== (receipt.plasticTare ?? 0)) {
+                  const res = await procurementApi.updateGoodsReceipt(receipt.id, { plasticTare: v });
+                  if (res.data) setReceipt(res.data);
+                }
+              }}
+              className="h-8 bg-white text-xs font-mono"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-semibold text-slate-700">Kapasitas Palet (karung)</span>
+            <Input
+              type="number"
+              min="0"
+              defaultValue={receipt.palletCapacity ?? 0}
+              onBlur={async (e) => {
+                const v = parseInt(e.target.value, 10) || 0;
+                if (v >= 0 && v !== (receipt.palletCapacity ?? 0)) {
+                  const res = await procurementApi.updateGoodsReceipt(receipt.id, { palletCapacity: v });
+                  if (res.data) setReceipt(res.data);
+                }
+              }}
+              className="h-8 bg-white text-xs font-mono"
+            />
+          </label>
+          <label className="space-y-1 sm:col-span-2">
+            <span className="text-[11px] font-semibold text-slate-700">Keterangan (Manual)</span>
+            <Input
+              defaultValue={receipt.notes || ""}
+              placeholder="Catatan / keterangan penerimaan..."
+              onBlur={async (e) => {
+                const v = e.target.value;
+                if (v !== (receipt.notes || "")) {
+                  const res = await procurementApi.updateGoodsReceipt(receipt.id, { notes: v });
+                  if (res.data) setReceipt(res.data);
+                }
+              }}
+              className="h-8 bg-white text-xs"
+            />
+          </label>
+        </div>
+      )}
 
       {/* QC Internal Forms & Warehouse Put-Away Workflow Banner (CAS, PBK, PBD -> Form SBB) */}
       <div className="p-4 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-sky-50/50 to-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 shadow-xs">
@@ -631,9 +730,10 @@ export default function GoodsReceiptDetailPage() {
           );
           const filledCount = line.entries.filter((e) => e.weightActual !== null && e.weightActual > 0).length;
           const sumWeighed = line.entries.reduce((sum, e) => sum + (e.weightActual ?? 0), 0);
-          const tareWeighed = filledCount * (receipt.plasticTare ?? 0.03);
+          const tareWeighed = filledCount * (receipt.plasticTare ?? 0);
           const nettoWeighed = Math.max(0, sumWeighed - tareWeighed);
           const diffTarget = sumWeighed > 0 ? nettoWeighed - line.weightNet : 0;
+          const exceedsPO = line.quantityOrderedRef > 0 && nettoWeighed > line.quantityOrderedRef + 1e-6;
 
           return (
             <div
@@ -646,6 +746,11 @@ export default function GoodsReceiptDetailPage() {
                   <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
                     <Scale className="h-4 w-4 text-brand-primary" />
                     {line.productName}
+                    {exceedsPO && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold">
+                        Melebihi PO ({nettoWeighed.toFixed(2)} &gt; {line.quantityOrderedRef.toFixed(2)})
+                      </span>
+                    )}
                   </h3>
                   <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-3">
                     <span>
@@ -813,12 +918,25 @@ export default function GoodsReceiptDetailPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {pageEntries.map((entry) => {
+                        {pageEntries.map((entry, idx) => {
                           const marking = computeBagMarking(entry.weightActual, line.packageSize);
                           const diff = marking.diff;
+                          const palCap = receipt.palletCapacity && receipt.palletCapacity > 0 ? receipt.palletCapacity : 0;
+                          const palletNo = palCap > 0 ? Math.floor((entry.rowNumber - 1) / palCap) + 1 : 0;
+                          const prevEntry = idx > 0 ? pageEntries[idx - 1] : null;
+                          const prevPalletNo = palCap > 0 && prevEntry ? Math.floor((prevEntry.rowNumber - 1) / palCap) + 1 : 0;
+                          const showPalletHeader = palCap > 0 && (idx === 0 || palletNo !== prevPalletNo);
 
                           return (
-                            <tr key={entry.rowNumber} className="hover:bg-slate-50/50">
+                            <React.Fragment key={entry.rowNumber}>
+                            {showPalletHeader && (
+                              <tr className="bg-teal-50/80 border-y border-teal-200">
+                                <td colSpan={5} className="px-3 py-1 text-[11px] font-bold text-teal-900">
+                                  Palet {palletNo} (Karung {(palletNo - 1) * palCap + 1} – {palletNo * palCap})
+                                </td>
+                              </tr>
+                            )}
+                            <tr className="hover:bg-slate-50/50">
                               <td className="px-3 py-1.5 font-mono text-slate-600 font-bold">
                                 #{entry.rowNumber}
                               </td>
@@ -925,6 +1043,7 @@ export default function GoodsReceiptDetailPage() {
                                 )}
                               </td>
                             </tr>
+                            </React.Fragment>
                           );
                         })}
                       </tbody>

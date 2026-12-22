@@ -420,6 +420,21 @@ export const qcApi = {
   postSievingLog: async (id: string): Promise<ApiResponse<SievingMonitoringItem>> => {
     return apiClient<SievingMonitoringItem>(`/qc/sieving/mna/${id}/post`, { method: "POST" });
   },
+  submitSievingLog: async (id: string): Promise<ApiResponse<SievingMonitoringItem>> => {
+    return apiClient<SievingMonitoringItem>(`/qc/sieving/mna/${id}/submit`, { method: "POST" });
+  },
+  approveSievingLog: async (id: string, comments?: string): Promise<ApiResponse<SievingMonitoringItem>> => {
+    return apiClient<SievingMonitoringItem>(`/qc/sieving/mna/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ comments: comments || "" }),
+    });
+  },
+  rejectSievingLog: async (id: string, comments: string): Promise<ApiResponse<SievingMonitoringItem>> => {
+    return apiClient<SievingMonitoringItem>(`/qc/sieving/mna/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
+    });
+  },
   deleteSievingLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/sieving/mna/${id}`, { method: "DELETE" });
   },
@@ -546,6 +561,21 @@ export const qcApi = {
   },
   postMeshBoltLog: async (id: string): Promise<ApiResponse<MeshBoltMonitoringItem>> => {
     return apiClient<MeshBoltMonitoringItem>(`/qc/sieving/mnm/${id}/post`, { method: "POST" });
+  },
+  submitMeshBoltLog: async (id: string): Promise<ApiResponse<MeshBoltMonitoringItem>> => {
+    return apiClient<MeshBoltMonitoringItem>(`/qc/sieving/mnm/${id}/submit`, { method: "POST" });
+  },
+  approveMeshBoltLog: async (id: string, comments?: string): Promise<ApiResponse<MeshBoltMonitoringItem>> => {
+    return apiClient<MeshBoltMonitoringItem>(`/qc/sieving/mnm/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ comments: comments || "" }),
+    });
+  },
+  rejectMeshBoltLog: async (id: string, comments: string): Promise<ApiResponse<MeshBoltMonitoringItem>> => {
+    return apiClient<MeshBoltMonitoringItem>(`/qc/sieving/mnm/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
+    });
   },
   deleteMeshBoltLog: async (id: string): Promise<ApiResponse<{ id: string }>> => {
     return apiClient<{ id: string }>(`/qc/sieving/mnm/${id}`, { method: "DELETE" });
@@ -1316,6 +1346,15 @@ export interface SievingMonitoringItem {
   finalQcName?: string;
   finalQcPassed: boolean;
   overallStatus: "passed" | "failed" | "action_required" | string;
+  approvalStatus?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  qcMonitoredBy?: string;
+  qcMonitoredAt?: string;
+  qcMonitoringNotes?: string;
+  qaVerifiedBy?: string;
+  qaVerifiedAt?: string;
+  rejectionReason?: string;
   notes?: string;
   createdAt: string;
   createdBy?: string;
@@ -1625,6 +1664,13 @@ export interface MeshBoltMonitoringItem {
   qaVerifiedBy?: string;
   qaVerifiedAt?: string;
   overallStatus: "passed" | "hazard_alert" | string;
+  approvalStatus?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  qcMonitoredBy?: string;
+  qcMonitoredAt?: string;
+  qcMonitoringNotes?: string;
+  rejectionReason?: string;
   notes?: string;
   createdAt: string;
   createdBy?: string;
@@ -1848,6 +1894,13 @@ export interface BrontolBladeMonitoringItem {
   finalQcName?: string;
   qaVerifiedBy?: string;
   overallStatus: "passed" | "hazard_alert" | string;
+  approvalStatus?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  qcMonitoredBy?: string;
+  qcMonitoredAt?: string;
+  qcMonitoringNotes?: string;
+  rejectionReason?: string;
   notes?: string;
   createdAt: string;
   createdBy?: string;
@@ -2047,6 +2100,13 @@ export interface NeedleMonitoringItem {
   picName: string;
   qcVerifierName?: string;
   overallStatus: "passed" | "hazard_alert" | string;
+  approvalStatus?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  qcMonitoredBy?: string;
+  qcMonitoredAt?: string;
+  qcMonitoringNotes?: string;
+  rejectionReason?: string;
   notes?: string;
   createdAt: string;
   createdBy?: string;
@@ -2123,6 +2183,13 @@ export interface ScissorMonitoringItem {
   picName: string;
   qcVerifierName?: string;
   overallStatus: "passed" | "hazard_alert" | string;
+  approvalStatus?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  qcMonitoredBy?: string;
+  qcMonitoredAt?: string;
+  qcMonitoringNotes?: string;
+  rejectionReason?: string;
   notes?: string;
   createdAt: string;
   createdBy?: string;

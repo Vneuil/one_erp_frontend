@@ -113,6 +113,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "PO Masuk", href: "/sales/customer-pos" },
           { title: "Penawaran Harga (Quotation)", href: "/sales/quotations" },
           { title: "Proforma / Commercial Invoice (PI/CI)", href: "/sales/trade-invoices" },
+          { title: "Packing List (PL)", href: "/sales/packing-lists" },
           { title: "Pesanan Penjualan", href: "/sales/sales-orders" },
           { title: "Jadwal Termin Penagihan", href: "/sales/billing-terms" },
           { title: "Nota / Invoice", href: "/sales/invoices" },
@@ -181,6 +182,7 @@ export const navigationConfig: NavGroup[] = [
         icon: ShieldCheck,
         items: [
           { title: "Parameter Mutu (QA Spec)", href: "/qc/parameters" },
+          { title: "Certificate of Analysis (COA)", href: "/qc/coa" },
           { title: "Penelusuran Lot & QA-044-LST", href: "/qc/lot-trace" },
           { title: "Laporan Analitik & Ringkasan Mutu", href: "/qc/reports" },
           { title: "Sertifikasi Produk", href: "/master-data/certifications" },

@@ -131,7 +131,7 @@ export async function printSBBForm(item: RawMaterialStockItem): Promise<void> {
     </tr>
     <tr>
       <td class="lbl">Supplier / Asal</td><td class="val">${esc(item.supplierName || "-")}</td>
-      <td class="lbl">Kode Lot / Batch</td><td class="val mono" style="font-size:10pt; color:#0f766e;">${esc(item.batchNo)}</td>
+      <td class="lbl">Kode Barang / Produk</td><td class="val mono" style="font-size:10pt; color:#0f766e;">${esc(item.batchNo)}</td>
     </tr>
     <tr>
       <td class="lbl">Nama Bahan Baku</td><td class="val"><strong>${esc(item.productName)}</strong></td>
@@ -152,12 +152,6 @@ export async function printSBBForm(item: RawMaterialStockItem): Promise<void> {
     <tr>
       <td class="lbl">QC-003-PBK (Kemasan)</td><td class="val"><strong>${esc(QC_STATUS_LABEL[item.pbkStatus] || item.pbkStatus)}</strong></td>
       <td class="lbl">Sertifikasi / Grade</td><td class="val">${esc(item.certifications || "-")} (${esc(item.qualityGrade)})</td>
-    </tr>
-    <tr>
-      <td class="lbl">Kadar Air / Brix / Mesh</td>
-      <td class="val">${item.moistureContent != null ? `${item.moistureContent}%` : "-"} / ${item.brixValue != null ? `${item.brixValue} °Bx` : "-"} / ${esc(item.meshSize || "-")}</td>
-      <td class="lbl">Rekomendasi QC</td>
-      <td class="val">${esc(item.qcRecommendation || "-")}</td>
     </tr>
   </table>
 
@@ -267,7 +261,7 @@ export async function printPalletTag(item: RawMaterialStockItem): Promise<void> 
     </div>
     <div class="banner">${esc(st.label)}</div>
     <div class="lot-box">
-      <div class="lot-label">KODE LOT / BATCH BAHAN BAKU</div>
+      <div class="lot-label">KODE BARANG / BAHAN BAKU</div>
       <div class="lot-code">${esc(item.batchNo)}</div>
     </div>
     <div class="badges">
@@ -288,10 +282,6 @@ export async function printPalletTag(item: RawMaterialStockItem): Promise<void> 
       <tr>
         <td class="k">Qty Masuk / Sisa</td><td><strong>${item.qtyRemaining.toLocaleString("id-ID")} / ${item.qtyReceived.toLocaleString("id-ID")} ${esc(item.uom)}</strong> (${item.remainingPackages} ${esc(item.packageUnit)})</td>
         <td class="k">Tgl Masuk / Exp</td><td>${esc(item.entryDate)} / <strong>${esc(item.expiryDate || "-")}</strong></td>
-      </tr>
-      <tr>
-        <td class="k">Kadar Air / Mesh</td><td><strong>${item.moistureContent != null ? `${item.moistureContent}%` : "-"}</strong> / ${esc(item.meshSize || "-")}</td>
-        <td class="k">Rekomendasi QC</td><td><strong>${esc(item.qcRecommendation || "-")}</strong></td>
       </tr>
     </table>
   </div>

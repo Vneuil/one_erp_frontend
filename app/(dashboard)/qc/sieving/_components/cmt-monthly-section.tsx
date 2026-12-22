@@ -6,6 +6,7 @@ import {
   CalendarCheck2,
   Check,
   CheckCircle2,
+  Download,
   Eye,
   Pencil,
   Plus,
@@ -26,6 +27,7 @@ import type {
   UnmonitoredLogSummary,
 } from "@/lib/api/qc";
 import { qcApi } from "@/lib/api/qc";
+import { exportCMTMonthlyRecapExcel } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 
 export interface CMTMonthlySectionProps {
@@ -347,6 +349,25 @@ export function CMTMonthlySection({
               </button>
             </div>
 
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={verifications.length === 0}
+              onClick={async () => {
+                try {
+                  const logsRes = await qcApi.listMagnetTrapLogs({ month, room: scopeRoom || undefined });
+                  await exportCMTMonthlyRecapExcel(month, verifications, logsRes.data || [], unit);
+                } catch (err) {
+                  await alert(formatActionError("Gagal export rekap bulanan CMT", err));
+                }
+              }}
+              className="h-8 gap-1.5 text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+              title="Export ringkasan Rekap Bulanan CMT (terpisah dari Export Master QC-011)"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Rekap Bulanan CMT
+            </Button>
+
             {canCreate && (
               <Button
                 size="sm"
@@ -458,6 +479,27 @@ export function CMTMonthlySection({
                             className="h-7 px-2 text-[11px] gap-1"
                           >
                             <Eye className="h-3 w-3" /> Detail
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={async () => {
+                              try {
+                                const detail = await qcApi.getMagnetTrapMonthly(v.id);
+                                await exportCMTMonthlyRecapExcel(
+                                  v.checkMonth,
+                                  [v],
+                                  detail.data?.logs || [],
+                                  unit
+                                );
+                              } catch (err) {
+                                await alert(formatActionError("Gagal export rekap bulanan CMT", err));
+                              }
+                            }}
+                            className="h-7 px-2 text-[11px] gap-1 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                            title="Export Rekap Bulanan CMT (.xlsx)"
+                          >
+                            <Download className="h-3 w-3" /> Export
                           </Button>
                           {v.approvalStatus === "rejected" && (canSubmit || canDelete) && (
                             <Button

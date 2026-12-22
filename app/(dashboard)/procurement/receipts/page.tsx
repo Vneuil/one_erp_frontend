@@ -29,6 +29,7 @@ interface GoodsReceipt {
   id: string;
   grNumber: string;
   documentCode?: string;
+  receiptType?: string;
   poNumber: string;
   vendorName: string;
   receivedDate: string;
@@ -79,6 +80,10 @@ export default function ReceiptsPage() {
   const [poId, setPoId] = React.useState("");
   const [warehouseId, setWarehouseId] = React.useState("");
   const [deliveryNoteNo, setDeliveryNoteNo] = React.useState("");
+  const [receiptTypeTab, setReceiptTypeTab] = React.useState<"all" | "lbm" | "lbk">("all");
+  const [newReceiptType, setNewReceiptType] = React.useState<"lbm" | "lbk">("lbm");
+  const [defaultBagWeight, setDefaultBagWeight] = React.useState(10);
+  const [palletCapacity, setPalletCapacity] = React.useState(80);
   const [plasticTare, setPlasticTare] = React.useState(0.15);
   const [notes, setNotes] = React.useState("");
   const [lineWeights, setLineWeights] = React.useState<Record<string, LineWeightEntry>>({});
@@ -535,8 +540,11 @@ export default function ReceiptsPage() {
       const res = await procurementApi.createGoodsReceipt({
         purchaseOrderId: selectedPo.id,
         warehouseId,
+        receiptType: newReceiptType,
         deliveryNoteNo: deliveryNoteNo.trim(),
-        plasticTare,
+        ...(newReceiptType === "lbm"
+          ? { defaultBagWeight, plasticTare, palletCapacity }
+          : { plasticTare: 0, defaultBagWeight: 0, palletCapacity: 0 }),
         notes: notes.trim(),
         lines: remainingLines,
       });
@@ -728,11 +736,34 @@ export default function ReceiptsPage() {
         </div>
       )}
 
+      <div className="flex items-center gap-1.5 pb-1">
+        {([
+          ["all", "Semua"],
+          ["lbm", "LBM (Bahan Baku / Karung)"],
+          ["lbk", "LBK (Bahan Kemas / Pcs)"],
+        ] as const).map(([key, label]) => (
+          <Button
+            key={key}
+            type="button"
+            size="sm"
+            variant={receiptTypeTab === key ? "gradient" : "outline"}
+            className="h-8 text-xs"
+            onClick={() => setReceiptTypeTab(key)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
       <DataTable
         columns={columns}
-        data={receipts}
+        data={receipts.filter((r) => {
+          if (receiptTypeTab === "all") return true;
+          const isLbk = r.receiptType === "lbk" || (r.grNumber || "").toUpperCase().startsWith("LBK");
+          return receiptTypeTab === "lbk" ? isLbk : !isLbk;
+        })}
         searchKeys={["grNumber", "poNumber", "vendorName", "deliveryNoteNo"]}
-        searchPlaceholder="Cari nomor LBM, PO, atau vendor..."
+        searchPlaceholder="Cari nomor LBM/LBK, PO, atau vendor..."
         compact
       />
 
@@ -793,6 +824,56 @@ export default function ReceiptsPage() {
                   required
                 />
               </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Jenis Penerimaan</label>
+                <select
+                  value={newReceiptType}
+                  onChange={(e) => setNewReceiptType(e.target.value as "lbm" | "lbk")}
+                  className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-foreground shadow-xs"
+                >
+                  <option value="lbm">LBM — Bahan Baku (Rinci per Karung)</option>
+                  <option value="lbk">LBK — Bahan Kemas (Total per Pcs)</option>
+                </select>
+              </div>
+
+              {newReceiptType === "lbm" && (
+                <>
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-700">Berat Default Karung (kg)</label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={defaultBagWeight}
+                      onChange={(e) => setDefaultBagWeight(parseFloat(e.target.value) || 0)}
+                      className="h-9 text-xs font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-700">Tara Plastik (kg/karung, boleh 0)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={plasticTare}
+                      onChange={(e) => setPlasticTare(e.target.value === "" ? 0 : parseFloat(e.target.value) || 0)}
+                      className="h-9 text-xs font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-700">Kapasitas Palet (karung/palet)</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={palletCapacity}
+                      onChange={(e) => setPalletCapacity(parseInt(e.target.value, 10) || 0)}
+                      placeholder="Contoh: 80"
+                      className="h-9 text-xs font-mono"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Gudang Tujuan Penerimaan</label>
@@ -865,17 +946,19 @@ export default function ReceiptsPage() {
                             )}
                           </div>
                         </div>
-                        {line.orderUnitConverted && line.net > 0 && (() => {
-                          const recv = line.net / line.unitFactor;
-                          const rem = line.remainingQty / line.unitFactor;
+                        {line.net > 0 && (() => {
+                          const recv = line.orderUnitConverted ? line.net / line.unitFactor : line.net;
+                          const rem = line.orderUnitConverted ? line.remainingQty / line.unitFactor : line.remainingQty;
                           if (recv <= rem + 1e-9) return null;
-                          const over = recv > rem * (1 + TOLERANCE_PCT / 100) + 1e-9;
+                          const over = line.orderUnitConverted ? recv > rem * (1 + TOLERANCE_PCT / 100) + 1e-9 : true;
                           return (
-                            <div className={`rounded-md border px-2.5 py-2 text-[11px] ${over ? "border-rose-300 bg-rose-50 text-rose-800" : "border-amber-300 bg-amber-50 text-amber-800"}`}>
-                              {over
-                                ? `Melebihi sisa pesanan + toleransi ${TOLERANCE_PCT}%. Perlu persetujuan Manager; isi alasan di bawah.`
-                                : `Lebih dari sisa pesanan, masih dalam toleransi ${TOLERANCE_PCT}% (hanya peringatan).`}
-                              {over && (
+                            <div className={`rounded-md border px-2.5 py-2 text-[11px] font-semibold ${over ? "border-rose-300 bg-rose-50 text-rose-800" : "border-amber-300 bg-amber-50 text-amber-800"}`}>
+                              {line.orderUnitConverted
+                                ? over
+                                  ? `Melebihi sisa pesanan + toleransi ${TOLERANCE_PCT}%. Perlu persetujuan Manager; isi alasan di bawah.`
+                                  : `Lebih dari sisa pesanan, masih dalam toleransi ${TOLERANCE_PCT}% (hanya peringatan).`
+                                : `Melebihi batas maksimum PO! Sisa PO: ${rem.toLocaleString("id-ID")} ${line.unit || "kg"}, input: ${recv.toLocaleString("id-ID")} ${line.unit || "kg"}.`}
+                              {line.orderUnitConverted && over && (
                                 <Input
                                   value={line.toleranceReason}
                                   onChange={(e) => handleAdjustmentChange(prodId, { toleranceReason: e.target.value })}

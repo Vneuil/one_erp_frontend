@@ -106,7 +106,7 @@ export async function printBagStickers({
             <div><span class="k">Target:</span> ${esc(targetLabel)} kg</div>
             <div><span class="k">Tgl:</span> ${esc(receivedDate || "-")}</div>
             <div><span class="k">SJ:</span> ${esc(deliveryNoteNo || "-")}</div>
-            ${lotNumber ? `<div class="st-lot"><span class="k">Lot:</span> ${esc(lotNumber)}</div>` : ""}
+            ${lotNumber ? `<div class="st-lot"><span class="k">Kode Barang:</span> ${esc(lotNumber)}</div>` : ""}
             ${vendorName ? `<div class="st-vendor"><span class="k">Vendor:</span> ${esc(vendorName)}</div>` : ""}
           </div>
         </div>

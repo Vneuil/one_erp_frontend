@@ -44,7 +44,7 @@ export async function exportLBMToExcel({
   workbook.creator = companyName || "One ERP";
   workbook.created = new Date();
 
-  const plasticTare = receipt.plasticTare ?? 0.03;
+  const plasticTare = receipt.plasticTare ?? 0;
 
   lines.forEach((line, lineIdx) => {
     const entries = line.entries || [];
@@ -332,8 +332,18 @@ export async function exportLBMToExcel({
         color: { argb: matchLabel === "TIDAK SESUAI" ? "FFDC2626" : isSesuai ? "FF16A34A" : "FF0F172A" },
       };
 
-      ws.getCell("J62").value = `Dibuat Oleh : ${receipt.receivedBy || "........................."}`;
-      ws.getCell("J62").font = { name: "Arial", size: 9 };
+      const adminSig = receipt.adminSignedBy || receipt.receivedBy || ".........................";
+      const adminTs = receipt.adminSignedAt ? ` (${new Date(receipt.adminSignedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })})` : "";
+      const whSig = receipt.warehouseSignedBy || ".........................";
+      const whTs = receipt.warehouseSignedAt ? ` (${new Date(receipt.warehouseSignedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })})` : "";
+      ws.getCell("I62").value = `Admin SJ: ${adminSig}${adminTs}`;
+      ws.getCell("I62").font = { name: "Arial", size: 8 };
+      ws.getCell("I63").value = `Gudang: ${whSig}${whTs}`;
+      ws.getCell("I63").font = { name: "Arial", size: 8 };
+      if (receipt.notes) {
+        ws.getCell("A64").value = `Keterangan: ${receipt.notes}`;
+        ws.getCell("A64").font = { name: "Arial", size: 8, italic: true };
+      }
 
       // Row 63: Footer Revision
       ws.mergeCells("A63:N63");

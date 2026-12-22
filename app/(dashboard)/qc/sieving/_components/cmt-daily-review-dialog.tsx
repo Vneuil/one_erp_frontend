@@ -280,6 +280,28 @@ export function CMTDailyReviewDialog({
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             Tutup
           </Button>
+          {mayApproveModule && (item.approvalStatus === "approved" || item.approvalStatus === "qc_monitored") && !item.qaVerifiedBy && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={submitting}
+              onClick={async () => {
+                setSubmitting(true);
+                try {
+                  await qcApi.verifyQADocument("cmt", item.id);
+                  onOpenChange(false);
+                  onUpdated();
+                } catch (err) {
+                  await alert(formatActionError("Gagal verifikasi QA pada CMT", err));
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+              className="border-indigo-300 text-indigo-700 hover:bg-indigo-50 gap-1"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" /> Verifikasi QA Akhir
+            </Button>
+          )}
           {item.approvalStatus === "pending_approval" && canAct && (
             <>
               <Button

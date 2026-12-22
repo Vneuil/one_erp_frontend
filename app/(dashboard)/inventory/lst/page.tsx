@@ -101,14 +101,14 @@ export default function InventoryLSTPage() {
     setItems([
       {
         itemNo: 1,
-        itemName: "Organic Coconut Sugar 25kg",
-        itemCode: "GSO-001",
-        batchNo: "BATCH-202611-001",
-        unitKg: 1000.0,
-        packaging: "Sak Kertas Kraft 25kg",
-        buyerName: "Eco Organic BV",
-        quantityPcs: 40,
-        notes: "Kondisi sak bersih & rapi",
+        itemName: "",
+        itemCode: "",
+        batchNo: "",
+        unitKg: 0,
+        packaging: "",
+        buyerName: "",
+        quantityPcs: 1,
+        notes: "",
       },
     ]);
     setIsOpen(true);

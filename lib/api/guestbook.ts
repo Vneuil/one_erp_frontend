@@ -25,6 +25,7 @@ export interface GuestEntryItem {
   meetWho: string;
   purpose: string;
   phone: string;
+  email?: string;
   notes: string;
   hasAppointment: boolean;
   approval: "pending" | "approved" | "rejected";

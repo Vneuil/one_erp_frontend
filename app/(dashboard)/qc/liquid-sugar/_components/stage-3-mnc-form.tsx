@@ -173,7 +173,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
             <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
               <tr>
                 <th className="p-2.5">No. Dokumen</th>
-                <th className="p-2.5">Tanggal & Batch</th>
+                <th className="p-2.5">Tanggal & Kode Barang</th>
                 <th className="p-2.5">Kode Produk</th>
                 <th className="p-2.5">Awal (Suhu / Air / Brix / pH)</th>
                 <th className="p-2.5">Heating CCP (90–95°C)</th>
@@ -259,7 +259,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Kode Produk *</label><Input value={form.productCode} onChange={(e) => setForm({ ...form, productCode: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Batch Number</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang / Produk</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
 
             <div className="sm:col-span-3 border-t pt-2 font-bold text-amber-800">Fase AWAL (Api Mulai Dinyalakan)</div>
             <div className="sm:col-span-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end">

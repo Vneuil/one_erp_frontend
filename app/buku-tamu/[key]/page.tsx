@@ -15,7 +15,7 @@ interface BookInfo {
   rulesEn: string;
 }
 
-const EMPTY = { name: "", idNumber: "", company: "", meetWho: "", purpose: "", phone: "", notes: "", hasAppointment: "" as "" | "yes" | "no", acknowledged: false, website: "" };
+const EMPTY = { name: "", idNumber: "", company: "", meetWho: "", purpose: "", phone: "", email: "", notes: "", hasAppointment: "" as "" | "yes" | "no", acknowledged: false, website: "" };
 
 /** Public guest book. No sign-in; the company is resolved from the key on the server. */
 export default function PublicGuestBookPage() {
@@ -71,7 +71,7 @@ export default function PublicGuestBookPage() {
     };
   }, [key]);
 
-  const set = (k: "name" | "idNumber" | "company" | "meetWho" | "purpose" | "phone" | "notes" | "website") => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (k: "name" | "idNumber" | "company" | "meetWho" | "purpose" | "phone" | "email" | "notes" | "website") => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setValues((v) => ({ ...v, [k]: e.target.value }));
 
   const submit = async (e: React.FormEvent) => {
@@ -146,18 +146,19 @@ export default function PublicGuestBookPage() {
             <h1 className="text-lg font-bold text-slate-900">{info.name}</h1>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Visitor Arrival Form / Form Kedatangan Tamu</p>
             <p className="text-sm text-slate-600">{info.welcomeMessage}</p>
-            <label className={label}>Visitor Name / Nama Pengunjung/Tamu *<input required className={field} value={values.name} onChange={set("name")} maxLength={255} autoComplete="name" /></label>
-            <label className={label}>ID Card or Driver&apos;s License No. / No KTP/SIM *<input required className={field} value={values.idNumber} onChange={set("idNumber")} maxLength={50} inputMode="text" autoComplete="off" /></label>
-            <label className={label}>Company / Nama Perusahaan<input className={field} value={values.company} onChange={set("company")} maxLength={255} autoComplete="organization" /></label>
-            <label className={label}>Person to Visit / Nama yang ingin dikunjungi *<input required className={field} value={values.meetWho} onChange={set("meetWho")} maxLength={255} /></label>
-            <label className={label}>Purpose of Visit / Keperluan *<textarea required rows={2} className={field} value={values.purpose} onChange={set("purpose")} maxLength={500} /></label>
-            <label className={label}>Phone / WhatsApp / No. Telepon/WhatsApp<input type="tel" inputMode="tel" className={field} value={values.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
+            <label className={label}>Visitor Name / Nama Lengkap *<input required className={field} value={values.name} onChange={set("name")} maxLength={255} autoComplete="name" /></label>
+            <label className={label}>Phone / WhatsApp / No. Telepon *<input required type="tel" inputMode="tel" className={field} value={values.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
+            <label className={label}>Company / Instansi (Opsional)<input className={field} value={values.company} onChange={set("company")} maxLength={255} autoComplete="organization" /></label>
+            <label className={label}>Email (Opsional)<input type="email" className={field} value={values.email} onChange={set("email")} maxLength={255} autoComplete="email" /></label>
+            <label className={label}>ID Card or Driver&apos;s License No. / No KTP/SIM (Opsional)<input className={field} value={values.idNumber} onChange={set("idNumber")} maxLength={50} inputMode="text" autoComplete="off" /></label>
+            <label className={label}>Person to Visit / Nama yang ingin dikunjungi (Opsional)<input className={field} value={values.meetWho} onChange={set("meetWho")} maxLength={255} /></label>
+            <label className={label}>Purpose of Visit / Keperluan (Opsional)<textarea rows={2} className={field} value={values.purpose} onChange={set("purpose")} maxLength={500} /></label>
             <label className={label}>Notes / Catatan<textarea rows={2} className={field} value={values.notes} onChange={set("notes")} maxLength={2000} /></label>
             <fieldset className="space-y-1">
-              <legend className={label}>Do you have an appointment? / Sudah ada janji dengan yang dikunjungi? *</legend>
+              <legend className={label}>Do you have an appointment? / Sudah ada janji? (Opsional)</legend>
               {([["yes", "Yes / Sudah"], ["no", "No / Belum"]] as const).map(([v, l]) => (
                 <label key={v} className="mr-4 inline-flex items-center gap-1.5 text-sm text-slate-700">
-                  <input type="radio" name="appt" required checked={values.hasAppointment === v} onChange={() => setValues((x) => ({ ...x, hasAppointment: v }))} />{l}
+                  <input type="radio" name="appt" checked={values.hasAppointment === v} onChange={() => setValues((x) => ({ ...x, hasAppointment: v }))} />{l}
                 </label>
               ))}
             </fieldset>

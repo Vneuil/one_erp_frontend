@@ -130,7 +130,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
             <thead className="bg-muted/60 text-muted-foreground font-semibold border-b">
               <tr>
                 <th className="p-2.5">No. Dokumen</th>
-                <th className="p-2.5">Tgl Pencucian & Batch</th>
+                <th className="p-2.5">Tgl Pencucian & Kode Barang</th>
                 <th className="p-2.5">1. Suhu Air (Min 75°C)</th>
                 <th className="p-2.5">2. Sirkulasi Pipa (Min 10 mnt)</th>
                 <th className="p-2.5">3. Pembilasan ke-2 (Warna / Aroma / Kotoran)</th>
@@ -213,7 +213,7 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal Pencucian *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Batch Number</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang / Produk</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
 
             <div className="col-span-2 border-t pt-2 font-bold text-primary">1. Pemasakan Air di Tangki Gula Cair (Min 75°C)</div>
             <div className="col-span-2"><label className="font-medium">Suhu Aktual (°C)</label><Input type="number" step="0.1" value={form.waterTempActual} onChange={(e) => setForm({ ...form, waterTempActual: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
