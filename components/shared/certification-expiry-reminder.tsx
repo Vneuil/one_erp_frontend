@@ -172,7 +172,7 @@ export function CertificationExpiryReminder({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-bold leading-snug">
-                Reminder Masa Berlaku Sertifikasi (&le; 1 Bulan)
+                Reminder Masa Berlaku Sertifikasi
               </h3>
               {expiredCount > 0 && (
                 <span className="inline-flex items-center rounded-full border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-700">
