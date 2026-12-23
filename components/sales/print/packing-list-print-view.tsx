@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { PackingList } from "@/lib/api/sales";
+import { PackingList, PackingListLine } from "@/lib/api/sales";
 import { CompanyProfile } from "@/lib/api/companies";
 import { DocumentSigner } from "@/hooks/use-document-signatures";
 import { formatDocDateShort } from "@/lib/utils/document-format";
-import { CompanyLetterhead, formatCompanyLocationLine } from "./company-letterhead";
+import { CompanyLetterhead } from "./company-letterhead";
 
 interface PackingListPrintViewProps {
   packingList: PackingList;
@@ -15,17 +15,124 @@ interface PackingListPrintViewProps {
   showSignature?: boolean;
 }
 
-function fmtQty(n: number): string {
-  return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
+function fmtQty(n: number, unit: string): string {
+  // Metric tons are always shown to the kilogram, e.g. 10.070.
+  const digits = unit.trim().toUpperCase() === "MT" ? 3 : 0;
+  return Number(n || 0).toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: 3,
+  });
 }
 
 function fmtWeight(n: number): string {
-  const val = Number(n || 0);
-  if (Number.isInteger(val)) {
-    return val.toLocaleString("en-US", { maximumFractionDigits: 0 });
-  }
-  return val.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 3 });
+  return Number(n || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  });
 }
+
+function norm(s?: string): string {
+  return (s || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** A row without qty and N.W only describes packaging (e.g. a pallet). */
+function isPackagingRow(l: PackingListLine): boolean {
+  return !Number(l.quantity) && !Number(l.netWeightKg);
+}
+
+interface Row {
+  line: PackingListLine;
+  no: number | null;
+  /** Rows covered by the No and Description cells; 0 = covered by a row above. */
+  span: number;
+  packaging: boolean;
+}
+
+/** Consecutive rows of the same goods (several batches) share one number. */
+function buildRows(lines: PackingListLine[]): Row[] {
+  const rows: Row[] = [];
+  let no = 0;
+  let previous = "";
+  let head: Row | null = null;
+  for (const line of lines) {
+    if (isPackagingRow(line)) {
+      rows.push({ line, no: null, span: 1, packaging: true });
+      head = null;
+      previous = "";
+      continue;
+    }
+    const key = `${norm(line.itemCode)}|${norm(line.description)}`;
+    if (head && key === previous) {
+      head.span += 1;
+      rows.push({ line, no: null, span: 0, packaging: false });
+      continue;
+    }
+    previous = key;
+    head = { line, no: ++no, span: 1, packaging: false };
+    rows.push(head);
+  }
+  return rows;
+}
+
+interface Party {
+  label: string;
+  value: string;
+  side?: { label: string; value: string };
+}
+
+function buildParties(pl: PackingList): Party[] {
+  const name = (pl.customerName || "").trim();
+  const invoiceTo = (pl.invoiceTo || "").trim();
+  const deliverTo = (pl.deliverTo || "").trim();
+  const notify = (pl.notifyParty || "").trim();
+  let consignee = deliverTo || invoiceTo || name;
+
+  // Older documents stored the address without the customer's name.
+  if (name && !norm(`${invoiceTo} ${deliverTo}`).includes(norm(name)) && consignee !== name) {
+    consignee = `${name}\n${consignee}`;
+  }
+  if (pl.consigneeTaxId) consignee = `${consignee}\nTax ID: ${pl.consigneeTaxId}`.trim();
+
+  const phoneValue = (pl.consigneePhone || "").trim();
+  const phone = phoneValue && phoneValue !== "0" ? { label: "Phone", value: phoneValue } : undefined;
+  const contract = pl.purchaseContract
+    ? { label: "Purchase Contract", value: pl.purchaseContract }
+    : undefined;
+
+  const separateInvoice = Boolean(invoiceTo && deliverTo && norm(invoiceTo) !== norm(deliverTo));
+  const notifyIsConsignee =
+    Boolean(notify) && [deliverTo, consignee, name].some((v) => norm(v) === norm(notify));
+
+  const parties: Party[] = [];
+  if (separateInvoice) parties.push({ label: "Invoice to", value: invoiceTo });
+
+  let consigneeLabel = "Deliver to";
+  if (notifyIsConsignee) consigneeLabel = "Consignee / NOTIFY";
+  else if (notify && !separateInvoice) consigneeLabel = "Consignee";
+  if (consignee) parties.push({ label: consigneeLabel, value: consignee, side: phone });
+
+  if (notify && !notifyIsConsignee) {
+    parties.push({ label: "NOTIFY", value: notify, side: contract });
+  } else if (contract) {
+    parties.push({ label: "", value: "", side: contract });
+  }
+  return parties;
+}
+
+function MetaRow({ label, value, side }: Party) {
+  return (
+    <tr className="align-top">
+      <td className="w-[88px] font-bold py-[1px] pr-2 whitespace-nowrap">{label}</td>
+      <td className="py-[1px] pr-1.5">{label ? ":" : ""}</td>
+      <td className="w-full py-[1px] pr-4 whitespace-pre-line">{value}</td>
+      <td className="font-bold py-[1px] pr-2 whitespace-nowrap">{side?.label}</td>
+      <td className="py-[1px] pr-1.5">{side ? ":" : ""}</td>
+      <td className="py-[1px] whitespace-nowrap">{side?.value}</td>
+    </tr>
+  );
+}
+
+const cell = "border-x border-black px-1.5 py-[3px]";
 
 export function PackingListPrintView({
   packingList,
@@ -35,31 +142,37 @@ export function PackingListPrintView({
   showSignature = true,
 }: PackingListPrintViewProps) {
   const lines = packingList.lines || [];
-  const hasLeftHeader = Boolean(packingList.invoiceTo || packingList.deliverTo || packingList.consigneeTaxId || packingList.consigneePhone);
-  const hasRightHeader = Boolean(packingList.notifyParty || company?.name);
+  const rows = buildRows(lines);
+  const goods = lines.filter((l) => !isPackagingRow(l));
 
-  const psLines: string[] = [];
-  if (packingList.unloadingPort || packingList.destination) {
-    const parts = [
-      packingList.unloadingPort ? `Unloading Port: ${packingList.unloadingPort}` : "",
-      packingList.destination ? `Destination: ${packingList.destination}` : "",
-    ].filter(Boolean);
-    if (parts.length > 0) psLines.push(parts.join(" | "));
-  }
-  if (packingList.containerNumber || packingList.sealNumber) {
-    const parts = [
-      packingList.containerNumber ? `Container #: ${packingList.containerNumber}` : "",
-      packingList.sealNumber ? `Seal #: ${packingList.sealNumber}` : "",
-    ].filter(Boolean);
-    if (parts.length > 0) psLines.push(parts.join(" | "));
-  }
-  if (packingList.psSummary?.trim()) {
-    psLines.push(packingList.psSummary.trim());
-  }
+  // Sample rows do not decide the unit column.
+  const units = Array.from(
+    new Set(
+      goods
+        .filter((l) => !l.isSample)
+        .map((l) => (l.unit || "").trim())
+        .filter(Boolean)
+    )
+  );
+  const commonUnit = units.length === 1 ? units[0] : "";
+  const totalQty = goods.reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
+  const itemCodes = Array.from(
+    new Set(lines.map((l) => (l.itemCode || "").trim()).filter(Boolean))
+  ).join(", ");
 
   const cancelled = packingList.status === "cancelled";
+  const parties = buildParties(packingList);
+  const reference: Party = {
+    label: packingList.refNumber ? packingList.refLabel || "Ref #" : "",
+    value: packingList.refNumber || "",
+    side: { label: "Date", value: formatDocDateShort(packingList.issueDate) },
+  };
 
-  const shipperLocation = formatCompanyLocationLine(company);
+  const psLines = [
+    packingList.unloadingPort ? `- Unloading Port : ${packingList.unloadingPort}` : "",
+    packingList.destination ? `- Destination : ${packingList.destination}` : "",
+    (packingList.psSummary || "").trim(),
+  ].filter(Boolean);
 
   return (
     <div className="relative bg-white text-black font-sans text-[11px] leading-snug">
@@ -86,224 +199,148 @@ export function PackingListPrintView({
       )}
       <CompanyLetterhead company={company} logoUrl={logoUrl} variant="ci" />
 
-      <div className="border-t-2 border-black mb-2" />
+      <div className="h-[4px] border-t-2 border-b border-black mb-4" />
 
-      <div className="text-center mb-3">
-        <h1 className="text-[17px] font-bold tracking-wide underline underline-offset-4 uppercase">
-          PACKING LIST
-        </h1>
+      <div className="text-center mb-5">
+        <h1 className="text-[18px] tracking-wide underline underline-offset-4">PACKING LIST</h1>
+        <p className="mt-1 text-[11.5px] font-bold">{packingList.number}</p>
         {cancelled && (
           <p className="mt-1 text-[12px] font-bold text-red-700">DOKUMEN DIBATALKAN</p>
         )}
       </div>
 
-      {/* Document meta */}
-      <div className="grid grid-cols-2 gap-4 mb-2.5 text-[10.5px]">
-        <table className="border-collapse">
-          <tbody>
-            <tr>
-              <td className="font-bold pr-3 py-[1px] whitespace-nowrap">DATE</td>
-              <td className="pr-2 py-[1px]">:</td>
-              <td className="py-[1px]">{formatDocDateShort(packingList.issueDate)}</td>
-            </tr>
-            <tr>
-              <td className="font-bold pr-3 py-[1px] whitespace-nowrap">PACKING LIST #</td>
-              <td className="pr-2 py-[1px]">:</td>
-              <td className="py-[1px] font-semibold">{packingList.number}</td>
-            </tr>
-            {packingList.tradeInvoiceNumber && (
-              <tr>
-                <td className="font-bold pr-3 py-[1px] whitespace-nowrap">INVOICE #</td>
-                <td className="pr-2 py-[1px]">:</td>
-                <td className="py-[1px]">{packingList.tradeInvoiceNumber}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <table className="w-full border-collapse mb-2 text-[10.5px]">
+        <tbody>
+          <MetaRow {...reference} />
+          {parties.map((p, i) => (
+            <MetaRow key={i} {...p} />
+          ))}
+        </tbody>
+      </table>
 
-        <table className="border-collapse">
-          <tbody>
-            {packingList.refNumber && (
-              <tr>
-                <td className="font-bold pr-3 py-[1px] whitespace-nowrap">REF #</td>
-                <td className="pr-2 py-[1px]">:</td>
-                <td className="py-[1px]">{packingList.refNumber}</td>
-              </tr>
-            )}
-            {packingList.purchaseContract && (
-              <tr>
-                <td className="font-bold pr-3 py-[1px] whitespace-nowrap">PURCHASE CONTRACT</td>
-                <td className="pr-2 py-[1px]">:</td>
-                <td className="py-[1px]">{packingList.purchaseContract}</td>
-              </tr>
-            )}
-            {packingList.customerName && !packingList.invoiceTo && !packingList.deliverTo && (
-              <tr>
-                <td className="font-bold pr-3 py-[1px] whitespace-nowrap">CUSTOMER</td>
-                <td className="pr-2 py-[1px]">:</td>
-                <td className="py-[1px]">{packingList.customerName}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Optional 2-column address box */}
-      {(hasLeftHeader || hasRightHeader) && (
-        <div className="border-[1.5px] border-black grid grid-cols-2 text-[10.5px] mb-3">
-          <div className="border-r border-black flex flex-col divide-y divide-black">
-            {packingList.invoiceTo && (
-              <div className="p-2 min-h-[60px]">
-                <p className="font-bold underline mb-0.5">Invoice to :</p>
-                <p className="whitespace-pre-line">{packingList.invoiceTo}</p>
-              </div>
-            )}
-            {(packingList.deliverTo || packingList.consigneeTaxId || packingList.consigneePhone) && (
-              <div className="p-2 min-h-[64px]">
-                <p className="font-bold underline mb-0.5">Deliver to / Consignee :</p>
-                {packingList.deliverTo && (
-                  <p className="whitespace-pre-line">{packingList.deliverTo}</p>
-                )}
-                {packingList.consigneeTaxId && (
-                  <p className="mt-0.5">Tax ID / NPWP : {packingList.consigneeTaxId}</p>
-                )}
-                {packingList.consigneePhone && (
-                  <p className="mt-0.5">Phone : {packingList.consigneePhone}</p>
-                )}
-              </div>
-            )}
-            {!hasLeftHeader && (
-              <div className="p-2 min-h-[60px]">
-                <p className="font-bold underline mb-0.5">Consignee :</p>
-                <p>{packingList.customerName || "-"}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col divide-y divide-black">
-            {packingList.notifyParty && (
-              <div className="p-2 min-h-[60px]">
-                <p className="font-bold underline mb-0.5">NOTIFY :</p>
-                <p className="whitespace-pre-line">{packingList.notifyParty}</p>
-              </div>
-            )}
-            <div className="p-2 min-h-[64px]">
-              <p className="font-bold underline mb-0.5">Shipper :</p>
-              <p className="font-semibold">{company?.name || ""}</p>
-              {company?.address && <p className="whitespace-pre-line">{company.address}</p>}
-              {shipperLocation && <p>{shipperLocation}</p>}
-              {company?.phone && <p>Phone : {company.phone}</p>}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Items table */}
-      <table className="w-full border-[1.5px] border-black border-collapse text-[10.5px]">
+      <table className="w-full border border-black border-collapse text-[10px]">
         <thead>
-          <tr className="border-b border-black font-bold bg-slate-50">
-            <th className="w-[34px] border-r border-black px-1.5 py-1.5 text-center">No</th>
-            <th className="border-r border-black px-2 py-1.5 text-left">Description of Contents</th>
-            <th className="w-[100px] border-r border-black px-1.5 py-1.5 text-center">Batch Number</th>
-            <th className="w-[78px] border-r border-black px-1.5 py-1.5 text-center">Qty</th>
-            <th className="w-[78px] border-r border-black px-1.5 py-1.5 text-right">N.W (Kg)</th>
-            <th className="w-[78px] border-r border-black px-1.5 py-1.5 text-right">G.W (Kg)</th>
-            <th className="w-[86px] px-1.5 py-1.5 text-center">TOTAL</th>
+          <tr className="border-b border-black font-bold text-center">
+            <th className={`${cell} w-[30px]`}>No</th>
+            <th className={cell}>Description of Contents</th>
+            <th className={`${cell} w-[118px]`}>Batch Number</th>
+            <th className={`${cell} w-[48px]`}>Qty</th>
+            <th className={`${cell} w-[68px]`}>N. W</th>
+            <th className={`${cell} w-[68px]`}>G.W</th>
           </tr>
         </thead>
         <tbody>
-          {lines.map((line, idx) => (
-            <tr key={line.id || idx} className="border-b border-black align-top">
-              <td className="border-r border-black px-1.5 py-1.5 text-center">{idx + 1}</td>
-              <td className="border-r border-black px-2 py-1.5">
-                {line.itemCode && (
-                  <span className="font-mono font-semibold mr-1.5">{line.itemCode}</span>
+          <tr className="align-top">
+            <td className={cell} />
+            <td className={`${cell} font-medium`}>{itemCodes}</td>
+            <td className={cell} />
+            <td className={`${cell} text-center`}>{commonUnit}</td>
+            <td className={`${cell} text-center`}>Kg</td>
+            <td className={`${cell} text-center`}>Kg</td>
+          </tr>
+          {rows.map(({ line, no, span, packaging }, idx) => {
+            const unit = (line.unit || "").trim();
+            const [first, ...rest] = line.description.split("\n");
+            const sample = line.isSample && !/sample/i.test(line.description);
+            return (
+              <tr key={line.id || idx} className="align-top break-inside-avoid">
+                {span > 0 && (
+                  <>
+                    <td rowSpan={span} className={`${cell} text-center`}>
+                      {no}
+                    </td>
+                    <td rowSpan={span} className={cell}>
+                      <p className={packaging ? "whitespace-pre-line" : ""}>
+                        {sample ? `Sample ${first}` : first}
+                      </p>
+                      {rest.length > 0 && <p className="whitespace-pre-line">{rest.join("\n")}</p>}
+                    </td>
+                  </>
                 )}
-                <span>{line.description}</span>
-                {line.isSample && (
-                  <span className="ml-1.5 inline-block rounded border border-black px-1 text-[9px] font-bold uppercase">
-                    SAMPLE
-                  </span>
-                )}
-              </td>
-              <td className="border-r border-black px-1.5 py-1.5 text-center font-mono text-[10px]">
-                {line.batchNumber || "-"}
-              </td>
-              <td className="border-r border-black px-1.5 py-1.5 text-center tabular-nums">
-                {fmtQty(line.quantity)} {line.unit}
-              </td>
-              <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums">
-                {fmtWeight(line.netWeightKg)}
-              </td>
-              <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums">
-                {fmtWeight(line.grossWeightKg)}
-              </td>
-              <td className="px-1.5 py-1.5 text-center">
-                {line.totalLabel || `${fmtQty(line.quantity)} ${line.unit}`}
-              </td>
-            </tr>
-          ))}
-
-          {/* Totals row */}
-          <tr className="border-t-[1.5px] border-black font-bold bg-slate-50">
-            <td colSpan={4} className="border-r border-black px-2 py-1.5 text-right uppercase">
-              Total
+                <td className={`${cell} text-center whitespace-pre-line`}>{line.batchNumber}</td>
+                <td className={`${cell} text-right tabular-nums`}>
+                  {!packaging && fmtQty(line.quantity, unit)}
+                  {!packaging && unit && unit !== commonUnit && !line.isSample ? ` ${unit}` : ""}
+                </td>
+                <td className={`${cell} text-right tabular-nums`}>
+                  {!packaging && fmtWeight(line.netWeightKg)}
+                </td>
+                <td className={`${cell} text-right tabular-nums`}>
+                  {(!packaging || Number(line.grossWeightKg) > 0) && fmtWeight(line.grossWeightKg)}
+                </td>
+              </tr>
+            );
+          })}
+          <tr aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => (
+              <td key={i} className={`${cell} h-10`} />
+            ))}
+          </tr>
+          <tr className="border-t border-black font-bold break-inside-avoid">
+            <td className={cell} />
+            <td className={`${cell} text-center`}>TOTAL</td>
+            <td className={cell} />
+            <td className={`${cell} text-right tabular-nums font-normal`}>
+              {units.length <= 1 ? fmtQty(totalQty, commonUnit) : ""}
             </td>
-            <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums">
+            <td className={`${cell} text-right tabular-nums font-normal`}>
               {fmtWeight(packingList.totalNetWeightKg)}
             </td>
-            <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums">
+            <td className={`${cell} text-right tabular-nums font-normal`}>
               {fmtWeight(packingList.totalGrossWeightKg)}
             </td>
-            <td className="px-1.5 py-1.5 text-center">—</td>
           </tr>
         </tbody>
       </table>
 
-      {/* Say Total sentence */}
-      {packingList.sayTotalText && (
-        <div className="mt-2.5 text-[11px] font-bold">
-          {packingList.sayTotalText}
-        </div>
-      )}
-
-      {/* Optional notes */}
-      {packingList.notes && (
-        <div className="mt-2 text-[10.5px] whitespace-pre-line">
-          <span className="font-bold">Notes : </span>
-          {packingList.notes}
-        </div>
-      )}
-
-      {/* Signature & PS footer */}
-      <div className="mt-5 grid grid-cols-2 gap-6 text-[11px] break-inside-avoid">
+      <div className="mt-4 grid grid-cols-2 gap-8 break-inside-avoid">
         <div>
-          <p>Signed by,</p>
-          <div className="h-16 flex items-center">
+          {packingList.sayTotalText && <p>{packingList.sayTotalText}</p>}
+          {(packingList.containerNumber || packingList.sealNumber) && (
+            <div className="mt-6">
+              {packingList.containerNumber && (
+                <>
+                  <p className="font-bold">Container Number :</p>
+                  <p className="pl-5">{packingList.containerNumber}</p>
+                </>
+              )}
+              {packingList.sealNumber && (
+                <>
+                  <p className="font-bold">Seal Number :</p>
+                  <p className="pl-5">{packingList.sealNumber}</p>
+                </>
+              )}
+            </div>
+          )}
+          {psLines.length > 0 && (
+            <div className="mt-6 whitespace-pre-line">
+              <p className="font-bold underline">PS :</p>
+              {psLines.map((l, i) => (
+                <p key={i}>{l}</p>
+              ))}
+            </div>
+          )}
+          {packingList.notes && (
+            <div className="mt-4 whitespace-pre-line">
+              <span className="font-bold">Notes : </span>
+              {packingList.notes}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <p className="font-bold">{company?.name}</p>
+          <div className="h-24 flex items-center justify-center">
             {!cancelled && showSignature && signer?.signatureUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={signer.signatureUrl}
                 alt="Signature"
-                className="max-h-14 max-w-[160px] object-contain"
+                className="max-h-24 max-w-full object-contain"
               />
             ) : null}
           </div>
-          <p className="font-bold">{signer?.name || company?.signerName || ""}</p>
-          {(signer?.title || company?.signerTitle) && (
-            <p className="text-[10px] text-slate-600">{signer?.title || company?.signerTitle}</p>
-          )}
-        </div>
-
-        <div className="pt-2">
-          {psLines.length > 0 && (
-            <div className="text-blue-800 font-semibold whitespace-pre-line">
-              <p className="underline mb-0.5">PS :</p>
-              {psLines.map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-            </div>
-          )}
+          <p className="border-b-2 border-black pb-0.5 text-center">{signer?.name || ""}</p>
         </div>
       </div>
     </div>

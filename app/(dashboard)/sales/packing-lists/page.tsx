@@ -67,7 +67,20 @@ function activePlForCi(ciId: string, all: PackingList[]): PackingList | undefine
 }
 
 function hasZeroWeight(lines: PackingListLine[]): boolean {
-  return lines.some((l) => !Number(l.netWeightKg) || !Number(l.grossWeightKg));
+  // A row with no qty and no N.W is a packaging/note row (e.g. pallet).
+  return lines.some(
+    (l) =>
+      (Number(l.quantity) > 0 || Number(l.netWeightKg) > 0) &&
+      (!Number(l.netWeightKg) || !Number(l.grossWeightKg))
+  );
+}
+
+/** Puts the party's name above its address, as printed on the PL. */
+function withPartyName(name?: string, address?: string): string {
+  const n = (name || "").trim();
+  const a = (address || "").trim();
+  if (!n || !a || a.toLowerCase().includes(n.toLowerCase())) return a;
+  return `${n}\n${a}`;
 }
 
 function fmtNum(v: number): string {
@@ -98,7 +111,11 @@ function computeSayTotalPreview(lines: PackingListLine[], totalGW: number): stri
     groups.length > 0
       ? groups.map((g) => `${fmtNum(g.qty)} ${g.unit}`).join(" + ")
       : "0 Items";
-  return `Say Total ${qtyText}, G.W ${fmtNum(totalGW)} kg`;
+  const gw = (Number(totalGW) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  });
+  return `Say Total ${qtyText} around G.W ${gw} kg`;
 }
 
 const emptyLine = (): PackingListLine => ({
@@ -166,6 +183,7 @@ function PackingListsContent() {
   const [customerName, setCustomerName] = React.useState("");
   const [issueDate, setIssueDate] = React.useState(todayISO());
   const [refNumber, setRefNumber] = React.useState("");
+  const [refLabel, setRefLabel] = React.useState("Ref #");
   const [purchaseContract, setPurchaseContract] = React.useState("");
   const [invoiceTo, setInvoiceTo] = React.useState("");
   const [deliverTo, setDeliverTo] = React.useState("");
@@ -224,6 +242,7 @@ function PackingListsContent() {
     setCustomerName("");
     setIssueDate(todayISO());
     setRefNumber("");
+    setRefLabel("Ref #");
     setPurchaseContract("");
     setInvoiceTo("");
     setDeliverTo("");
@@ -262,8 +281,8 @@ function PackingListsContent() {
     setCustomerId(ci.customerId || "");
     setCustomerName(ci.customerName || "");
     setRefNumber(ci.customerPoNumber || "");
-    setInvoiceTo(ci.billingAddress || "");
-    setDeliverTo(ci.shippingAddress || "");
+    setInvoiceTo(withPartyName(ci.customerName, ci.billingAddress));
+    setDeliverTo(withPartyName(ci.customerName, ci.shippingAddress));
     setConsigneePhone(ci.contactPhone || "");
     setDestination(ci.destination || "");
     if (ci.lines && ci.lines.length > 0) {
@@ -326,6 +345,7 @@ function PackingListsContent() {
     setCustomerName(pl.customerName || "");
     setIssueDate(pl.issueDate || todayISO());
     setRefNumber(pl.refNumber || "");
+    setRefLabel(pl.refLabel || "Ref #");
     setPurchaseContract(pl.purchaseContract || "");
     setInvoiceTo(pl.invoiceTo || "");
     setDeliverTo(pl.deliverTo || "");
@@ -340,7 +360,11 @@ function PackingListsContent() {
     setNotes(pl.notes || "");
     // Keep a hand-written Say Total; an automatic one stays automatic.
     const auto = computeSayTotalPreview(pl.lines || [], Number(pl.totalGrossWeightKg) || 0);
-    setSayTotalOverride(pl.sayTotalText && pl.sayTotalText !== auto ? pl.sayTotalText : "");
+    // Sentences generated before the "around G.W" wording are automatic too.
+    const isAuto =
+      pl.sayTotalText === auto ||
+      /^Say Total .*, G\.W [\d,.]+ kg$/.test(pl.sayTotalText || "");
+    setSayTotalOverride(pl.sayTotalText && !isAuto ? pl.sayTotalText : "");
     setLines(
       pl.lines && pl.lines.length > 0
         ? pl.lines.map((l) => ({ ...l }))
@@ -416,6 +440,7 @@ function PackingListsContent() {
       customerName: customerName.trim(),
       issueDate: issueDate || todayISO(),
       refNumber: refNumber.trim(),
+      refLabel,
       purchaseContract: purchaseContract.trim(),
       invoiceTo: invoiceTo.trim(),
       deliverTo: deliverTo.trim(),
@@ -779,7 +804,18 @@ function PackingListsContent() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold">Ref # (PI / PO)</label>
+                <label className="flex items-center gap-1 font-semibold">
+                  <select
+                    value={refLabel}
+                    onChange={(e) => setRefLabel(e.target.value)}
+                    aria-label="Label referensi di cetakan"
+                    className="rounded border border-border bg-white px-1 text-xs"
+                  >
+                    <option value="Ref #">Ref #</option>
+                    <option value="PO. #">PO. #</option>
+                  </select>
+                  (PI / PO)
+                </label>
                 <Input
                   value={refNumber}
                   onChange={(e) => setRefNumber(e.target.value)}
@@ -887,8 +923,14 @@ function PackingListsContent() {
                 </div>
               </div>
 
+              <p className="text-[11px] text-muted-foreground">
+                Deskripsi boleh lebih dari satu baris (shipping mark, rincian batch). Baris
+                berurutan dengan deskripsi sama digabung satu nomor di cetakan. Baris tanpa Qty
+                dan N.W (mis. pallet) dicetak sebagai keterangan.
+              </p>
+
               <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full min-w-[820px] text-xs">
+                <table className="w-full min-w-[1040px] text-xs">
                   <thead className="bg-slate-50 border-b border-border">
                     <tr>
                       <th className="w-8 p-2 text-center">No</th>
@@ -899,7 +941,6 @@ function PackingListsContent() {
                       <th className="w-24 p-2 text-left">Unit</th>
                       <th className="w-24 p-2 text-right">N.W (Kg)</th>
                       <th className="w-24 p-2 text-right">G.W (Kg)</th>
-                      <th className="w-28 p-2 text-left">TOTAL</th>
                       <th className="w-14 p-2 text-center">Sample</th>
                       <th className="w-9 p-2" />
                     </tr>
@@ -921,13 +962,14 @@ function PackingListsContent() {
                           />
                         </td>
                         <td className="p-1.5">
-                          <Input
+                          <textarea
                             value={line.description}
                             onChange={(e) =>
                               updateLine(idx, { description: e.target.value })
                             }
                             placeholder="Nama / deskripsi barang"
-                            className="h-8 text-xs"
+                            rows={Math.max(1, line.description.split("\n").length)}
+                            className="block w-full min-w-[240px] rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
                           />
                         </td>
                         <td className="p-1.5">
@@ -987,16 +1029,6 @@ function PackingListsContent() {
                               })
                             }
                             className="h-8 text-xs text-right"
-                          />
-                        </td>
-                        <td className="p-1.5">
-                          <Input
-                            value={line.totalLabel || ""}
-                            onChange={(e) =>
-                              updateLine(idx, { totalLabel: e.target.value })
-                            }
-                            placeholder="Auto"
-                            className="h-8 text-xs"
                           />
                         </td>
                         <td className="p-1.5 text-center">
@@ -1183,7 +1215,7 @@ function PackingListsContent() {
                 )}
                 {viewItem.refNumber && (
                   <div>
-                    <span className="text-muted-foreground">Ref #:</span>{" "}
+                    <span className="text-muted-foreground">{viewItem.refLabel || "Ref #"}:</span>{" "}
                     <strong>{viewItem.refNumber}</strong>
                   </div>
                 )}
@@ -1221,7 +1253,7 @@ function PackingListsContent() {
                               {l.itemCode}
                             </span>
                           )}
-                          {l.description}
+                          <span className="whitespace-pre-line">{l.description}</span>
                           {l.isSample && (
                             <span className="ml-1.5 rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800">
                               SAMPLE

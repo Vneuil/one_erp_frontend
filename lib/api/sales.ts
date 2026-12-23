@@ -965,6 +965,7 @@ export interface PackingList {
   customerName?: string;
   issueDate: string;
   refNumber?: string;
+  refLabel?: string;
   invoiceTo?: string;
   deliverTo?: string;
   consigneeTaxId?: string;
@@ -1002,6 +1003,7 @@ export interface CreatePackingListInput {
   customerName?: string;
   issueDate?: string;
   refNumber?: string;
+  refLabel?: string;
   invoiceTo?: string;
   deliverTo?: string;
   consigneeTaxId?: string;

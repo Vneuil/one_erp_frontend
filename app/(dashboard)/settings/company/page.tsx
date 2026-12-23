@@ -37,6 +37,8 @@ export default function CompanySettingsPage() {
 
   const [logoPreview, setLogoPreview] = React.useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = React.useState(false);
+  const [signaturePreview, setSignaturePreview] = React.useState<string | null>(null);
+  const [uploadingSignature, setUploadingSignature] = React.useState(false);
 
   const [form, setForm] = React.useState({
     name: "",
@@ -71,6 +73,11 @@ export default function CompanySettingsPage() {
         return null;
       });
     }
+    const signatureUrl = comp?.signatureKey ? await companiesApi.fetchSignatureBlobUrl() : null;
+    setSignaturePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return signatureUrl;
+    });
   }, []);
 
   React.useEffect(() => {
@@ -198,6 +205,24 @@ export default function CompanySettingsPage() {
       setErrorMsg(err instanceof Error ? err.message : "Gagal mengunggah gambar.");
     } finally {
       setUploadingLogo(false);
+    }
+  };
+
+  const handleSignature = async (file: File | null) => {
+    setErrorMsg(null);
+    setUploadingSignature(true);
+    try {
+      const res = file
+        ? await companiesApi.uploadSignature(file)
+        : await companiesApi.deleteSignature();
+      setProfile(res.data);
+      await refreshAssets(res.data);
+      setSavedMsg(file ? "Tanda tangan perusahaan berhasil diunggah." : "Tanda tangan dihapus.");
+      setTimeout(() => setSavedMsg(null), 3500);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Gagal memproses gambar tanda tangan.");
+    } finally {
+      setUploadingSignature(false);
     }
   };
 
@@ -469,7 +494,7 @@ export default function CompanySettingsPage() {
                     Tanda Tangan Kini Per Akun Pengguna
                   </div>
                   <p className="text-xs text-blue-800 leading-relaxed">
-                    Tanda tangan dokumen kini dikelola per akun pengguna di halaman Profil Saya dan otomatis tampil sesuai penandatangan/approver dokumen.
+                    Tanda tangan dokumen kini dikelola per akun pengguna di halaman Profil Saya dan otomatis tampil sesuai penandatangan/approver dokumen. Pengecualian: Packing List memakai penandatangan perusahaan di bawah.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -511,6 +536,49 @@ export default function CompanySettingsPage() {
                     placeholder="Contoh: Director"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-foreground">
+                    Gambar Tanda Tangan + Cap (dipakai di Packing List)
+                  </label>
+                  {profile?.signatureKey && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-rose-600"
+                      disabled={uploadingSignature}
+                      onClick={() => void handleSignature(null)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1" /> Hapus
+                    </Button>
+                  )}
+                </div>
+                <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-border bg-white p-2">
+                  {signaturePreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={signaturePreview} alt="Tanda tangan perusahaan" className="max-h-20 max-w-full object-contain" />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Belum ada tanda tangan diunggah</span>
+                  )}
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingSignature ? "Mengunggah..." : "Pilih File Tanda Tangan (PNG/JPG)"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className="hidden"
+                    disabled={uploadingSignature}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) void handleSignature(f);
+                    }}
+                  />
+                </label>
               </div>
 
               <div className="space-y-1.5">

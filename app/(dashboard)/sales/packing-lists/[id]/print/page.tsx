@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { companiesApi } from "@/lib/api/companies";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,31 @@ export default function PackingListPrintPage() {
     enabled: !!packingList,
     fallbackSigner,
   });
+
+  // The PL is signed by the company signer set in Company Settings (name and
+  // stamp + signature image). Without one, fall back to the issuer.
+  const [companySignature, setCompanySignature] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!company?.signatureKey) return;
+    let mounted = true;
+    let url: string | null = null;
+    void companiesApi.fetchSignatureBlobUrl().then((u) => {
+      if (!mounted) {
+        if (u) URL.revokeObjectURL(u);
+        return;
+      }
+      url = u;
+      setCompanySignature(u);
+    });
+    return () => {
+      mounted = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [company?.signatureKey]);
+
+  const signer = company?.signerName
+    ? { name: company.signerName, signatureUrl: companySignature }
+    : primarySigner;
 
   React.useEffect(() => {
     if (!id) return;
@@ -135,7 +161,7 @@ export default function PackingListPrintPage() {
             packingList={packingList}
             company={company}
             logoUrl={logoUrl}
-            signer={primarySigner}
+            signer={signer}
             showSignature={showSignature}
           />
         </div>
