@@ -65,6 +65,7 @@ function hasAssignedRoles(account: AccessAccount): boolean {
 
 const exempt = [
   "/dashboard",
+  "/todos",
   "/profile",
   "/approvals",
   "/billing/subscription",
