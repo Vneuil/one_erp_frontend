@@ -141,7 +141,7 @@ export default function ReportCenterPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Pusat Laporan" description="Semua laporan di satu tempat. Pilih laporan untuk dilihat, diekspor, atau dicetak / disimpan PDF." />
-      <div className="flex items-center justify-end gap-1" role="group" aria-label="Tampilan laporan">
+      <div data-bg-surface className="ml-auto flex w-fit items-center justify-end gap-1" role="group" aria-label="Tampilan laporan">
         <span className="mr-2 text-[11px] text-muted-foreground">Tampilan</span>
         {VIEW_MODES.map((m) => (
           <button
@@ -163,7 +163,7 @@ export default function ReportCenterPage() {
       {GROUPS.map((g) => {
         const Icon = GROUP_ICONS[g.title] ?? FileText;
         return (
-          <section key={g.title} className="space-y-2">
+          <section key={g.title} data-bg-surface className="space-y-2">
             <h2 className="text-sm font-bold text-foreground">{g.title}</h2>
             <div className={containerClass[mode]}>
               {g.items.map((it) => (
