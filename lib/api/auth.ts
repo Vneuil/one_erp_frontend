@@ -139,6 +139,30 @@ export const authApi = {
     }
   },
 
+  uploadMyBackground: async (file: File): Promise<ApiResponse<UserInfo>> => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient<UserInfo>("/auth/me/background", {
+      method: "POST",
+      body: form,
+    });
+  },
+
+  deleteMyBackground: async (): Promise<ApiResponse<UserInfo>> => {
+    return apiClient<UserInfo>("/auth/me/background", {
+      method: "DELETE",
+    });
+  },
+
+  fetchMyBackgroundBlob: async (): Promise<Blob | null> => {
+    try {
+      const res = await apiClientDownload("/auth/me/background");
+      return "blob" in res ? res.blob : null;
+    } catch {
+      return null;
+    }
+  },
+
   listCompanySigners: async (): Promise<ApiResponse<CompanySigner[]>> => {
     return apiClient<CompanySigner[]>("/auth/company-signers");
   },

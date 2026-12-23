@@ -16,6 +16,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div
+      data-page-header
       className={cn(
         "flex flex-wrap items-start sm:items-center justify-between gap-x-6 gap-y-3 pb-4 sm:pb-6 border-b border-border mb-4 sm:mb-6",
         className
