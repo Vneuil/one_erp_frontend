@@ -74,6 +74,16 @@ export const authApi = {
     });
   },
 
+  changePassword: async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<ApiResponse<null>> => {
+    return apiClient<null>("/auth/me/password", {
+      method: "PUT",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  },
+
   switchCompany: async (companyId: string): Promise<ApiResponse<SwitchCompanyResult>> => {
     return apiClient<SwitchCompanyResult>("/auth/switch-company", {
       method: "POST",
