@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  ListTodo,
   Database,
   ShoppingCart,
   Receipt,
@@ -50,6 +51,11 @@ export const navigationConfig: NavGroup[] = [
         title: "Dashboard",
         href: "/dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        title: "Todo List",
+        href: "/todos",
+        icon: ListTodo,
       },
       {
         title: "Pusat Laporan",
