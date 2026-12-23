@@ -17,6 +17,7 @@ import { StatusBadge, formatStatusLabel } from "@/components/shared/status-badge
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
 import { formatCurrency } from "@/lib/utils";
+import { purchaseOrderVat, purchaseOrderVatInTotal } from "@/lib/utils/invoice-amounts";
 import { procurementApi, PurchaseOrderItem, PurchaseOrderLineInput, PurchaseRequestItem } from "@/lib/api/procurement";
 import { SupplierCertWarning } from "@/components/procurement/supplier-cert-warning";
 import { LineUnitControl } from "@/components/procurement/line-unit-control";
@@ -349,12 +350,15 @@ export default function PurchaseOrdersPage() {
   const itemsSubtotal = poLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
   const effectiveFreightCost = freightScheme === "loco" ? Math.max(0, Number(freightCost) || 0) : 0;
   const parsedAdditionalCost = Math.max(0, Number(additionalCost) || 0);
-  const totalAmount = itemsSubtotal + effectiveFreightCost + parsedAdditionalCost;
+  const vatRate = taxRates.find((t) => t.id === taxRateId)?.rate;
+  const vatAmount = purchaseOrderVat(itemsSubtotal + effectiveFreightCost + parsedAdditionalCost, vatRate);
+  const totalAmount = itemsSubtotal + effectiveFreightCost + parsedAdditionalCost + vatAmount;
 
   const editItemsSubtotal = editLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
   const editEffectiveFreightCost = editFreightScheme === "loco" ? Math.max(0, Number(editFreightCost) || 0) : 0;
   const editParsedAdditionalCost = Math.max(0, Number(editAdditionalCost) || 0);
-  const editTotalAmount = editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost;
+  const editVatAmount = purchaseOrderVat(editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost, editingPo?.vatRate);
+  const editTotalAmount = editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost + editVatAmount;
 
   const handleExport = () => {
     const pricesAllowed = canViewPrices("procurement");
@@ -388,7 +392,6 @@ export default function PurchaseOrdersPage() {
     }
     setFormError(null);
     const linkedPr = approvedPRs.find((p) => p.id === prId);
-    const selectedTr = taxRates.find((t) => t.id === taxRateId);
     try {
       const res = await procurementApi.createPurchaseOrder({
         supplierId,
@@ -397,8 +400,7 @@ export default function PurchaseOrdersPage() {
         paymentTerm: paymentTerm || undefined,
         paymentSchedule,
         taxRateId: taxRateId || undefined,
-        vatRate: selectedTr?.rate,
-        vatAmount: selectedTr ? Math.round(itemsSubtotal * (selectedTr.rate / 100) * 100) / 100 : undefined,
+        vatRate,
         purchaseRequestId: prId || null,
         salesOrderId: linkedPr?.salesOrderId || directSoId || undefined,
         salesOrderNo: linkedPr?.salesOrderNo || directSoNo || undefined,
@@ -551,7 +553,6 @@ export default function PurchaseOrdersPage() {
         freightCost: editEffectiveFreightCost,
         additionalCost: editParsedAdditionalCost,
         vatRate: editingPo.vatRate,
-        vatAmount: editingPo.vatRate && editingPo.vatRate > 0 ? Math.round(editItemsSubtotal * (editingPo.vatRate / 100) * 100) / 100 : editingPo.vatAmount,
         qualityNotes: editQualityNotes,
         paymentSchedule: editPaymentSchedule,
         lines: editLines,
@@ -1147,6 +1148,12 @@ export default function PurchaseOrdersPage() {
                           <span>{formatCurrency(parsedAdditionalCost, currency || "IDR")}</span>
                         </div>
                       )}
+                      {vatAmount > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>PPN</span>
+                          <span>{formatCurrency(vatAmount, currency || "IDR")}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between items-center pt-1 border-t border-border/70 font-bold text-foreground">
                         <span>Total</span>
                         <span>{formatCurrency(totalAmount, currency || "IDR")}</span>
@@ -1340,6 +1347,12 @@ export default function PurchaseOrdersPage() {
                           <span>{formatCurrency(editParsedAdditionalCost, editingPo?.currency || "IDR")}</span>
                         </div>
                       )}
+                      {editVatAmount > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>PPN</span>
+                          <span>{formatCurrency(editVatAmount, editingPo?.currency || "IDR")}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between items-center pt-1 border-t border-border/70 font-bold text-foreground">
                         <span>Total</span>
                         <span>{formatCurrency(editTotalAmount, editingPo?.currency || "IDR")}</span>
@@ -1507,6 +1520,7 @@ export default function PurchaseOrdersPage() {
                           ? selectedPo.freightCost || 0
                           : 0;
                       const detailAdditional = selectedPo.additionalCost || 0;
+                      const detailVat = purchaseOrderVatInTotal(selectedPo);
                       return (
                         <>
                           <tr>
@@ -1534,6 +1548,16 @@ export default function PurchaseOrdersPage() {
                               </td>
                               <td className="py-1.5 px-3 text-right font-semibold text-foreground">
                                 <MoneyDisplay amount={detailAdditional} currency={selectedPo.currency} />
+                              </td>
+                            </tr>
+                          )}
+                          {detailVat > 0 && (
+                            <tr>
+                              <td colSpan={3} className="py-1.5 px-3 text-right text-muted-foreground font-medium">
+                                PPN
+                              </td>
+                              <td className="py-1.5 px-3 text-right font-semibold text-foreground">
+                                <MoneyDisplay amount={detailVat} currency={selectedPo.currency} />
                               </td>
                             </tr>
                           )}

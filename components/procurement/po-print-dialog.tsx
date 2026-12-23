@@ -7,6 +7,7 @@ import { GlobalModal } from "@/components/shared/global-modal";
 import { PrintPortal } from "@/components/shared/print-portal";
 import { printElementViaIframe } from "@/lib/utils/print-document";
 import { PurchaseOrderItem } from "@/lib/api/procurement";
+import { purchaseOrderVatInTotal } from "@/lib/utils/invoice-amounts";
 import { ProductItem } from "@/lib/api/products";
 import { SupplierItem } from "@/lib/api/suppliers";
 import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
@@ -210,6 +211,16 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
             )}
           </tbody>
           <tfoot>
+            {purchaseOrderVatInTotal(po) > 0 && (
+              <tr className="border-t-2 border-black">
+                <td colSpan={3} className="border border-black p-2 text-left">
+                  PPN
+                </td>
+                <td className="border border-black p-2 text-right font-mono">
+                  {purchaseOrderVatInTotal(po).toLocaleString("en-US")}
+                </td>
+              </tr>
+            )}
             <tr className="border-t-2 border-black font-bold">
               <td colSpan={3} className="border border-black p-2 text-left font-bold">
                 Total : amount in {currencyLabel}

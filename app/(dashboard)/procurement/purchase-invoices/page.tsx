@@ -19,6 +19,7 @@ import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { BankAccountOptionItem } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
+import { purchaseOrderVatInTotal } from "@/lib/utils/invoice-amounts";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
 import { procurementApi, PurchaseInvoiceItem, PurchaseInvoicePaymentItem, PurchaseOrderItem } from "@/lib/api/procurement";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
@@ -145,8 +146,9 @@ export default function PurchaseInvoicesPage() {
       (sum, l) => sum + (l.subtotal || l.quantity * l.unitPrice),
       0
     );
-    setTotalAmount(linesSubtotal > 0 ? linesSubtotal : Math.max(0, po.totalAmount - poExtraCost));
-    setAdjust((prev) => ({ ...prev, additionalCost: poExtraCost }));
+    setTotalAmount(linesSubtotal > 0 ? linesSubtotal : Math.max(0, po.totalAmount - poExtraCost - purchaseOrderVatInTotal(po)));
+    // A PO with PPN carries it to the invoice, on the same base (see purchaseOrderVat).
+    setAdjust((prev) => ({ ...prev, additionalCost: poExtraCost, applyVat: (po.vatRate || 0) > 0, vatOtherValueBase: true }));
     if (po.paymentTerm) {
       setPaymentTerm(po.paymentTerm);
       if (po.paymentTermId) setPaymentTermId(po.paymentTermId);
