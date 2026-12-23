@@ -30,8 +30,25 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
+import { TrayGrid, emptyTrayRows, filledTrays, invalidTrayRows, summarizeCycle } from "./_components/tray-grid";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
+
+const newCycle = (cycleNumber: number, timeIn: string, timeOut: string): OvenCycleItem => ({
+  cycleNumber,
+  timeIn,
+  timeOut,
+  temperature: 65,
+  trays: emptyTrayRows(),
+  trayWeight: 0,
+  paperWeight: 0,
+  grossInWeight: 0,
+  grossOutWeight: 0,
+  netWetWeight: 0,
+  netDryWeight: 0,
+  moistureLossPercent: 0,
+  notes: "",
+});
 
 export default function OvenProductionPage() {
   const alert = useAlert();
@@ -64,23 +81,7 @@ export default function OvenProductionPage() {
     shift: "Shift 1 (Pagi)",
     orderNumber: "",
     notes: "",
-    cycles: [
-      {
-        cycleNumber: 1,
-        timeIn: "08:00",
-        timeOut: "11:30",
-        temperature: 65,
-        trayWeight: 1.5,
-        paperWeight: 0.05,
-        grossInWeight: 26.55,
-        grossOutWeight: 25.1,
-        netWetWeight: 25.0,
-        netDryWeight: 23.55,
-        moistureLossPercent: 5.8,
-        moistureContent: 1.8,
-        notes: "Siklus pagi",
-      },
-    ],
+    cycles: [newCycle(1, "08:00", "11:30")],
   });
 
   const handleOpenDialog = () => {
@@ -92,23 +93,7 @@ export default function OvenProductionPage() {
       shift: "Shift 1 (Pagi)",
       orderNumber: "",
       notes: "",
-      cycles: [
-        {
-          cycleNumber: 1,
-          timeIn: "08:00",
-          timeOut: "11:30",
-          temperature: 65,
-          trayWeight: 1.5,
-          paperWeight: 0.05,
-          grossInWeight: 26.55,
-          grossOutWeight: 25.1,
-          netWetWeight: 25.0,
-          netDryWeight: 23.55,
-          moistureLossPercent: 5.8,
-          moistureContent: 1.8,
-          notes: "",
-        },
-      ],
+      cycles: [newCycle(1, "08:00", "11:30")],
     });
     setFormError(null);
     setIsOpen(true);
@@ -128,6 +113,9 @@ export default function OvenProductionPage() {
         timeIn: c.timeIn,
         timeOut: c.timeOut,
         temperature: c.temperature,
+        finalTemperature: c.finalTemperature || undefined,
+        trayCount: c.trayCount,
+        trays: c.trays?.length ? c.trays : emptyTrayRows(),
         trayWeight: c.trayWeight,
         paperWeight: c.paperWeight,
         grossInWeight: c.grossInWeight,
@@ -135,7 +123,7 @@ export default function OvenProductionPage() {
         netWetWeight: c.netWetWeight,
         netDryWeight: c.netDryWeight,
         moistureLossPercent: c.moistureLossPercent,
-        moistureContent: c.moistureContent,
+        moistureContent: c.moistureContent || undefined,
         notes: c.notes,
       })),
     });
@@ -144,34 +132,10 @@ export default function OvenProductionPage() {
   };
 
   const addCycle = () => {
-    setFormData((prev) => {
-      const nextNo = (prev.cycles?.length || 0) + 1;
-      const trayCount = 10;
-      const paperWeight = Number((trayCount * 0.02).toFixed(2));
-      return {
-        ...prev,
-        cycles: [
-          ...(prev.cycles || []),
-          {
-            cycleNumber: nextNo,
-            timeIn: "12:00",
-            timeOut: "15:30",
-            temperature: 65,
-            finalTemperature: 70,
-            trayCount,
-            trayWeight: 1.5,
-            paperWeight,
-            grossInWeight: 26.55,
-            grossOutWeight: 25.1,
-            netWetWeight: 25.0,
-            netDryWeight: 23.4,
-            moistureLossPercent: 6.4,
-            moistureContent: 1.8,
-            notes: "",
-          },
-        ],
-      };
-    });
+    setFormData((prev) => ({
+      ...prev,
+      cycles: [...(prev.cycles || []), newCycle((prev.cycles?.length || 0) + 1, "12:00", "15:30")],
+    }));
   };
 
   const removeCycle = (idx: number) => {
@@ -181,32 +145,11 @@ export default function OvenProductionPage() {
     }));
   };
 
-  const updateCycleCalculation = (idx: number, updates: Partial<OvenCycleItem>) => {
-    setFormData((prev) => {
-      const updated = [...(prev.cycles || [])];
-      const cur = { ...updated[idx], ...updates };
-      const paperWeight =
-        updates.trayCount !== undefined || (cur.trayCount && cur.trayCount > 0)
-          ? Number(((cur.trayCount || 0) * 0.02).toFixed(4))
-          : cur.paperWeight;
-      // Berat awal (netWetWeight) manual bila diisi langsung; susut dihitung otomatis.
-      const netWet =
-        updates.netWetWeight !== undefined
-          ? Math.max(0, updates.netWetWeight)
-          : cur.netWetWeight > 0
-            ? cur.netWetWeight
-            : Math.max(0, cur.grossInWeight - cur.trayWeight - paperWeight);
-      const netDry = Math.max(0, cur.grossOutWeight - cur.trayWeight - paperWeight);
-      const lossPct = netWet > 0 ? ((netWet - netDry) / netWet) * 100 : 0;
-      updated[idx] = {
-        ...cur,
-        paperWeight,
-        netWetWeight: netWet,
-        netDryWeight: netDry,
-        moistureLossPercent: lossPct,
-      };
-      return { ...prev, cycles: updated };
-    });
+  const updateCycle = (idx: number, updates: Partial<OvenCycleItem>) => {
+    setFormData((prev) => ({
+      ...prev,
+      cycles: (prev.cycles || []).map((c, i) => (i === idx ? { ...c, ...updates } : c)),
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -215,13 +158,33 @@ export default function OvenProductionPage() {
       setFormError("Minimal satu siklus pengeringan oven wajib dicatat");
       return;
     }
+    for (const c of formData.cycles) {
+      const bad = invalidTrayRows(c.trays);
+      if (bad.length > 0) {
+        setFormError(`Siklus #${c.cycleNumber}: lengkapi berat kotor & berat loyang pada loyang ${bad.join(", ")} (berat loyang harus lebih kecil dari berat kotor).`);
+        return;
+      }
+      if (summarizeCycle(c).netDryWeight <= 0) {
+        setFormError(`Siklus #${c.cycleNumber}: belum ada penimbangan loyang.`);
+        return;
+      }
+    }
+    const payload: CreateOvenLogInput = {
+      ...formData,
+      cycles: formData.cycles.map((c) => {
+        const { lossKg, ...totals } = summarizeCycle(c);
+        void lossKg;
+        const trays = filledTrays(c.trays);
+        return { ...c, ...totals, trays: trays.length > 0 ? trays : undefined };
+      }),
+    };
     setIsSubmitting(true);
     setFormError(null);
     try {
       if (editTarget) {
-        await manufacturingApi.updateOvenLog(editTarget.id, formData);
+        await manufacturingApi.updateOvenLog(editTarget.id, payload);
       } else {
-        await manufacturingApi.createOvenLog(formData);
+        await manufacturingApi.createOvenLog(payload);
       }
       setEditTarget(null);
       setIsOpen(false);
@@ -311,12 +274,12 @@ export default function OvenProductionPage() {
     },
     {
       key: "loss",
-      header: "Rata-Rata Susut (Moisture Loss)",
+      header: "Susut",
       render: (r: OvenProductionLogItem) => (
         <div className="text-xs">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold bg-amber-100 text-amber-800">
             <TrendingDown className="w-3.5 h-3.5 text-amber-600" />
-            {r.avgMoistureLoss.toFixed(2)}% Susut
+            {(r.totalWetWeight - r.totalDryWeight).toFixed(2)} KG ({r.avgMoistureLoss.toFixed(2)}%)
           </span>
         </div>
       ),
@@ -543,7 +506,7 @@ export default function OvenProductionPage() {
                   <td className="border border-black p-1">{c.finalTemperature ? `${c.finalTemperature}°C` : "-"}</td>
                   <td className="border border-black p-1">{c.trayWeight.toFixed(2)}</td>
                   <td className="border border-black p-1">{c.paperWeight.toFixed(2)}</td>
-                  <td className="border border-black p-1">{c.grossInWeight.toFixed(2)}</td>
+                  <td className="border border-black p-1">{c.grossInWeight ? c.grossInWeight.toFixed(2) : "-"}</td>
                   <td className="border border-black p-1 font-bold">{c.netWetWeight.toFixed(2)}</td>
                   <td className="border border-black p-1">{c.grossOutWeight.toFixed(2)}</td>
                   <td className="border border-black p-1 font-bold bg-gray-50">{c.netDryWeight.toFixed(2)}</td>
@@ -558,12 +521,47 @@ export default function OvenProductionPage() {
                 <td className="border border-black p-1">{printLog.totalWetWeight.toFixed(2)} KG</td>
                 <td className="border border-black p-1"></td>
                 <td className="border border-black p-1 bg-yellow-100">{printLog.totalDryWeight.toFixed(2)} KG</td>
-                <td className="border border-black p-1 text-amber-900">{printLog.avgMoistureLoss.toFixed(2)}%</td>
+                <td className="border border-black p-1 text-amber-900">
+                  {printLog.avgMoistureLoss.toFixed(2)}%
+                  <br />
+                  {(printLog.totalWetWeight - printLog.totalDryWeight).toFixed(2)} KG
+                </td>
                 <td className="border border-black p-1">Lolos</td>
               </tr>
             </tfoot>
           </table>
           </div>
+
+          {printLog.cycles?.filter((c) => c.trays?.length).map((c) => (
+            <div key={c.cycleNumber} className="mb-3">
+              <p className="font-bold text-[10px] mb-1">Rincian Per Loyang — Siklus #{c.cycleNumber}</p>
+              <div className="grid grid-cols-2 gap-3 items-start">
+                {[0, 1].map((col) => {
+                  const half = Math.ceil((c.trays?.length ?? 0) / 2);
+                  return (
+                    <table key={col} className="w-full border-collapse border border-black text-[9px] text-center">
+                      <thead>
+                        <tr className="bg-gray-200">
+                          <th className="border border-black px-1 w-7">No</th>
+                          <th className="border border-black px-1">Berat Kotor (KG)</th>
+                          <th className="border border-black px-1">Berat Loyang (KG)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {c.trays?.slice(col * half, (col + 1) * half).map((t, i) => (
+                          <tr key={i}>
+                            <td className="border border-black px-1">{col * half + i + 1}</td>
+                            <td className="border border-black px-1">{t.grossOutWeight?.toFixed(2)}</td>
+                            <td className="border border-black px-1">{t.trayWeight?.toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
           <div className="grid grid-cols-2 mt-8 pt-4 text-center text-xs">
             <div>
@@ -685,7 +683,10 @@ export default function OvenProductionPage() {
               </div>
 
               <div className="space-y-3">
-                {formData.cycles?.map((c, idx) => (
+                {formData.cycles?.map((c, idx) => {
+                  const sum = summarizeCycle(c);
+                  const legacy = filledTrays(c.trays).length === 0 && c.grossOutWeight > 0;
+                  return (
                   <div key={idx} className="p-3 rounded-lg border border-border bg-card space-y-2 text-xs">
                     <div className="flex items-center justify-between border-b border-border pb-1.5">
                       <span className="font-bold text-foreground">Siklus #{c.cycleNumber}</span>
@@ -700,13 +701,13 @@ export default function OvenProductionPage() {
                       </Button>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 items-end">
                       <div className="space-y-1">
                         <label className="text-[10px] text-muted-foreground block">Jam Masuk</label>
                         <Input
                           type="time"
                           value={c.timeIn}
-                          onChange={(e) => updateCycleCalculation(idx, { timeIn: e.target.value })}
+                          onChange={(e) => updateCycle(idx, { timeIn: e.target.value })}
                           className="h-8 text-xs"
                         />
                       </div>
@@ -715,7 +716,7 @@ export default function OvenProductionPage() {
                         <Input
                           type="time"
                           value={c.timeOut}
-                          onChange={(e) => updateCycleCalculation(idx, { timeOut: e.target.value })}
+                          onChange={(e) => updateCycle(idx, { timeOut: e.target.value })}
                           className="h-8 text-xs"
                         />
                       </div>
@@ -724,7 +725,7 @@ export default function OvenProductionPage() {
                         <Input
                           type="number"
                           value={c.temperature}
-                          onChange={(e) => updateCycleCalculation(idx, { temperature: Number(e.target.value) })}
+                          onChange={(e) => updateCycle(idx, { temperature: Number(e.target.value) })}
                           className="h-8 text-xs"
                         />
                       </div>
@@ -733,90 +734,73 @@ export default function OvenProductionPage() {
                         <Input
                           type="number"
                           value={c.finalTemperature ?? ""}
-                          onChange={(e) => updateCycleCalculation(idx, { finalTemperature: Number(e.target.value) })}
+                          onChange={(e) => updateCycle(idx, { finalTemperature: Number(e.target.value) })}
                           className="h-8 text-xs"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Jumlah Loyang (×0,02 kg kertas)</label>
+                        <label className="text-[10px] text-blue-700 font-bold block">Berat Awal Sebelum Oven (kg)</label>
                         <Input
                           type="number"
-                          min="0"
-                          value={c.trayCount ?? ""}
-                          onChange={(e) => updateCycleCalculation(idx, { trayCount: parseInt(e.target.value, 10) || 0 })}
-                          className="h-8 text-xs"
+                          step="0.001"
+                          min="0.001"
+                          required
+                          value={c.netWetWeight || ""}
+                          onChange={(e) => updateCycle(idx, { netWetWeight: Number(e.target.value) })}
+                          className="h-8 text-xs font-mono"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-muted-foreground block">Berat Kertas Auto (kg)</label>
+                        <label className="text-[10px] text-muted-foreground block">Kadar Air Akhir (%)</label>
                         <Input
                           type="number"
                           step="0.01"
-                          value={c.paperWeight}
-                          readOnly
-                          className="h-8 text-xs bg-slate-50 font-mono"
+                          max="2"
+                          value={c.moistureContent ?? ""}
+                          onChange={(e) => updateCycle(idx, { moistureContent: e.target.value === "" ? undefined : Number(e.target.value) })}
+                          className="h-8 text-xs font-mono"
                         />
                       </div>
                     </div>
 
-                    {/* Side-by-side: Berat Kotor Sesudah Oven (kiri) & Berat Loyang (kanan) — S2-17 */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end pt-1 border-t border-border">
+                    {legacy && (
+                      <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2">
+                        Siklus ini belum punya rincian per loyang. Angka total yang tersimpan tetap dipakai sampai grid di bawah diisi.
+                      </p>
+                    )}
+                    <div className="pt-2 border-t border-border">
+                      <TrayGrid trays={c.trays ?? []} onChange={(trays) => updateCycle(idx, { trays })} />
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 pt-2 border-t border-border">
                       <div className="space-y-1">
-                        <label className="text-[10px] text-blue-700 font-bold block">Berat Awal Manual (kg)</label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={c.netWetWeight || ""}
-                          onChange={(e) => updateCycleCalculation(idx, { netWetWeight: Number(e.target.value) })}
-                          className="h-8 text-xs font-mono"
-                        />
+                        <span className="text-[10px] text-muted-foreground block">Jumlah Loyang</span>
+                        <div className="h-8 px-2 flex items-center font-bold font-mono text-xs border rounded bg-slate-50 border-border">{sum.trayCount}</div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-semibold text-foreground block">Berat Kotor Sesudah Oven (kg)</label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={c.grossOutWeight}
-                          onChange={(e) => updateCycleCalculation(idx, { grossOutWeight: Number(e.target.value) })}
-                          className="h-8 text-xs font-mono"
-                        />
+                        <span className="text-[10px] text-muted-foreground block">Total Berat Kotor (kg)</span>
+                        <div className="h-8 px-2 flex items-center font-bold font-mono text-xs border rounded bg-slate-50 border-border">{sum.grossOutWeight.toFixed(2)}</div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-semibold text-foreground block">Berat Loyang (kg)</label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={c.trayWeight}
-                          onChange={(e) => updateCycleCalculation(idx, { trayWeight: Number(e.target.value) })}
-                          className="h-8 text-xs font-mono"
-                        />
+                        <span className="text-[10px] text-muted-foreground block">Total Berat Loyang (kg)</span>
+                        <div className="h-8 px-2 flex items-center font-bold font-mono text-xs border rounded bg-slate-50 border-border">{sum.trayWeight.toFixed(2)}</div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-emerald-700 font-bold block">Netto Kering Auto (kg)</label>
-                        <div className="h-8 px-2 flex items-center font-bold text-xs bg-emerald-50 border border-emerald-200 rounded">
-                          {c.netDryWeight.toFixed(2)}
-                        </div>
+                        <span className="text-[10px] text-muted-foreground block">Berat Kertas (kg)</span>
+                        <div className="h-8 px-2 flex items-center font-bold font-mono text-xs border rounded bg-slate-50 border-border">{sum.paperWeight.toFixed(2)}</div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-amber-700 font-bold block">Susut Air Auto (%) / KA (%)</label>
-                        <div className="flex gap-1.5 items-center">
-                          <div className="h-8 px-2 flex-1 flex items-center font-bold text-xs bg-amber-50 border border-amber-200 rounded text-amber-900">
-                            {c.moistureLossPercent.toFixed(2)}%
-                          </div>
-                          <Input
-                            type="number"
-                            step="0.1"
-                            max="2"
-                            value={c.moistureContent ?? ""}
-                            onChange={(e) => updateCycleCalculation(idx, { moistureContent: Number(e.target.value) })}
-                            title="Kadar Air Akhir (%)"
-                            className="h-8 w-16 text-xs font-mono"
-                          />
-                        </div>
+                        <span className="text-[10px] text-muted-foreground block">Berat Bersih Sesudah Oven (kg)</span>
+                        <div className="h-8 px-2 flex items-center font-bold font-mono text-xs border rounded bg-emerald-50 border-emerald-200">{sum.netDryWeight.toFixed(2)}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-muted-foreground block">Susut (kg / %)</span>
+                        <div className="h-8 px-2 flex items-center font-bold font-mono text-xs border rounded bg-amber-50 border-amber-200 text-amber-900">{`${sum.lossKg.toFixed(2)} / ${sum.moistureLossPercent.toFixed(2)}%`}</div>
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 

@@ -650,7 +650,14 @@ export interface UpdateRequisitionInput {
   lines?: MaterialRequisitionLineItem[];
 }
 
+/** Penimbangan satu loyang sesudah oven; null = belum diisi (hanya di form). */
+export interface OvenTray {
+  grossOutWeight: number | null;
+  trayWeight: number | null;
+}
+
 export interface OvenCycleItem {
+  trays?: OvenTray[];
   id?: string;
   cycleNumber: number;
   timeIn: string;
