@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import * as React from "react";
-import { FileText, LayoutGrid, List, Rows3, Grid3x3, ShoppingCart, Boxes, BadgeCheck, Truck, Factory, Wallet, ShieldCheck, type LucideIcon } from "lucide-react";
+import { FileText, LayoutGrid, List, Rows3, Grid3x3, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { MENU_ICONS } from "@/config/menu-icons";
 import { PageHeader } from "@/components/shared/page-header";
 
 const GROUPS: { title: string; items: { title: string; desc: string; href: string }[] }[] = [
@@ -38,16 +39,6 @@ const GROUPS: { title: string; items: { title: string; desc: string; href: strin
   ] },
 ];
 
-const GROUP_ICONS: Record<string, LucideIcon> = {
-  Penjualan: ShoppingCart,
-  "Stok & Persediaan": Boxes,
-  Sertifikasi: BadgeCheck,
-  Pembelian: Truck,
-  "Produksi & Mutu": Factory,
-  Keuangan: Wallet,
-  "Audit & Perubahan Data": ShieldCheck,
-};
-
 type ViewMode = "tiles" | "list" | "icons" | "compact";
 
 const VIEW_MODES: { id: ViewMode; label: string; icon: LucideIcon }[] = [
@@ -71,7 +62,8 @@ function readStoredMode(): ViewMode {
 
 type Item = { title: string; desc: string; href: string };
 
-function ReportItem({ it, mode, Icon }: { it: Item; mode: ViewMode; Icon: LucideIcon }) {
+function ReportItem({ it, mode }: { it: Item; mode: ViewMode }) {
+  const Icon = MENU_ICONS[it.href] ?? FileText;
   if (mode === "list") {
     return (
       <Link href={it.href} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/60 transition-colors">
@@ -109,7 +101,7 @@ function ReportItem({ it, mode, Icon }: { it: Item; mode: ViewMode; Icon: Lucide
     <Link href={it.href}>
       <Card className="border-border shadow-2xs hover:border-brand-primary transition-colors h-full">
         <CardContent className="p-4 flex gap-3">
-          <FileText className="h-5 w-5 text-brand-primary shrink-0" />
+          <Icon className="h-5 w-5 text-brand-primary shrink-0" />
           <div>
             <div className="text-sm font-semibold">{it.title}</div>
             <div className="text-xs text-muted-foreground">{it.desc}</div>
@@ -160,19 +152,16 @@ export default function ReportCenterPage() {
           </button>
         ))}
       </div>
-      {GROUPS.map((g) => {
-        const Icon = GROUP_ICONS[g.title] ?? FileText;
-        return (
-          <section key={g.title} data-bg-surface className="space-y-2">
-            <h2 className="text-sm font-bold text-foreground">{g.title}</h2>
-            <div className={containerClass[mode]}>
-              {g.items.map((it) => (
-                <ReportItem key={it.href} it={it} mode={mode} Icon={Icon} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {GROUPS.map((g) => (
+        <section key={g.title} data-bg-surface className="space-y-2">
+          <h2 className="text-sm font-bold text-foreground">{g.title}</h2>
+          <div className={containerClass[mode]}>
+            {g.items.map((it) => (
+              <ReportItem key={it.href} it={it} mode={mode} />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
