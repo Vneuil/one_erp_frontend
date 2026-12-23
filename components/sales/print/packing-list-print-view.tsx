@@ -4,7 +4,7 @@ import * as React from "react";
 import { PackingList } from "@/lib/api/sales";
 import { CompanyProfile } from "@/lib/api/companies";
 import { DocumentSigner } from "@/hooks/use-document-signatures";
-import { formatAccountingNumber, formatDocDateShort } from "@/lib/utils/document-format";
+import { formatDocDateShort } from "@/lib/utils/document-format";
 import { CompanyLetterhead, formatCompanyLocationLine } from "./company-letterhead";
 
 interface PackingListPrintViewProps {
@@ -13,6 +13,10 @@ interface PackingListPrintViewProps {
   logoUrl?: string | null;
   signer?: DocumentSigner | null;
   showSignature?: boolean;
+}
+
+function fmtQty(n: number): string {
+  return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 3 });
 }
 
 function fmtWeight(n: number): string {
@@ -53,10 +57,33 @@ export function PackingListPrintView({
     psLines.push(packingList.psSummary.trim());
   }
 
+  const cancelled = packingList.status === "cancelled";
+
   const shipperLocation = formatCompanyLocationLine(company);
 
   return (
-    <div className="bg-white text-black font-sans text-[11px] leading-snug">
+    <div className="relative bg-white text-black font-sans text-[11px] leading-snug">
+      {cancelled && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: "38%",
+            left: 0,
+            right: 0,
+            textAlign: "center",
+            transform: "rotate(-30deg)",
+            fontSize: "110px",
+            fontWeight: 800,
+            letterSpacing: "0.1em",
+            color: "rgba(220, 38, 38, 0.22)",
+            pointerEvents: "none",
+            zIndex: 10,
+          }}
+        >
+          BATAL
+        </div>
+      )}
       <CompanyLetterhead company={company} logoUrl={logoUrl} variant="ci" />
 
       <div className="border-t-2 border-black mb-2" />
@@ -65,6 +92,9 @@ export function PackingListPrintView({
         <h1 className="text-[17px] font-bold tracking-wide underline underline-offset-4 uppercase">
           PACKING LIST
         </h1>
+        {cancelled && (
+          <p className="mt-1 text-[12px] font-bold text-red-700">DOKUMEN DIBATALKAN</p>
+        )}
       </div>
 
       {/* Document meta */}
@@ -200,7 +230,7 @@ export function PackingListPrintView({
                 {line.batchNumber || "-"}
               </td>
               <td className="border-r border-black px-1.5 py-1.5 text-center tabular-nums">
-                {formatAccountingNumber(line.quantity, 3, false)} {line.unit}
+                {fmtQty(line.quantity)} {line.unit}
               </td>
               <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums">
                 {fmtWeight(line.netWeightKg)}
@@ -209,7 +239,7 @@ export function PackingListPrintView({
                 {fmtWeight(line.grossWeightKg)}
               </td>
               <td className="px-1.5 py-1.5 text-center">
-                {line.totalLabel || `${formatAccountingNumber(line.quantity, 3, false)} ${line.unit}`}
+                {line.totalLabel || `${fmtQty(line.quantity)} ${line.unit}`}
               </td>
             </tr>
           ))}
@@ -250,7 +280,7 @@ export function PackingListPrintView({
         <div>
           <p>Signed by,</p>
           <div className="h-16 flex items-center">
-            {showSignature && signer?.signatureUrl ? (
+            {!cancelled && showSignature && signer?.signatureUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={signer.signatureUrl}

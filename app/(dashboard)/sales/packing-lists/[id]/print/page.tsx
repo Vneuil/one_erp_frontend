@@ -97,15 +97,17 @@ export default function PackingListPrintPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs">
-          <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700 select-none">
-            <input
-              type="checkbox"
-              checked={showSignature}
-              onChange={(e) => setShowSignature(e.target.checked)}
-              className="rounded border-slate-300"
-            />
-            Tampilkan Tanda Tangan
-          </label>
+          {packingList.status !== "cancelled" && (
+            <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700 select-none">
+              <input
+                type="checkbox"
+                checked={showSignature}
+                onChange={(e) => setShowSignature(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Tampilkan Tanda Tangan
+            </label>
+          )}
 
           <Button
             variant="gradient"

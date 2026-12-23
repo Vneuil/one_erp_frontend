@@ -867,7 +867,7 @@ export default function TradeInvoicesPage() {
           >
             <Printer className="h-3 w-3" /> PDF
           </Button>
-          {i.kind === "CI" && canCreatePackingList && (
+          {i.kind === "CI" && i.status !== "cancelled" && canCreatePackingList && (
             <Button
               size="sm"
               variant="outline"
@@ -1702,7 +1702,7 @@ export default function TradeInvoicesPage() {
                   <FilePlus2 className="h-3 w-3" /> Buat CI dari {view.kind} ini
                 </Button>
               )}
-              {view.kind === "CI" && canCreatePackingList && (
+              {view.kind === "CI" && view.status !== "cancelled" && canCreatePackingList && (
                 <Button
                   size="sm"
                   variant="outline"
