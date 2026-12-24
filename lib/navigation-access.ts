@@ -1,5 +1,6 @@
 import type { NavGroup } from "@/config/navigation";
 import type { MenuAccessUser, PermissionItem } from "@/lib/api/rbac";
+import { PRICE_MODULES } from "@/lib/price-modules";
 
 // API path segments mirror the backend RBAC middleware, including legacy exemptions.
 const routeModules: Record<string, string[]> = {
@@ -79,6 +80,16 @@ const exempt = [
 export interface MenuPicItem {
   id: string;
   name: string;
+}
+
+/** The module whose "Harga" grant governs a page, if the page shows money. */
+export function routePriceModule(pathname: string): string | null {
+  // Own payslips are always visible; QC money is only on the brontol report.
+  if (pathname.startsWith("/hr-self") || pathname === "/hrm/my-payslips") return null;
+  if (pathname.startsWith("/qc") && pathname !== "/qc/brontol") return null;
+  const first = pathname.split("/")[1];
+  const module = routeModules[pathname]?.[0] ?? routeModules[`/${first}/${pathname.split("/")[2]}`]?.[0] ?? moduleAliases[first] ?? first;
+  return PRICE_MODULES.has(module) ? module : null;
 }
 
 export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {
@@ -269,7 +280,7 @@ export function canEditPricesModule(
   if (role === "admin") return true;
   if (hasAssignedRoles(account) && permissions) {
     const perm = findPermission(permissions, module);
-    return Boolean(perm && perm.canEditPrices);
+    return Boolean(perm && (perm.canViewPrices || perm.canEditPrices));
   }
   return role === "owner" || role === "superadmin" || role === "finance";
 }

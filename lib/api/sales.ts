@@ -422,6 +422,7 @@ export interface DeliveryLineInput {
 
 export interface DeliveryLineItem extends DeliveryLineInput {
   id: string;
+  batchNo?: string;
 }
 
 export interface DeliveryItem {

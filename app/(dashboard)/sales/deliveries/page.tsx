@@ -24,7 +24,7 @@ import { salesApi, DeliveryItem, SalesOrderItem, DeliveryLineInput } from "@/lib
 import { qcApi, ContainerChecklistItem } from "@/lib/api/qc";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { shippingMethodsApi, ShippingMethodItem } from "@/lib/api/shipping-methods";
-import { printSuratJalan } from "@/lib/utils/print-surat-jalan";
+import { SuratJalanPrintDialog } from "@/components/sales/print/surat-jalan-print-dialog";
 
 // A Sales Order's channel string identifies a marketplace-synced order the
 // same way sales-orders/page.tsx does - those are shipped via that
@@ -56,6 +56,7 @@ function DeliveriesContent() {
   const products = React.useMemo(() => allProducts.filter(isProductActive), [allProducts]);
   const [shippingMethods, setShippingMethods] = React.useState<ShippingMethodItem[]>([]);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
+  const [printTarget, setPrintTarget] = React.useState<DeliveryItem | null>(null);
 
   const [containerChecklistId, setContainerChecklistId] = React.useState("");
   const [salesOrderId, setSalesOrderId] = React.useState("");
@@ -348,7 +349,7 @@ function DeliveriesContent() {
           variant="outline"
           size="sm"
           className="h-7 gap-1 text-xs"
-          onClick={() => printSuratJalan(d, productMap)}
+          onClick={() => setPrintTarget(d)}
         >
           <Printer className="h-3.5 w-3.5" />
           Cetak Surat Jalan
@@ -394,6 +395,15 @@ function DeliveriesContent() {
         searchKey="deliveryNumber"
         searchPlaceholder="Cari nomor Surat Jalan..."
       />
+
+      {printTarget && (
+        <SuratJalanPrintDialog
+          key={printTarget.id}
+          delivery={printTarget}
+          productMap={productMap}
+          onClose={() => setPrintTarget(null)}
+        />
+      )}
 
       <GlobalModal
         open={costTarget !== null}

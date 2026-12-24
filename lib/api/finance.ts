@@ -61,6 +61,7 @@ export interface JournalEntryItem {
   journalType?: string;
   memo: string;
   sourceDoc: string;
+  referenceNo?: string;
   sourceType?: string;
   sourceId?: string | null;
   status: string;
@@ -77,6 +78,7 @@ export interface JournalEntryItem {
 
 export interface CreateJournalEntryInput {
   entryNumber?: string;
+  referenceNo?: string;
   date?: string;
   memo?: string;
   sourceDoc?: string;
@@ -256,6 +258,7 @@ export interface ProfitLossReport {
   grossProfit: number;
   operatingExpense: number;
   netProfit: number;
+  lines?: { code: string; name: string; section: string; amount: number }[];
 }
 
 export interface BalanceSheetReport {
@@ -893,6 +896,9 @@ export const financeApi = {
   },
   createJournalEntry: async (data: CreateJournalEntryInput): Promise<ApiResponse<JournalEntryItem>> => {
     return apiClient<JournalEntryItem>("/finance/journal-entries", { method: "POST", body: JSON.stringify(data) });
+  },
+  setJournalReferenceNo: async (id: string, referenceNo: string): Promise<ApiResponse<JournalEntryItem>> => {
+    return apiClient<JournalEntryItem>(`/finance/journal-entries/${id}/reference`, { method: "PUT", body: JSON.stringify({ referenceNo }) });
   },
   postJournalEntry: async (id: string): Promise<ApiResponse<JournalEntryItem>> => {
     return apiClient<JournalEntryItem>(`/finance/journal-entries/${id}/post`, { method: "POST" });

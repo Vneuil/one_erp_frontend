@@ -10,6 +10,7 @@ import { JobDescriptionPopup } from "@/components/layout/job-description-popup";
 import { FirstLoginJobdescGate } from "@/components/hris/first-login-jobdesc-gate";
 import { TeladanCongratsPopup } from "@/components/hris/teladan-congrats-popup";
 import { AccountBackground } from "@/components/layout/account-background";
+import { PriceHiddenNotice } from "@/components/layout/price-hidden-notice";
 import { ThemeSync } from "@/components/layout/theme-sync";
 import { ThemePersonalizerModal } from "@/components/layout/theme-personalizer";
 import { AppsLauncherModal } from "@/components/layout/apps-launcher";
@@ -89,6 +90,7 @@ export default function DashboardLayout({
         >
           <Header />
           <main className="flex-1 w-full max-w-7xl mx-auto min-w-0 px-[var(--erp-page-px)] py-[var(--erp-page-py)] pb-[calc(var(--erp-bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] lg:pb-8">
+            <PriceHiddenNotice />
             {children}
           </main>
         </div>

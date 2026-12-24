@@ -91,6 +91,7 @@ export default function PurchaseOrdersPage() {
   const [freightCost, setFreightCost] = React.useState("0");
   const [additionalCost, setAdditionalCost] = React.useState("0");
   const [qualityNotes, setQualityNotes] = React.useState("Kering oven, kadar air standar pabrik Manna.");
+  const [supplierRefNo, setSupplierRefNo] = React.useState("");
   const [directSoId, setDirectSoId] = React.useState<string | null>(null);
   const [directSoNo, setDirectSoNo] = React.useState<string | null>(null);
 
@@ -114,6 +115,7 @@ export default function PurchaseOrdersPage() {
   const [editFreightCost, setEditFreightCost] = React.useState("0");
   const [editAdditionalCost, setEditAdditionalCost] = React.useState("0");
   const [editQualityNotes, setEditQualityNotes] = React.useState("");
+  const [editSupplierRefNo, setEditSupplierRefNo] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseOrderLineInput[]>([]);
   const [paymentSchedule, setPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
   const [editPaymentSchedule, setEditPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
@@ -411,6 +413,7 @@ export default function PurchaseOrdersPage() {
         freightCost: effectiveFreightCost,
         additionalCost: parsedAdditionalCost,
         qualityNotes,
+        supplierRefNo: supplierRefNo.trim() || undefined,
         lines: poLines,
       });
       // Ingat ukuran satuan beli (mis. 1 Jerigen = 21 L) sebagai standar vendor ini.
@@ -435,6 +438,7 @@ export default function PurchaseOrdersPage() {
       setFreightCost("0");
       setAdditionalCost("0");
       setPoLines([]);
+      setSupplierRefNo("");
       setPaymentSchedule([]);
       if (res.data?.status === "approved") {
         setNotice("Pesanan Pembelian berhasil dibuat dan langsung disetujui (tidak membutuhkan approval).");
@@ -490,6 +494,7 @@ export default function PurchaseOrdersPage() {
     setEditFreightCost(String(po.freightCost || 0));
     setEditAdditionalCost(String(po.additionalCost || 0));
     setEditQualityNotes(po.qualityNotes || "");
+    setEditSupplierRefNo(po.supplierRefNo || "");
     setEditPaymentSchedule(po.paymentSchedule || []);
     setEditLines(
       (po.lines || []).map((l) => ({
@@ -554,6 +559,7 @@ export default function PurchaseOrdersPage() {
         additionalCost: editParsedAdditionalCost,
         vatRate: editingPo.vatRate,
         qualityNotes: editQualityNotes,
+        supplierRefNo: editSupplierRefNo.trim(),
         paymentSchedule: editPaymentSchedule,
         lines: editLines,
       });
@@ -564,6 +570,20 @@ export default function PurchaseOrdersPage() {
       setEditError(err instanceof Error ? err.message : "Gagal menyimpan perubahan PO.");
     } finally {
       setIsEditSubmitting(false);
+    }
+  };
+
+  const saveSupplierRef = async (po: PurchaseOrderItem, input: HTMLInputElement) => {
+    const value = input.value.trim();
+    if (value === (po.supplierRefNo || "")) return;
+    try {
+      await procurementApi.setPurchaseOrderSupplierRef(po.id, value);
+      setSelectedPo((prev) => (prev && prev.id === po.id ? { ...prev, supplierRefNo: value } : prev));
+      setNotice(`Referensi supplier untuk "${po.orderNo}" disimpan.`);
+      fetchPOs();
+    } catch (err) {
+      input.value = po.supplierRefNo || "";
+      setNotice(err instanceof Error ? `Gagal menyimpan referensi supplier: ${err.message}` : "Gagal menyimpan referensi supplier.");
     }
   };
 
@@ -669,6 +689,12 @@ export default function PurchaseOrdersPage() {
       header: "Vendor",
       sortable: true,
       render: (po) => <span className="text-xs font-semibold text-foreground">{po.supplierName}</span>,
+    },
+    {
+      key: "supplierRefNo",
+      header: "Ref. Supplier",
+      sortable: true,
+      render: (po) => <span className="font-mono text-xs text-foreground">{po.supplierRefNo || "-"}</span>,
     },
     {
       key: "paymentTerm",
@@ -1068,6 +1094,11 @@ export default function PurchaseOrdersPage() {
             <PaymentScheduleEditor value={paymentSchedule} onChange={setPaymentSchedule} />
 
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
+              <Input value={supplierRefNo} onChange={(e) => setSupplierRefNo(e.target.value)} maxLength={100} />
+            </div>
+
+            <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu / Standar Kualitas</label>
               <Input value={qualityNotes} onChange={(e) => setQualityNotes(e.target.value)} placeholder="Standar mutu..." />
             </div>
@@ -1269,6 +1300,11 @@ export default function PurchaseOrdersPage() {
             <PaymentScheduleEditor value={editPaymentSchedule} onChange={setEditPaymentSchedule} />
 
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
+              <Input value={editSupplierRefNo} onChange={(e) => setEditSupplierRefNo(e.target.value)} maxLength={100} />
+            </div>
+
+            <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu</label>
               <Input value={editQualityNotes} onChange={(e) => setEditQualityNotes(e.target.value)} />
             </div>
@@ -1452,6 +1488,21 @@ export default function PurchaseOrdersPage() {
                 {selectedPo.salesOrderNo && (
                   <span className="font-mono text-blue-700 block text-[10px]">SO: {selectedPo.salesOrderNo}</span>
                 )}
+              </div>
+              <div>
+                <span className="text-muted-foreground text-[11px] block">Ref. Invoice / SO Supplier</span>
+                <Input
+                  key={`${selectedPo.id}:${selectedPo.supplierRefNo || ""}`}
+                  defaultValue={selectedPo.supplierRefNo || ""}
+                  maxLength={100}
+                  aria-label="Referensi invoice atau sales order supplier"
+                  placeholder="Isi referensi"
+                  className="h-8 text-xs"
+                  onBlur={(e) => saveSupplierRef(selectedPo, e.currentTarget)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                />
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Skema Ongkir</span>
