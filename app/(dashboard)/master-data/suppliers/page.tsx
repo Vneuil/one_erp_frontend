@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Plus, Download, Mail, Phone, Pencil, Power, ChevronDown, ChevronRight, Building2, Tag } from "lucide-react";
+import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, ChevronDown, ChevronRight, Building2, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
@@ -311,6 +311,22 @@ export default function SuppliersPage() {
     }
   };
 
+  const handleDelete = async (s: SupplierItem) => {
+    const ok = await confirm({
+      title: "Hapus Vendor",
+      message: `Hapus ${s.name} beserta kode vendornya? Gunakan Nonaktifkan bila vendor pernah bertransaksi.`,
+      variant: "destructive",
+      confirmText: "Hapus",
+    });
+    if (!ok) return;
+    try {
+      await suppliersApi.delete(s.id);
+      setSuppliers((prev) => prev.filter((x) => x.id !== s.id));
+    } catch (err) {
+      await alert({ title: "Gagal Menghapus Vendor", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    }
+  };
+
   const handleExport = () => {
     downloadCsv(
       "vendor.csv",
@@ -441,6 +457,11 @@ export default function SuppliersPage() {
                 }
               >
                 <Power className="h-3 w-3" /> <span>{active ? "Nonaktifkan" : "Aktifkan"}</span>
+              </Button>
+            )}
+            {canDeleteSupplier && (
+              <Button size="sm" variant="outline" onClick={() => handleDelete(s)} className="h-7 px-2 text-[11px] gap-1 border-rose-200 text-rose-700 hover:bg-rose-50">
+                <Trash2 className="h-3 w-3" /> <span>Hapus</span>
               </Button>
             )}
           </div>
