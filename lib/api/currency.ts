@@ -32,6 +32,9 @@ export const currencyApi = {
   create: async (code: string, name: string, symbol: string): Promise<ApiResponse<CurrencyItem>> =>
     apiClient<CurrencyItem>("/currencies", { method: "POST", body: JSON.stringify({ code, name, symbol }) }),
 
+  update: async (id: string, name: string, symbol: string): Promise<ApiResponse<CurrencyItem>> =>
+    apiClient<CurrencyItem>(`/currencies/${id}`, { method: "PUT", body: JSON.stringify({ name, symbol }) }),
+
   remove: async (id: string): Promise<ApiResponse<null>> =>
     apiClient<null>(`/currencies/${id}`, { method: "DELETE" }),
 

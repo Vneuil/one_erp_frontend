@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, Coins, TrendingUp, Globe } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X, Coins, TrendingUp, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +22,11 @@ export default function CurrenciesPage() {
   const [newCode, setNewCode] = React.useState("");
   const [newName, setNewName] = React.useState("");
   const [newSymbol, setNewSymbol] = React.useState("");
+
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editName, setEditName] = React.useState("");
+  const [editSymbol, setEditSymbol] = React.useState("");
+  const [savingEdit, setSavingEdit] = React.useState(false);
 
   const [newCountryName, setNewCountryName] = React.useState("");
   const [newCountryCurrencyId, setNewCountryCurrencyId] = React.useState("");
@@ -71,6 +76,31 @@ export default function CurrenciesPage() {
       loadData();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Gagal menambah mata uang.");
+    }
+  };
+
+  const startEdit = (c: CurrencyItem) => {
+    setEditingId(c.id);
+    setEditName(c.name);
+    setEditSymbol(c.symbol || "");
+  };
+
+  const handleUpdateCurrency = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingId || !editName.trim()) return;
+    setSavingEdit(true);
+    try {
+      const res = await currencyApi.update(editingId, editName.trim(), editSymbol.trim());
+      setCurrencies((prev) => prev.map((c) => (c.id === res.data.id ? res.data : c)));
+      setEditingId(null);
+    } catch (err) {
+      await alert({
+        title: "Gagal Mengubah Mata Uang",
+        message: err instanceof Error ? err.message : "Gagal mengubah mata uang.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -183,6 +213,26 @@ export default function CurrenciesPage() {
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
                 {currencies.map((c) => {
                   const linked = countries.filter((co) => co.currencyId === c.id || co.currencyCode === c.code);
+                  if (editingId === c.id) {
+                    return (
+                      <form
+                        key={c.id}
+                        onSubmit={handleUpdateCurrency}
+                        onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg border border-brand-primary/40 bg-white text-xs"
+                      >
+                        <span className="font-semibold text-foreground shrink-0">{c.code}</span>
+                        <Input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="Nama" aria-label="Nama mata uang" className="h-7 text-xs flex-1" autoFocus />
+                        <Input value={editSymbol} onChange={(e) => setEditSymbol(e.target.value)} placeholder="Simbol" aria-label="Simbol mata uang" maxLength={10} className="h-7 text-xs w-20" />
+                        <button type="submit" disabled={savingEdit || !editName.trim()} title="Simpan" aria-label="Simpan" className="text-muted-foreground hover:text-emerald-600 cursor-pointer shrink-0 disabled:opacity-50">
+                          <Check className="h-3.5 w-3.5" />
+                        </button>
+                        <button type="button" onClick={() => setEditingId(null)} title="Batal" aria-label="Batal" className="text-muted-foreground hover:text-rose-600 cursor-pointer shrink-0">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </form>
+                    );
+                  }
                   return (
                     <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs">
                       <div className="min-w-0 space-y-1">
@@ -200,11 +250,16 @@ export default function CurrenciesPage() {
                           </div>
                         )}
                       </div>
-                      {!c.isBase && (
-                        <button onClick={() => handleDeleteCurrency(c)} className="text-muted-foreground hover:text-rose-600 cursor-pointer shrink-0">
-                          <Trash2 className="h-3.5 w-3.5" />
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button onClick={() => startEdit(c)} title="Edit" aria-label={`Edit ${c.code}`} className="text-muted-foreground hover:text-brand-primary cursor-pointer">
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
-                      )}
+                        {!c.isBase && (
+                          <button onClick={() => handleDeleteCurrency(c)} title="Hapus" aria-label={`Hapus ${c.code}`} className="text-muted-foreground hover:text-rose-600 cursor-pointer">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
