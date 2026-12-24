@@ -319,6 +319,11 @@ export interface StockTransactions {
   note: string;
 }
 
+export interface StockBalance {
+  rows: { sku: string; product: string; category: string; warehouse: string; quantity: number; unitCost: number; value: number }[];
+  pricesHidden: boolean;
+}
+
 export interface StockAging {
   asOf: string;
   bucketLabels: string[];
@@ -362,6 +367,8 @@ export const reportsApi = {
     apiClient<StockCard>("/reports/stock/card", { params: p }),
   stockTransactions: async (p?: Range & { type?: string; productId?: string; warehouseId?: string }): Promise<ApiResponse<StockTransactions>> =>
     apiClient<StockTransactions>("/reports/stock/transactions", { params: p }),
+  stockBalance: async (p?: { warehouseId?: string }): Promise<ApiResponse<StockBalance>> =>
+    apiClient<StockBalance>("/reports/stock/balance", { params: p }),
   stockAging: async (p?: { asOf?: string; warehouseId?: string }): Promise<ApiResponse<StockAging>> =>
     apiClient<StockAging>("/reports/stock/aging", { params: p }),
 
