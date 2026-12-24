@@ -68,6 +68,7 @@ import {
   KeyRound,
   Landmark,
   LayoutDashboard,
+  ListTodo,
   Library,
   ListChecks,
   ListOrdered,
@@ -137,6 +138,7 @@ import {
 /** One icon per page, so menus can be told apart at a glance. Keyed by href. */
 export const MENU_ICONS: Record<string, LucideIcon> = {
   "/dashboard": LayoutDashboard,
+  "/todos": ListTodo,
   "/reports/center": BookOpen,
   "/approvals": ClipboardCheck,
   "/ai/assistant": Sparkles,
