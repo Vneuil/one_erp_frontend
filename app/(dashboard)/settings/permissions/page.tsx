@@ -51,7 +51,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   },
   operations: {
     label: "Operasional & Pabrik",
-    modules: ["inventory", "manufacturing", "bom", "qc", "qa"],
+    modules: ["inventory", "manufacturing", "bom", "maintenance", "qc", "qa"],
   },
   finance: {
     label: "Keuangan & Akuntansi",
@@ -85,6 +85,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
 
 const MODULE_LABELS: Record<string, string> = {
   bom: "Bill of Materials (BOM)",
+  maintenance: "Maintenance (PMP & PAM)",
   qa: "Quality Assurance (QA)",
   "trade-invoices": "Proforma / Commercial Invoice (PI/CI)",
   "packing-lists": "Packing List (PL)",

@@ -37,6 +37,7 @@ const routeModules: Record<string, string[]> = {
 const moduleParentFallback: Record<string, string> = {
   bom: "manufacturing",
   qa: "qc",
+  maintenance: "manufacturing",
 };
 
 const moduleAliases: Record<string, string> = {

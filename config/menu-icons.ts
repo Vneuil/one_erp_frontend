@@ -132,6 +132,8 @@ import {
   Waypoints,
   Wheat,
   Workflow,
+  Wrench,
+  CalendarCheck2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -190,6 +192,8 @@ export const MENU_ICONS: Record<string, LucideIcon> = {
   "/manufacturing/oven": Flame,
   "/manufacturing/lhp": FileChartColumn,
   "/qc/brontol": PackageX,
+  "/maintenance/requests": Wrench,
+  "/maintenance/checklists": CalendarCheck2,
   "/manufacturing/reports": Factory,
   "/qc/inspections": SearchCheck,
   "/qc/incoming": Truck,
