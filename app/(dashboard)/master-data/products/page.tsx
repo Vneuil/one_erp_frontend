@@ -43,7 +43,7 @@ interface Product {
 }
 
 import { fetchAllPages } from "@/lib/api/pagination";
-import { productsApi, isProductActive, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
+import { productsApi, isProductActive, uniqueByName, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { downloadCsv } from "@/lib/utils/csv";
 
 export default function ProductsPage() {
@@ -65,7 +65,7 @@ export default function ProductsPage() {
     ])
       .then(([prodRes, catRes]) => {
         setProducts(prodRes);
-        setCategories(catRes.data || []);
+        setCategories(uniqueByName(catRes.data || []));
       })
       .catch((err) => {
         setLoadError(err instanceof Error ? err.message : "Gagal memuat daftar barang.");

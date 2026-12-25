@@ -19,7 +19,7 @@ import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal
 import {
   productsApi,
   isProductActive,
-  productCategoriesApi,
+  uniqueByName, productCategoriesApi,
   unitsOfMeasureApi,
   certificationsApi,
   CertificationItem,
@@ -75,7 +75,7 @@ function ProductDetail() {
   });
   const categoriesQuery = useQuery({
     queryKey: ["product-categories"],
-    queryFn: async () => (await productCategoriesApi.list()).data,
+    queryFn: async () => uniqueByName((await productCategoriesApi.list()).data || []),
   });
   const unitsQuery = useQuery({
     queryKey: ["units-of-measure"],

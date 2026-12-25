@@ -181,6 +181,20 @@ export const certificationsApi = {
   },
 };
 
+/**
+ * One entry per category name, for product-facing dropdowns: the same category may sit
+ * under several parents (e.g. Raw Material and Finished Goods), and products store the name.
+ */
+export function uniqueByName(categories: ProductCategoryItem[]): ProductCategoryItem[] {
+  const byName = new Map<string, ProductCategoryItem>();
+  for (const c of categories) {
+    const key = c.name.toLowerCase();
+    // A repeated name belongs to several parents, so no single path describes it.
+    byName.set(key, byName.has(key) ? { ...c, path: c.name } : c);
+  }
+  return Array.from(byName.values());
+}
+
 export const productCategoriesApi = {
   list: async (): Promise<ApiResponse<ProductCategoryItem[]>> => {
     return apiClient<ProductCategoryItem[]>("/product-categories");

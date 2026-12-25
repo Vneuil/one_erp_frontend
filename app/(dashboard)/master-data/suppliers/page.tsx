@@ -9,7 +9,7 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { suppliersApi, supplierCodesApi, SupplierItem, SupplierCodeItem, VendorTypeOption } from "@/lib/api/suppliers";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
-import { productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
+import { uniqueByName, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { CountrySelect } from "@/components/shared/country-select";
@@ -162,7 +162,7 @@ export default function SuppliersPage() {
     fetchSuppliers();
     suppliersApi.types().then((r) => r.data?.length && setVendorTypes(r.data)).catch(() => undefined);
     pricingApi.listPaymentTerms().then((r) => setPaymentTerms(r.data || [])).catch(() => undefined);
-    productCategoriesApi.list().then((r) => setCategories(r.data || [])).catch(() => undefined);
+    productCategoriesApi.list().then((r) => setCategories(uniqueByName(r.data || []))).catch(() => undefined);
   }, [fetchSuppliers]);
 
   const openCreate = () => {
