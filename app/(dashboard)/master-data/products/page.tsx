@@ -148,7 +148,7 @@ export default function ProductsPage() {
         p.sku,
         p.name,
         p.grade || "-",
-        p.organicType || "-",
+        p.organicType && p.organicType !== "Natural" ? p.organicType : "-",
         p.category,
         p.unit,
         p.stock,
@@ -192,7 +192,7 @@ export default function ProductsPage() {
                   {cert}
                 </span>
               ))
-            ) : item.organicType ? (
+            ) : item.organicType && item.organicType !== "Natural" ? (
               <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
                 {item.organicType}
               </span>

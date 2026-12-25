@@ -31,6 +31,7 @@ import { fetchAllPages } from "@/lib/api/pagination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
+import { HsCodeField } from "@/components/shared/hs-code-field";
 import { ProductUnitFields } from "@/components/shared/product-unit-fields";
 
 export default function ProductDetailPage() {
@@ -659,7 +660,7 @@ function ProductDetail() {
                 </select>
               </div>
               <label className="text-xs font-medium">
-                Kategori 2
+                Jenis Item (Kategori 2)
                 <select
                   className="h-10 w-full rounded-lg border px-3 bg-white"
                   value={editFields.itemType ?? product.itemType ?? ""}
@@ -757,14 +758,7 @@ function ProductDetail() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="text-xs font-medium">
-                HS Code (Ekspor / CI)
-                <Input
-                  value={editFields.hsCode ?? product.hsCode ?? ""}
-                  onChange={(e) => setEditFields((current) => ({ ...current, hsCode: e.target.value }))}
-                  placeholder="mis. 1702.90.00"
-                />
-              </label>
+              <HsCodeField value={editFields.hsCode ?? product.hsCode ?? ""} onChange={(hsCode) => setEditFields((current) => ({ ...current, hsCode }))} />
               <label className="text-xs font-medium">
                 Country of Origin
                 <CountrySelect

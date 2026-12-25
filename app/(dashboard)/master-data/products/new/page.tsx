@@ -24,6 +24,7 @@ import { formatNumber } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAlert } from "@/components/shared/global-modal";
 import { CountrySelect } from "@/components/shared/country-select";
+import { HsCodeField } from "@/components/shared/hs-code-field";
 import { ProductUnitFields } from "@/components/shared/product-unit-fields";
 
 const PACKAGING_DEFAULT_SPEC: Record<string, string> = { Box: "1 Gelombang", Sak: "2 Layer", Jerigen: "", Lainnya: "" };
@@ -175,13 +176,13 @@ export default function NewProductPage() {
         category: formData.category,
         itemType: formData.itemType,
         unit: formData.unit,
-        stock: Number(formData.minStock) || 0,
+        stock: isService ? 0 : Number(formData.minStock) || 0,
         costPrice: canShowPrices ? Number(formData.costPrice) || 0 : 0,
         sellingPrice: canShowPrices ? Number(formData.sellingPrice) || 0 : 0,
         currency: formData.currency,
         status: "Active",
         grade: showGrade ? formData.grade || undefined : undefined,
-        safetyStock: Number(formData.minStock) || 0,
+        safetyStock: isService ? 0 : Number(formData.minStock) || 0,
         density: Number(formData.density) > 0 ? Number(formData.density) : undefined,
         purchaseUnit: formData.purchaseUnit.trim() || undefined,
         purchaseUnitSize: formData.purchaseUnit.trim() && Number(formData.purchaseUnitSize) > 0 ? Number(formData.purchaseUnitSize) : undefined,
@@ -205,6 +206,8 @@ export default function NewProductPage() {
     }
   };
 
+  // Jasa tidak punya stok.
+  const isService = formData.itemType === "JS";
   // Grade Mutu hanya relevan untuk gula kelapa (bukan VCO dll).
   const showGrade = /gula|sugar/i.test(`${formData.name} ${formData.category}`);
   const isPackaging = formData.category.toLowerCase().includes("pack") || formData.category.toLowerCase().includes("kemas");
@@ -335,18 +338,19 @@ export default function NewProductPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground">Kategori 2 *</label>
+                <label className="text-xs font-semibold text-foreground">Jenis Item (Kategori 2) *</label>
                 <select
                   value={formData.itemType}
                   onChange={(e) => setFormData({ ...formData, itemType: e.target.value })}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                   required
                 >
-                  <option value="">Pilih Kategori 2...</option>
+                  <option value="">Pilih jenis item...</option>
                   {PRODUCT_ITEM_TYPES.map((t) => (
                     <option key={t.code} value={t.code}>{t.label}</option>
                   ))}
                 </select>
+                <p className="text-[11px] text-muted-foreground">Bukan sub-kategori (sub-kategori diatur di Kelola Kategori). Menentukan bagian tengah kode produk; pilih Jasa untuk layanan.</p>
               </div>
 
               <div className="space-y-2">
@@ -391,14 +395,7 @@ export default function NewProductPage() {
                 </select>
               </div>
               )}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground">HS Code (Ekspor / CI)</label>
-                <Input
-                  value={formData.hsCode}
-                  onChange={(e) => setFormData({ ...formData, hsCode: e.target.value })}
-                  placeholder="mis. 1702.90.00"
-                />
-              </div>
+              <HsCodeField value={formData.hsCode} onChange={(hsCode) => setFormData((cur) => ({ ...cur, hsCode }))} />
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Country of Origin</label>
                 <CountrySelect
@@ -718,7 +715,7 @@ export default function NewProductPage() {
               )}
             </div>
 
-            <div className="space-y-2 max-w-xs">
+            {!isService && <div className="space-y-2 max-w-xs">
               <label className="text-xs font-semibold text-foreground">Safety / Min Stock Alert ({formData.unit})</label>
               <Input
                 type="number"
@@ -730,7 +727,7 @@ export default function NewProductPage() {
                 placeholder="10"
               />
               <p className="text-[11px] text-muted-foreground">Dalam satuan {formData.unit}. Peringatan muncul bila stok di bawah jumlah ini.</p>
-            </div>
+            </div>}
 
             <ProductUnitFields
               unit={formData.unit}

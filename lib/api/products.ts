@@ -8,7 +8,7 @@ export interface ProductItem {
   sku: string;
   name: string;
   category: string;
-  /** Kategori 2: BM | SJ | BJ | BP | KM. */
+  /** Kategori 2: BM | SJ | BJ | BP | KM | JS. */
   itemType?: string;
   itemTypeLabel?: string;
   unit: string;
@@ -50,7 +50,7 @@ export interface CreateProductInput {
   sku?: string;
   name: string;
   category: string;
-  /** Kategori 2: BM | SJ | BJ | BP | KM. Wajib saat membuat produk. */
+  /** Kategori 2: BM | SJ | BJ | BP | KM | JS. Wajib saat membuat produk. */
   itemType?: string;
   unit: string;
   stock: number;
@@ -99,6 +99,7 @@ export const PRODUCT_ITEM_TYPES = [
   { code: "BJ", label: "Barang Jadi" },
   { code: "BP", label: "Bahan Penolong" },
   { code: "KM", label: "Kemasan" },
+  { code: "JS", label: "Jasa" },
 ] as const;
 
 export interface UnitOfMeasureItem {
