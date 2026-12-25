@@ -19,11 +19,11 @@ import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal
 import {
   productsApi,
   isProductActive,
-  uniqueByName, productCategoriesApi,
+  productCategoriesApi,
   unitsOfMeasureApi,
   certificationsApi,
   CertificationItem,
-  PRODUCT_ITEM_TYPES,
+  classify,
 } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { inventoryApi, isWarehouseActive } from "@/lib/api/inventory";
@@ -31,7 +31,8 @@ import { fetchAllPages } from "@/lib/api/pagination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
-import { HsCodeField } from "@/components/shared/hs-code-field";
+import { OptionalField } from "@/components/shared/optional-field";
+import { ClassificationFields } from "@/components/shared/classification-fields";
 import { ProductUnitFields } from "@/components/shared/product-unit-fields";
 
 export default function ProductDetailPage() {
@@ -75,8 +76,9 @@ function ProductDetail() {
     enabled: !!productQuery.data,
   });
   const categoriesQuery = useQuery({
-    queryKey: ["product-categories"],
-    queryFn: async () => uniqueByName((await productCategoriesApi.list()).data || []),
+    // Daftar lengkap (dengan induk) untuk menyusun Kategori 1 / Kategori 2.
+    queryKey: ["product-category-tree"],
+    queryFn: async () => (await productCategoriesApi.list()).data || [],
   });
   const unitsQuery = useQuery({
     queryKey: ["units-of-measure"],
@@ -100,7 +102,8 @@ function ProductDetail() {
       sku: string;
       barcode: string;
       category: string;
-      itemType: string;
+      subCategory: string;
+      productType: "barang" | "jasa";
       unit: string;
       density: number;
       purchaseUnit: string;
@@ -168,7 +171,6 @@ function ProductDetail() {
     setEditFields({
       sku: product.sku,
       barcode: product.barcode || "",
-      category: product.category,
       unit: product.unit,
       density: product.density || 0,
       purchaseUnit: product.purchaseUnit || "",
@@ -252,7 +254,6 @@ function ProductDetail() {
         grade: editGrade || undefined,
         certifications: certificationsStr || undefined,
         ...editFields,
-        itemType: editFields.itemType || undefined,
       });
       queryClient.setQueryData(["product", productId], response.data);
       setIsEditOpen(false);
@@ -286,6 +287,8 @@ function ProductDetail() {
     .map((c) => c.trim())
     .filter(Boolean);
 
+  const classified = classify(categoriesQuery.data ?? [], product.category, product.subCategory);
+
   // Grade Mutu hanya relevan untuk gula kelapa; tetap tampil bila produk sudah punya grade.
   const showGrade =
     !!product?.grade || /gula|sugar/i.test(`${editName ?? product?.name ?? ""} ${editFields.category || product?.category || ""}`);
@@ -305,7 +308,7 @@ function ProductDetail() {
 
       <PageHeader
         title={product.name}
-        description={`SKU: ${product.sku} • Barcode: ${product.barcode || "—"} • Kategori: ${product.category} • Satuan: ${product.unit}${
+        description={`SKU: ${product.sku} • Barcode: ${product.barcode || "—"} • Jenis: ${product.productType === "jasa" ? "Jasa" : "Barang"} • Kategori: ${[classified.category, classified.subCategory].filter(Boolean).join(" › ")} • Satuan: ${product.unit}${
           product.grade ? ` • Grade: ${product.grade}` : ""
         }${product.currency ? ` • Mata Uang: ${product.currency}` : ""}`}
       >
@@ -621,57 +624,33 @@ function ProductDetail() {
                 <Input value={product.sku} readOnly disabled className="font-mono" />
                 <span className="text-[10px] text-muted-foreground">Dibuat otomatis, tidak dapat diubah.</span>
               </label>
-              <label className="text-xs font-medium">
-                Barcode
-                <Input
-                  value={editFields.barcode ?? product.barcode ?? ""}
-                  onChange={(e) => setEditFields((current) => ({ ...current, barcode: e.target.value }))}
-                  maxLength={100}
+              <OptionalField labelClassName="font-medium" label="Barcode" maxLength={100} value={editFields.barcode ?? product.barcode ?? ""} onChange={(barcode) => setEditFields((current) => ({ ...current, barcode }))} />
+              <div className="sm:col-span-2">
+                <ClassificationFields
+                  categories={categoriesQuery.data ?? []}
+                  loading={categoriesQuery.isPending}
+                  // Produk lama tanpa Kategori 2 tetap bisa diedit selama kategorinya tidak diubah.
+                  requireSubCategory={editFields.category !== undefined}
+                  value={{
+                    productType: editFields.productType ?? product.productType ?? "barang",
+                    category: editFields.category ?? classified.category,
+                    subCategory: editFields.subCategory ?? classified.subCategory,
+                  }}
+                  onChange={(patch) =>
+                    setEditFields((current) => ({
+                      ...current,
+                      ...(patch.productType ? { productType: patch.productType } : {}),
+                      // Kategori 1 dan 2 selalu dikirim berpasangan.
+                      ...(patch.category !== undefined || patch.subCategory !== undefined
+                        ? {
+                            category: patch.category ?? current.category ?? classified.category,
+                            subCategory: patch.subCategory ?? current.subCategory ?? classified.subCategory,
+                          }
+                        : {}),
+                    }))
+                  }
                 />
-              </label>
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium">Kategori *</label>
-                  <Link
-                    href="/master-data/categories-units"
-                    target="_blank"
-                    className="text-[10px] text-brand-primary hover:underline"
-                  >
-                    + Kelola
-                  </Link>
-                </div>
-                <select
-                  className="h-10 w-full rounded-lg border px-3 bg-white text-xs"
-                  value={editFields.category ?? product.category}
-                  onChange={(e) => setEditFields((current) => ({ ...current, category: e.target.value }))}
-                  required
-                  disabled={categoriesQuery.isPending}
-                >
-                  {product.category && (
-                    <option value={product.category}>{product.category}</option>
-                  )}
-                  {categoriesQuery.data
-                    ?.filter((item) => item.name !== product.category)
-                    .map((item) => (
-                      <option key={item.id} value={item.name}>
-                        {item.path ?? item.name}
-                      </option>
-                    ))}
-                </select>
               </div>
-              <label className="text-xs font-medium">
-                Jenis Item (Kategori 2)
-                <select
-                  className="h-10 w-full rounded-lg border px-3 bg-white"
-                  value={editFields.itemType ?? product.itemType ?? ""}
-                  onChange={(e) => setEditFields((current) => ({ ...current, itemType: e.target.value }))}
-                >
-                  <option value="">—</option>
-                  {PRODUCT_ITEM_TYPES.map((t) => (
-                    <option key={t.code} value={t.code}>{t.label}</option>
-                  ))}
-                </select>
-              </label>
               <label className="text-xs font-medium">
                 UoM / Satuan *
                 <select
@@ -758,7 +737,7 @@ function ProductDetail() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <HsCodeField value={editFields.hsCode ?? product.hsCode ?? ""} onChange={(hsCode) => setEditFields((current) => ({ ...current, hsCode }))} />
+              <OptionalField labelClassName="font-medium" label="HS Code (Ekspor / CI)" placeholder="mis. 1702.90.00" value={editFields.hsCode ?? product.hsCode ?? ""} onChange={(hsCode) => setEditFields((current) => ({ ...current, hsCode }))} />
               <label className="text-xs font-medium">
                 Country of Origin
                 <CountrySelect

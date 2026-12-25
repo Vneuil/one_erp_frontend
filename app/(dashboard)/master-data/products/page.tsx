@@ -32,6 +32,8 @@ interface Product {
   grade?: string;
   safetyStock?: number;
   organicType?: string;
+  subCategory?: string;
+  productType?: string;
   certifications?: string;
   dimensionLength?: number;
   dimensionWidth?: number;
@@ -84,7 +86,7 @@ export default function ProductsPage() {
     else if (statusFilter === "inactive") list = list.filter((p) => !isProductActive(p));
 
     if (categoryFilter !== "all") {
-      list = list.filter((p) => (p.category || "").toLowerCase() === categoryFilter.toLowerCase());
+      list = list.filter((p) => [p.category, p.subCategory].some((n) => (n || "").toLowerCase() === categoryFilter.toLowerCase()));
     }
     return list;
   }, [products, statusFilter, categoryFilter]);
@@ -181,6 +183,9 @@ export default function ProductsPage() {
         <div>
           <div className="flex items-center gap-1.5 flex-wrap">
             <p className="font-semibold text-xs text-foreground">{item.name}</p>
+            {item.productType === "jasa" && (
+              <span className="px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 text-[10px] font-bold">Jasa</span>
+            )}
             {item.grade && (
               <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">
                 Grade {item.grade}
@@ -208,7 +213,7 @@ export default function ProductsPage() {
               </span>
             )}
           </div>
-          <span className="text-[11px] text-muted-foreground">{item.category}</span>
+          <span className="text-[11px] text-muted-foreground">{[item.category, item.subCategory].filter(Boolean).join(" › ")}</span>
           {item.dimensionLength || item.dimensionWidth || item.dimensionHeight ? (
             <span className="text-[10px] text-muted-foreground ml-2">
               ({item.dimensionLength || 0}×{item.dimensionWidth || 0}×{item.dimensionHeight || 0} cm)
@@ -394,7 +399,7 @@ export default function ProductsPage() {
             >
               <option value="all">Semua Kategori</option>
               {categories.map((c) => {
-                const count = products.filter((p) => (p.category || "").toLowerCase() === c.name.toLowerCase()).length;
+                const count = products.filter((p) => [p.category, p.subCategory].some((n) => (n || "").toLowerCase() === c.name.toLowerCase())).length;
                 return (
                   <option key={c.id} value={c.name}>
                     {c.name} ({count})
@@ -418,7 +423,7 @@ export default function ProductsPage() {
         data={displayedProducts}
         isLoading={isLoading}
         searchKey="name"
-        searchKeys={["name", "sku", "category", "grade"]}
+        searchKeys={["name", "sku", "category", "subCategory", "grade"]}
         searchPlaceholder="Search by name, category, or SKU..."
       />
     </div>

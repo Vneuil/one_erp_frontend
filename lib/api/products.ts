@@ -4,11 +4,14 @@ import { TenantItem } from "./tenants";
 export interface ProductItem {
   barcode?: string;
   id: string;
-  /** Dibuat otomatis oleh sistem: <Kategori>-<Kategori 2>-<yyyymmdd>-<5 digit>. */
+  /** Dibuat otomatis oleh sistem: <Kategori>-<Kategori 2, bila ada>-<yyyymmdd>-<5 digit>. */
   sku: string;
   name: string;
   category: string;
-  /** Kategori 2: BM | SJ | BJ | BP | KM | JS. */
+  /** Kategori 2: sub kategori dari `category`. */
+  subCategory?: string;
+  productType?: ProductType;
+  /** Kategori 2 lama (BM, SJ, ...), hanya ada di produk lama. */
   itemType?: string;
   itemTypeLabel?: string;
   unit: string;
@@ -50,8 +53,9 @@ export interface CreateProductInput {
   sku?: string;
   name: string;
   category: string;
-  /** Kategori 2: BM | SJ | BJ | BP | KM | JS. Wajib saat membuat produk. */
-  itemType?: string;
+  /** Kategori 2: wajib bila kategori punya sub kategori. */
+  subCategory?: string;
+  productType?: ProductType;
   unit: string;
   stock: number;
   costPrice: number;
@@ -92,15 +96,39 @@ export interface ProductCategoryItem {
   path?: string;
 }
 
-/** Pilihan dropdown Kategori 2 (bagian tengah kode produk). */
-export const PRODUCT_ITEM_TYPES = [
-  { code: "BM", label: "Bahan Mentah" },
-  { code: "SJ", label: "Setengah Jadi" },
-  { code: "BJ", label: "Barang Jadi" },
-  { code: "BP", label: "Bahan Penolong" },
-  { code: "KM", label: "Kemasan" },
-  { code: "JS", label: "Jasa" },
-] as const;
+export type ProductType = "barang" | "jasa";
+
+/** Kategori 1: kategori tanpa induk. */
+export function rootCategories(categories: ProductCategoryItem[]): ProductCategoryItem[] {
+  return uniqueByName(categories.filter((c) => !c.parentId));
+}
+
+/** Pilihan Kategori 2: semua turunan kategori bernama `parent`; turunan tingkat 3 ditulis "Anak > Cucu". */
+export function subCategoriesOf(categories: ProductCategoryItem[], parent: string): { name: string; label: string }[] {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const found = new Map<string, { name: string; label: string }>();
+  const walk = (parentId: string, prefix: string) => {
+    for (const c of categories.filter((item) => item.parentId === parentId)) {
+      const label = prefix + c.name;
+      if (!found.has(c.name.toLowerCase())) found.set(c.name.toLowerCase(), { name: c.name, label });
+      walk(c.id, `${label} > `);
+    }
+  };
+  categories.filter((c) => same(c.name, parent)).forEach((c) => walk(c.id, ""));
+  return Array.from(found.values());
+}
+
+/**
+ * Pasangan Kategori 1 / Kategori 2 untuk ditampilkan. Produk lama bisa menyimpan nama
+ * sub kategori sebagai kategorinya; itu dipecah ke kategori induk teratasnya.
+ */
+export function classify(categories: ProductCategoryItem[], category: string, subCategory = ""): { category: string; subCategory: string } {
+  const matches = categories.filter((c) => c.name.toLowerCase() === category.toLowerCase());
+  if (subCategory || !matches.length || matches.some((c) => !c.parentId)) return { category, subCategory };
+  let top = matches[0];
+  for (let parent = top; parent; parent = categories.find((c) => c.id === parent.parentId)!) top = parent;
+  return { category: top.name, subCategory: matches[0].name };
+}
 
 export interface UnitOfMeasureItem {
   id: string;
