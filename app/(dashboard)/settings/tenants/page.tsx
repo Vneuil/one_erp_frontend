@@ -62,6 +62,15 @@ export default function TenantsSettingsPage() {
     }
   };
 
+  const handleSetDefault = async (tenantId: string) => {
+    try {
+      await tenantsApi.setDefault(tenantId);
+      fetchTenants();
+    } catch (err) {
+      await alert(err instanceof Error ? err.message : "Gagal mengubah tenant default");
+    }
+  };
+
   const handleSwitchTenant = async (tenantId: string) => {
     setSwitchingId(tenantId);
     try {
@@ -78,7 +87,7 @@ export default function TenantsSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Tenants / Business Units"
-        description="Kelola cabang, anak usaha, atau brand yang berbagi satu perusahaan (Company) yang sama."
+        description="Kelola cabang, anak usaha, atau brand dalam satu perusahaan. Setelah login Anda masuk ke tenant yang terakhir dipilih, atau ke tenant Default."
       >
         <Button
           variant="gradient"
@@ -121,6 +130,11 @@ export default function TenantsSettingsPage() {
                     className="h-8 text-xs w-full"
                   >
                     {switchingId === t.id ? "Berpindah..." : "Pindah ke Tenant Ini"}
+                  </Button>
+                )}
+                {!t.isDefault && (
+                  <Button variant="ghost" size="sm" onClick={() => handleSetDefault(t.id)} className="h-8 text-xs w-full">
+                    Jadikan Default
                   </Button>
                 )}
               </CardContent>
