@@ -345,7 +345,7 @@ export interface StockAging {
   note: string;
 }
 
-type Range = { from?: string; to?: string };
+type Range = { from?: string; to?: string; saleType?: string };
 
 export const reportsApi = {
   salesSummary: async (p?: Range): Promise<ApiResponse<SalesSummary>> => apiClient<SalesSummary>("/reports/sales/summary", { params: p }),

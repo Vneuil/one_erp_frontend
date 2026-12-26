@@ -11,6 +11,7 @@ export interface ResolvedBankAccount extends BankAccountItem {
 export function useCompanyPrintAssets() {
   const [company, setCompany] = React.useState<CompanyProfile | null>(null);
   const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
+  const [companySignatureUrl, setCompanySignatureUrl] = React.useState<string | null>("/signature-steven.png");
   const [bankAccounts, setBankAccounts] = React.useState<ResolvedBankAccount[]>([]);
   const [loading, setLoading] = React.useState(true);
 
@@ -46,10 +47,14 @@ export function useCompanyPrintAssets() {
         }));
         setBankAccounts(merged);
 
-        const lUrl = comp?.logoKey ? await companiesApi.fetchLogoBlobUrl() : null;
+        const [lUrl, sUrl] = await Promise.all([
+          comp?.logoKey ? companiesApi.fetchLogoBlobUrl().catch(() => null) : Promise.resolve(null),
+          comp?.signatureKey ? companiesApi.fetchSignatureBlobUrl().catch(() => null) : Promise.resolve(null),
+        ]);
 
         if (!mounted) {
           if (lUrl) URL.revokeObjectURL(lUrl);
+          if (sUrl) URL.revokeObjectURL(sUrl);
           return;
         }
         if (lUrl) {
@@ -57,6 +62,13 @@ export function useCompanyPrintAssets() {
           setLogoUrl(lUrl);
         } else {
           setLogoUrl(null);
+        }
+        if (sUrl) {
+          createdUrls.push(sUrl);
+          setCompanySignatureUrl(sUrl);
+        } else {
+          // Default official signature asset for Ko Steven (S3-16)
+          setCompanySignatureUrl("/signature-steven.png");
         }
       } finally {
         if (mounted) setLoading(false);
@@ -101,9 +113,20 @@ export function useCompanyPrintAssets() {
     [bankAccounts, company?.defaultBankAccountId]
   );
 
+  const companySigner = React.useMemo(
+    () => ({
+      name: company?.signerName?.trim() || "Steven Santoso",
+      title: company?.signerTitle?.trim() || "Director",
+      signatureUrl: companySignatureUrl,
+    }),
+    [company?.signerName, company?.signerTitle, companySignatureUrl]
+  );
+
   return {
     company,
     logoUrl,
+    companySignatureUrl,
+    companySigner,
     bankAccounts,
     resolveBankAccount,
     loading,

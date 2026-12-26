@@ -85,6 +85,15 @@ export default function DashboardLayout({
             isCollapsed ? "lg:pl-20" : "lg:pl-64"
           )}
         >
+          {process.env.NEXT_PUBLIC_APP_ENV &&
+            process.env.NEXT_PUBLIC_APP_ENV !== "production" && (
+              <div
+                role="status"
+                className="w-full bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-950 print:hidden"
+              >
+                LINGKUNGAN {process.env.NEXT_PUBLIC_APP_ENV.toUpperCase()} / UAT — Data uji coba terpisah dari Production
+              </div>
+            )}
           <Header />
           <main className="flex-1 w-full max-w-7xl mx-auto min-w-0 px-[var(--erp-page-px)] py-[var(--erp-page-py)] pb-[calc(var(--erp-bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] lg:pb-8">
             {children}

@@ -18,11 +18,12 @@ export default function SalesReportsPage() {
   const [tab, setTab] = React.useState<Tab>("summary");
   const [from, setFrom] = React.useState(monthStart());
   const [to, setTo] = React.useState(today());
+  const [saleType, setSaleType] = React.useState<"" | "local" | "export">("");
   const [dailyMetric, setDailyMetric] = React.useState<"quantity" | "revenue">("quantity");
   const [rankBy, setRankBy] = React.useState<"product" | "customer">("product");
   const [rankMetric, setRankMetric] = React.useState<"revenue" | "quantity">("revenue");
-  const range = `${from}|${to}`;
-  const p = { from, to };
+  const range = `${from}|${to}|${saleType}`;
+  const p = { from, to, saleType: saleType || undefined };
 
   const summary = useReport(`s|${range}`, () => reportsApi.salesSummary(p).then((r) => r.data), tab === "summary");
   const products = useReport(`p|${range}`, () => reportsApi.salesByProduct(p).then((r) => r.data), tab === "product" || (tab === "ranking" && rankBy === "product"));
@@ -71,7 +72,21 @@ export default function SalesReportsPage() {
         <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => window.print()}>Cetak</Button>
       </PageHeader>
 
-      <RangeFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
+      <div className="flex flex-wrap items-end gap-3">
+        <RangeFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
+        <label className="flex flex-col gap-1 text-xs font-semibold print:hidden">
+          Jenis Penjualan
+          <select
+            value={saleType}
+            onChange={(e) => setSaleType(e.target.value as "" | "local" | "export")}
+            className={`${selectCls} w-44`}
+          >
+            <option value="">Semua (Lokal &amp; Ekspor)</option>
+            <option value="local">Lokal</option>
+            <option value="export">Ekspor</option>
+          </select>
+        </label>
+      </div>
       <Tabs value={tab} onChange={setTab} tabs={TABS} />
       <ReportState loading={active.loading} error={active.error} />
 

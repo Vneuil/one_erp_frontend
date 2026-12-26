@@ -44,6 +44,7 @@ interface FormState {
   countryName: string;
   currencyId: string;
   currencyCode: string;
+  saleType: "local" | "export";
   cityId: string;
   province: string;
   postalCode: string;
@@ -75,6 +76,7 @@ const emptyForm = (): FormState => ({
   countryName: "",
   currencyId: "",
   currencyCode: "",
+  saleType: "local",
   cityId: "",
   province: "",
   postalCode: "",
@@ -104,6 +106,7 @@ const fromItem = (c: CustomerItem): FormState => ({
   countryName: c.countryName || "",
   currencyId: c.currencyId || "",
   currencyCode: c.currencyCode || "",
+  saleType: c.saleType === "export" ? "export" : "local",
   cityId: c.cityId || "",
   province: c.province || "",
   postalCode: c.postalCode || "",
@@ -242,6 +245,7 @@ export default function CustomersPage() {
       countryName: form.countryName,
       currencyId: form.currencyId || (editingId ? NIL_UUID : undefined),
       currencyCode: form.currencyCode,
+      saleType: form.saleType,
       province: form.province,
       postalCode: form.postalCode,
       npwp: form.npwp,
@@ -393,15 +397,27 @@ export default function CustomersPage() {
     },
     {
       key: "currencyCode",
-      header: "Mata Uang",
-      render: (c) =>
-        c.currencyCode ? (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-brand-tint text-brand-primary">
-            {c.currencyCode}
+      header: "Mata Uang / Jenis",
+      render: (c) => (
+        <div className="flex flex-col items-start gap-1">
+          {c.currencyCode ? (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-brand-tint text-brand-primary">
+              {c.currencyCode}
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">-</span>
+          )}
+          <span
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+              c.saleType === "export"
+                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+            }`}
+          >
+            {c.saleType === "export" ? "Ekspor" : "Lokal"}
           </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">-</span>
-        ),
+        </div>
+      ),
     },
     {
       key: "shipping",
@@ -599,6 +615,9 @@ export default function CustomersPage() {
                       const co = countries.find((x) => x.id === e.target.value);
                       // A city only makes sense inside its own country, so changing country clears it.
                       // Default currency follows the selected country's mapped currency.
+                      const isForeign =
+                        Boolean(co?.currencyCode && co.currencyCode.toUpperCase() !== "IDR") ||
+                        Boolean(co?.name && !co.name.toLowerCase().includes("indonesia"));
                       set({
                         countryId: e.target.value,
                         countryName: co ? co.name : "",
@@ -606,6 +625,7 @@ export default function CustomersPage() {
                         city: "",
                         currencyId: co?.currencyId || "",
                         currencyCode: co?.currencyCode || "",
+                        ...(co ? { saleType: isForeign ? "export" : "local" } : {}),
                       });
                     }}
                   >
@@ -660,41 +680,57 @@ export default function CustomersPage() {
                 </div>
               </Field>
             </div>
-            <Field label="Default Mata Uang" hint="otomatis dari negara">
-              <select
-                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
-                value={form.currencyId || (form.currencyCode ? `__code:${form.currencyCode}` : "")}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (!val) {
-                    set({ currencyId: "", currencyCode: "" });
-                    return;
-                  }
-                  if (val.startsWith("__code:")) {
-                    return;
-                  }
-                  const cur = currencies.find((x) => x.id === val);
-                  set({ currencyId: val, currencyCode: cur ? cur.code : "" });
-                }}
-              >
-                <option value="">-- Ikuti Default Perusahaan / Negara --</option>
-                {!form.currencyId && form.currencyCode && (
-                  <option value={`__code:${form.currencyCode}`}>{form.currencyCode}</option>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Default Mata Uang" hint="otomatis dari negara">
+                <select
+                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
+                  value={form.currencyId || (form.currencyCode ? `__code:${form.currencyCode}` : "")}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) {
+                      set({ currencyId: "", currencyCode: "" });
+                      return;
+                    }
+                    if (val.startsWith("__code:")) {
+                      return;
+                    }
+                    const cur = currencies.find((x) => x.id === val);
+                    set({
+                      currencyId: val,
+                      currencyCode: cur ? cur.code : "",
+                      ...(cur ? { saleType: cur.code.toUpperCase() !== "IDR" ? "export" : "local" } : {}),
+                    });
+                  }}
+                >
+                  <option value="">-- Ikuti Default Perusahaan / Negara --</option>
+                  {!form.currencyId && form.currencyCode && (
+                    <option value={`__code:${form.currencyCode}`}>{form.currencyCode}</option>
+                  )}
+                  {currencies
+                    .filter((cur) => cur.isActive !== false)
+                    .map((cur) => (
+                      <option key={cur.id} value={cur.id}>
+                        {cur.code} — {cur.name}{cur.symbol ? ` (${cur.symbol})` : ""}
+                      </option>
+                    ))}
+                </select>
+                {form.countryId && !countries.find((co) => co.id === form.countryId)?.currencyId && (
+                  <p className="text-[10px] text-amber-700 mt-0.5">
+                    Negara ini belum dihubungkan ke mata uang. Atur melalui tombol Kelola Daftar Negara.
+                  </p>
                 )}
-                {currencies
-                  .filter((cur) => cur.isActive !== false)
-                  .map((cur) => (
-                    <option key={cur.id} value={cur.id}>
-                      {cur.code} — {cur.name}{cur.symbol ? ` (${cur.symbol})` : ""}
-                    </option>
-                  ))}
-              </select>
-              {form.countryId && !countries.find((co) => co.id === form.countryId)?.currencyId && (
-                <p className="text-[10px] text-amber-700 mt-0.5">
-                  Negara ini belum dihubungkan ke mata uang. Atur melalui tombol Kelola Daftar Negara.
-                </p>
-              )}
-            </Field>
+              </Field>
+              <Field label="Kategori Penjualan" hint="default PPN Lokal / Ekspor">
+                <select
+                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
+                  value={form.saleType}
+                  onChange={(e) => set({ saleType: e.target.value === "export" ? "export" : "local" })}
+                >
+                  <option value="local">Lokal (PPN aktif default)</option>
+                  <option value="export">Ekspor (bebas PPN default)</option>
+                </select>
+              </Field>
+            </div>
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 space-y-2.5">
               <button
                 type="button"

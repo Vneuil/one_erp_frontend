@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Printer, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InvoiceItem, SalesOrderItem, salesApi } from "@/lib/api/sales";
 import { CustomerItem, customersApi } from "@/lib/api/customers";
@@ -20,6 +21,7 @@ export default function SalesInvoicePrintPage() {
   const {
     company,
     logoUrl,
+    companySigner,
     bankAccounts,
     resolveBankAccount,
     loading: assetsLoading,
@@ -34,6 +36,7 @@ export default function SalesInvoicePrintPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [selectedBankId, setSelectedBankId] = React.useState<string>("");
   const [showSignature, setShowSignature] = React.useState(true);
+  const [showMeteraiBox, setShowMeteraiBox] = React.useState<boolean | undefined>(undefined);
   const printDocRef = React.useRef<HTMLDivElement>(null);
 
   const { signers } = useDocumentSignatures({
@@ -183,8 +186,24 @@ export default function SalesInvoicePrintPage() {
               onChange={(e) => setShowSignature(e.target.checked)}
               className="rounded border-slate-300"
             />
-            Tampilkan Tanda Tangan
+            Tanda Tangan
           </label>
+
+          <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700 select-none">
+            <input
+              type="checkbox"
+              checked={showMeteraiBox ?? (invoice.saleType !== "export" && (invoice.currency || "IDR").toUpperCase() === "IDR" && (invoice.totalAmount || 0) >= 5_000_000)}
+              onChange={(e) => setShowMeteraiBox(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Kotak Meterai
+          </label>
+
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href={`/sales/invoices/${invoice.id}/print-package`}>
+              <PackageCheck className="h-3.5 w-3.5" /> Print 1 Paket
+            </Link>
+          </Button>
 
           <Button
             variant="gradient"
@@ -213,12 +232,14 @@ export default function SalesInvoicePrintPage() {
             company={company}
             logoUrl={logoUrl}
             signers={signers}
+            companySigner={companySigner}
             customer={customer}
             salesOrder={salesOrder}
             products={products}
             bankAccount={resolvedBank}
             shippingCourier={resolvedCourier}
             showSignature={showSignature}
+            showMeteraiBox={showMeteraiBox}
           />
         </div>
       </div>

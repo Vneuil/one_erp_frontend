@@ -545,7 +545,6 @@ export default function MasterCashBankAccountsPage() {
                   <Input
                     type="number"
                     step={currency === "IDR" ? "1" : "0.01"}
-                    disabled={!!editing?.hasTransactions}
                     value={openingAmount || ""}
                     onChange={(e) => setOpeningAmount(parseFloat(e.target.value) || 0)}
                   />
@@ -556,7 +555,6 @@ export default function MasterCashBankAccountsPage() {
                     <Input
                       type="number"
                       step="0.01"
-                      disabled={!!editing?.hasTransactions}
                       value={openingRate || ""}
                       onChange={(e) => setOpeningRate(parseFloat(e.target.value) || 0)}
                     />
@@ -566,12 +564,16 @@ export default function MasterCashBankAccountsPage() {
                   <label className="mb-1 block text-[11px] text-muted-foreground">Tgl Cut-Off</label>
                   <Input
                     type="date"
-                    disabled={!!editing?.hasTransactions}
                     value={openingDate}
                     onChange={(e) => setOpeningDate(e.target.value)}
                   />
                 </div>
               </div>
+              {editing?.hasTransactions && (
+                <p className="mt-1.5 text-[11px] text-amber-700">
+                  Catatan: Rekening sudah memiliki transaksi. Mengubah saldo awal akan otomatis menyesuaikan jurnal Saldo Awal (OB).
+                </p>
+              )}
             </div>
 
             <label className="flex items-center gap-2 font-medium">

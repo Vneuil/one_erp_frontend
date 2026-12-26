@@ -19,7 +19,8 @@ import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { BankAccountOptionItem } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
-import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
+import { ProcurementDocumentSet } from "@/components/procurement/procurement-document-set";
+import { InvoiceAdjustments, noAdjustments, adjustmentPayload, previewInvoiceAmounts } from "@/lib/utils/invoice-amounts";
 import { procurementApi, PurchaseInvoiceItem, PurchaseInvoicePaymentItem, PurchaseOrderItem } from "@/lib/api/procurement";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
@@ -50,6 +51,10 @@ export default function PurchaseInvoicesPage() {
   const [supplierId, setSupplierId] = React.useState("");
   const [purchaseOrderId, setPurchaseOrderId] = React.useState("");
   const [dueDate, setDueDate] = React.useState("");
+  const [supplierInvoiceNumber, setSupplierInvoiceNumber] = React.useState("");
+  const [supplierSoNumber, setSupplierSoNumber] = React.useState("");
+  const [pphType, setPphType] = React.useState("");
+  const [pphRate, setPphRate] = React.useState(0);
   const [totalAmount, setTotalAmount] = React.useState(0);
   const [adjust, setAdjust] = React.useState<InvoiceAdjustments>(noAdjustments);
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -179,6 +184,10 @@ export default function PurchaseInvoicesPage() {
     setPaymentTermId("");
     setPaymentTerm("");
     setDueDate("");
+    setSupplierInvoiceNumber("");
+    setSupplierSoNumber("");
+    setPphType("");
+    setPphRate(0);
     setTotalAmount(0);
     setAdjust(noAdjustments);
     setFormError(null);
@@ -191,6 +200,10 @@ export default function PurchaseInvoicesPage() {
     setPaymentTermId(inv.paymentTermId || "");
     setPaymentTerm(inv.paymentTerm || "");
     setDueDate(inv.dueDate || "");
+    setSupplierInvoiceNumber(inv.supplierInvoiceNumber || "");
+    setSupplierSoNumber(inv.supplierSoNumber || "");
+    setPphType(inv.pphType || "");
+    setPphRate(inv.pphRate || 0);
     setTotalAmount(inv.subtotal && inv.subtotal > 0 ? inv.subtotal : inv.totalAmount);
     setAdjust({
       ...noAdjustments,
@@ -216,6 +229,10 @@ export default function PurchaseInvoicesPage() {
         paymentTermId: paymentTermId || undefined,
         paymentTerm: paymentTerm || undefined,
         purchaseOrderId: purchaseOrderId || null,
+        supplierInvoiceNumber: supplierInvoiceNumber.trim() || undefined,
+        supplierSoNumber: supplierSoNumber.trim() || undefined,
+        pphType: pphType || undefined,
+        pphRate: pphType ? pphRate : undefined,
         dueDate,
         totalAmount,
         ...adjustmentPayload(adjust),
@@ -394,9 +411,15 @@ export default function PurchaseInvoicesPage() {
   const columns: Column<PurchaseInvoiceItem>[] = [
     {
       key: "invoiceNumber",
-      header: "No. Faktur Vendor",
+      header: "No. Faktur Internal",
       sortable: true,
-      render: (vi) => <span className="font-mono text-xs font-bold text-brand-primary">{vi.invoiceNumber}</span>,
+      render: (vi) => (
+        <div>
+          <span className="font-mono text-xs font-bold text-brand-primary">{vi.invoiceNumber}</span>
+          {vi.supplierInvoiceNumber && <div className="font-mono text-[10px] text-muted-foreground">Inv Sup: {vi.supplierInvoiceNumber}</div>}
+          {vi.supplierSoNumber && <div className="font-mono text-[10px] text-muted-foreground">SO Sup: {vi.supplierSoNumber}</div>}
+        </div>
+      ),
     },
     {
       key: "purchaseOrderNumber",
@@ -432,6 +455,20 @@ export default function PurchaseInvoicesPage() {
       align: "right",
       render: (inv) =>
         inv.vatAmount ? <MoneyDisplay amount={inv.vatAmount} className="text-xs" /> : <span className="text-xs text-muted-foreground">-</span>,
+    },
+    {
+      key: "pphAmount",
+      header: "PPh",
+      align: "right",
+      render: (inv) =>
+        inv.pphAmount ? (
+          <div className="text-right">
+            <MoneyDisplay amount={inv.pphAmount} className="text-xs font-medium text-amber-700" />
+            <div className="text-[10px] text-muted-foreground">{inv.pphType === "pph21_commission" ? "PPh 21" : inv.pphType === "pph22" ? "PPh 22" : "PPh 23"} ({inv.pphRate}%)</div>
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">-</span>
+        ),
     },
     {
       key: "outstanding",
@@ -649,7 +686,56 @@ export default function PurchaseInvoicesPage() {
                 <Input type="number" value={totalAmount} onChange={(e) => setTotalAmount(Number(e.target.value))} required />
               </div>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
+                <Input value={supplierInvoiceNumber} onChange={(e) => setSupplierInvoiceNumber(e.target.value)} placeholder="Untuk cross-check..." />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
+                <Input value={supplierSoNumber} onChange={(e) => setSupplierSoNumber(e.target.value)} placeholder="Jika ada..." />
+              </div>
+            </div>
             <InvoiceAdjustmentsFields subtotal={totalAmount} value={adjust} onChange={setAdjust} additionalLabel="Ongkir / biaya masuk" vatKind="input" />
+            <div className="rounded-lg border border-border bg-slate-50 p-3 space-y-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-foreground mb-1">Potongan PPh (opsional)</label>
+                  <select
+                    value={pphType}
+                    onChange={(e) => {
+                      const t = e.target.value;
+                      setPphType(t);
+                      setPphRate(t === "pph21_commission" ? 5 : t === "pph22" ? 1.5 : t === "pph23" ? 2 : 0);
+                    }}
+                    className="flex h-8 w-full rounded-md border border-input bg-white px-2 text-xs"
+                  >
+                    <option value="">Tanpa PPh</option>
+                    <option value="pph21_commission">PPh 21 Komisi ((Total ÷ 2) × 5%)</option>
+                    <option value="pph22">PPh 22 (default 1.5%)</option>
+                    <option value="pph23">PPh 23 (default 2%)</option>
+                  </select>
+                </div>
+                {pphType && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-foreground mb-1">Tarif (%)</label>
+                    <Input type="number" min={0} step="0.01" value={pphRate || ""} onChange={(e) => setPphRate(Number(e.target.value) || 0)} className="h-8 text-xs" />
+                  </div>
+                )}
+              </div>
+              {pphType && (() => {
+                const prev = previewInvoiceAmounts(totalAmount, adjust);
+                const base = pphType === "pph21_commission" ? prev.total / 2 : (prev.taxBase || prev.total);
+                const pphAmt = Math.round(((base * pphRate) / 100) * 100) / 100;
+                const net = Math.max(0, prev.total - pphAmt);
+                return (
+                  <div className="flex flex-wrap justify-between gap-2 pt-1 border-t border-border text-[11px]">
+                    <span>DPP PPh: <MoneyDisplay amount={base} /> · Potongan PPh: <strong className="text-amber-700"><MoneyDisplay amount={pphAmt} /></strong></span>
+                    <span>Hutang Bersih: <strong className="text-foreground"><MoneyDisplay amount={net} /></strong></span>
+                  </div>
+                );
+              })()}
+            </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
             <GlobalModalFooter>
               <Button type="submit" variant="gradient" className="text-xs font-semibold">
@@ -702,6 +788,7 @@ export default function PurchaseInvoicesPage() {
               rejectionReason={selectedInv.rejectionReason}
               onRequestLoaded={setActiveApproval}
             />
+            <ProcurementDocumentSet entityType="purchase_invoice" entityId={selectedInv.id} compact />
             <GlobalModalFooter className="gap-2">
               <Button variant="outline" size="sm" onClick={() => setSelectedInv(null)}>
                 Tutup

@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
+import { JournalEntryDetailModal } from "@/components/finance/journal-entry-detail-modal";
 import { financeApi, AccountItem, GeneralLedgerReport } from "@/lib/api/finance";
 import { downloadCsv } from "@/lib/utils/csv";
 import { exportGeneralLedgerToExcel } from "@/lib/utils/export-finance-excel";
@@ -26,6 +27,7 @@ function GeneralLedgerInner() {
   const [from, setFrom] = React.useState(searchParams.get("from") || monthStart());
   const [to, setTo] = React.useState(searchParams.get("to") || today());
   const [accountsError, setAccountsError] = React.useState<string | null>(null);
+  const [selectedEntryId, setSelectedEntryId] = React.useState<string | null>(null);
 
   const key = `${accountId}|${cashBankAccountId}|${partyType}|${from}|${to}`;
   const [result, setResult] = React.useState<{ key: string; data: GeneralLedgerReport | null; error: string | null } | null>(null);
@@ -212,6 +214,7 @@ function GeneralLedgerInner() {
                     <tr>
                       <th className={`${th} erp-col-sticky`}>Tanggal</th>
                       <th className={th}>No. Jurnal</th>
+                      <th className={th}>No. Bukti</th>
                       <th className={th}>Pihak</th>
                       <th className={th}>Keterangan</th>
                       {showFC && (
@@ -228,7 +231,7 @@ function GeneralLedgerInner() {
                   </thead>
                   <tbody>
                     <tr className="bg-slate-50/70 font-medium">
-                      <td className={td} colSpan={4}>
+                      <td className={td} colSpan={5}>
                         Saldo awal sebelum {from}
                       </td>
                       {showFC && (
@@ -247,9 +250,15 @@ function GeneralLedgerInner() {
                       </td>
                     </tr>
                     {a.lines.map((l, i) => (
-                      <tr key={i} className="border-t border-border/60">
+                      <tr
+                        key={i}
+                        className={`border-t border-border/60 ${l.journalEntryId ? "cursor-pointer hover:bg-blue-50/60" : ""}`}
+                        onClick={() => l.journalEntryId && setSelectedEntryId(l.journalEntryId)}
+                        title={l.journalEntryId ? "Klik untuk melihat detail Jurnal Umum" : undefined}
+                      >
                         <td className={td}>{l.date}</td>
-                        <td className={`${td} font-mono font-bold text-brand-primary`}>{l.entryNumber}</td>
+                        <td className={`${td} font-mono font-bold text-brand-primary underline-offset-2 hover:underline`}>{l.entryNumber}</td>
+                        <td className={`${td} font-mono text-muted-foreground`}>{l.voucherNumber || "—"}</td>
                         <td className={`${td} text-muted-foreground`}>{l.partyName || "-"}</td>
                         <td className={td}>{l.description || l.memo}</td>
                         {showFC && (
@@ -273,7 +282,7 @@ function GeneralLedgerInner() {
                       </tr>
                     ))}
                     <tr className="border-t-2 border-border bg-slate-50 font-semibold">
-                      <td className={td} colSpan={4}>
+                      <td className={td} colSpan={5}>
                         Total mutasi & saldo akhir
                       </td>
                       {showFC && (
@@ -305,6 +314,12 @@ function GeneralLedgerInner() {
             </Card>
           );
         })}
+      <JournalEntryDetailModal
+        entryId={selectedEntryId}
+        open={!!selectedEntryId}
+        onClose={() => setSelectedEntryId(null)}
+        onUpdated={() => setResult(null)}
+      />
     </div>
   );
 }

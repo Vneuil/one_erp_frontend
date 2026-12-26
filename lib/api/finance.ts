@@ -56,6 +56,7 @@ export interface JournalLineItem extends JournalLineInput {
 export interface JournalEntryItem {
   id: string;
   entryNumber: string;
+  voucherNumber?: string;
   date: string;
   period?: string;
   journalType?: string;
@@ -77,6 +78,7 @@ export interface JournalEntryItem {
 
 export interface CreateJournalEntryInput {
   entryNumber?: string;
+  voucherNumber?: string;
   date?: string;
   memo?: string;
   sourceDoc?: string;
@@ -248,6 +250,14 @@ export interface TrialBalanceReport {
   isBalanced?: boolean;
 }
 
+export interface ProfitLossLine {
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  amount: number;
+  percentage: number;
+}
+
 export interface ProfitLossReport {
   from: string;
   to: string;
@@ -256,6 +266,57 @@ export interface ProfitLossReport {
   grossProfit: number;
   operatingExpense: number;
   netProfit: number;
+  cogsPct?: number;
+  grossMarginPct?: number;
+  operatingExpensePct?: number;
+  netMarginPct?: number;
+  revenueLines?: ProfitLossLine[];
+  cogsLines?: ProfitLossLine[];
+  expenseLines?: ProfitLossLine[];
+}
+
+export interface ImportAccountRow {
+  code: string;
+  name: string;
+  type: string;
+  category?: string;
+  parentCode?: string;
+  currency?: string;
+  isHeader?: boolean;
+  isCashBank?: boolean;
+  isActive?: boolean;
+}
+
+export interface ImportAccountsResult {
+  total: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  errors?: { row: number; code: string; message: string }[];
+  dryRun: boolean;
+}
+
+export interface OpeningBalanceLine {
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  accountType: string;
+  currency: string;
+  debit: number;
+  credit: number;
+  notes?: string;
+}
+
+export interface OpeningBalancesResponse {
+  fiscalYear: number;
+  effectiveDate: string;
+  journalEntryId?: string;
+  journalNumber?: string;
+  totalDebit: number;
+  totalCredit: number;
+  equityBalancing: number;
+  periodLocked: boolean;
+  lines: OpeningBalanceLine[];
 }
 
 export interface BalanceSheetReport {
@@ -781,6 +842,7 @@ export interface LedgerLine {
   journalEntryId?: string;
   date: string;
   entryNumber: string;
+  voucherNumber?: string;
   journalType?: string;
   memo: string;
   description: string;
@@ -891,6 +953,9 @@ export const financeApi = {
   }): Promise<ApiResponse<JournalEntryItem[]>> => {
     return apiClient<JournalEntryItem[]>("/finance/journal-entries", { params });
   },
+  getJournalEntry: async (id: string): Promise<ApiResponse<JournalEntryItem>> => {
+    return apiClient<JournalEntryItem>(`/finance/journal-entries/${id}`);
+  },
   createJournalEntry: async (data: CreateJournalEntryInput): Promise<ApiResponse<JournalEntryItem>> => {
     return apiClient<JournalEntryItem>("/finance/journal-entries", { method: "POST", body: JSON.stringify(data) });
   },
@@ -972,6 +1037,27 @@ export const financeApi = {
   },
   profitAndLoss: async (from?: string, to?: string): Promise<ApiResponse<ProfitLossReport>> => {
     return apiClient<ProfitLossReport>("/finance/reports/profit-loss", { params: { from, to } });
+  },
+  updateJournalVoucherNumber: async (id: string, voucherNumber: string): Promise<ApiResponse<JournalEntryItem>> => {
+    return apiClient<JournalEntryItem>(`/finance/journal-entries/${id}/voucher-number`, {
+      method: "PATCH",
+      body: JSON.stringify({ voucherNumber }),
+    });
+  },
+  importAccounts: async (payload: { mode: "skip" | "upsert"; dryRun?: boolean; rows: ImportAccountRow[] }): Promise<ApiResponse<ImportAccountsResult>> => {
+    return apiClient<ImportAccountsResult>("/finance/accounts/import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  getOpeningBalances: async (year = 2027): Promise<ApiResponse<OpeningBalancesResponse>> => {
+    return apiClient<OpeningBalancesResponse>("/finance/opening-balances", { params: { year } });
+  },
+  saveOpeningBalances: async (payload: { fiscalYear: number; lines: { accountId: string; debit: number; credit: number; notes?: string }[] }): Promise<ApiResponse<OpeningBalancesResponse>> => {
+    return apiClient<OpeningBalancesResponse>("/finance/opening-balances", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
   },
   balanceSheet: async (asOf?: string): Promise<ApiResponse<BalanceSheetReport>> => {
     return apiClient<BalanceSheetReport>("/finance/reports/balance-sheet", { params: { asOf } });

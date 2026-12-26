@@ -125,6 +125,11 @@ export default function TradeInvoicesPage() {
   const [destination, setDestination] = React.useState("");
   const [additionalCostLabel, setAdditionalCostLabel] = React.useState("Trucking Cost");
   const [additionalCost, setAdditionalCost] = React.useState("0");
+  const [emklCost, setEmklCost] = React.useState("");
+  const [freightCost, setFreightCost] = React.useState("");
+  const [transportCost, setTransportCost] = React.useState("");
+  const [saleType, setSaleType] = React.useState<"local" | "export">("export");
+  const [saleTypeFilter, setSaleTypeFilter] = React.useState<"" | "local" | "export">("");
   const [grossWeightKg, setGrossWeightKg] = React.useState("0");
   const [notes, setNotes] = React.useState("");
   const [vatExempt, setVatExempt] = React.useState<boolean | null>(null);
@@ -330,9 +335,13 @@ export default function TradeInvoicesPage() {
     setDestination(fromPi?.destination || "");
     setAdditionalCostLabel("Trucking Cost");
     setAdditionalCost("0");
+    setEmklCost("");
+    setFreightCost("");
+    setTransportCost("");
+    setSaleType(fromPi?.saleType === "local" ? "local" : "export");
     setGrossWeightKg("0");
     setNotes(fromPi?.notes || "");
-    setVatExempt(null);
+    setVatExempt(fromPi ? (fromPi.vatExempt ? true : null) : null);
   };
 
   const openCreate = (kind: TradeKind, fromPi?: TradeInvoice) => {
@@ -369,6 +378,10 @@ export default function TradeInvoicesPage() {
     setDestination(doc.destination || "");
     setAdditionalCostLabel(doc.additionalCostLabel || "Trucking Cost");
     setAdditionalCost(String(doc.additionalCost ?? 0));
+    setEmklCost(doc.emklCost ? String(doc.emklCost) : "");
+    setFreightCost(doc.freightCost ? String(doc.freightCost) : "");
+    setTransportCost(doc.transportCost ? String(doc.transportCost) : "");
+    setSaleType(doc.saleType === "local" ? "local" : "export");
     setGrossWeightKg(String(doc.grossWeightKg ?? 0));
     setNotes(doc.notes || "");
     setVatExempt(doc.vatExempt ? true : null);
@@ -481,7 +494,12 @@ export default function TradeInvoicesPage() {
     const c = customers.find((x) => x.id === id);
     if (c) {
       setCustomerNameInput(c.name);
-      setTradeCurrency(c.currencyCode || baseCurrencyCode);
+      const curr = c.currencyCode || baseCurrencyCode;
+      setTradeCurrency(curr);
+      const nextSaleType: "local" | "export" =
+        c.saleType === "export" || (curr && curr.toUpperCase() !== "IDR") ? "export" : "local";
+      setSaleType(nextSaleType);
+      setVatExempt(nextSaleType === "export" ? true : null);
       setContactPerson(c.contactPerson || "");
       setContactPhone(c.contactPhone || c.phone || "");
       setBillingAddress(
@@ -579,6 +597,10 @@ export default function TradeInvoicesPage() {
           destination: destination.trim(),
           additionalCostLabel: additionalCostLabel.trim(),
           additionalCost: Number(additionalCost) || 0,
+          emklCost: Number(emklCost) > 0 ? Number(emklCost) : undefined,
+          freightCost: Number(freightCost) > 0 ? Number(freightCost) : undefined,
+          transportCost: Number(transportCost) > 0 ? Number(transportCost) : undefined,
+          saleType,
           grossWeightKg: Number(grossWeightKg) || 0,
           notes: notes.trim(),
           lines: validLines.map((l) => {
@@ -696,6 +718,10 @@ export default function TradeInvoicesPage() {
         destination: destination.trim() || undefined,
         additionalCostLabel: additionalCostLabel.trim() || undefined,
         additionalCost: Number(additionalCost) || 0,
+        emklCost: Number(emklCost) > 0 ? Number(emklCost) : undefined,
+        freightCost: Number(freightCost) > 0 ? Number(freightCost) : undefined,
+        transportCost: Number(transportCost) > 0 ? Number(transportCost) : undefined,
+        saleType,
         grossWeightKg: Number(grossWeightKg) || 0,
         notes: notes.trim() || undefined,
         vatExempt: vatExempt ?? undefined,
@@ -901,16 +927,18 @@ export default function TradeInvoicesPage() {
           .map((p) => ({ id: p.id, label: `${p.number} — ${p.customerName}` }));
 
   const displayedItems = React.useMemo(() => {
-    if (allProducts.length === 0) return items;
     return items.filter((inv) => {
-      if (!inv.lines || inv.lines.length === 0) return true;
+      if (saleTypeFilter && (inv.saleType || (inv.currency && inv.currency !== "IDR" ? "export" : "local")) !== saleTypeFilter) {
+        return false;
+      }
+      if (allProducts.length === 0 || !inv.lines || inv.lines.length === 0) return true;
       return inv.lines.every((l) => {
         if (!l.productId) return true;
         const p = productMap.get(l.productId);
         return p ? isProductActive(p) : false;
       });
     });
-  }, [items, allProducts, productMap]);
+  }, [items, allProducts, productMap, saleTypeFilter]);
 
   return (
     <div className="space-y-6">
@@ -928,17 +956,29 @@ export default function TradeInvoicesPage() {
         </Button>
       </PageHeader>
 
-      <div className="flex gap-2">
-        {(["PI", "SC", "CI"] as TradeKind[]).map((k) => (
-          <Button
-            key={k}
-            size="sm"
-            variant={tab === k ? "gradient" : "outline"}
-            onClick={() => setTab(k)}
-          >
-            {TRADE_KIND_LABEL[k]}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-2">
+          {(["PI", "SC", "CI"] as TradeKind[]).map((k) => (
+            <Button
+              key={k}
+              size="sm"
+              variant={tab === k ? "gradient" : "outline"}
+              onClick={() => setTab(k)}
+            >
+              {TRADE_KIND_LABEL[k]}
+            </Button>
+          ))}
+        </div>
+        <select
+          aria-label="Filter jenis penjualan"
+          value={saleTypeFilter}
+          onChange={(e) => setSaleTypeFilter(e.target.value as "" | "local" | "export")}
+          className="h-9 rounded-lg border border-border bg-white px-2.5 text-xs text-foreground shadow-xs"
+        >
+          <option value="">Semua (Lokal &amp; Ekspor)</option>
+          <option value="local">Lokal</option>
+          <option value="export">Ekspor</option>
+        </select>
       </div>
 
       {error && (
@@ -1478,19 +1518,67 @@ export default function TradeInvoicesPage() {
             </div>
           )}
 
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={vatExempt === true}
-              onChange={(e) => setVatExempt(e.target.checked ? true : null)}
-            />
-            <span className="font-medium">
-              Bebas PPN (nonaktifkan untuk ekspor)
-            </span>
-            <span className="text-muted-foreground">
-              — jika tidak dicentang, mengikuti pengaturan sumber
-            </span>
-          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-border/80 bg-slate-50/50 p-3">
+            <div className="space-y-1">
+              <label className="font-semibold">Biaya EMKL ({tradeCurrency})</label>
+              <Input
+                type="number"
+                min={0}
+                step="any"
+                value={emklCost}
+                onChange={(e) => setEmklCost(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold">Biaya Freight ({tradeCurrency})</label>
+              <Input
+                type="number"
+                min={0}
+                step="any"
+                value={freightCost}
+                onChange={(e) => setFreightCost(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold">Biaya Transport ({tradeCurrency})</label>
+              <Input
+                type="number"
+                min={0}
+                step="any"
+                value={transportCost}
+                onChange={(e) => setTransportCost(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div className="space-y-1">
+              <label className="font-semibold">Jenis Penjualan</label>
+              <select
+                className={selectClass}
+                value={saleType}
+                onChange={(e) => {
+                  const next = e.target.value as "local" | "export";
+                  setSaleType(next);
+                  setVatExempt(next === "export" ? true : null);
+                }}
+              >
+                <option value="local">Lokal (PPN aktif default)</option>
+                <option value="export">Ekspor (bebas PPN default)</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 pt-4">
+              <input
+                type="checkbox"
+                checked={vatExempt === true}
+                onChange={(e) => setVatExempt(e.target.checked ? true : null)}
+              />
+              <span className="font-medium">Bebas PPN (ekspor)</span>
+            </label>
+          </div>
           <div className="space-y-1">
             <label className="font-semibold">Catatan / Note Pembayaran</label>
             <Input

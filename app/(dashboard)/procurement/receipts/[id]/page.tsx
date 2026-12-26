@@ -40,6 +40,7 @@ import { exportLBMToExcel } from "@/lib/utils/export-lbm-excel";
 import { printLBMExcelDocument } from "@/lib/utils/print-lbm-excel";
 import { computeBagMarking } from "@/lib/utils/bag-weighing";
 import { BagWeightInput } from "@/components/procurement/bag-weight-input";
+import { ProcurementDocumentSet } from "@/components/procurement/procurement-document-set";
 import { printBagStickers } from "@/lib/utils/print-bag-stickers";
 
 const PAGE_SIZE = 25;
@@ -1134,6 +1135,10 @@ export default function GoodsReceiptDetailPage() {
           );
         })}
       </div>
+
+      {receipt && (
+        <ProcurementDocumentSet entityType="goods_receipt" entityId={receipt.id} />
+      )}
     </div>
   );
 }

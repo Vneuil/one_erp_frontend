@@ -80,6 +80,9 @@ export interface SalesBookRow {
   invoiceId: string;
   date: string;
   invoiceNumber: string;
+  saleType?: string;
+  currency?: string;
+  exchangeRate?: number;
   customerName: string;
   customerNpwp: string;
   customerNik: string;
@@ -146,6 +149,56 @@ export interface CoretaxExport {
   xml?: string;
 }
 
+export interface PPhSummaryRow {
+  sourceType: "purchase_invoice" | "purchase_return";
+  sourceId: string;
+  docNumber: string;
+  date: string;
+  supplierId: string;
+  supplierName: string;
+  pphType: string;
+  pphLabel: string;
+  pphRate: number;
+  taxBase: number;
+  grossTotal: number;
+  pphAmount: number;
+  currency: string;
+  exchangeRate: number;
+}
+
+export interface PPhVendorGroup {
+  supplierId: string;
+  supplierName: string;
+  pph21Amount: number;
+  pph22Amount: number;
+  pph23Amount: number;
+  grossPph: number;
+  returnPph: number;
+  netPph: number;
+  docCount: number;
+}
+
+export interface PPhTypeGroup {
+  pphType: string;
+  pphLabel: string;
+  grossPph: number;
+  returnPph: number;
+  netPph: number;
+  docCount: number;
+}
+
+export interface PPhSummaryReport {
+  from: string;
+  to: string;
+  filterType?: string;
+  rows: PPhSummaryRow[];
+  byVendor: PPhVendorGroup[];
+  byType: PPhTypeGroup[];
+  totalGrossPph: number;
+  totalReturnPph: number;
+  totalNetPph: number;
+}
+
 export const taxApi = {
   getSettings: async (): Promise<ApiResponse<TaxSettings>> => apiClient<TaxSettings>("/tax/settings"),
   updateSettings: async (data: TaxSettings): Promise<ApiResponse<TaxSettings>> =>
@@ -157,7 +210,7 @@ export const taxApi = {
   setSerialRangeActive: async (id: string, isActive: boolean): Promise<ApiResponse<SerialRange>> =>
     apiClient<SerialRange>(`/tax/serial-ranges/${id}/active`, { method: "PUT", body: JSON.stringify({ isActive }) }),
 
-  listInvoices: async (params?: { direction?: TaxDirection; status?: string; from?: string; to?: string; search?: string }): Promise<ApiResponse<TaxInvoice[]>> =>
+  listInvoices: async (params?: { direction?: TaxDirection; status?: string; from?: string; to?: string; search?: string; sourceType?: string; sourceId?: string }): Promise<ApiResponse<TaxInvoice[]>> =>
     apiClient<TaxInvoice[]>("/tax/invoices", { params }),
   createFromSalesInvoice: async (data: { salesInvoiceId: string; transactionCode?: string; notes?: string }): Promise<ApiResponse<TaxInvoice>> =>
     apiClient<TaxInvoice>("/tax/invoices/from-sales-invoice", { method: "POST", body: JSON.stringify(data) }),
@@ -176,8 +229,10 @@ export const taxApi = {
   setTaxNumber: async (id: string, taxNumber: string): Promise<ApiResponse<TaxInvoice>> =>
     apiClient<TaxInvoice>(`/tax/invoices/${id}/tax-number`, { method: "PUT", body: JSON.stringify({ taxNumber }) }),
 
-  salesBook: async (from?: string, to?: string): Promise<ApiResponse<SalesBook>> =>
-    apiClient<SalesBook>("/tax/reports/sales-book", { params: { from, to } }),
+  salesBook: async (from?: string, to?: string, saleType?: string): Promise<ApiResponse<SalesBook>> =>
+    apiClient<SalesBook>("/tax/reports/sales-book", { params: { from, to, saleType } }),
+  pphSummary: async (params?: { from?: string; to?: string; pphType?: string; supplierId?: string }): Promise<ApiResponse<PPhSummaryReport>> =>
+    apiClient<PPhSummaryReport>("/tax/reports/pph-summary", { params }),
   vatSummary: async (from?: string, to?: string): Promise<ApiResponse<VATSummary>> =>
     apiClient<VATSummary>("/tax/reports/vat-summary", { params: { from, to } }),
   coretaxExport: async (from?: string, to?: string): Promise<ApiResponse<CoretaxExport>> =>

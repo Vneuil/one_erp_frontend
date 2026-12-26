@@ -72,13 +72,21 @@ function JournalEntriesInner() {
   // Create modal
   const [open, setOpen] = React.useState(false);
   const [date, setDate] = React.useState(today());
+  const [voucherNumber, setVoucherNumber] = React.useState("");
   const [memo, setMemo] = React.useState("");
   const [lines, setLines] = React.useState<DraftJournalLine[]>([emptyJLine(), emptyJLine()]);
   const [busy, setBusy] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [editingVoucherId, setEditingVoucherId] = React.useState<string | null>(null);
+  const [editingVoucherValue, setEditingVoucherValue] = React.useState("");
+  const [savingVoucher, setSavingVoucher] = React.useState(false);
 
   React.useEffect(() => {
     setJournalType(searchParams.get("type") || "");
+    const entryId = searchParams.get("entryId");
+    if (entryId) {
+      setExpanded((p) => ({ ...p, [entryId]: true }));
+    }
   }, [searchParams]);
 
   const load = React.useCallback(async () => {
@@ -144,6 +152,7 @@ function JournalEntriesInner() {
     try {
       const res = await financeApi.createJournalEntry({
         date,
+        voucherNumber: voucherNumber.trim() || undefined,
         memo: memo.trim(),
         journalType: "JM",
         autoPost,
@@ -158,6 +167,7 @@ function JournalEntriesInner() {
         })),
       });
       setOpen(false);
+      setVoucherNumber("");
       setMemo("");
       setLines([emptyJLine(), emptyJLine()]);
       setNotice(
@@ -296,6 +306,7 @@ function JournalEntriesInner() {
               <tr>
                 <th className="w-8 px-3 py-3" />
                 <th className="px-3 py-3 font-semibold">No. Jurnal</th>
+                <th className="px-3 py-3 font-semibold">No. Bukti</th>
                 <th className="px-3 py-3 font-semibold">Tanggal</th>
                 <th className="px-3 py-3 font-semibold">Jenis / Sumber</th>
                 <th className="px-3 py-3 font-semibold">Memo</th>
@@ -308,13 +319,13 @@ function JournalEntriesInner() {
             <tbody className="divide-y">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
                     Memuat Jurnal Umum...
                   </td>
                 </tr>
               ) : journals.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
                     Belum ada entri jurnal sesuai filter.
                   </td>
                 </tr>
@@ -336,6 +347,63 @@ function JournalEntriesInner() {
                         </td>
                         <td className="px-3 py-2.5 font-mono font-bold text-brand-primary whitespace-nowrap">
                           {je.entryNumber}
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">
+                          {editingVoucherId === je.id ? (
+                            <div className="flex items-center gap-1">
+                              <Input
+                                value={editingVoucherValue}
+                                onChange={(e) => setEditingVoucherValue(e.target.value)}
+                                className="h-7 w-28 text-xs font-mono"
+                                placeholder="No. Bukti..."
+                                disabled={savingVoucher}
+                                onKeyDown={async (e) => {
+                                  if (e.key === "Escape") setEditingVoucherId(null);
+                                  if (e.key === "Enter") {
+                                    setSavingVoucher(true);
+                                    try {
+                                      await financeApi.updateJournalVoucherNumber(je.id, editingVoucherValue.trim());
+                                      setEditingVoucherId(null);
+                                      await load();
+                                    } finally {
+                                      setSavingVoucher(false);
+                                    }
+                                  }
+                                }}
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="gradient"
+                                className="h-7 px-2 text-[10px]"
+                                disabled={savingVoucher}
+                                onClick={async () => {
+                                  setSavingVoucher(true);
+                                  try {
+                                    await financeApi.updateJournalVoucherNumber(je.id, editingVoucherValue.trim());
+                                    setEditingVoucherId(null);
+                                    await load();
+                                  } finally {
+                                    setSavingVoucher(false);
+                                  }
+                                }}
+                              >
+                                OK
+                              </Button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="font-mono text-left text-xs text-muted-foreground hover:text-brand-primary hover:underline"
+                              onClick={() => {
+                                setEditingVoucherId(je.id);
+                                setEditingVoucherValue(je.voucherNumber || "");
+                              }}
+                              title="Klik untuk mengisi/mengubah Nomor Bukti manual"
+                            >
+                              {je.voucherNumber || "+ Isi"}
+                            </button>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">{je.date}</td>
                         <td className="px-3 py-2.5">
@@ -380,7 +448,7 @@ function JournalEntriesInner() {
                       </tr>
                       {isOpen && (
                         <tr className="bg-slate-50/70">
-                          <td colSpan={9} className="px-8 py-3">
+                          <td colSpan={10} className="px-8 py-3">
                             <table className="w-full text-[11px]">
                               <thead>
                                 <tr className="border-b text-muted-foreground">
@@ -444,10 +512,14 @@ function JournalEntriesInner() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div>
                 <label className="mb-1 block font-semibold">Tanggal Jurnal *</label>
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">Nomor Bukti (Opsional)</label>
+                <Input value={voucherNumber} onChange={(e) => setVoucherNumber(e.target.value)} placeholder="Manual / kosong" />
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block font-semibold">Memo / Keterangan *</label>

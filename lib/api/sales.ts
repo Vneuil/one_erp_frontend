@@ -27,8 +27,13 @@ export interface SalesOrderItem {
   vatAmount?: number;
   totalAmount: number;
   currency?: string;
+  exchangeRate?: number;
   /** Order value in the company base currency (IDR); what billing terms split. */
   baseAmount?: number;
+  saleType?: "local" | "export";
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
   status: string;
   paymentStatus: string;
   channel: string;
@@ -101,6 +106,11 @@ export interface UpdateSalesOrderInput {
   coaStatus?: CoaStatus;
   productionStatus?: ProductionStatus;
   vatExempt?: boolean;
+  saleType?: "local" | "export";
+  exchangeRate?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
   /** Required by the server when line items change on a submitted order. */
   revisionReason?: string;
   lines: SalesOrderLineInput[];
@@ -118,6 +128,11 @@ export interface CreateSalesOrderInput {
   vatAmount?: number;
   totalAmount: number;
   currency?: string;
+  exchangeRate?: number;
+  saleType?: "local" | "export";
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
   channel?: string;
   paymentStatus?: string;
   status?: string;
@@ -319,6 +334,10 @@ export interface InvoiceItem {
   subtotal?: number;
   discountAmount?: number;
   additionalCost?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
+  saleType?: "local" | "export";
   roundingAmount?: number;
   /** DPP and PPN; zero for invoices without PPN. */
   taxBase?: number;
@@ -402,6 +421,10 @@ export interface CreateInvoiceInput {
   discountPercent?: number;
   discountAmount?: number;
   additionalCost?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
+  saleType?: "local" | "export";
   roundTo?: number;
   applyVat?: boolean;
   vatRate?: number;
@@ -435,6 +458,11 @@ export interface DeliveryItem {
   status: string;
   trackingNumber?: string;
   shippingCost?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
+  currency?: string;
+  exchangeRate?: number;
   shippingPaid?: boolean;
   containerChecklistId?: string | null;
   ccoDocumentNo?: string;
@@ -518,7 +546,20 @@ export interface CreateSalesReturnInput {
 }
 
 export const salesApi = {
-  recordShippingCost: async (id: string, data: { amount?: number; carrier?: string; trackingNumber?: string; paidNow?: boolean }): Promise<ApiResponse<DeliveryItem>> =>
+  recordShippingCost: async (
+    id: string,
+    data: {
+      amount?: number;
+      emklCost?: number;
+      freightCost?: number;
+      transportCost?: number;
+      currency?: string;
+      exchangeRate?: number;
+      carrier?: string;
+      trackingNumber?: string;
+      paidNow?: boolean;
+    }
+  ): Promise<ApiResponse<DeliveryItem>> =>
     apiClient<DeliveryItem>(`/sales/deliveries/${id}/shipping-cost`, { method: "PUT", body: JSON.stringify(data) }),
 
   listBillingSchedule: async (orderId: string): Promise<ApiResponse<BillingTermItem[]>> =>
@@ -528,7 +569,7 @@ export const salesApi = {
   invoiceBillingTerm: async (termId: string): Promise<ApiResponse<InvoiceItem>> =>
     apiClient<InvoiceItem>(`/sales/billing-terms/${termId}/invoice`, { method: "POST" }),
 
-  listOrders: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<SalesOrderItem[]>> => {
+  listOrders: async (params?: { page?: number; perPage?: number; search?: string; saleType?: string }): Promise<ApiResponse<SalesOrderItem[]>> => {
     return apiClient<SalesOrderItem[]>("/sales/orders", { params });
   },
 
@@ -650,12 +691,21 @@ export const salesApi = {
     });
   },
 
-  listInvoices: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<InvoiceItem[]>> => {
+  listInvoices: async (params?: { page?: number; perPage?: number; search?: string; saleType?: string }): Promise<ApiResponse<InvoiceItem[]>> => {
     return apiClient<InvoiceItem[]>("/sales/invoices", { params });
   },
 
   getInvoice: async (id: string): Promise<ApiResponse<InvoiceItem>> => {
     return apiClient<InvoiceItem>(`/sales/invoices/${id}`);
+  },
+
+  getInvoicePrintPackage: async (id: string): Promise<ApiResponse<{
+    invoice: InvoiceItem;
+    salesOrder?: SalesOrderItem;
+    deliveries: DeliveryItem[];
+    payments: InvoicePaymentItem[];
+  }>> => {
+    return apiClient(`/sales/invoices/${id}/print-package`);
   },
 
   createInvoice: async (data: CreateInvoiceInput): Promise<ApiResponse<InvoiceItem>> => {
@@ -692,7 +742,7 @@ export const salesApi = {
     });
   },
 
-  listDeliveries: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<DeliveryItem[]>> => {
+  listDeliveries: async (params?: { page?: number; perPage?: number; search?: string; salesOrderId?: string }): Promise<ApiResponse<DeliveryItem[]>> => {
     return apiClient<DeliveryItem[]>("/sales/deliveries", { params });
   },
 
@@ -808,6 +858,12 @@ export interface TradeInvoice {
   destination?: string;
   additionalCostLabel?: string;
   additionalCost?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
+  saleType?: "local" | "export";
+  exchangeRate?: number;
+  baseTotal?: number;
   grossWeightKg?: number;
   notes?: string;
   vatExempt: boolean;
@@ -858,6 +914,12 @@ export interface CreateTradeInvoiceInput {
   destination?: string;
   additionalCostLabel?: string;
   additionalCost?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
+  saleType?: "local" | "export";
+  exchangeRate?: number;
+  baseTotal?: number;
   grossWeightKg?: number;
   notes?: string;
   vatExempt?: boolean;
@@ -888,6 +950,12 @@ export interface UpdateTradeInvoiceInput {
   destination?: string;
   additionalCostLabel?: string;
   additionalCost?: number;
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
+  saleType?: "local" | "export";
+  exchangeRate?: number;
+  baseTotal?: number;
   grossWeightKg?: number;
   notes?: string;
   lines?: TradeInvoiceLine[];

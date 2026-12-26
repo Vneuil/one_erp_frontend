@@ -99,6 +99,8 @@ export interface PurchaseOrderItem {
   category?: string;
   salesOrderId?: string;
   salesOrderNo?: string;
+  supplierSoNumber?: string;
+  supplierInvoiceNumber?: string;
   supervisorApprovedBy?: string;
   supervisorApprovedAt?: string;
   ownerApprovedBy?: string;
@@ -139,6 +141,8 @@ export interface CreatePurchaseOrderInput {
   purchaseRequestId?: string | null;
   salesOrderId?: string;
   salesOrderNo?: string;
+  supplierSoNumber?: string;
+  supplierInvoiceNumber?: string;
   orderDate?: string;
   expectedDate?: string;
   requestedBy?: string;
@@ -274,6 +278,8 @@ export interface PurchaseInvoiceItem {
   purchaseOrderId?: string | null;
   purchaseOrderNumber?: string;
   invoiceNumber: string;
+  supplierInvoiceNumber?: string;
+  supplierSoNumber?: string;
   invoiceDate: string;
   dueDate: string;
   currency?: string;
@@ -290,6 +296,11 @@ export interface PurchaseInvoiceItem {
   vatOtherValueBase?: boolean;
   vatAmount?: number;
   vatCreditable?: boolean;
+  pphType?: string;
+  pphRate?: number;
+  pphBase?: number;
+  pphAmount?: number;
+  netPayable?: number;
   paidAmount: number;
   creditedAmount?: number;
   outstanding: number;
@@ -315,6 +326,8 @@ export interface CreatePurchaseInvoiceInput {
   paymentTerm?: string;
   taxRateId?: string;
   invoiceNumber?: string;
+  supplierInvoiceNumber?: string;
+  supplierSoNumber?: string;
   invoiceDate?: string;
   dueDate?: string;
   /** Amount before adjustments; also the final total when none are given. */
@@ -327,6 +340,8 @@ export interface CreatePurchaseInvoiceInput {
   vatRate?: number;
   vatOtherValueBase?: boolean;
   vatCreditable?: boolean;
+  pphType?: string;
+  pphRate?: number;
 }
 
 // Purchase down payments
@@ -419,6 +434,8 @@ export interface PurchaseReturnItem {
   category?: string;
   salesOrderId?: string;
   salesOrderNo?: string;
+  supplierSoNumber?: string;
+  supplierInvoiceNumber?: string;
   supervisorApprovedBy?: string;
   supervisorApprovedAt?: string;
   ownerApprovedBy?: string;
@@ -427,6 +444,10 @@ export interface PurchaseReturnItem {
   totalAmount: number;
   creditedAmount: number;
   vatAmount: number;
+  pphType?: string;
+  pphRate?: number;
+  pphBase?: number;
+  pphAmount?: number;
   lines: PurchaseReturnLineItem[];
   createdAt?: string;
 }
@@ -435,7 +456,32 @@ export interface CreatePurchaseReturnInput {
   goodsReceiptId: string;
   returnDate?: string;
   reason?: string;
+  applyPph?: boolean;
+  pphType?: string;
+  pphRate?: number;
+  pphAmount?: number;
   lines: PurchaseReturnLineInput[];
+}
+
+export type ProcurementDocEntityType = "purchase_order" | "purchase_invoice" | "goods_receipt";
+export type ProcurementDocType = "invoice" | "surat_jalan" | "faktur_pajak" | "other";
+
+export interface ProcurementDocumentItem {
+  id: string;
+  entityType: ProcurementDocEntityType;
+  entityId: string;
+  docType: ProcurementDocType;
+  fileName: string;
+  contentType: string;
+  originalSize: number;
+  storedSize: number;
+  compressed: boolean;
+  storageKey: string;
+  uploadedByName?: string;
+  retentionYears: number;
+  retainUntil: string;
+  notes?: string;
+  createdAt?: string;
 }
 
 // Invoice receipts
@@ -628,5 +674,40 @@ export const procurementApi = {
   },
   createInvoiceReceipt: async (data: CreateInvoiceReceiptInput): Promise<ApiResponse<InvoiceReceiptItem>> => {
     return apiClient<InvoiceReceiptItem>("/procurement/invoice-receipts", { method: "POST", body: JSON.stringify(data) });
+  },
+
+  // Scanned Document Sets (S3-05)
+  listDocuments: async (entityType: ProcurementDocEntityType, entityId: string): Promise<ApiResponse<ProcurementDocumentItem[]>> => {
+    return apiClient<ProcurementDocumentItem[]>(`/procurement/documents/${entityType}/${entityId}`);
+  },
+  uploadDocuments: async (
+    entityType: ProcurementDocEntityType,
+    entityId: string,
+    files: { file: File; docType: ProcurementDocType }[],
+    notes?: string
+  ): Promise<ApiResponse<ProcurementDocumentItem[]>> => {
+    const fd = new FormData();
+    for (const item of files) {
+      fd.append("files", item.file);
+      fd.append("docTypes", item.docType);
+    }
+    if (notes) fd.append("notes", notes);
+    return apiClient<ProcurementDocumentItem[]>(`/procurement/documents/${entityType}/${entityId}`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+  downloadDocumentBlobUrl: async (docId: string): Promise<string> => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("one_erp_token") : null;
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
+    const res = await fetch(`${baseUrl}/procurement/documents/item/${docId}/download`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error("Gagal mengunduh dokumen");
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+  deleteDocument: async (docId: string): Promise<ApiResponse<null>> => {
+    return apiClient<null>(`/procurement/documents/item/${docId}`, { method: "DELETE" });
   },
 };

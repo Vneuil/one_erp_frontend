@@ -94,6 +94,7 @@ function buildJournalDetailSheet(
   const headers = [
     "Tanggal",
     "No. Jurnal",
+    "No. Bukti",
     "Jenis",
     "Sumber",
     "Status",
@@ -119,8 +120,8 @@ function buildJournalDetailSheet(
   styleHeaderRow(headerRow, colCount);
   freezeHeader(ws, startRow);
 
-  const numericCols: Record<number, string> = { 12: FMT_FC, 13: FMT_IDR, 14: FMT_IDR };
-  const centerCols = [1, 2, 3, 5, 7, 11];
+  const numericCols: Record<number, string> = { 13: FMT_FC, 14: FMT_IDR, 15: FMT_IDR };
+  const centerCols = [1, 2, 3, 4, 6, 8, 12];
   let grandDebit = 0;
   let grandCredit = 0;
   let rowIdx = 0;
@@ -132,6 +133,7 @@ function buildJournalDetailSheet(
       const r = ws.addRow([
         je.date,
         je.entryNumber,
+        je.voucherNumber || "",
         je.journalType || "JM",
         src,
         (je.status || "").toUpperCase(),
@@ -166,6 +168,7 @@ function buildJournalDetailSheet(
       const r = ws.addRow([
         je.date,
         je.entryNumber,
+        je.voucherNumber || "",
         je.journalType || "JM",
         src,
         (je.status || "").toUpperCase(),
@@ -191,6 +194,7 @@ function buildJournalDetailSheet(
     `${journals.length} Jurnal`,
     "",
     "",
+    "",
     balanceLabel,
     "",
     "",
@@ -202,8 +206,8 @@ function buildJournalDetailSheet(
     grandDebit,
     grandCredit,
   ]);
-  styleTotalRow(totalRow, colCount, { 13: FMT_IDR, 14: FMT_IDR }, true);
-  setColumnWidths(ws, [12, 18, 8, 22, 12, 32, 12, 26, 20, 28, 8, 12, 18, 18]);
+  styleTotalRow(totalRow, colCount, { 14: FMT_IDR, 15: FMT_IDR }, true);
+  setColumnWidths(ws, [12, 18, 16, 8, 22, 12, 32, 12, 26, 20, 28, 8, 12, 18, 18]);
 }
 
 function buildJournalSummarySheet(
@@ -400,11 +404,14 @@ function buildProfitLossSheet(wb: ExcelJS.Workbook, pnl: ProfitLossReport, usedN
   const pct = (val: number) => (rev !== 0 ? (val / rev) * 100 : 0);
 
   const rows: Array<{ label: string; amount: number; ratio: number; subtotal?: boolean; grand?: boolean }> = [
-    { label: "Pendapatan Usaha (Revenue)", amount: rev, ratio: rev !== 0 ? 100 : 0 },
-    { label: "Harga Pokok Penjualan (COGS)", amount: cogs, ratio: pct(cogs) },
-    { label: "Laba Kotor (Gross Profit)", amount: gp, ratio: pct(gp), subtotal: true },
-    { label: "Beban Operasional (Operating Expense)", amount: opex, ratio: pct(opex) },
-    { label: "Laba Bersih (Net Profit)", amount: np, ratio: pct(np), grand: true },
+    { label: "Pendapatan Usaha (Revenue)", amount: rev, ratio: rev !== 0 ? 100 : 0, subtotal: true },
+    ...(pnl.revenueLines || []).map((ln) => ({ label: `  ${ln.accountCode} ${ln.accountName}`, amount: num(ln.amount), ratio: num(ln.percentage) })),
+    { label: "Harga Pokok Penjualan (COGS)", amount: cogs, ratio: num(pnl.cogsPct ?? pct(cogs)), subtotal: true },
+    ...(pnl.cogsLines || []).map((ln) => ({ label: `  ${ln.accountCode} ${ln.accountName}`, amount: num(ln.amount), ratio: num(ln.percentage) })),
+    { label: "Laba Kotor (Gross Profit)", amount: gp, ratio: num(pnl.grossMarginPct ?? pct(gp)), subtotal: true },
+    { label: "Beban Operasional (Operating Expense)", amount: opex, ratio: num(pnl.operatingExpensePct ?? pct(opex)), subtotal: true },
+    ...(pnl.expenseLines || []).map((ln) => ({ label: `  ${ln.accountCode} ${ln.accountName}`, amount: num(ln.amount), ratio: num(ln.percentage) })),
+    { label: "Laba Bersih (Net Profit)", amount: np, ratio: num(pnl.netMarginPct ?? pct(np)), grand: true },
   ];
 
   const numericCols: Record<number, string> = { 2: FMT_IDR, 3: FMT_PCT };

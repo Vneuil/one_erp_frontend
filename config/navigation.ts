@@ -221,6 +221,7 @@ export const navigationConfig: NavGroup[] = [
         icon: BookOpen,
         items: [
           { title: "Daftar Akun (COA)", href: "/finance/accounts" },
+          { title: "Saldo Awal 2027 (COA)", href: "/finance/opening-balances" },
           { title: "Jurnal Umum", href: "/finance/journal-entries" },
           { title: "Jurnal Memorial", href: "/finance/journal-entries?type=JM" },
           { title: "Buku Besar", href: "/finance/general-ledger" },

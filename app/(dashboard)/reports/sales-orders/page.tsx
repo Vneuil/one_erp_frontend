@@ -42,6 +42,7 @@ function formatStatusLabel(value?: string): string {
 export default function SalesOrderListReportPage() {
   const [month, setMonth] = React.useState(today().slice(0, 7));
   const [status, setStatus] = React.useState("");
+  const [saleType, setSaleType] = React.useState("");
   const all = useReport("so-list", () => fetchAllPages((p) => salesApi.listOrders(p)));
 
   const rows = React.useMemo(
@@ -49,8 +50,9 @@ export default function SalesOrderListReportPage() {
       (all.data ?? [])
         .filter((o) => !month || (o.orderDate || "").slice(0, 7) === month)
         .filter((o) => !status || normalizeStatus(o.status) === status)
+        .filter((o) => !saleType || (o.saleType || "local") === saleType)
         .sort((a, b) => (a.orderDate || "").localeCompare(b.orderDate || "")),
-    [all.data, month, status]
+    [all.data, month, status, saleType]
   );
   const statuses = React.useMemo(
     () =>
@@ -93,6 +95,21 @@ export default function SalesOrderListReportPage() {
                   {formatStatusLabel(s)}
                 </option>
               ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label htmlFor="so-report-saletype" className="block text-xs font-semibold text-foreground">
+              Jenis Penjualan
+            </label>
+            <select
+              id="so-report-saletype"
+              className="h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-base sm:text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
+              value={saleType}
+              onChange={(e) => setSaleType(e.target.value)}
+            >
+              <option value="">Semua (Lokal &amp; Ekspor)</option>
+              <option value="local">Lokal</option>
+              <option value="export">Ekspor</option>
             </select>
           </div>
         </CardContent>

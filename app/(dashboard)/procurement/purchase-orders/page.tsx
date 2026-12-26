@@ -34,6 +34,7 @@ import type { PaymentTermStep } from "@/lib/api/procurement";
 import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
+import { ProcurementDocumentSet } from "@/components/procurement/procurement-document-set";
 import { usePermission } from "@/lib/hooks/use-permission";
 
 /** Mata uang default PO: Rupiah (IDR), lalu mata uang dasar, lalu yang pertama. */
@@ -90,6 +91,8 @@ export default function PurchaseOrdersPage() {
   const [freightCost, setFreightCost] = React.useState("0");
   const [additionalCost, setAdditionalCost] = React.useState("0");
   const [qualityNotes, setQualityNotes] = React.useState("Kering oven, kadar air standar pabrik Manna.");
+  const [supplierSoNumber, setSupplierSoNumber] = React.useState("");
+  const [supplierInvoiceNumber, setSupplierInvoiceNumber] = React.useState("");
   const [directSoId, setDirectSoId] = React.useState<string | null>(null);
   const [directSoNo, setDirectSoNo] = React.useState<string | null>(null);
 
@@ -113,6 +116,8 @@ export default function PurchaseOrdersPage() {
   const [editFreightCost, setEditFreightCost] = React.useState("0");
   const [editAdditionalCost, setEditAdditionalCost] = React.useState("0");
   const [editQualityNotes, setEditQualityNotes] = React.useState("");
+  const [editSupplierSoNumber, setEditSupplierSoNumber] = React.useState("");
+  const [editSupplierInvoiceNumber, setEditSupplierInvoiceNumber] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseOrderLineInput[]>([]);
   const [paymentSchedule, setPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
   const [editPaymentSchedule, setEditPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
@@ -409,6 +414,8 @@ export default function PurchaseOrdersPage() {
         freightCost: effectiveFreightCost,
         additionalCost: parsedAdditionalCost,
         qualityNotes,
+        supplierSoNumber: supplierSoNumber.trim() || undefined,
+        supplierInvoiceNumber: supplierInvoiceNumber.trim() || undefined,
         lines: poLines,
       });
       // Ingat ukuran satuan beli (mis. 1 Jerigen = 21 L) sebagai standar vendor ini.
@@ -488,6 +495,8 @@ export default function PurchaseOrdersPage() {
     setEditFreightCost(String(po.freightCost || 0));
     setEditAdditionalCost(String(po.additionalCost || 0));
     setEditQualityNotes(po.qualityNotes || "");
+    setEditSupplierSoNumber(po.supplierSoNumber || "");
+    setEditSupplierInvoiceNumber(po.supplierInvoiceNumber || "");
     setEditPaymentSchedule(po.paymentSchedule || []);
     setEditLines(
       (po.lines || []).map((l) => ({
@@ -553,6 +562,8 @@ export default function PurchaseOrdersPage() {
         vatRate: editingPo.vatRate,
         vatAmount: editingPo.vatRate && editingPo.vatRate > 0 ? Math.round(editItemsSubtotal * (editingPo.vatRate / 100) * 100) / 100 : editingPo.vatAmount,
         qualityNotes: editQualityNotes,
+        supplierSoNumber: editSupplierSoNumber.trim() || undefined,
+        supplierInvoiceNumber: editSupplierInvoiceNumber.trim() || undefined,
         paymentSchedule: editPaymentSchedule,
         lines: editLines,
       });
@@ -1066,6 +1077,17 @@ export default function PurchaseOrdersPage() {
 
             <PaymentScheduleEditor value={paymentSchedule} onChange={setPaymentSchedule} />
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
+                <Input value={supplierSoNumber} onChange={(e) => setSupplierSoNumber(e.target.value)} placeholder="Untuk cross-check..." />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
+                <Input value={supplierInvoiceNumber} onChange={(e) => setSupplierInvoiceNumber(e.target.value)} placeholder="Jika sudah ada..." />
+              </div>
+            </div>
+
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu / Standar Kualitas</label>
               <Input value={qualityNotes} onChange={(e) => setQualityNotes(e.target.value)} placeholder="Standar mutu..." />
@@ -1260,6 +1282,17 @@ export default function PurchaseOrdersPage() {
             </div>
 
             <PaymentScheduleEditor value={editPaymentSchedule} onChange={setEditPaymentSchedule} />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
+                <Input value={editSupplierSoNumber} onChange={(e) => setEditSupplierSoNumber(e.target.value)} placeholder="Untuk cross-check..." />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
+                <Input value={editSupplierInvoiceNumber} onChange={(e) => setEditSupplierInvoiceNumber(e.target.value)} placeholder="Jika sudah ada..." />
+              </div>
+            </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu</label>
@@ -1566,6 +1599,8 @@ export default function PurchaseOrdersPage() {
                 }
               }}
             />
+
+            <ProcurementDocumentSet entityType="purchase_order" entityId={selectedPo.id} compact />
 
             {/* Dialog Footer Actions */}
             <div className="flex items-center justify-between pt-3 border-t border-border">

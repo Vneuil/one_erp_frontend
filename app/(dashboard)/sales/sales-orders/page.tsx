@@ -123,6 +123,10 @@ interface SalesOrder {
   productionStatus?: ProductionStatus;
   vatExempt?: boolean;
   vatRate?: number;
+  saleType?: "local" | "export";
+  emklCost?: number;
+  freightCost?: number;
+  transportCost?: number;
   revision?: number;
   rejectionReason?: string;
   rejectedBy?: string;
@@ -177,6 +181,11 @@ export default function SalesOrdersPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [selectedChannel, setSelectedChannel] = React.useState<string>("all");
   const [selectedStatusFilter, setSelectedStatusFilter] = React.useState<string>("all");
+  const [saleTypeFilter, setSaleTypeFilter] = React.useState<"" | "local" | "export">("");
+  const [saleType, setSaleType] = React.useState<"local" | "export">("local");
+  const [emklCost, setEmklCost] = React.useState("");
+  const [freightCost, setFreightCost] = React.useState("");
+  const [transportCost, setTransportCost] = React.useState("");
   const [selectedOrder, setSelectedOrder] = React.useState<SalesOrder | null>(null);
   const [isSyncing, setIsSyncing] = React.useState(false);
   const [syncSuccessMessage, setSyncSuccessMessage] = React.useState<string | null>(null);
@@ -922,6 +931,10 @@ export default function SalesOrdersPage() {
             productionStatus: o.productionStatus,
             vatExempt: o.vatExempt,
             vatRate: o.vatRate,
+            saleType: o.saleType,
+            emklCost: o.emklCost,
+            freightCost: o.freightCost,
+            transportCost: o.transportCost,
             revision: o.revision,
             rejectionReason: o.rejectionReason,
             rejectedBy: o.rejectedBy,
@@ -1151,8 +1164,11 @@ export default function SalesOrdersPage() {
           (so.status || "").toLowerCase() === "approved"
       );
     }
+    if (saleTypeFilter) {
+      result = result.filter((so) => (so.saleType || (so.currency && so.currency !== "IDR" ? "export" : "local")) === saleTypeFilter);
+    }
     return result;
-  }, [selectedChannel, selectedStatusFilter, orders, allProducts.length, productMap]);
+  }, [selectedChannel, selectedStatusFilter, saleTypeFilter, orders, allProducts.length, productMap]);
 
   const statusCounts = React.useMemo(() => {
     return {
@@ -1295,6 +1311,10 @@ export default function SalesOrdersPage() {
         coaStatus,
         productionStatus,
         vatExempt: !applyPpn,
+        saleType,
+        emklCost: Number(emklCost) > 0 ? Number(emklCost) : undefined,
+        freightCost: Number(freightCost) > 0 ? Number(freightCost) : undefined,
+        transportCost: Number(transportCost) > 0 ? Number(transportCost) : undefined,
         status: "draft",
         lines: orderLines,
       });
@@ -1325,6 +1345,10 @@ export default function SalesOrdersPage() {
           invoiceDocNumber: o.invoiceDocNumber || (dpPaid ? invoiceDocNumber : undefined),
           vatExempt: o.vatExempt ?? !applyPpn,
           vatRate: o.vatRate ?? (applyPpn ? selectedVatRate : 0),
+          saleType: o.saleType ?? saleType,
+          emklCost: o.emklCost,
+          freightCost: o.freightCost,
+          transportCost: o.transportCost,
           editable: true,
           items: itemsForDisplay,
         },
@@ -1367,6 +1391,10 @@ export default function SalesOrdersPage() {
     setSelectedTaxRateId(defTr?.id || "");
     setSelectedVatRate(defTr?.rate ?? 12);
     setApplyPpn(true);
+    setSaleType("local");
+    setEmklCost("");
+    setFreightCost("");
+    setTransportCost("");
     setPackagingAvailability("pending");
     setCoaStatus("pending");
     setProductionStatus("not_started");
@@ -1863,6 +1891,16 @@ export default function SalesOrdersPage() {
             </button>
           );
         })}
+        <select
+          aria-label="Filter jenis penjualan"
+          value={saleTypeFilter}
+          onChange={(e) => setSaleTypeFilter(e.target.value as "" | "local" | "export")}
+          className="ml-auto h-8 rounded-full border border-border bg-white px-3 text-xs text-foreground shadow-xs"
+        >
+          <option value="">Semua (Lokal &amp; Ekspor)</option>
+          <option value="local">Lokal</option>
+          <option value="export">Ekspor</option>
+        </select>
       </div>
 
       {/* Main Data Table */}
@@ -2648,7 +2686,16 @@ export default function SalesOrdersPage() {
                 onChange={(e) => {
                   setNewCustomerId(e.target.value);
                   const c = customers.find((x) => x.id === e.target.value);
-                  setOrderCurrency(c?.currencyCode || baseCurrencyCode);
+                  const curr = c?.currencyCode || baseCurrencyCode;
+                  setOrderCurrency(curr);
+                  if (c) {
+                    const nextSaleType: "local" | "export" =
+                      c.saleType === "export" || (curr && curr.toUpperCase() !== "IDR")
+                        ? "export"
+                        : "local";
+                    setSaleType(nextSaleType);
+                    setApplyPpn(nextSaleType === "local");
+                  }
                   if (c?.paymentTermId) {
                     setSelectedPaymentTermId(c.paymentTermId);
                     setSelectedPaymentTerm(c.paymentTermName || "");
@@ -2943,6 +2990,22 @@ export default function SalesOrdersPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <label className="flex items-center gap-1.5 font-medium text-foreground">
+                  Jenis:
+                  <select
+                    aria-label="Jenis penjualan"
+                    value={saleType}
+                    onChange={(e) => {
+                      const next = e.target.value as "local" | "export";
+                      setSaleType(next);
+                      setApplyPpn(next === "local");
+                    }}
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    <option value="local">Lokal</option>
+                    <option value="export">Ekspor</option>
+                  </select>
+                </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -2961,7 +3024,7 @@ export default function SalesOrdersPage() {
                     className="h-8 w-16 shrink-0 rounded-md border border-input bg-background px-1.5 text-xs"
                   >
                     <option value="percent">%</option>
-                    <option value="amount">Rp</option>
+                    <option value="amount">{orderCurrency === "IDR" ? "Rp" : orderCurrency}</option>
                   </select>
                   <Input
                     type="number"
@@ -2970,6 +3033,45 @@ export default function SalesOrdersPage() {
                     value={discountPercent}
                     onChange={(e) => setDiscountPercent(e.target.value)}
                     className="w-28 h-8 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg border border-border/80 bg-slate-50/50 p-2.5 text-xs">
+                <div className="space-y-1">
+                  <label className="font-medium text-foreground">Biaya EMKL ({orderCurrency})</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={emklCost}
+                    onChange={(e) => setEmklCost(e.target.value)}
+                    placeholder="0"
+                    className="h-8 text-xs bg-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-medium text-foreground">Biaya Freight ({orderCurrency})</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={freightCost}
+                    onChange={(e) => setFreightCost(e.target.value)}
+                    placeholder="0"
+                    className="h-8 text-xs bg-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-medium text-foreground">Biaya Transport ({orderCurrency})</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={transportCost}
+                    onChange={(e) => setTransportCost(e.target.value)}
+                    placeholder="0"
+                    className="h-8 text-xs bg-white"
                   />
                 </div>
               </div>

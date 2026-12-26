@@ -68,6 +68,11 @@ function DeliveriesContent() {
 
   const [costTarget, setCostTarget] = React.useState<DeliveryItem | null>(null);
   const [costAmount, setCostAmount] = React.useState("");
+  const [costEmkl, setCostEmkl] = React.useState("");
+  const [costFreight, setCostFreight] = React.useState("");
+  const [costTransport, setCostTransport] = React.useState("");
+  const [costCurrency, setCostCurrency] = React.useState("IDR");
+  const [costExchangeRate, setCostExchangeRate] = React.useState("1");
   const [costCarrier, setCostCarrier] = React.useState("");
   const [costTracking, setCostTracking] = React.useState("");
   const [costPaidNow, setCostPaidNow] = React.useState(false);
@@ -207,6 +212,11 @@ function DeliveriesContent() {
   const openCost = (d: DeliveryItem) => {
     setCostTarget(d);
     setCostAmount("");
+    setCostEmkl(d.emklCost ? String(d.emklCost) : "");
+    setCostFreight(d.freightCost ? String(d.freightCost) : "");
+    setCostTransport(d.transportCost ? String(d.transportCost) : "");
+    setCostCurrency(d.currency || "IDR");
+    setCostExchangeRate(String(d.exchangeRate || 1));
     setCostCarrier(d.carrier || "");
     setCostTracking(d.trackingNumber || "");
     setCostPaidNow(false);
@@ -218,9 +228,21 @@ function DeliveriesContent() {
     if (!costTarget) return;
     setCostBusy(true);
     setCostError(null);
+    const emkl = Number(costEmkl) > 0 ? Number(costEmkl) : 0;
+    const freight = Number(costFreight) > 0 ? Number(costFreight) : 0;
+    const transport = Number(costTransport) > 0 ? Number(costTransport) : 0;
+    const itemized = emkl + freight + transport;
+    const general = Number(costAmount) > 0 ? Number(costAmount) : 0;
+    const curr = (costCurrency || "IDR").toUpperCase();
+    const rate = curr === "IDR" ? 1 : Number(costExchangeRate) || 1;
     try {
       await salesApi.recordShippingCost(costTarget.id, {
-        amount: Number(costAmount) > 0 ? Number(costAmount) : undefined,
+        amount: general > 0 ? general : itemized > 0 ? itemized : undefined,
+        emklCost: emkl > 0 ? emkl : undefined,
+        freightCost: freight > 0 ? freight : undefined,
+        transportCost: transport > 0 ? transport : undefined,
+        currency: curr,
+        exchangeRate: rate,
         carrier: costCarrier,
         trackingNumber: costTracking,
         paidNow: costPaidNow,
@@ -322,7 +344,7 @@ function DeliveriesContent() {
           {d.trackingNumber && <div className="font-mono">{d.trackingNumber}</div>}
           {(d.shippingCost ?? 0) > 0 ? (
             <div>
-              <MoneyDisplay amount={d.shippingCost ?? 0} />{" "}
+              <MoneyDisplay amount={d.shippingCost ?? 0} currency={d.currency || "IDR"} />{" "}
               <span className="text-[10px] text-muted-foreground">{d.shippingPaid ? "lunas" : "belum dibayar ke kurir"}</span>
             </div>
           ) : (
@@ -409,7 +431,55 @@ function DeliveriesContent() {
             <p className="text-muted-foreground">Biaya kirim sudah dicatat dan dijurnal; hanya kurir dan resi yang bisa diubah.</p>
           ) : (
             <>
-              <label className="block space-y-1 font-semibold">Biaya kirim dari kurir (Rp)<Input type="number" min={0} value={costAmount} onChange={(e) => setCostAmount(e.target.value)} placeholder="Kosongkan bila belum ada tagihan" /></label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block space-y-1 font-semibold">
+                  Mata Uang
+                  <select
+                    value={costCurrency}
+                    onChange={(e) => {
+                      setCostCurrency(e.target.value);
+                      if (e.target.value === "IDR") setCostExchangeRate("1");
+                    }}
+                    className="flex h-10 w-full rounded-lg border border-border bg-white px-2.5 text-xs shadow-xs"
+                  >
+                    <option value="IDR">IDR (Rp)</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="SGD">SGD</option>
+                    <option value="CNY">CNY</option>
+                  </select>
+                </label>
+                {costCurrency !== "IDR" && (
+                  <label className="block space-y-1 font-semibold">
+                    Kurs ke IDR
+                    <Input
+                      type="number"
+                      min={1}
+                      step="0.01"
+                      value={costExchangeRate}
+                      onChange={(e) => setCostExchangeRate(e.target.value)}
+                    />
+                  </label>
+                )}
+              </div>
+              <label className="block space-y-1 font-semibold">
+                Biaya kirim umum ({costCurrency})
+                <Input type="number" min={0} step="any" value={costAmount} onChange={(e) => setCostAmount(e.target.value)} placeholder="Kosongkan bila dirinci di bawah" />
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-md border border-border/80 bg-slate-50/50 p-2.5">
+                <label className="block space-y-1 font-semibold">
+                  EMKL ({costCurrency})
+                  <Input type="number" min={0} step="any" value={costEmkl} onChange={(e) => setCostEmkl(e.target.value)} placeholder="0" />
+                </label>
+                <label className="block space-y-1 font-semibold">
+                  Freight ({costCurrency})
+                  <Input type="number" min={0} step="any" value={costFreight} onChange={(e) => setCostFreight(e.target.value)} placeholder="0" />
+                </label>
+                <label className="block space-y-1 font-semibold">
+                  Transport ({costCurrency})
+                  <Input type="number" min={0} step="any" value={costTransport} onChange={(e) => setCostTransport(e.target.value)} placeholder="0" />
+                </label>
+              </div>
               <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={costPaidNow} onChange={(e) => setCostPaidNow(e.target.checked)} /> Sudah dibayar tunai (jika tidak, dicatat sebagai hutang ke kurir)</label>
             </>
           )}
