@@ -58,6 +58,7 @@ import { useNavigationAccess } from "@/providers/navigation-access";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { useTranslation } from "@/lib/i18n/translations";
 import { CertificationExpiryReminder } from "@/components/shared/certification-expiry-reminder";
+import { TopDueReminder } from "@/components/shared/top-due-reminder";
 import { DashboardAppsHub } from "@/components/layout/apps-launcher";
 
 const dashboardCopy = {
@@ -667,6 +668,7 @@ export default function DashboardPage() {
       </PageHeader>
 
       <CertificationExpiryReminder scope="all" dismissible />
+      <TopDueReminder dismissible />
 
       <DashboardAppsHub />
 

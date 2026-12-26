@@ -141,6 +141,7 @@ export interface ReceivableItem {
   totalInvoice: number;
   paidAmount: number;
   outstanding: number;
+  paymentTerms?: string;
   aging: string;
   status: string;
   /** Set when generated from a sales invoice. */

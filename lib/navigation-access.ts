@@ -10,7 +10,6 @@ const routeModules: Record<string, string[]> = {
   "/manufacturing/bom": ["bom"],
   "/master-data/products": ["product"], "/master-data/categories-units": ["product-categories", "units-of-measure"],
   "/master-data/certifications": ["product"], "/master-data/currencies": ["finance"],
-  "/master-data/pricing-terms": ["payment-terms", "customer-types", "tax-rates"],
   "/master-data/customers": ["customers"], "/master-data/suppliers": ["suppliers"], "/master-data/supplier-codes": ["suppliers"], "/master-data/supplier-certificates": ["suppliers"], "/master-data/certification-bodies": ["suppliers"],
   "/master-data/salesmen": ["salesmen"], "/master-data/warehouses": ["warehouse"],
   "/master-data/shipping-methods": ["shipping-methods"],
@@ -33,6 +32,9 @@ const routeModules: Record<string, string[]> = {
   "/settings/integration": ["integration"],
   "/settings/roles": ["rbac"], "/settings/permissions": ["rbac"],
   "/qc/parameters": ["qa"], "/qc/coa": ["qa"], "/qc/lot-trace": ["qa"], "/qc/reports": ["qa"],
+};
+const routeAnyModules: Record<string, string[]> = {
+  "/master-data/pricing-terms": ["payment-terms", "delivery-terms", "customer-types", "tax-rates"],
 };
 const moduleParentFallback: Record<string, string> = {
   bom: "manufacturing",
@@ -97,6 +99,10 @@ export function routePriceModule(pathname: string): string | null {
 export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {
   const cleanHref = href.split("?")[0];
   if (permissions === null || exempt.includes(cleanHref)) return true;
+  const anyModules = routeAnyModules[cleanHref];
+  if (anyModules) {
+    return anyModules.some((module) => Boolean(findPermission(permissions, module)?.canView));
+  }
   const modules = routeModules[cleanHref] ?? [cleanHref.split("/")[1]];
   return modules.every((module) => Boolean(findPermission(permissions, module)?.canView));
 }
@@ -105,13 +111,18 @@ export function userCanViewRoute(href: string, user: MenuAccessUser): boolean {
   const cleanHref = href.split("?")[0];
   if (user.isFullAccess || exempt.includes(cleanHref)) return true;
   const viewable = new Set(user.viewableModules ?? []);
-  const modules = routeModules[cleanHref] ?? [cleanHref.split("/")[1]];
-  return modules.every((module) => {
-    const canonical = moduleAliases[module] ?? module;
-    if (viewable.has(canonical) || viewable.has(module)) return true;
+  const hasView = (mod: string) => {
+    const canonical = moduleAliases[mod] ?? mod;
+    if (viewable.has(canonical) || viewable.has(mod)) return true;
     const parent = moduleParentFallback[canonical];
     return Boolean(parent && viewable.has(parent));
-  });
+  };
+  const anyModules = routeAnyModules[cleanHref];
+  if (anyModules) {
+    return anyModules.some(hasView);
+  }
+  const modules = routeModules[cleanHref] ?? [cleanHref.split("/")[1]];
+  return modules.every(hasView);
 }
 
 function sortPics(items: MenuPicItem[]): MenuPicItem[] {
