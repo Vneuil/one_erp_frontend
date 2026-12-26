@@ -138,6 +138,12 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
               {po.salesOrderNo ? `SO: ${po.salesOrderNo}` : (po.purchaseRequestId ? `PR: ${po.purchaseRequestId.slice(0, 8)}` : "")}
             </span>
           </p>
+          {po.supplierRefNo && (
+            <p className="flex items-start gap-2">
+              <span className="font-semibold text-black whitespace-nowrap">Supplier Ref # :</span>
+              <span className="text-black font-mono max-w-[200px] break-all">{po.supplierRefNo}</span>
+            </p>
+          )}
           <p className="flex items-center gap-2">
             <span className="font-semibold text-black">Date :</span>
             <span className="text-black">
