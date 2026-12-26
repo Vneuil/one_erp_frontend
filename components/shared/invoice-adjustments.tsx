@@ -13,10 +13,13 @@ interface Props {
   additionalLabel?: string;
   /** "output" = sales (PPN Keluaran); "input" = purchases (PPN Masukan, can be marked creditable). */
   vatKind?: "output" | "input";
+  /** Document currency code (default IDR) so foreign-currency invoices format properly (S3-09). */
+  currency?: string;
 }
 
 /** Discount, additional cost and rounding inputs with a live breakdown of the final total. */
-export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additionalLabel = "Biaya tambahan (ongkir, dll.)", vatKind = "output" }: Props) {
+export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additionalLabel = "Biaya tambahan (ongkir, dll.)", vatKind = "output", currency = "IDR" }: Props) {
+  const curr = (currency || "IDR").toUpperCase();
   const amounts = previewInvoiceAmounts(subtotal, value);
   const set = (patch: Partial<InvoiceAdjustments>) => onChange({ ...value, ...patch });
   return (
@@ -31,7 +34,7 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
             aria-label="Jenis diskon"
           >
             <option value="percent">%</option>
-            <option value="amount">Rp</option>
+            <option value="amount">{curr === "IDR" ? "Rp" : curr}</option>
           </select>
           <Input
             className="w-full min-w-0 tabular-nums"
@@ -60,15 +63,20 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
         <div className="flex flex-col gap-1.5">
           <label className="block text-xs font-medium text-foreground">Pembulatan total</label>
           <select
-            value={value.roundTo}
+            value={curr === "IDR" ? value.roundTo : 0}
+            disabled={curr !== "IDR"}
             onChange={(e) => set({ roundTo: Number(e.target.value) })}
-            className="h-10 w-full rounded-lg border border-border bg-white px-2.5 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
+            className="h-10 w-full rounded-lg border border-border bg-white px-2.5 text-sm text-foreground shadow-xs disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
           >
             <option value={0}>Tanpa pembulatan</option>
-            <option value={1}>Ke Rp1 terdekat</option>
-            <option value={100}>Ke Rp100 terdekat</option>
-            <option value={500}>Ke Rp500 terdekat</option>
-            <option value={1000}>Ke Rp1.000 terdekat</option>
+            {curr === "IDR" && (
+              <>
+                <option value={1}>Ke Rp1 terdekat</option>
+                <option value={100}>Ke Rp100 terdekat</option>
+                <option value={500}>Ke Rp500 terdekat</option>
+                <option value={1000}>Ke Rp1.000 terdekat</option>
+              </>
+            )}
           </select>
         </div>
       </div>
@@ -96,12 +104,12 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
         <p role="alert" className="text-xs text-rose-700">{amounts.error}</p>
       ) : (
         <dl className="text-xs space-y-0.5">
-          <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd><MoneyDisplay amount={amounts.subtotal} /></dd></div>
-          {amounts.discount > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">Diskon</dt><dd>−<MoneyDisplay amount={amounts.discount} /></dd></div>}
-          {amounts.additionalCost > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">Biaya tambahan</dt><dd>+<MoneyDisplay amount={amounts.additionalCost} /></dd></div>}
-          {amounts.vat > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">PPN (DPP <MoneyDisplay amount={amounts.taxBase} />)</dt><dd>+<MoneyDisplay amount={amounts.vat} /></dd></div>}
-          {amounts.rounding !== 0 && <div className="flex justify-between"><dt className="text-muted-foreground">Pembulatan</dt><dd>{amounts.rounding > 0 ? "+" : "−"}<MoneyDisplay amount={Math.abs(amounts.rounding)} /></dd></div>}
-          <div className="flex justify-between font-bold border-t border-border pt-1"><dt>Total ditagihkan</dt><dd><MoneyDisplay amount={amounts.total} /></dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd><MoneyDisplay amount={amounts.subtotal} currency={curr} /></dd></div>
+          {amounts.discount > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">Diskon</dt><dd>−<MoneyDisplay amount={amounts.discount} currency={curr} /></dd></div>}
+          {amounts.additionalCost > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">Biaya tambahan</dt><dd>+<MoneyDisplay amount={amounts.additionalCost} currency={curr} /></dd></div>}
+          {amounts.vat > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">PPN (DPP <MoneyDisplay amount={amounts.taxBase} currency={curr} />)</dt><dd>+<MoneyDisplay amount={amounts.vat} currency={curr} /></dd></div>}
+          {amounts.rounding !== 0 && <div className="flex justify-between"><dt className="text-muted-foreground">Pembulatan</dt><dd>{amounts.rounding > 0 ? "+" : "−"}<MoneyDisplay amount={Math.abs(amounts.rounding)} currency={curr} /></dd></div>}
+          <div className="flex justify-between font-bold border-t border-border pt-1"><dt>Total ditagihkan</dt><dd><MoneyDisplay amount={amounts.total} currency={curr} /></dd></div>
         </dl>
       )}
     </div>

@@ -11,6 +11,13 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { procurementApi, PurchaseReturnItem, GoodsReceiptItem, GoodsReceiptLineItem } from "@/lib/api/procurement";
 
+const PPH_OPTIONS = [
+  { value: "", label: "Tanpa PPh", defaultRate: 0 },
+  { value: "pph21_commission", label: "PPh 21 Komisi ((Total ÷ 2) × 5%)", defaultRate: 5 },
+  { value: "pph22", label: "PPh 22 (default 1.5%)", defaultRate: 1.5 },
+  { value: "pph23", label: "PPh 23 (default 2%)", defaultRate: 2 },
+];
+
 const NON_RETURNABLE_GR_STATUSES = new Set(["draft", "cancelled", "rejected"]);
 
 export default function PurchaseReturnsPage() {
@@ -25,6 +32,9 @@ export default function PurchaseReturnsPage() {
   const [quantity, setQuantity] = React.useState(1);
   const [unitPrice, setUnitPrice] = React.useState(0);
   const [reason, setReason] = React.useState("");
+  const [applyPph, setApplyPph] = React.useState(false);
+  const [pphType, setPphType] = React.useState("pph23");
+  const [pphRate, setPphRate] = React.useState(2);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -152,6 +162,9 @@ export default function PurchaseReturnsPage() {
       await procurementApi.createPurchaseReturn({
         goodsReceiptId: selectedReceipt.id,
         reason: reason.trim(),
+        applyPph,
+        pphType: applyPph ? pphType : undefined,
+        pphRate: applyPph ? pphRate : undefined,
         lines: [{ productId: selectedLineEntry.line.productId, quantity, unitPrice }],
       });
       loadData();
@@ -161,6 +174,9 @@ export default function PurchaseReturnsPage() {
       setQuantity(1);
       setUnitPrice(0);
       setReason("");
+      setApplyPph(false);
+      setPphType("pph23");
+      setPphRate(2);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal mencatat retur pembelian.");
     } finally {
@@ -194,6 +210,20 @@ export default function PurchaseReturnsPage() {
       header: "Nilai Retur",
       align: "right",
       render: (r) => <MoneyDisplay amount={r.totalAmount} className="text-xs font-bold text-rose-600" />,
+    },
+    {
+      key: "pphAmount",
+      header: "PPh",
+      align: "right",
+      render: (r) =>
+        r.pphAmount ? (
+          <div className="text-right">
+            <MoneyDisplay amount={r.pphAmount} className="text-xs font-medium text-amber-700" />
+            <div className="text-[10px] text-muted-foreground">{r.pphType === "pph21_commission" ? "PPh 21" : r.pphType === "pph22" ? "PPh 22" : "PPh 23"}</div>
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">-</span>
+        ),
     },
     {
       key: "creditedAmount",
@@ -352,6 +382,44 @@ export default function PurchaseReturnsPage() {
                 placeholder="Barang rusak, salah kirim, dll."
                 required
               />
+            </div>
+            <div className="rounded-lg border border-border bg-slate-50 p-3 space-y-2 text-xs">
+              <label className="flex items-center gap-2 font-semibold text-foreground cursor-pointer">
+                <input type="checkbox" checked={applyPph} onChange={(e) => setApplyPph(e.target.checked)} />
+                Sertakan Potongan / Pembalikan PPh pada Retur
+              </label>
+              {applyPph && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-muted-foreground mb-1">Jenis PPh</label>
+                    <select
+                      value={pphType}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setPphType(next);
+                        const opt = PPH_OPTIONS.find((o) => o.value === next);
+                        if (opt) setPphRate(opt.defaultRate);
+                      }}
+                      className="flex h-8 w-full rounded-md border border-input bg-white px-2 text-xs"
+                    >
+                      {PPH_OPTIONS.filter((o) => o.value).map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-muted-foreground mb-1">Tarif (%)</label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={pphRate || ""}
+                      onChange={(e) => setPphRate(Number(e.target.value) || 0)}
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
             {formError && <p className="text-xs text-rose-600 font-semibold">{formError}</p>}
             <GlobalModalFooter>

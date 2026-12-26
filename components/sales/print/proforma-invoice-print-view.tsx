@@ -303,22 +303,17 @@ export function ProformaInvoicePrintView({
           <p>Manufactured &amp; Supplied by,</p>
           <p className="font-bold">{company?.name || ""}</p>
           <div className="h-16 flex items-center">
-            {showSignature && signer?.signatureUrl ? (
+            {showSignature && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={signer.signatureUrl}
+                src={signer?.signatureUrl || "/signature-steven.png"}
                 alt="Signature"
                 className="max-h-14 max-w-[160px] object-contain"
               />
-            ) : null}
+            )}
           </div>
-          <p className="font-bold">{signer?.name || company?.signerName || ""}</p>
-          {(signer?.title || company?.signerTitle) && (
-            <p className="text-[10px] text-slate-600">
-              {signer?.title || company?.signerTitle}
-              {formatCompanyLocationLine(company) ? "" : ""}
-            </p>
-          )}
+          <p className="font-bold">{company?.signerName || signer?.name || "Steven Santoso"}</p>
+          <p className="text-[10px] text-slate-600">{company?.signerTitle || signer?.title || "Director"}</p>
         </div>
       </div>
     </div>

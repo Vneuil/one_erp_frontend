@@ -21,12 +21,15 @@ interface SalesInvoicePrintViewProps {
   company: CompanyProfile | null;
   logoUrl?: string | null;
   signers?: DocumentSigner[];
+  companySigner?: { name: string; title?: string; signatureUrl?: string | null } | null;
   customer?: CustomerItem | null;
   salesOrder?: SalesOrderItem | null;
   products: ProductItem[];
   bankAccount: ResolvedBankAccount | null;
   shippingCourier?: string;
   showSignature?: boolean;
+  /** Physical meterai placeholder box (never uses automated e-meterai, S3-16). */
+  showMeteraiBox?: boolean;
 }
 
 export function SalesInvoicePrintView({
@@ -34,12 +37,14 @@ export function SalesInvoicePrintView({
   company,
   logoUrl,
   signers = [],
+  companySigner,
   customer,
   salesOrder,
   products,
   bankAccount,
   shippingCourier,
   showSignature = true,
+  showMeteraiBox,
 }: SalesInvoicePrintViewProps) {
   const currency = (invoice.currency || company?.currency || "IDR").toUpperCase();
   const productMap = React.useMemo(
@@ -320,58 +325,45 @@ export function SalesInvoicePrintView({
         </p>
       )}
 
-      {/* Signature */}
-      <div className="mt-6 flex justify-end break-inside-avoid">
-        {signers.length > 1 ? (
-          <div className="flex flex-wrap justify-end gap-8">
-            {signers.map((signer, idx) => (
-              <div key={`${signer.userId || signer.name}-${idx}`} className="w-[200px] text-center">
-                <p>{signer.title || "Disetujui oleh,"}</p>
-                {company?.name && <p className="font-bold">{company.name}</p>}
-                <div className="h-16 flex items-center justify-center">
-                  {showSignature && signer.signatureUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={signer.signatureUrl}
-                      alt={`Signature ${signer.name}`}
-                      className="max-h-14 max-w-[160px] object-contain"
-                    />
-                  ) : null}
-                </div>
-                <p className="font-bold border-t border-black pt-1 inline-block min-w-[160px]">
-                  {signer.name || company?.signerName || company?.name || ""}
-                </p>
-                {signer.title && (
-                  <p className="text-[10px] text-slate-600">{signer.title}</p>
+      {/* Signature + Physical Meterai Box (S3-16) */}
+      {(() => {
+        const isExport = invoice.saleType === "export" || currency !== "IDR";
+        const renderMeterai = showMeteraiBox !== undefined ? showMeteraiBox : (!isExport && (invoice.totalAmount || 0) >= 5_000_000);
+        const primaryUrl = companySigner?.signatureUrl || signers[0]?.signatureUrl || "/signature-steven.png";
+        const primaryName = companySigner?.name || signers[0]?.name || company?.signerName || "Steven Santoso";
+        const primaryTitle = companySigner?.title || signers[0]?.title || company?.signerTitle || "Director";
+        return (
+          <div className="mt-6 flex justify-end break-inside-avoid">
+            <div className="w-[240px] text-center">
+              <p>Hormat kami,</p>
+              {company?.name && <p className="font-bold">{company.name}</p>}
+              <div className="h-20 flex items-center justify-center gap-2 my-1">
+                {renderMeterai && (
+                  <div className="w-[54px] h-[54px] border border-dashed border-slate-500 rounded-sm flex flex-col items-center justify-center text-[7px] leading-tight text-slate-500 select-none shrink-0">
+                    <span>Meterai</span>
+                    <span className="font-bold">Rp 10.000</span>
+                    <span>(Fisik)</span>
+                  </div>
                 )}
+                {showSignature && primaryUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={primaryUrl}
+                    alt={`Signature ${primaryName}`}
+                    className="max-h-16 max-w-[160px] object-contain"
+                  />
+                ) : null}
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="w-[220px] text-center">
-            <p>Hormat kami,</p>
-            {company?.name && <p className="font-bold">{company.name}</p>}
-            <div className="h-16 flex items-center justify-center">
-              {showSignature && signers[0]?.signatureUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={signers[0].signatureUrl}
-                  alt="Signature"
-                  className="max-h-14 max-w-[160px] object-contain"
-                />
-              ) : null}
-            </div>
-            <p className="font-bold border-t border-black pt-1 inline-block min-w-[160px]">
-              {signers[0]?.name || company?.signerName || company?.name || ""}
-            </p>
-            {(signers[0]?.title || company?.signerTitle) && (
-              <p className="text-[10px] text-slate-600">
-                {signers[0]?.title || company?.signerTitle}
+              <p className="font-bold border-t border-black pt-1 inline-block min-w-[170px]">
+                {primaryName}
               </p>
-            )}
+              {primaryTitle && (
+                <p className="text-[10px] text-slate-600">{primaryTitle}</p>
+              )}
+            </div>
           </div>
-        )}
-      </div>
+        );
+      })()}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { FileSpreadsheet, Download, PieChart, TrendingUp, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -30,18 +31,27 @@ export default function FinancialReportsPage() {
 
   const [insights, setInsights] = React.useState<FinancialInsight[] | null>(null);
   const [insightsError, setInsightsError] = React.useState<string | null>(null);
+  const [pnlFrom, setPnlFrom] = React.useState("");
+  const [pnlTo, setPnlTo] = React.useState("");
+
+  const loadPnl = React.useCallback((f?: string, t?: string) => {
+    financeApi
+      .profitAndLoss(f || undefined, t || undefined)
+      .then((res) => setPnl(res.data))
+      .catch((err) => console.warn("P&L unavailable", err));
+  }, []);
 
   React.useEffect(() => {
     financeApi
       .insights()
       .then((res) => setInsights(res.data))
       .catch((err) => setInsightsError(err instanceof Error ? err.message : "Gagal memuat insight."));
-    financeApi.profitAndLoss().then((res) => setPnl(res.data)).catch((err) => console.warn("P&L unavailable", err));
+    loadPnl();
     financeApi.balanceSheet().then((res) => setBalanceSheet(res.data)).catch((err) => console.warn("Balance sheet unavailable", err));
     financeApi.cashFlow().then((res) => setCashFlow(res.data)).catch((err) => console.warn("Cash flow unavailable", err));
     financeApi.trialBalance().then((res) => setTrialBalance(res.data)).catch((err) => console.warn("Trial balance unavailable", err));
     financeApi.memorialJournals().then((res) => setMemorialJournals(res.data)).catch((err) => console.warn("Memorial journals unavailable", err));
-  }, []);
+  }, [loadPnl]);
 
   const handleExportExcel = async (key: ReportKey) => {
     if (key === "pnl" && pnl) {
@@ -76,11 +86,11 @@ export default function FinancialReportsPage() {
         <div className="space-y-1">
           <div className="flex justify-between">
             <span className="text-muted-foreground font-normal">Gross Profit:</span>
-            <MoneyDisplay amount={pnl.grossProfit} highlight />
+            <span><MoneyDisplay amount={pnl.grossProfit} highlight /> <span className="text-[11px] text-muted-foreground">({(pnl.grossMarginPct ?? (pnl.revenue ? (pnl.grossProfit / pnl.revenue) * 100 : 0)).toFixed(2)}%)</span></span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground font-normal">Net Profit:</span>
-            <MoneyDisplay amount={pnl.netProfit} highlight />
+            <span><MoneyDisplay amount={pnl.netProfit} highlight /> <span className="text-[11px] text-muted-foreground">({(pnl.netMarginPct ?? (pnl.revenue ? (pnl.netProfit / pnl.revenue) * 100 : 0)).toFixed(2)}%)</span></span>
           </div>
         </div>
       ) : (
@@ -185,6 +195,91 @@ export default function FinancialReportsPage() {
               {i.refs && i.refs.length > 0 && <p className="mt-1 font-mono text-[10px] text-muted-foreground">{i.refs.join(" · ")}</p>}
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      {/* S3-02: Laporan Laba Rugi (P&L) dengan kolom Persentase (%) selaras Excel */}
+      <Card className="border-border">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-base font-bold">Laporan Laba Rugi (Profit &amp; Loss)</CardTitle>
+            <CardDescription>Tampilan nominal IDR beserta persentase (%) terhadap Total Pendapatan — selaras dengan export Excel.</CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="date" value={pnlFrom} onChange={(e) => setPnlFrom(e.target.value)} className="h-8 w-36 text-xs" />
+            <Input type="date" value={pnlTo} onChange={(e) => setPnlTo(e.target.value)} className="h-8 w-36 text-xs" />
+            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => loadPnl(pnlFrom, pnlTo)}>Terapkan</Button>
+            <Button variant="gradient" size="sm" className="h-8 gap-1.5 text-xs" disabled={!pnl} onClick={() => pnl && exportProfitLossToExcel(pnl)}>
+              <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0 overflow-x-auto">
+          {!pnl ? (
+            <div className="px-4 py-6 text-center text-xs text-muted-foreground">Belum ada data jurnal untuk ditampilkan.</div>
+          ) : (() => {
+            const pct = (v: number) => (pnl.revenue !== 0 ? (v / pnl.revenue) * 100 : 0);
+            const fmtPct = (v: number) => `${v.toFixed(2)}%`;
+            return (
+              <table className="w-full text-xs">
+                <thead className="border-y bg-slate-50 text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left font-semibold">Pos / Akun</th>
+                    <th className="px-4 py-2.5 text-right font-semibold">Nominal (IDR)</th>
+                    <th className="px-4 py-2.5 text-right font-semibold">Persentase (%)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  <tr className="bg-slate-50/60 font-semibold">
+                    <td className="px-4 py-2">Pendapatan Usaha (Revenue)</td>
+                    <td className="px-4 py-2 text-right tabular-nums"><MoneyDisplay amount={pnl.revenue} /></td>
+                    <td className="px-4 py-2 text-right tabular-nums">{pnl.revenue !== 0 ? "100.00%" : "0.00%"}</td>
+                  </tr>
+                  {(pnl.revenueLines || []).map((ln) => (
+                    <tr key={ln.accountId}>
+                      <td className="px-4 py-1.5 pl-8 text-muted-foreground"><span className="font-mono mr-2">{ln.accountCode}</span>{ln.accountName}</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums"><MoneyDisplay amount={ln.amount} /></td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{fmtPct(ln.percentage)}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50/60 font-semibold">
+                    <td className="px-4 py-2">Harga Pokok Penjualan (COGS)</td>
+                    <td className="px-4 py-2 text-right tabular-nums"><MoneyDisplay amount={pnl.costOfGoodsSold} /></td>
+                    <td className="px-4 py-2 text-right tabular-nums">{fmtPct(pnl.cogsPct ?? pct(pnl.costOfGoodsSold))}</td>
+                  </tr>
+                  {(pnl.cogsLines || []).map((ln) => (
+                    <tr key={ln.accountId}>
+                      <td className="px-4 py-1.5 pl-8 text-muted-foreground"><span className="font-mono mr-2">{ln.accountCode}</span>{ln.accountName}</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums"><MoneyDisplay amount={ln.amount} /></td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{fmtPct(ln.percentage)}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-blue-50/50 font-bold">
+                    <td className="px-4 py-2">Laba Kotor (Gross Profit)</td>
+                    <td className="px-4 py-2 text-right tabular-nums"><MoneyDisplay amount={pnl.grossProfit} highlight /></td>
+                    <td className="px-4 py-2 text-right tabular-nums">{fmtPct(pnl.grossMarginPct ?? pct(pnl.grossProfit))}</td>
+                  </tr>
+                  <tr className="bg-slate-50/60 font-semibold">
+                    <td className="px-4 py-2">Beban Operasional (Operating Expense)</td>
+                    <td className="px-4 py-2 text-right tabular-nums"><MoneyDisplay amount={pnl.operatingExpense} /></td>
+                    <td className="px-4 py-2 text-right tabular-nums">{fmtPct(pnl.operatingExpensePct ?? pct(pnl.operatingExpense))}</td>
+                  </tr>
+                  {(pnl.expenseLines || []).map((ln) => (
+                    <tr key={ln.accountId}>
+                      <td className="px-4 py-1.5 pl-8 text-muted-foreground"><span className="font-mono mr-2">{ln.accountCode}</span>{ln.accountName}</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums"><MoneyDisplay amount={ln.amount} /></td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-muted-foreground">{fmtPct(ln.percentage)}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-emerald-50/70 font-bold text-sm">
+                    <td className="px-4 py-2.5">Laba Bersih (Net Profit)</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums"><MoneyDisplay amount={pnl.netProfit} highlight /></td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{fmtPct(pnl.netMarginPct ?? pct(pnl.netProfit))}</td>
+                  </tr>
+                </tbody>
+              </table>
+            );
+          })()}
         </CardContent>
       </Card>
 

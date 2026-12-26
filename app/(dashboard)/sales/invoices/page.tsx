@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Download, Wallet, History, Ban, Printer, Truck, Eye, Edit, Send, Check, X, Copy } from "lucide-react";
+import Link from "next/link";
+import { Plus, Download, Wallet, History, Ban, Printer, Truck, Eye, Edit, Send, Check, X, Copy, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -58,6 +59,11 @@ export default function InvoicesPage() {
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [invoiceCurrency, setInvoiceCurrency] = React.useState("IDR");
   const [invoiceExchangeRate, setInvoiceExchangeRate] = React.useState(1);
+  const [saleType, setSaleType] = React.useState<"local" | "export">("local");
+  const [saleTypeFilter, setSaleTypeFilter] = React.useState<"" | "local" | "export">("");
+  const [emklCost, setEmklCost] = React.useState("");
+  const [freightCost, setFreightCost] = React.useState("");
+  const [transportCost, setTransportCost] = React.useState("");
   const [paymentTermId, setPaymentTermId] = React.useState("");
   const [paymentTerm, setPaymentTerm] = React.useState("");
   const baseCurrencyCode = React.useMemo(() => currencies.find((c) => c.isBase)?.code || "IDR", [currencies]);
@@ -126,7 +132,7 @@ export default function InvoicesPage() {
 
   const fetchInvoices = React.useCallback(() => {
     salesApi
-      .listInvoices({ perPage: 100 })
+      .listInvoices({ perPage: 100, saleType: saleTypeFilter || undefined })
       .then((res) => {
         const list = res.data || [];
         setInvoices(list);
@@ -143,7 +149,7 @@ export default function InvoicesPage() {
         console.error("Failed to load sales invoices", err);
         setLoadError("Gagal memuat data invoice penjualan dari server.");
       });
-  }, []);
+  }, [saleTypeFilter]);
 
   React.useEffect(() => {
     fetchInvoices();
@@ -211,7 +217,11 @@ export default function InvoicesPage() {
     setPaymentTerm("");
     setInvoiceCurrency(baseCurrencyCode);
     setInvoiceExchangeRate(1);
-    setAdjust(noAdjustments);
+    setSaleType("local");
+    setEmklCost("");
+    setFreightCost("");
+    setTransportCost("");
+    setAdjust({ ...noAdjustments, applyVat: true });
     setSalesOrderId("");
     setInvoiceBankAccountId("");
     setShippingCourier("");
@@ -230,6 +240,10 @@ export default function InvoicesPage() {
     setPaymentTerm(inv.paymentTerm || "");
     setInvoiceCurrency(inv.currency || "IDR");
     setInvoiceExchangeRate(inv.exchangeRate || 1);
+    setSaleType(inv.saleType === "export" ? "export" : "local");
+    setEmklCost(inv.emklCost ? String(inv.emklCost) : "");
+    setFreightCost(inv.freightCost ? String(inv.freightCost) : "");
+    setTransportCost(inv.transportCost ? String(inv.transportCost) : "");
     setAdjust({
       ...noAdjustments,
       discountType: "amount",
@@ -277,6 +291,10 @@ export default function InvoicesPage() {
         customerName,
         totalAmount: Number(totalAmount),
         ...adjustmentPayload(adjust),
+        saleType,
+        emklCost: Number(emklCost) > 0 ? Number(emklCost) : undefined,
+        freightCost: Number(freightCost) > 0 ? Number(freightCost) : undefined,
+        transportCost: Number(transportCost) > 0 ? Number(transportCost) : undefined,
         dueDate,
         currency: invoiceCurrency || undefined,
         exchangeRate:
@@ -629,6 +647,17 @@ export default function InvoicesPage() {
             >
               <Printer className="h-3 w-3" /> PDF
             </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="ghost"
+              className="h-7 gap-1 text-[11px] text-brand-primary"
+              title="Print 1 Paket (Invoice, Faktur Pajak, Surat Jalan, Kuitansi)"
+            >
+              <Link href={`/sales/invoices/${inv.id}/print-package`}>
+                <Package className="h-3 w-3" /> Paket
+              </Link>
+            </Button>
           </div>
         );
       },
@@ -670,6 +699,20 @@ export default function InvoicesPage() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-semibold text-foreground">Jenis Penjualan:</span>
+        <select
+          aria-label="Filter jenis penjualan"
+          value={saleTypeFilter}
+          onChange={(e) => setSaleTypeFilter(e.target.value as "" | "local" | "export")}
+          className="h-8 rounded-lg border border-border bg-white px-2.5 text-xs text-foreground shadow-xs"
+        >
+          <option value="">Semua (Lokal &amp; Ekspor)</option>
+          <option value="local">Lokal</option>
+          <option value="export">Ekspor</option>
+        </select>
+      </div>
+
       <DataTable
         columns={columns}
         data={invoices}
@@ -708,7 +751,15 @@ export default function InvoicesPage() {
                     setCustomerId(so.customerId || "");
                     const tax = orderTax(so);
                     setTotalAmount(String(tax.dpp));
+                    const nextType: "local" | "export" =
+                      so.saleType === "export" || (so.currency && so.currency !== "IDR")
+                        ? "export"
+                        : "local";
+                    setSaleType(nextType);
                     setAdjust(tax.adjust);
+                    setEmklCost(so.emklCost ? String(so.emklCost) : "");
+                    setFreightCost(so.freightCost ? String(so.freightCost) : "");
+                    setTransportCost(so.transportCost ? String(so.transportCost) : "");
                     void applyInvoiceCurrency(so.currency || baseCurrencyCode);
                     const courier = (so.shippingCourier || "").trim();
                     setShippingCourier(courier);
@@ -745,6 +796,14 @@ export default function InvoicesPage() {
                 onChange={(c) => {
                   setCustomerId(c?.id ?? "");
                   setCustomerName(c?.name ?? "");
+                  if (c) {
+                    const nextType: "local" | "export" =
+                      c.saleType === "export" || (c.currencyCode && c.currencyCode !== "IDR")
+                        ? "export"
+                        : "local";
+                    setSaleType(nextType);
+                    setAdjust((prev) => ({ ...prev, applyVat: nextType === "local" }));
+                  }
                   void applyInvoiceCurrency(c?.currencyCode || baseCurrencyCode);
                   // TOP mengikuti pelanggan (Master TOP), tetap bisa diubah.
                   if (c?.paymentTermId) {
@@ -833,10 +892,66 @@ export default function InvoicesPage() {
               )}
             </div>
             <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Jenis Penjualan</label>
+              <select
+                value={saleType}
+                onChange={(e) => {
+                  const next = e.target.value as "local" | "export";
+                  setSaleType(next);
+                  setAdjust((prev) => ({ ...prev, applyVat: next === "local" }));
+                }}
+                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+              >
+                <option value="local">Lokal (PPN aktif otomatis)</option>
+                <option value="export">Ekspor (bebas PPN default)</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Jumlah sebelum diskon (Subtotal)</label>
               <Input type="number" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} placeholder="0" required />
             </div>
-            <InvoiceAdjustmentsFields subtotal={Number(totalAmount) || 0} value={adjust} onChange={setAdjust} additionalLabel="Ongkir / biaya tambahan" />
+            <InvoiceAdjustmentsFields
+              subtotal={Number(totalAmount) || 0}
+              value={adjust}
+              onChange={setAdjust}
+              additionalLabel="Ongkir / biaya tambahan lainnya"
+              currency={invoiceCurrency}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-border/80 bg-slate-50/50 p-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-foreground">Biaya EMKL ({invoiceCurrency})</label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={emklCost}
+                  onChange={(e) => setEmklCost(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-foreground">Biaya Freight ({invoiceCurrency})</label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={freightCost}
+                  onChange={(e) => setFreightCost(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-foreground">Biaya Transport ({invoiceCurrency})</label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={transportCost}
+                  onChange={(e) => setTransportCost(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Due Date</label>
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />

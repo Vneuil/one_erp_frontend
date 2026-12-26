@@ -85,6 +85,13 @@ const PARTY_TYPE_LABELS: Record<string, string> = {
 // Internal Sheet Builders (shared by standalone & package exports)
 // ─────────────────────────────────────────────────────────────────────────────
 
+function journalProofLabel(je: JournalEntryItem): string {
+  const parts = [je.voucherNumber?.trim(), je.referenceNo?.trim()].filter(
+    (v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i
+  );
+  return parts.length > 0 ? parts.join(" / ") : "-";
+}
+
 function buildJournalDetailSheet(
   wb: ExcelJS.Workbook,
   journals: JournalEntryItem[],
@@ -122,7 +129,7 @@ function buildJournalDetailSheet(
   freezeHeader(ws, startRow);
 
   const numericCols: Record<number, string> = { 13: FMT_FC, 14: FMT_IDR, 15: FMT_IDR };
-  const centerCols = [1, 2, 4, 6, 8, 12];
+  const centerCols = [1, 2, 3, 4, 6, 8, 12];
   let grandDebit = 0;
   let grandCredit = 0;
   let rowIdx = 0;
@@ -134,7 +141,7 @@ function buildJournalDetailSheet(
       const r = ws.addRow([
         je.date,
         je.entryNumber,
-        je.referenceNo || "-",
+        journalProofLabel(je),
         je.journalType || "JM",
         src,
         (je.status || "").toUpperCase(),
@@ -169,7 +176,7 @@ function buildJournalDetailSheet(
       const r = ws.addRow([
         je.date,
         je.entryNumber,
-        je.referenceNo || "-",
+        journalProofLabel(je),
         je.journalType || "JM",
         src,
         (je.status || "").toUpperCase(),
@@ -400,11 +407,38 @@ function buildProfitLossSheet(wb: ExcelJS.Workbook, pnl: ProfitLossReport, usedN
   styleHeaderRow(headerRow, colCount);
   freezeHeader(ws, startRow);
 
+  const normalizedPnl: ProfitLossReport =
+    pnl.lines && pnl.lines.length > 0
+      ? pnl
+      : {
+          ...pnl,
+          lines: [
+            ...(pnl.revenueLines || []).map((ln) => ({
+              code: ln.accountCode,
+              name: ln.accountName,
+              section: "revenue",
+              amount: num(ln.amount),
+            })),
+            ...(pnl.cogsLines || []).map((ln) => ({
+              code: ln.accountCode,
+              name: ln.accountName,
+              section: "cogs",
+              amount: num(ln.amount),
+            })),
+            ...(pnl.expenseLines || []).map((ln) => ({
+              code: ln.accountCode,
+              name: ln.accountName,
+              section: "other",
+              amount: num(ln.amount),
+            })),
+          ],
+        };
+
   const numericCols: Record<number, string> = {
     2: '#,##0;(#,##0);"-"',
     3: '0.00;(0.00);0.00',
   };
-  buildProfitLossRows(pnl).forEach((item) => {
+  buildProfitLossRows(normalizedPnl).forEach((item) => {
     if (item.kind === "header") {
       const r = ws.addRow([item.label, "", ""]);
       styleDataRow(r, colCount, { bold: true, fillArgb: GROUP_FILL });

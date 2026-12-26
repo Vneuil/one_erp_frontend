@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Wallet, Download, FileSpreadsheet } from "lucide-react";
+import { Plus, Wallet, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { financeApi } from "@/lib/api/finance";
+import { financeApi, ImportAccountRow } from "@/lib/api/finance";
 import { currencyApi } from "@/lib/api/currency";
 import { downloadCsv } from "@/lib/utils/csv";
 import { exportChartOfAccountsToExcel } from "@/lib/utils/export-finance-excel";
@@ -99,6 +99,97 @@ export default function AccountsPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [importing, setImporting] = React.useState(false);
+  const [importMode, setImportMode] = React.useState<"skip" | "upsert">("skip");
+  const importInputRef = React.useRef<HTMLInputElement>(null);
+
+  const reloadAccounts = React.useCallback(async () => {
+    const res = await financeApi.listAccounts({ perPage: 500 });
+    setAccounts(
+      (res.data || []).map((a) => ({
+        id: a.id,
+        code: a.code,
+        name: a.name,
+        type: a.type,
+        category: a.category,
+        isCashBank: a.isCashBank,
+        isHeader: a.isHeader,
+        balance: a.balance,
+        currency: a.currency,
+        status: a.status,
+      }))
+    );
+  }, []);
+
+  const handleDownloadTemplate = async () => {
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Template COA");
+    ws.addRow(["Code", "Name", "Type", "Category", "ParentCode", "Currency", "IsHeader", "IsCashBank", "IsActive"]);
+    ws.addRow(["1100", "Kas & Bank", "asset", "", "", "IDR", "true", "false", "true"]);
+    ws.addRow(["1101", "Kas Besar", "asset", "", "1100", "IDR", "false", "true", "true"]);
+    ws.addRow(["4100", "Penjualan Ekspor", "revenue", "", "", "USD", "false", "false", "true"]);
+    ws.addRow(["5310", "Biaya EMKL & Kepabeanan", "expense", "admin_general", "", "IDR", "false", "false", "true"]);
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "template-import-coa.xlsx";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    setLoadError(null);
+    setNotice(null);
+    try {
+      const ExcelJS = (await import("exceljs")).default;
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await file.arrayBuffer());
+      const ws = wb.worksheets[0];
+      if (!ws) throw new Error("Sheet Excel kosong.");
+      const rows: ImportAccountRow[] = [];
+      const toBool = (v: unknown, def: boolean) => {
+        const s = String(v ?? "").trim().toLowerCase();
+        if (!s) return def;
+        return s === "true" || s === "1" || s === "ya" || s === "yes";
+      };
+      ws.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const code = String(row.getCell(1).value ?? "").trim();
+        const name = String(row.getCell(2).value ?? "").trim();
+        const type = String(row.getCell(3).value ?? "").trim();
+        if (!code && !name) return;
+        rows.push({
+          code,
+          name,
+          type,
+          category: String(row.getCell(4).value ?? "").trim() || undefined,
+          parentCode: String(row.getCell(5).value ?? "").trim() || undefined,
+          currency: String(row.getCell(6).value ?? "").trim() || "IDR",
+          isHeader: toBool(row.getCell(7).value, false),
+          isCashBank: toBool(row.getCell(8).value, false),
+          isActive: toBool(row.getCell(9).value, true),
+        });
+      });
+      if (rows.length === 0) throw new Error("Tidak ada baris COA yang dapat diimpor.");
+      const res = await financeApi.importAccounts({ mode: importMode, rows });
+      const d = res.data;
+      setNotice(
+        `Import COA selesai: ${d.created} ditambahkan, ${d.updated} diperbarui, ${d.skipped} dilewati${d.errors?.length ? `, ${d.errors.length} error` : ""}.`
+      );
+      await reloadAccounts();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Gagal mengimpor file COA Excel.");
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const handleAddAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,6 +302,39 @@ export default function AccountsPage() {
         title="Chart of Accounts (COA)"
         description="Master ledger classifications, balance sheet accounts, and profit & loss structure."
       >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs"
+          onClick={handleDownloadTemplate}
+        >
+          <Download className="h-3.5 w-3.5" /> Template Excel
+        </Button>
+        <select
+          value={importMode}
+          onChange={(e) => setImportMode(e.target.value as "skip" | "upsert")}
+          className="h-9 rounded-md border border-border bg-white px-2 text-xs"
+          aria-label="Mode import COA"
+        >
+          <option value="skip">Import: Skip duplikat</option>
+          <option value="upsert">Import: Update duplikat</option>
+        </select>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".xlsx"
+          className="hidden"
+          onChange={handleImportFile}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 text-xs text-blue-700 border-blue-300 hover:bg-blue-50"
+          disabled={importing}
+          onClick={() => importInputRef.current?.click()}
+        >
+          <Upload className="h-3.5 w-3.5" /> {importing ? "Mengimpor..." : "Import Excel (.xlsx)"}
+        </Button>
         <Button
           variant="outline"
           size="sm"

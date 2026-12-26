@@ -68,6 +68,7 @@ export interface CustomerItem {
   countryName?: string;
   currencyId?: string;
   currencyCode?: string;
+  saleType?: "local" | "export";
   cityId?: string;
   province?: string;
   postalCode?: string;
@@ -121,6 +122,7 @@ export interface CreateCustomerInput {
   /** Update: zero UUID clears the currency link. */
   currencyId?: string;
   currencyCode?: string;
+  saleType?: "local" | "export";
   /** Update: zero UUID clears the city link. */
   cityId?: string;
   province?: string;

@@ -35,6 +35,7 @@ import type { PaymentTermStep } from "@/lib/api/procurement";
 import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { ApprovalTimeline, canUserApprove } from "@/components/shared/approval-timeline";
+import { ProcurementDocumentSet } from "@/components/procurement/procurement-document-set";
 import { usePermission } from "@/lib/hooks/use-permission";
 
 /** Mata uang default PO: Rupiah (IDR), lalu mata uang dasar, lalu yang pertama. */
@@ -91,6 +92,8 @@ export default function PurchaseOrdersPage() {
   const [freightCost, setFreightCost] = React.useState("0");
   const [additionalCost, setAdditionalCost] = React.useState("0");
   const [qualityNotes, setQualityNotes] = React.useState("Kering oven, kadar air standar pabrik Manna.");
+  const [supplierSoNumber, setSupplierSoNumber] = React.useState("");
+  const [supplierInvoiceNumber, setSupplierInvoiceNumber] = React.useState("");
   const [supplierRefNo, setSupplierRefNo] = React.useState("");
   const [directSoId, setDirectSoId] = React.useState<string | null>(null);
   const [directSoNo, setDirectSoNo] = React.useState<string | null>(null);
@@ -115,6 +118,8 @@ export default function PurchaseOrdersPage() {
   const [editFreightCost, setEditFreightCost] = React.useState("0");
   const [editAdditionalCost, setEditAdditionalCost] = React.useState("0");
   const [editQualityNotes, setEditQualityNotes] = React.useState("");
+  const [editSupplierSoNumber, setEditSupplierSoNumber] = React.useState("");
+  const [editSupplierInvoiceNumber, setEditSupplierInvoiceNumber] = React.useState("");
   const [editSupplierRefNo, setEditSupplierRefNo] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseOrderLineInput[]>([]);
   const [paymentSchedule, setPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
@@ -413,6 +418,8 @@ export default function PurchaseOrdersPage() {
         freightCost: effectiveFreightCost,
         additionalCost: parsedAdditionalCost,
         qualityNotes,
+        supplierSoNumber: supplierSoNumber.trim() || undefined,
+        supplierInvoiceNumber: supplierInvoiceNumber.trim() || undefined,
         supplierRefNo: supplierRefNo.trim() || undefined,
         lines: poLines,
       });
@@ -438,6 +445,8 @@ export default function PurchaseOrdersPage() {
       setFreightCost("0");
       setAdditionalCost("0");
       setPoLines([]);
+      setSupplierSoNumber("");
+      setSupplierInvoiceNumber("");
       setSupplierRefNo("");
       setPaymentSchedule([]);
       if (res.data?.status === "approved") {
@@ -494,6 +503,8 @@ export default function PurchaseOrdersPage() {
     setEditFreightCost(String(po.freightCost || 0));
     setEditAdditionalCost(String(po.additionalCost || 0));
     setEditQualityNotes(po.qualityNotes || "");
+    setEditSupplierSoNumber(po.supplierSoNumber || "");
+    setEditSupplierInvoiceNumber(po.supplierInvoiceNumber || "");
     setEditSupplierRefNo(po.supplierRefNo || "");
     setEditPaymentSchedule(po.paymentSchedule || []);
     setEditLines(
@@ -559,6 +570,8 @@ export default function PurchaseOrdersPage() {
         additionalCost: editParsedAdditionalCost,
         vatRate: editingPo.vatRate,
         qualityNotes: editQualityNotes,
+        supplierSoNumber: editSupplierSoNumber.trim() || undefined,
+        supplierInvoiceNumber: editSupplierInvoiceNumber.trim() || undefined,
         supplierRefNo: editSupplierRefNo.trim(),
         paymentSchedule: editPaymentSchedule,
         lines: editLines,
@@ -1093,6 +1106,17 @@ export default function PurchaseOrdersPage() {
 
             <PaymentScheduleEditor value={paymentSchedule} onChange={setPaymentSchedule} />
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
+                <Input value={supplierSoNumber} onChange={(e) => setSupplierSoNumber(e.target.value)} placeholder="Untuk cross-check..." />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
+                <Input value={supplierInvoiceNumber} onChange={(e) => setSupplierInvoiceNumber(e.target.value)} placeholder="Jika sudah ada..." />
+              </div>
+            </div>
+
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
               <Input value={supplierRefNo} onChange={(e) => setSupplierRefNo(e.target.value)} maxLength={100} />
@@ -1298,6 +1322,17 @@ export default function PurchaseOrdersPage() {
             </div>
 
             <PaymentScheduleEditor value={editPaymentSchedule} onChange={setEditPaymentSchedule} />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
+                <Input value={editSupplierSoNumber} onChange={(e) => setEditSupplierSoNumber(e.target.value)} placeholder="Untuk cross-check..." />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
+                <Input value={editSupplierInvoiceNumber} onChange={(e) => setEditSupplierInvoiceNumber(e.target.value)} placeholder="Jika sudah ada..." />
+              </div>
+            </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
@@ -1641,6 +1676,8 @@ export default function PurchaseOrdersPage() {
                 }
               }}
             />
+
+            <ProcurementDocumentSet entityType="purchase_order" entityId={selectedPo.id} compact />
 
             {/* Dialog Footer Actions */}
             <div className="flex items-center justify-between pt-3 border-t border-border">
