@@ -29,6 +29,11 @@ export function pickDefaultTaxRate<T extends { rate: number; isDefault: boolean 
   return list.find((t) => t.rate === 12) || list.find((t) => t.isDefault) || list[0];
 }
 
+/** Pesanan Pembelian memakai PPN 11% sebagai default (permintaan klien). */
+export function pickPurchaseTaxRate<T extends { rate: number; isDefault: boolean }>(list: T[]): T | undefined {
+  return list.find((t) => t.rate === 11) || pickDefaultTaxRate(list);
+}
+
 export const pricingApi = {
   listPaymentTerms: async (): Promise<ApiResponse<PaymentTermItem[]>> => apiClient<PaymentTermItem[]>("/payment-terms"),
   createPaymentTerm: async (name: string, days: number): Promise<ApiResponse<PaymentTermItem>> =>

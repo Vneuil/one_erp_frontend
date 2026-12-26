@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { lineUnitName } from "@/lib/unit-conversion";
 import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalModal } from "@/components/shared/global-modal";
@@ -174,7 +175,6 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
               </th>
               <th className="border border-black p-2 text-center font-bold w-[12%]">
                 Qty
-                <span className="block text-[10px] font-normal text-black">kg</span>
               </th>
               <th className="border border-black p-2 text-right font-bold w-[20%]">
                 Unit Price
@@ -197,7 +197,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
                       {product?.name || l.productId}
                     </td>
                     <td className="border border-black p-2 text-center font-mono">
-                      {l.quantity > 0 ? l.quantity.toLocaleString("en-US") : "-"}
+                      {l.quantity > 0 ? `${l.quantity.toLocaleString("en-US")} ${lineUnitName(l, product)}` : "-"}
                     </td>
                     <td className="border border-black p-2 text-right font-mono">
                       {l.unitPrice > 0 ? l.unitPrice.toLocaleString("en-US") : "-"}

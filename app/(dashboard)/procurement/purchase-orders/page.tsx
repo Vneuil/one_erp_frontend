@@ -3,7 +3,7 @@
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
-import { Plus, Download, Check, X, Eye, Edit, Send, Printer } from "lucide-react";
+import { Plus, Download, Check, X, Eye, Edit, Send, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,6 +20,7 @@ import { downloadCsv } from "@/lib/utils/csv";
 import { formatCurrency } from "@/lib/utils";
 import { purchaseOrderVat, purchaseOrderVatInTotal } from "@/lib/utils/invoice-amounts";
 import { procurementApi, PurchaseOrderItem, PurchaseOrderLineInput, PurchaseRequestItem } from "@/lib/api/procurement";
+import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 import { SupplierCertWarning } from "@/components/procurement/supplier-cert-warning";
 import { LineUnitControl } from "@/components/procurement/line-unit-control";
 import { defaultLineUnit, formatQtyWithBase, lineFactor } from "@/lib/unit-conversion";
@@ -27,7 +28,7 @@ import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { pricingApi, pickDefaultTaxRate, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
+import { pricingApi, pickPurchaseTaxRate, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
 import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { PoPrintDialog } from "@/components/procurement/po-print-dialog";
@@ -46,7 +47,7 @@ function defaultCurrencyCode(list: CurrencyItem[]): string {
 
 export default function PurchaseOrdersPage() {
   const { canApprove, canViewPrices, roleName, roleNames, roleIds } = useNavigationAccess();
-  const { canCreate: canCreatePO, canApprove: canApprovePO } = usePermission("procurement");
+  const { canCreate: canCreatePO, canApprove: canApprovePO, canDelete: canDeletePO } = usePermission("procurement");
   const mayApprove = canApprovePO || canApprove("procurement");
   const isOwn = useIsOwnDocument();
   const currentUser = useAppStore((s) => s.currentUser);
@@ -217,7 +218,7 @@ export default function PurchaseOrdersPage() {
       .then((res) => {
         const list = res.data || [];
         setTaxRates(list);
-        const def = pickDefaultTaxRate(list);
+        const def = pickPurchaseTaxRate(list);
         if (def) {
           setTaxRateId((prev) => prev || def.id);
         }
@@ -389,7 +390,11 @@ export default function PurchaseOrdersPage() {
   // Create PO - Starts as DRAFT
   const handleCreatePO = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supplierId || !expectedDate) return;
+    if (!supplierId) {
+      setFormError("Pilih vendor terlebih dahulu.");
+      return;
+    }
+    if (!expectedDate) return;
     if (poLines.length === 0) {
       setFormError("Tambahkan minimal 1 item barang, atau pilih Permintaan Pembelian untuk mengisi otomatis.");
       return;
@@ -441,7 +446,7 @@ export default function PurchaseOrdersPage() {
       setDirectSoNo(null);
       setExpectedDate("");
       setCurrency(defaultCurrencyCode(currencies));
-      setTaxRateId(pickDefaultTaxRate(taxRates)?.id || "");
+      setTaxRateId(pickPurchaseTaxRate(taxRates)?.id || "");
       setFreightScheme("franco");
       setFreightCost("0");
       setAdditionalCost("0");
@@ -492,6 +497,32 @@ export default function PurchaseOrdersPage() {
         message: err instanceof Error ? err.message : "Gagal mengirim Pesanan Pembelian.",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleDelete = async (po: PurchaseOrderItem) => {
+    const ok = await confirm({
+      title: "Hapus Pesanan Pembelian",
+      message: `Hapus Pesanan Pembelian "${po.orderNo}"? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    setActingId(po.id);
+    try {
+      await procurementApi.deletePurchaseOrder(po.id);
+      setSelectedPo(null);
+      fetchPOs();
+      fetchApprovals();
+      setNotice(`Pesanan Pembelian "${po.orderNo}" telah dihapus.`);
+    } catch (err) {
+      await alert({
+        title: "Gagal Menghapus PO",
+        message: err instanceof Error ? err.message : "Gagal menghapus PO.",
+        variant: "destructive",
+      });
+    } finally {
+      setActingId(null);
     }
   };
 
@@ -550,6 +581,10 @@ export default function PurchaseOrdersPage() {
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPo) return;
+    if (!editSupplierId) {
+      setEditError("Pilih vendor terlebih dahulu.");
+      return;
+    }
     if (editLines.length === 0) {
       setEditError("Tambahkan minimal 1 item barang.");
       return;
@@ -820,6 +855,18 @@ export default function PurchaseOrdersPage() {
                 <Edit className="h-4 w-4" />
               </Button>
             )}
+            {(isDraft || isRejected) && canDeletePO && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-rose-600 hover:text-rose-700"
+                title="Hapus PO"
+                disabled={actingId === po.id}
+                onClick={() => handleDelete(po)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
             {(isDraft || isRevised) && (
               <Button
                 size="sm"
@@ -947,22 +994,12 @@ export default function PurchaseOrdersPage() {
             )}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Vendor</label>
-              <select
+              <SearchableSupplierSelect
+                suppliers={selectableSuppliers}
                 value={supplierId}
-                onChange={(e) => {
-                  applySupplier(e.target.value);
-                  // PR yang vendornya berbeda tidak lagi relevan: lepas pilihan PR.
-                  const chosen = approvedPRs.find((p) => p.id === prId);
-                  if (chosen?.supplierId && e.target.value && chosen.supplierId !== e.target.value) setPrId("");
-                }}
-                required
-                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
-              >
-                <option value="">Pilih vendor...</option>
-                {selectableSuppliers.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
-                ))}
-              </select>
+                placeholder="Pilih / ketik nama atau kode vendor..."
+                onChange={(sup) => applySupplier(sup?.id || "")}
+              />
               <SupplierCertWarning supplierId={supplierId} />
               {selectedSupplier && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
@@ -1258,16 +1295,12 @@ export default function PurchaseOrdersPage() {
           <form onSubmit={handleSaveEdit} className="min-w-0 space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Vendor</label>
-              <select
+              <SearchableSupplierSelect
+                suppliers={suppliers.filter((s) => s.id === editSupplierId || selectableSuppliers.some((x) => x.id === s.id))}
                 value={editSupplierId}
-                onChange={(e) => setEditSupplierId(e.target.value)}
-                required
-                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
-              >
-                {suppliers.filter((s) => s.id === editSupplierId || selectableSuppliers.some((x) => x.id === s.id)).map((s) => (
-                  <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
-                ))}
-              </select>
+                placeholder="Pilih / ketik nama atau kode vendor..."
+                onChange={(sup) => setEditSupplierId(sup?.id || "")}
+              />
               <SupplierCertWarning supplierId={editSupplierId} />
             </div>
 
@@ -1699,6 +1732,17 @@ export default function PurchaseOrdersPage() {
                       : (selectedPo.status || "").toLowerCase() === "revised"
                       ? "Edit Revisi"
                       : "Edit Draft"}
+                  </Button>
+                )}
+                {["draft", "rejected"].includes((selectedPo.status || "").toLowerCase()) && canDeletePO && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold border-rose-200 text-rose-700"
+                    disabled={actingId === selectedPo.id}
+                    onClick={() => handleDelete(selectedPo)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Hapus
                   </Button>
                 )}
                 {["draft", "revised"].includes((selectedPo.status || "").toLowerCase()) && (

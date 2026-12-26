@@ -38,14 +38,10 @@ export function CompanyLetterhead({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={logoUrl}
-            alt={company?.name || "Company Logo"}
+            alt=""
             className="max-h-[62px] max-w-[180px] object-contain"
           />
-        ) : (
-          <div className="text-sm font-bold tracking-wide text-slate-800">
-            {companyName}
-          </div>
-        )}
+        ) : null}
       </div>
 
       <div className="text-right leading-tight text-slate-900">

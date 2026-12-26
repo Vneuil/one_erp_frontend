@@ -582,6 +582,9 @@ export const procurementApi = {
   setPurchaseOrderSupplierRef: async (id: string, supplierRefNo: string): Promise<ApiResponse<PurchaseOrderItem>> => {
     return apiClient<PurchaseOrderItem>(`/procurement/orders/${id}/supplier-ref`, { method: "PUT", body: JSON.stringify({ supplierRefNo }) });
   },
+  /** Hanya PO berstatus draft atau ditolak. */
+  deletePurchaseOrder: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/procurement/orders/${id}`, { method: "DELETE" }),
   updatePurchaseOrder: async (id: string, data: Partial<CreatePurchaseOrderInput>): Promise<ApiResponse<PurchaseOrderItem>> => {
     return apiClient<PurchaseOrderItem>(`/procurement/orders/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },

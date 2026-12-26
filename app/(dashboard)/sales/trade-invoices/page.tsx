@@ -2,7 +2,7 @@
 
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
-import { Plus, Eye, Send, Ban, FilePlus2, Printer, Pencil } from "lucide-react";
+import { Plus, Eye, Send, Ban, FilePlus2, Printer, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
@@ -23,6 +23,9 @@ import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem, DeliveryT
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
 import { TradeInvoicePrintDialog } from "@/components/sales/print/trade-invoice-print-dialog";
 import { DeliveryTermSelect } from "@/components/sales/delivery-term-select";
+import { PortOfLoadingSelect } from "@/components/sales/port-of-loading-select";
+import { CountrySelect } from "@/components/shared/country-select";
+import { fetchAllPages } from "@/lib/api/pagination";
 import {
   salesApi,
   tradeInvoicesApi,
@@ -66,7 +69,7 @@ const emptyLine = (): DraftLine => ({
 });
 
 export default function TradeInvoicesPage() {
-  const { canView: canUseTradeDocs } = usePermission("trade-invoices");
+  const { canView: canUseTradeDocs, canDelete: canDeleteTradeDocs } = usePermission("trade-invoices");
   const { canCreate: canCreatePackingList } = usePermission("packing-lists");
   const confirm = useConfirm();
   const alert = useAlert();
@@ -277,13 +280,8 @@ export default function TradeInvoicesPage() {
       .listQuotations({ perPage: 100 })
       .then((r) => setQuotes(r.data || []))
       .catch(() => undefined);
-    customersApi
-      .list({ perPage: 200 })
-      .then((r) =>
-        setCustomers(
-          (r.data || []).filter((c) => c.status?.toLowerCase() !== "inactive")
-        )
-      )
+    fetchAllPages((p) => customersApi.list(p))
+      .then((all) => setCustomers(all.filter((c) => c.status?.toLowerCase() !== "inactive")))
       .catch(() => undefined);
     productsApi
       .list({ perPage: 500 })
@@ -307,7 +305,56 @@ export default function TradeInvoicesPage() {
       .catch(() => undefined);
   }, [createOpen]);
 
+  /** Sumber dokumen yang data pelanggannya sudah diisikan, supaya editan user tidak tertimpa. */
+  const appliedSource = React.useRef("");
+
+  // Sumber selain "pilih pelanggan" (SO, penawaran, PI, PO Masuk): isi kontak,
+  // alamat, mata uang dan tujuan dari dokumen sumber, lalu dari Master Pelanggan.
+  React.useEffect(() => {
+    if (!createOpen || editingId || !sourceId || customers.length === 0) return;
+    const key = `${source}:${sourceId}`;
+    if (appliedSource.current === key) return;
+
+    const doc:
+      | (Partial<Pick<TradeInvoice, "contactPerson" | "contactPhone" | "billingAddress" | "shippingAddress" | "currency" | "saleType" | "vatExempt" | "destination">> &
+          Pick<TradeInvoice, "customerName"> & { customerId?: string })
+      | undefined =
+      source === "order"
+        ? orders.find((o) => o.id === sourceId)
+        : source === "quotation"
+        ? quotes.find((q) => q.id === sourceId)
+        : source === "pi"
+        ? allPi.find((p) => p.id === sourceId)
+        : undefined;
+    if (source !== "po" && !doc) return;
+
+    const customerId = source === "po" ? poCustomerId : doc?.customerId;
+    const name = (doc?.customerName || "").trim().toLowerCase();
+    const c =
+      customers.find((x) => x.id === customerId) ??
+      customers.find((x) => !!name && x.name.trim().toLowerCase() === name);
+    if (source === "po" && !c) return;
+    appliedSource.current = key;
+
+    const currency = doc?.currency || c?.currencyCode || baseCurrencyCode;
+    const nextSaleType: "local" | "export" =
+      doc?.saleType ?? (c?.saleType === "export" || currency.toUpperCase() !== "IDR" ? "export" : "local");
+    const defShip = c?.shippingAddresses?.find((a) => a.isDefault) || c?.shippingAddresses?.[0];
+
+    setPoCustomerId(c?.id || "");
+    setContactPerson(doc?.contactPerson || c?.contactPerson || "");
+    setContactPhone(doc?.contactPhone || c?.contactPhone || c?.phone || "");
+    setBillingAddress(doc?.billingAddress || (c ? formatOfficeAddress(c) : ""));
+    setShippingAddress(doc?.shippingAddress || (defShip ? formatShipTo(defShip) : ""));
+    // PO Masuk sudah membawa mata uangnya sendiri.
+    if (source !== "po") setTradeCurrency(currency);
+    setSaleType(nextSaleType);
+    setVatExempt(doc?.vatExempt || nextSaleType === "export" ? true : null);
+    setDestination(doc?.destination || (nextSaleType === "export" ? c?.countryName || "" : ""));
+  }, [createOpen, editingId, source, sourceId, poCustomerId, customers, orders, quotes, allPi, baseCurrencyCode]);
+
   const resetForm = (kind: TradeKind, fromPi?: TradeInvoice) => {
+    appliedSource.current = "";
     setEditingId(null);
     setCopyPiId("");
     setTab(kind);
@@ -459,6 +506,16 @@ export default function TradeInvoicesPage() {
   };
 
   const poCustomer = customers.find((c) => c.id === poCustomerId);
+  const shipToOptions = poCustomer
+    ? [
+        ...(poCustomer.shippingAddresses || []).map((a, i) => ({
+          key: `ship-${i}`,
+          label: [a.label, a.shipToParty, a.city].filter(Boolean).join(" · ") || `Alamat kirim ${i + 1}`,
+          text: formatShipTo(a),
+        })),
+        { key: "office", label: "Alamat kantor", text: formatOfficeAddress(poCustomer) },
+      ].filter((o) => o.text)
+    : [];
 
   const updatePoLine = (i: number, patch: Partial<DraftLine>) =>
     setPoLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -506,9 +563,8 @@ export default function TradeInvoicesPage() {
       setBillingAddress(formatOfficeAddress(c));
       const defShip =
         c.shippingAddresses?.find((a) => a.isDefault) || c.shippingAddresses?.[0];
-      if (defShip) {
-        setShippingAddress(formatShipTo(defShip));
-      }
+      setShippingAddress(defShip ? formatShipTo(defShip) : "");
+      setDestination(nextSaleType === "export" ? c.countryName || "" : "");
       poLines.forEach(
         (l, i) => l.productId && void applyLastPrice(i, c.name, l.productId)
       );
@@ -629,14 +685,6 @@ export default function TradeInvoicesPage() {
           title: "Data belum lengkap",
           message:
             "Pilih pelanggan dan isi minimal satu barang dengan jumlah > 0 dan harga valid.",
-          variant: "warning",
-        });
-        return;
-      }
-      if (!poNumber.trim() && !poFileKey) {
-        await alert({
-          title: "PO Masuk wajib",
-          message: "Isi nomor PO Masuk dan/atau unggah dokumennya.",
           variant: "warning",
         });
         return;
@@ -776,6 +824,27 @@ export default function TradeInvoicesPage() {
     }
   };
 
+  const remove = async (inv: TradeInvoice) => {
+    const ok = await confirm({
+      title: `Hapus Draft ${inv.kind}`,
+      message: `Hapus draft ${inv.number}? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await tradeInvoicesApi.delete(inv.id);
+      setView(null);
+      load();
+    } catch (err) {
+      await alert({
+        title: "Gagal Menghapus",
+        message: err instanceof Error ? err.message : "Kesalahan server",
+        variant: "destructive",
+      });
+    }
+  };
+
   if (!canUseTradeDocs) {
     return (
       <div className="space-y-6">
@@ -876,6 +945,17 @@ export default function TradeInvoicesPage() {
           >
             <Printer className="h-3 w-3" /> PDF
           </Button>
+          {i.status === "draft" && canDeleteTradeDocs && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-[11px] gap-1 text-rose-700"
+              onClick={() => remove(i)}
+              title="Hapus draft"
+            >
+              <Trash2 className="h-3 w-3" /> Hapus
+            </Button>
+          )}
           {i.kind === "CI" && i.status !== "cancelled" && canCreatePackingList && (
             <Button
               size="sm"
@@ -935,7 +1015,7 @@ export default function TradeInvoicesPage() {
           size="sm"
           className="h-9 gap-1.5 text-xs font-semibold"
         >
-          <Plus className="h-3.5 w-3.5" /> Buat {tab}
+          <Plus className="h-3.5 w-3.5" /> Buat Baru
         </Button>
       </PageHeader>
 
@@ -1118,7 +1198,7 @@ export default function TradeInvoicesPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold">Nomor PO Masuk</label>
+                  <label className="font-semibold">Nomor PO Masuk (opsional)</label>
                   <Input
                     value={poNumber}
                     onChange={(e) => setPoNumber(e.target.value)}
@@ -1127,7 +1207,7 @@ export default function TradeInvoicesPage() {
                 </div>
                 {!editingId && (
                   <div className="space-y-1">
-                    <label className="font-semibold">Dokumen PO Masuk</label>
+                    <label className="font-semibold">Dokumen PO Masuk (opsional)</label>
                     <Input
                       type="file"
                       accept=".pdf,.png,.jpg,.jpeg"
@@ -1141,27 +1221,6 @@ export default function TradeInvoicesPage() {
                     )}
                   </div>
                 )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold">Alamat Tagih (Invoice Address)</label>
-                  <textarea
-                    value={billingAddress}
-                    onChange={(e) => setBillingAddress(e.target.value)}
-                    rows={2}
-                    className="flex w-full rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-semibold">Alamat Kirim (Deliver To)</label>
-                  <textarea
-                    value={shippingAddress}
-                    onChange={(e) => setShippingAddress(e.target.value)}
-                    rows={4}
-                    className="flex w-full rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
-                  />
-                </div>
               </div>
 
               <div className="space-y-2">
@@ -1285,6 +1344,45 @@ export default function TradeInvoicesPage() {
             </div>
           )}
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div className="space-y-1">
+              <label className="font-semibold">Alamat Tagih (Invoice Address)</label>
+              <textarea
+                value={billingAddress}
+                onChange={(e) => setBillingAddress(e.target.value)}
+                rows={3}
+                className="flex w-full rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-semibold">Alamat Kirim (Deliver To)</label>
+              {poCustomer && (
+                <select
+                  aria-label="Ambil alamat kirim dari Master Pelanggan"
+                  className={selectClass}
+                  value={shipToOptions.find((o) => o.text === shippingAddress)?.key ?? ""}
+                  onChange={(e) => {
+                    const picked = shipToOptions.find((o) => o.key === e.target.value);
+                    if (picked) setShippingAddress(picked.text);
+                  }}
+                >
+                  <option value="">— Pilih dari Master Pelanggan —</option>
+                  {shipToOptions.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <textarea
+                value={shippingAddress}
+                onChange={(e) => setShippingAddress(e.target.value)}
+                rows={4}
+                className="flex w-full rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
+              />
+            </div>
+          </div>
+
           {/* Shared Metadata & Bank */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
@@ -1372,29 +1470,30 @@ export default function TradeInvoicesPage() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="font-semibold">Tarif Pajak (PPN)</label>
-              <select
-                className={selectClass}
-                value={taxRateId}
-                onChange={(e) => setTaxRateId(e.target.value)}
-                disabled={vatExempt === true}
-              >
-                <option value="">
-                  {(() => {
-                    const def = taxRates.find((t) => t.isDefault);
-                    return def
-                      ? `-- Default (${def.name} ${def.rate}%) --`
-                      : "-- Pilih Tarif Pajak --";
-                  })()}
-                </option>
-                {taxRates.map((tr) => (
-                  <option key={tr.id} value={tr.id}>
-                    {tr.name} ({tr.rate}%)
+            {vatExempt !== true && (
+              <div className="space-y-1">
+                <label className="font-semibold">Tarif Pajak (PPN)</label>
+                <select
+                  className={selectClass}
+                  value={taxRateId}
+                  onChange={(e) => setTaxRateId(e.target.value)}
+                >
+                  <option value="">
+                    {(() => {
+                      const def = taxRates.find((t) => t.isDefault);
+                      return def
+                        ? `-- Default (${def.name} ${def.rate}%) --`
+                        : "-- Pilih Tarif Pajak --";
+                    })()}
                   </option>
-                ))}
-              </select>
-            </div>
+                  {taxRates.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name} ({tr.rate}%)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="space-y-1">
               <label className="font-semibold">Delivery Term (Incoterm)</label>
               <DeliveryTermSelect
@@ -1429,19 +1528,16 @@ export default function TradeInvoicesPage() {
               <>
                 <div className="space-y-1">
                   <label className="font-semibold">Port of Loading</label>
-                  <Input
+                  <PortOfLoadingSelect
+                    className={selectClass}
                     value={portOfLoading}
-                    onChange={(e) => setPortOfLoading(e.target.value)}
-                    placeholder="mis. Semarang, Indonesia"
+                    onChange={setPortOfLoading}
+                    used={items.map((i) => i.portOfLoading)}
                   />
                 </div>
                 <div className="space-y-1">
                   <label className="font-semibold">Destination</label>
-                  <Input
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    placeholder="mis. Brazil"
-                  />
+                  <CountrySelect className={selectClass} value={destination} onChange={setDestination} />
                 </div>
               </>
             )}
@@ -1713,6 +1809,16 @@ export default function TradeInvoicesPage() {
                   >
                     <Send className="h-3 w-3" /> Terbitkan
                   </Button>
+                  {canDeleteTradeDocs && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1 border-rose-200 text-rose-700"
+                      onClick={() => remove(view)}
+                    >
+                      <Trash2 className="h-3 w-3" /> Hapus Draft
+                    </Button>
+                  )}
                 </>
               )}
               {isContractKind(view.kind) &&

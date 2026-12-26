@@ -975,6 +975,9 @@ export const tradeInvoicesApi = {
   /** Turns an issued PI into a Sales Order. dpPaid=false means "DP menyusul". */
   createOrder: (id: string, data: { dpPaid: boolean; warehouseId?: string; deliveryDate?: string; shippingCourier?: string }): Promise<ApiResponse<SalesOrderItem>> =>
     apiClient<SalesOrderItem>(`/sales/trade-invoices/${id}/create-order`, { method: "POST", body: JSON.stringify(data) }),
+  /** Hanya dokumen berstatus draft. */
+  delete: (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/sales/trade-invoices/${id}`, { method: "DELETE" }),
   cancel: (id: string): Promise<ApiResponse<TradeInvoice>> =>
     apiClient<TradeInvoice>(`/sales/trade-invoices/${id}/cancel`, { method: "POST" }),
 };

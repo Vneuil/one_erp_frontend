@@ -138,6 +138,24 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
+/** NIK disembunyikan sampai diminta (data pribadi; jarang relevan untuk ekspor). */
+function NikValue({ nik }: { nik: string }) {
+  const [shown, setShown] = React.useState(false);
+  return (
+    <button
+      type="button"
+      className="text-muted-foreground hover:text-foreground"
+      aria-pressed={shown}
+      onClick={(e) => {
+        e.stopPropagation();
+        setShown((v) => !v);
+      }}
+    >
+      {shown ? `NIK ${formatNik(nik)}` : "NIK •••• (tampilkan)"}
+    </button>
+  );
+}
+
 export default function CustomersPage() {
   const confirm = useConfirm();
   const alert = useAlert();
@@ -158,6 +176,7 @@ export default function CustomersPage() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [showNik, setShowNik] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [form, setForm] = React.useState<FormState>(emptyForm());
   const [showAddressDetails, setShowAddressDetails] = React.useState(false);
@@ -191,6 +210,7 @@ export default function CustomersPage() {
     setEditingId(null);
     setForm(emptyForm());
     setShowAddressDetails(false);
+    setShowNik(false);
     setDialogOpen(true);
   };
 
@@ -198,6 +218,7 @@ export default function CustomersPage() {
     setEditingId(c.id);
     setForm(fromItem(c));
     setShowAddressDetails(Boolean(c.address || c.province || c.postalCode));
+    setShowNik(false);
     setDialogOpen(true);
   };
 
@@ -385,7 +406,7 @@ export default function CustomersPage() {
           {c.npwp ? (
             <span>{formatNpwp(c.npwp)}</span>
           ) : c.nik ? (
-            <span className="text-muted-foreground">NIK {formatNik(c.nik)}</span>
+            <NikValue nik={c.nik} />
           ) : (
             <span className="text-muted-foreground">-</span>
           )}
@@ -833,10 +854,19 @@ export default function CustomersPage() {
                 <Input value={form.npwp} onChange={(e) => set({ npwp: e.target.value })} inputMode="numeric" maxLength={25} placeholder="15 atau 16 digit" />
                 {form.npwp.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNpwp(form.npwp)}</p>}
               </Field>
-              <Field label="NIK">
-                <Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} inputMode="numeric" maxLength={25} placeholder="16 digit" />
-                {form.nik.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNik(form.nik)}</p>}
-              </Field>
+              {showNik ? (
+                <Field label="NIK">
+                  <Input value={form.nik} onChange={(e) => set({ nik: e.target.value })} inputMode="numeric" maxLength={25} placeholder="16 digit" />
+                  {form.nik.trim() && <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{formatNik(form.nik)}</p>}
+                  <button type="button" className="text-[11px] text-brand-primary mt-1" onClick={() => setShowNik(false)}>Sembunyikan NIK</button>
+                </Field>
+              ) : (
+                <div className="self-end pb-2">
+                  <button type="button" className="text-[11px] text-brand-primary" onClick={() => setShowNik(true)}>
+                    Tampilkan NIK{form.nik.trim() ? " (terisi)" : ""}
+                  </button>
+                </div>
+              )}
             </div>
 
             <GlobalModalFooter className="pt-2">
