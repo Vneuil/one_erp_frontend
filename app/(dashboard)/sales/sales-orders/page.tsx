@@ -148,7 +148,8 @@ import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { marketplaceApi } from "@/lib/api/marketplace";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { inventoryApi, WarehouseItem, StockLevelItem, isWarehouseActive } from "@/lib/api/inventory";
-import { customersApi, CustomerItem } from "@/lib/api/customers";
+import { customersApi, CustomerItem, formatShipTo, formatOfficeAddress } from "@/lib/api/customers";
+import { Textarea } from "@/components/ui/textarea";
 import { pricingApi, pickDefaultTaxRate, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { useAppStore } from "@/stores/app-store";
@@ -2051,7 +2052,7 @@ export default function SalesOrdersPage() {
                   <span className="font-semibold text-foreground">
                     {selectedOrder.shippingCourier || "Standar"}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block truncate">
+                  <span className="text-[10px] text-muted-foreground block whitespace-pre-line break-words">
                     {selectedOrder.shippingAddress || `Kirim: ${selectedOrder.deliveryDate}`}
                   </span>
                 </div>
@@ -2658,7 +2659,7 @@ export default function SalesOrdersPage() {
                     if (matched) setSelectedPaymentTermId(matched.id);
                   }
                   const def = c?.shippingAddresses?.find((a) => a.isDefault) || c?.shippingAddresses?.[0];
-                  const text = def ? [def.address, def.city, def.province, def.postalCode].filter(Boolean).join(", ") : c ? [c.address, c.city, c.province, c.postalCode].filter(Boolean).join(", ") : "";
+                  const text = def ? formatShipTo(def) : c ? formatOfficeAddress(c) : "";
                   setShippingAddress(text);
                   setSelectedShipAddrId("");
                 }}
@@ -3272,8 +3273,8 @@ export default function SalesOrdersPage() {
                 const cust = customers.find((c) => c.id === newCustomerId);
                 const options = cust
                   ? [
-                      ...(cust.address ? [{ id: "office", label: `Alamat kantor — ${[cust.address, cust.city].filter(Boolean).join(", ")}`, text: [cust.address, cust.city, cust.province, cust.postalCode].filter(Boolean).join(", ") }] : []),
-                      ...(cust.shippingAddresses || []).map((a, i) => ({ id: `ship-${i}`, label: `${a.label || "Alamat kirim"}${a.isDefault ? " (utama)" : ""} — ${a.address}`, text: [a.address, a.city, a.province, a.postalCode].filter(Boolean).join(", ") })),
+                      ...(cust.address ? [{ id: "office", label: `Alamat kantor — ${[cust.address, cust.city].filter(Boolean).join(", ")}`, text: formatOfficeAddress(cust) }] : []),
+                      ...(cust.shippingAddresses || []).map((a, i) => ({ id: `ship-${i}`, label: `${a.label || "Alamat kirim"}${a.isDefault ? " (utama)" : ""} — ${[a.shipToParty, a.address, a.countryName].filter(Boolean).join(", ")}`, text: formatShipTo(a) })),
                     ]
                   : [];
                 if (options.length === 0) return null;
@@ -3297,11 +3298,12 @@ export default function SalesOrdersPage() {
               })()}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-muted-foreground">Alamat Pengiriman</label>
-                <Input
+                <Textarea
                   placeholder="Alamat lengkap penerima atau instruksi pengiriman"
                   value={shippingAddress}
                   onChange={(e) => setShippingAddress(e.target.value)}
-                  className="h-8 text-xs bg-white"
+                  rows={4}
+                  className="text-xs sm:text-xs"
                 />
               </div>
             </div>
@@ -3408,7 +3410,8 @@ export default function SalesOrdersPage() {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Alamat Pengiriman</label>
-              <Input
+              <Textarea
+                rows={4}
                 value={editShippingAddress}
                 onChange={(e) => setEditShippingAddress(e.target.value)}
                 placeholder="Alamat tujuan pengiriman pesanan"

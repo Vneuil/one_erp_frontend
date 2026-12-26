@@ -3,7 +3,7 @@
 import * as React from "react";
 import { DeliveryItem, SalesOrderItem } from "@/lib/api/sales";
 import { CompanyProfile } from "@/lib/api/companies";
-import { CustomerItem } from "@/lib/api/customers";
+import { CustomerItem, namesShipToParty } from "@/lib/api/customers";
 import { ProductItem } from "@/lib/api/products";
 import { formatAccountingNumber, formatDocDateShort } from "@/lib/utils/document-format";
 import { CompanyLetterhead } from "./company-letterhead";
@@ -103,7 +103,7 @@ export function SuratJalanPrintView({
         <div className="border-r border-black p-2 space-y-2">
           <div>
             <p className="font-bold underline">Deliver To :</p>
-            <p className="font-semibold">{delivery.customerName}</p>
+            {!namesShipToParty(customer, deliverToAddress) && <p className="font-semibold">{delivery.customerName}</p>}
             {deliverToAddress && <p className="whitespace-pre-line">{deliverToAddress}</p>}
           </div>
           {info("Contact Person", customer?.contactPerson)}

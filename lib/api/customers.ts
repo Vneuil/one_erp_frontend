@@ -12,13 +12,42 @@ export const CUSTOMER_TYPE_OPTIONS: { value: CustomerType; label: string }[] = [
 export interface CustomerAddress {
   id?: string;
   label: string;
+  /** Receiving company/party when it is not the customer itself. */
+  shipToParty?: string;
   recipientName?: string;
   phone?: string;
   address: string;
   city?: string;
   province?: string;
   postalCode?: string;
+  countryId?: string;
+  countryName?: string;
   isDefault: boolean;
+}
+
+/** Multiline "ship to" block as written on sales documents. */
+export function formatShipTo(a: CustomerAddress): string {
+  const attn = [a.recipientName, a.phone].filter(Boolean).join(" - ");
+  return [
+    a.shipToParty,
+    a.address,
+    [a.city, a.province, a.postalCode].filter(Boolean).join(", "),
+    a.countryName,
+    attn && `Attn: ${attn}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Multiline office address of a customer. */
+export function formatOfficeAddress(c: { address?: string; city?: string; province?: string; postalCode?: string; countryName?: string }): string {
+  return [c.address, [c.city, c.province, c.postalCode].filter(Boolean).join(", "), c.countryName].filter(Boolean).join("\n");
+}
+
+/** True when the text already names one of the customer's ship-to parties. */
+export function namesShipToParty(customer: { shippingAddresses?: CustomerAddress[] } | null | undefined, text?: string): boolean {
+  const t = (text || "").toLowerCase();
+  return Boolean(customer?.shippingAddresses?.some((a) => a.shipToParty && t.includes(a.shipToParty.toLowerCase())));
 }
 
 export interface CustomerItem {

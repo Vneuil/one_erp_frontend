@@ -11,6 +11,7 @@ import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { downloadCsv } from "@/lib/utils/csv";
 import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
@@ -19,6 +20,7 @@ import { usePermission } from "@/lib/hooks/use-permission";
 
 const DEFAULT_CITY = "Semarang";
 const LEGACY_CITY = "__legacy";
+const LEGACY_COUNTRY = "__legacy_country";
 
 function extractCustomerTypeFromCode(code: string): CustomerType | null {
   const m = code.trim().toUpperCase().match(/^(MIX|B2BC|B2B|B2C)-/);
@@ -57,7 +59,8 @@ interface FormState {
   status: "Active" | "Inactive";
 }
 
-const blankAddress = (): CustomerAddress => ({ label: "", address: "", city: DEFAULT_CITY, province: "", postalCode: "", isDefault: false });
+// A new delivery address starts in the customer's own country.
+const blankAddress = (countryId: string, countryName: string): CustomerAddress => ({ label: "", shipToParty: "", address: "", city: countryId ? "" : DEFAULT_CITY, province: "", postalCode: "", countryId, countryName, isDefault: false });
 
 const emptyForm = (): FormState => ({
   code: "",
@@ -222,6 +225,10 @@ export default function CustomersPage() {
     const nikErr = validateNikInput(form.nik);
     if (nikErr) {
       await alert({ title: "Format NIK Tidak Valid", message: nikErr, variant: "destructive" });
+      return;
+    }
+    if (form.shippingAddresses.some((a) => a.address.trim() && !a.countryId && !a.countryName)) {
+      await alert({ title: "Data belum lengkap", message: "Negara wajib diisi pada setiap alamat kirim.", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -707,7 +714,7 @@ export default function CustomersPage() {
               {showAddressDetails && (
                 <div className="space-y-3 pt-1">
                   <Field label={isB2B ? "Alamat Kantor (Opsional)" : "Alamat (Opsional)"}>
-                    <Input value={form.address} onChange={(e) => set({ address: e.target.value })} placeholder="Alamat lengkap (opsional)" />
+                    <Textarea value={form.address} onChange={(e) => set({ address: e.target.value })} placeholder="Alamat lengkap (Enter untuk baris baru)" rows={3} />
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Provinsi (Opsional)">
@@ -737,19 +744,37 @@ export default function CustomersPage() {
                       <X className="h-3 w-3" />
                     </Button>
                   </div>
-                  <Input placeholder="Alamat lengkap" value={a.address} onChange={(e) => setAddress(i, { address: e.target.value })} />
+                  <Input placeholder="Ship to party (nama penerima barang, bila bukan pelanggan ini)" aria-label="Ship to party" value={a.shipToParty ?? ""} onChange={(e) => setAddress(i, { shipToParty: e.target.value })} />
+                  <Textarea placeholder="Ship to address (Enter untuk baris baru)" aria-label="Ship to address" rows={3} value={a.address} onChange={(e) => setAddress(i, { address: e.target.value })} />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <Input placeholder="Kota" value={a.city ?? ""} onChange={(e) => setAddress(i, { city: e.target.value })} />
                     <Input placeholder="Provinsi (opsional)" value={a.province ?? ""} onChange={(e) => setAddress(i, { province: e.target.value })} />
                     <Input placeholder="Kode Pos" value={a.postalCode ?? ""} inputMode="numeric" maxLength={10} onChange={(e) => setAddress(i, { postalCode: e.target.value })} />
                   </div>
+                  <select
+                    aria-label="Negara alamat kirim"
+                    required={Boolean(a.address.trim())}
+                    value={a.countryId || (a.countryName ? LEGACY_COUNTRY : "")}
+                    onChange={(e) => {
+                      if (e.target.value === LEGACY_COUNTRY) return;
+                      const co = countries.find((x) => x.id === e.target.value);
+                      setAddress(i, { countryId: e.target.value, countryName: co ? co.name : "" });
+                    }}
+                    className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30"
+                  >
+                    <option value="">-- Pilih Negara * --</option>
+                    {!a.countryId && a.countryName && <option value={LEGACY_COUNTRY}>{a.countryName}</option>}
+                    {countries.map((co) => (
+                      <option key={co.id} value={co.id}>{co.name}</option>
+                    ))}
+                  </select>
                   <div className="grid grid-cols-2 gap-2">
                     <Input placeholder="Penerima" value={a.recipientName ?? ""} onChange={(e) => setAddress(i, { recipientName: e.target.value })} />
                     <Input placeholder="Telepon penerima" value={a.phone ?? ""} onChange={(e) => setAddress(i, { phone: e.target.value })} />
                   </div>
                 </div>
               ))}
-              <Button type="button" size="sm" variant="outline" onClick={() => set({ shippingAddresses: [...form.shippingAddresses, blankAddress()] })} className="gap-1">
+              <Button type="button" size="sm" variant="outline" onClick={() => set({ shippingAddresses: [...form.shippingAddresses, blankAddress(form.countryId, form.countryName)] })} className="gap-1">
                 <Plus className="h-3 w-3" /> Tambah Alamat Kirim
               </Button>
             </fieldset>

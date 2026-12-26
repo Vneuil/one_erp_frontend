@@ -22,6 +22,7 @@ import { downloadCsv } from "@/lib/utils/csv";
 import { SalesInvoicePrintDialog } from "@/components/sales/print/sales-invoice-print-dialog";
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
+import { orderTax } from "@/lib/utils/order-tax";
 import { salesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem } from "@/lib/api/sales";
 import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
@@ -234,6 +235,9 @@ export default function InvoicesPage() {
       discountType: "amount",
       discountValue: inv.discountAmount || 0,
       additionalCost: inv.additionalCost || 0,
+      // Keep the sub-rupiah rounding that matched the invoice to its Sales Order.
+      roundTo: inv.roundingAmount && Math.abs(inv.roundingAmount) < 1 && Number.isInteger(inv.totalAmount) ? 1 : 0,
+      vatRate: inv.vatRate || undefined,
       applyVat: Boolean(inv.vatAmount && inv.vatAmount > 0),
       vatOtherValueBase: inv.vatOtherValueBase ?? true,
     });
@@ -702,7 +706,9 @@ export default function InvoicesPage() {
                   if (so) {
                     setCustomerName(so.customerName);
                     setCustomerId(so.customerId || "");
-                    setTotalAmount(String(so.totalAmount));
+                    const tax = orderTax(so);
+                    setTotalAmount(String(tax.dpp));
+                    setAdjust(tax.adjust);
                     void applyInvoiceCurrency(so.currency || baseCurrencyCode);
                     const courier = (so.shippingCourier || "").trim();
                     setShippingCourier(courier);

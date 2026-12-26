@@ -27,7 +27,7 @@ export interface SalesOrderItem {
   vatAmount?: number;
   totalAmount: number;
   currency?: string;
-  /** Order value in the company base currency (IDR); what billing terms split. */
+  /** Order value in the company base currency (IDR). */
   baseAmount?: number;
   status: string;
   paymentStatus: string;
