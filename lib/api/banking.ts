@@ -321,4 +321,182 @@ export const bankingApi = {
       method: "POST",
       body: JSON.stringify({ journalLineId }),
     }),
+
+  // Currency change warning, N-data revision & Option 2 replacement
+  getCurrencyChangeImpact: async (
+    bankAccountId: string,
+    targetCurrency: string
+  ): Promise<ApiResponse<CurrencyChangeImpact>> =>
+    apiClient<CurrencyChangeImpact>(`/banking/accounts/${bankAccountId}/currency-change/impact`, {
+      params: { targetCurrency },
+    }),
+  validateCurrencyRevision: async (
+    bankAccountId: string,
+    payload: ApplyCurrencyRevisionInput
+  ): Promise<ApiResponse<CurrencyRevisionValidation>> =>
+    apiClient<CurrencyRevisionValidation>(`/banking/accounts/${bankAccountId}/currency-change/validate`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  applyCurrencyRevision: async (
+    bankAccountId: string,
+    payload: ApplyCurrencyRevisionInput
+  ): Promise<ApiResponse<CurrencyRevisionResult>> =>
+    apiClient<CurrencyRevisionResult>(`/banking/accounts/${bankAccountId}/currency-change/apply`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  replaceCurrencyAccount: async (
+    oldAccountId: string,
+    payload: ReplaceCurrencyAccountInput
+  ): Promise<ApiResponse<ReplaceCurrencyAccountResult>> =>
+    apiClient<ReplaceCurrencyAccountResult>(`/banking/accounts/${oldAccountId}/replace-currency`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
+
+// Currency change warning & N-data revision types
+
+export type CurrencyRevisionCategory =
+  | "opening_balance"
+  | "cash_voucher"
+  | "invoice_payment"
+  | "transfer"
+  | "other_journal"
+  | "statement_line"
+  | "sales_invoice_ref"
+  | "trade_invoice_ref"
+  | "company_default_ref";
+
+export type CurrencyRevisionAction =
+  | "convert"
+  | "reassign"
+  | "void"
+  | "delete"
+  | "keep"
+  | "clear"
+  | "zero_out";
+
+export interface CurrencyImpactCategoryCount {
+  category: CurrencyRevisionCategory;
+  label: string;
+  count: number;
+  closedCount: number;
+}
+
+export interface CurrencyImpactLine {
+  lineId: string;
+  accountId?: string;
+  accountCode: string;
+  accountName?: string;
+  description?: string;
+  debit: number;
+  credit: number;
+  amountFc: number;
+  amountIdr: number;
+  isCashBank: boolean;
+}
+
+export interface CurrencyImpactItem {
+  category: CurrencyRevisionCategory;
+  entityId: string;
+  documentNo: string;
+  date: string;
+  period: string;
+  status: string;
+  title: string;
+  counterparty?: string;
+  sourceType?: string;
+  sourceId?: string | null;
+  sourceNo?: string;
+  side?: "from" | "to" | "both" | "";
+  currentCurrency: string;
+  currentRate: number;
+  amountFc: number;
+  amountIdr: number;
+  counterCurrency?: string;
+  isClosedPeriod: boolean;
+  isReconciled: boolean;
+  compatibleForConvert: boolean;
+  incompatibilityReason?: string;
+  allowedActions: CurrencyRevisionAction[];
+  recommendedAction: CurrencyRevisionAction;
+  suggestedRate: number;
+  lines?: CurrencyImpactLine[];
+}
+
+export interface CurrencyChangeImpact {
+  accountId: string;
+  accountName: string;
+  accountNumber: string;
+  currentCurrency: string;
+  targetCurrency: string;
+  glAccountCode?: string;
+  totalCount: number;
+  canRevise: boolean;
+  blockReason?: string;
+  closedPeriods: string[];
+  closedPeriodTxCount: number;
+  snapshotHash: string;
+  currentBalanceIdr: number;
+  currentBalanceFc: number;
+  summaryByCategory: CurrencyImpactCategoryCount[];
+  replacementAccounts: BankAccountOptionItem[];
+  items: CurrencyImpactItem[];
+}
+
+export interface LineAmountRevisionInput {
+  lineId: string;
+  amountFc: number;
+}
+
+export interface CurrencyItemRevisionInput {
+  category: CurrencyRevisionCategory;
+  entityId: string;
+  action: CurrencyRevisionAction;
+  targetBankAccountId?: string | null;
+  exchangeRate?: number;
+  amountFc?: number;
+  lineAmountsFc?: LineAmountRevisionInput[];
+  voidReason?: string;
+}
+
+export interface ApplyCurrencyRevisionInput {
+  targetCurrency: string;
+  reason: string;
+  snapshotHash: string;
+  accountUpdates?: Partial<CreateBankAccountInput> | null;
+  items: CurrencyItemRevisionInput[];
+}
+
+export interface CurrencyRevisionValidation {
+  valid: boolean;
+  canApply: boolean;
+  snapshotStale: boolean;
+  closedPeriodBlocked: boolean;
+  projectedBalanceIdr: number;
+  projectedBalanceFc: number;
+  itemErrors: Record<string, string>;
+  globalErrors: string[];
+}
+
+export interface CurrencyRevisionResult {
+  account: BankAccountItem;
+  revisedCount: number;
+  convertedCount: number;
+  reassignedCount: number;
+  voidedCount: number;
+  deletedCount: number;
+  keptCount: number;
+  zeroedCount: number;
+}
+
+export interface ReplaceCurrencyAccountInput extends CreateBankAccountInput {
+  deactivateReason?: string;
+}
+
+export interface ReplaceCurrencyAccountResult {
+  oldAccount: BankAccountItem;
+  newAccount: BankAccountItem;
+}

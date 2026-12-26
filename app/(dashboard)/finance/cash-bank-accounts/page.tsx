@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Wallet, Landmark, CreditCard, Plus, Pencil, BarChart3, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +12,15 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { CurrencyRevisionWarningModal } from "@/components/finance/currency-revision-warning-modal";
 import {
   bankingApi,
   BankAccountItem,
   BankItem,
   CashBankAccountType,
   CreateBankAccountInput,
+  CurrencyChangeImpact,
+  ReplaceCurrencyAccountResult,
 } from "@/lib/api/banking";
 import { currencyApi } from "@/lib/api/currency";
 
@@ -28,7 +32,9 @@ const TYPE_LABELS: Record<CashBankAccountType, string> = {
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
-export default function MasterCashBankAccountsPage() {
+function MasterCashBankAccountsInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [accounts, setAccounts] = React.useState<BankAccountItem[]>([]);
   const [banks, setBanks] = React.useState<BankItem[]>([]);
   const [currencies, setCurrencies] = React.useState<{ code: string; name: string }[]>([]);
@@ -57,6 +63,18 @@ export default function MasterCashBankAccountsPage() {
   const [isActive, setIsActive] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+
+  // Currency change warning / Option 2 modal state
+  const [warningOpen, setWarningOpen] = React.useState(false);
+  const [impactData, setImpactData] = React.useState<CurrencyChangeImpact | null>(null);
+  const [pendingPayload, setPendingPayload] = React.useState<CreateBankAccountInput | null>(null);
+
+  React.useEffect(() => {
+    if (searchParams.get("currencyRevised") === "1") {
+      const cnt = searchParams.get("count") || "0";
+      setNotice(`Perubahan mata uang berhasil diterapkan beserta revisi ${cnt} data terkait.`);
+    }
+  }, [searchParams]);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -184,6 +202,18 @@ export default function MasterCashBankAccountsPage() {
       }
 
       if (editing) {
+        const oldCurr = (editing.currency || "IDR").toUpperCase();
+        const nextCurr = currency.toUpperCase();
+        if (nextCurr !== oldCurr) {
+          const impactRes = await bankingApi.getCurrencyChangeImpact(editing.id, nextCurr);
+          const impact = impactRes.data;
+          if (impact && impact.totalCount > 0) {
+            setPendingPayload(payload);
+            setImpactData(impact);
+            setWarningOpen(true);
+            return;
+          }
+        }
         await bankingApi.updateBankAccount(editing.id, payload);
         setNotice(`Rekening ${payload.name} berhasil diperbarui.`);
       } else {
@@ -197,6 +227,36 @@ export default function MasterCashBankAccountsPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleContinueCurrencyRevision = () => {
+    if (!editing || !impactData) return;
+    if (typeof window !== "undefined" && pendingPayload) {
+      try {
+        window.sessionStorage.setItem(
+          `currency-rev-draft:${editing.id}`,
+          JSON.stringify(pendingPayload)
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+    setWarningOpen(false);
+    setOpen(false);
+    router.push(
+      `/finance/cash-bank-accounts/${editing.id}/currency-revision?to=${encodeURIComponent(
+        impactData.targetCurrency
+      )}`
+    );
+  };
+
+  const handleAccountReplaced = async (res: ReplaceCurrencyAccountResult) => {
+    setWarningOpen(false);
+    setOpen(false);
+    setNotice(
+      `Rekening lama "${res.oldAccount.name}" dinonaktifkan dan rekening baru "${res.newAccount.name}" (${res.newAccount.currency}) berhasil dibuat.`
+    );
+    await load();
   };
 
   const filtered = accounts.filter((a) => {
@@ -448,7 +508,6 @@ export default function MasterCashBankAccountsPage() {
                 <label className="mb-1 block font-semibold">Mata Uang *</label>
                 <select
                   value={currency}
-                  disabled={!!editing?.hasTransactions}
                   onChange={(e) => {
                     const nextC = e.target.value;
                     setCurrency(nextC);
@@ -466,7 +525,7 @@ export default function MasterCashBankAccountsPage() {
             </div>
             {editing?.hasTransactions && (
               <p className="text-[11px] text-amber-700">
-                Tipe Rekening dan Mata Uang terkunci karena rekening ini sudah punya transaksi di Buku Besar.
+                Tipe Rekening terkunci karena sudah ada transaksi. Mengubah Mata Uang akan memeriksa seluruh data yang memakai rekening ini terlebih dahulu.
               </p>
             )}
 
@@ -616,6 +675,23 @@ export default function MasterCashBankAccountsPage() {
             </GlobalModalFooter>
           </form>
         </GlobalModal>
+
+      <CurrencyRevisionWarningModal
+        open={warningOpen}
+        onOpenChange={setWarningOpen}
+        account={editing}
+        impact={impactData}
+        onContinueRevision={handleContinueCurrencyRevision}
+        onReplaced={handleAccountReplaced}
+      />
     </div>
+  );
+}
+
+export default function MasterCashBankAccountsPage() {
+  return (
+    <React.Suspense fallback={<div className="p-6 text-xs text-muted-foreground">Memuat Master Rekening...</div>}>
+      <MasterCashBankAccountsInner />
+    </React.Suspense>
   );
 }
