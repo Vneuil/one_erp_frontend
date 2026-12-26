@@ -46,7 +46,7 @@ export function CopyProductsDialog({ onCopied }: { onCopied: (products: ProductI
           </label>
           {tenants.isPending && <p role="status">Memuat tenant...</p>}
           {tenants.isError && <p role="alert">{tenants.error.message} <Button variant="outline" onClick={() => tenants.refetch()}>Retry</Button></p>}
-          {tenants.isSuccess && !tenants.data.length && <p>Belum ada tenant lain yang aktif dalam company ini.</p>}
+          {tenants.isSuccess && !tenants.data.length && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Belum ada tenant (unit usaha) lain yang aktif di company ini, jadi belum ada sumber produk untuk disalin. Menu ini baru bisa dipakai setelah ada tenant kedua.</p>}
           {source && <>
             <Input aria-label="Cari produk sumber" placeholder="Cari SKU atau nama barang" value={search} onChange={e => setSearch(e.target.value)} />
             {products.isPending && <p role="status">Memuat produk...</p>}

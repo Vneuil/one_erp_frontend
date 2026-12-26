@@ -13,20 +13,21 @@ import { reportsApi } from "@/lib/api/reports";
 import { downloadCsv } from "@/lib/utils/csv";
 import { Note, RangeFilter, ReportState, Stat, Tabs, monthStart, selectCls, td, tdr, th, thr, today, useReport } from "@/components/reports/report-ui";
 
-type Tab = "card" | "transactions" | "aging";
-const TABS = [["card", "Kartu Stock"], ["transactions", "Perincian Transaksi"], ["aging", "Analisa Umur Stock"]] as const;
+type Tab = "balance" | "card" | "transactions" | "aging";
+const TABS = [["balance", "Saldo & HPP"], ["card", "Kartu Stock"], ["transactions", "Perincian Transaksi"], ["aging", "Analisa Umur Stock"]] as const;
 const TYPE_LABEL: Record<string, string> = { in: "Masuk", out: "Keluar", adjustment: "Penyesuaian", transfer_in: "Transfer masuk", transfer_out: "Transfer keluar" };
 const typeLabel = (t: string) => TYPE_LABEL[t] ?? t;
 const num = (n: number) => n.toLocaleString("id-ID");
 
 export default function StockReportsPage() {
-  const [tab, setTab] = React.useState<Tab>("card");
+  const [tab, setTab] = React.useState<Tab>("balance");
   const [from, setFrom] = React.useState(monthStart());
   const [to, setTo] = React.useState(today());
   const [asOf, setAsOf] = React.useState(today());
   const [productId, setProductId] = React.useState("");
   const [warehouseId, setWarehouseId] = React.useState("");
   const [type, setType] = React.useState("");
+  const [search, setSearch] = React.useState("");
 
   const [productSearch, setProductSearch] = React.useState("");
   // The API returns at most 100 products per request, so the picker is searchable.
@@ -41,10 +42,21 @@ export default function StockReportsPage() {
   const card = useReport(`card|${productId}|${wh}|${from}|${to}`, () => reportsApi.stockCard({ productId, warehouseId: wh, from, to }).then((r) => r.data), tab === "card" && productId !== "");
   const tx = useReport(`tx|${productId}|${wh}|${type}|${from}|${to}`, () => reportsApi.stockTransactions({ productId: productId || undefined, warehouseId: wh, type: type || undefined, from, to }).then((r) => r.data), tab === "transactions");
   const aging = useReport(`ag|${wh}|${asOf}`, () => reportsApi.stockAging({ asOf, warehouseId: wh }).then((r) => r.data), tab === "aging");
-  const active = tab === "card" ? card : tab === "transactions" ? tx : aging;
+  const balance = useReport(`bal|${wh}`, () => reportsApi.stockBalance({ warehouseId: wh }).then((r) => r.data), tab === "balance");
+  const active = tab === "balance" ? balance : tab === "card" ? card : tab === "transactions" ? tx : aging;
+
+  const keyword = search.trim().toLowerCase();
+  const balanceRows = (balance.data?.rows ?? []).filter((r) => `${r.sku} ${r.product}`.toLowerCase().includes(keyword));
+  const balanceQty = balanceRows.reduce((s, r) => s + r.quantity, 0);
+  const balanceValue = balanceRows.reduce((s, r) => s + r.value, 0);
+  const showPrices = balance.data ? !balance.data.pricesHidden : false;
+  const noCost = showPrices ? balanceRows.filter((r) => r.unitCost <= 0).length : 0;
 
   const exportCsv = () => {
-    if (tab === "card" && card.data) {
+    if (tab === "balance" && balance.data) {
+      downloadCsv(`saldo-stock-${today()}.csv`, ["SKU", "Produk", "Kategori", "Gudang", "Qty", ...(showPrices ? ["HPP Satuan", "Nilai"] : [])],
+        balanceRows.map((r) => [r.sku, r.product, r.category, r.warehouse, r.quantity, ...(showPrices ? [r.unitCost, r.value] : [])]));
+    } else if (tab === "card" && card.data) {
       downloadCsv(`kartu-stock-${card.data.sku}-${from}-${to}.csv`, ["Tanggal", "Jam", "Gudang", "Jenis", "Referensi", "Keterangan", "Batch", "Masuk", "Keluar", "Saldo"],
         [["", "", "", "", "", "Saldo awal", "", "", "", card.data.openingBalance], ...card.data.entries.map((e) => [e.date, e.time, e.warehouse, typeLabel(e.type), e.reference, e.reason, e.batchNo ?? "", e.in || "", e.out || "", e.balance])]);
     } else if (tab === "transactions" && tx.data) {
@@ -80,12 +92,18 @@ export default function StockReportsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Laporan Stock" description="Kartu stock dengan saldo berjalan, perincian semua transaksi stock, dan analisa umur stock berdasarkan tanggal penerimaan batch.">
+      <PageHeader title="Laporan Stock" description="Saldo stock beserta HPP per gudang, kartu stock dengan saldo berjalan, perincian semua transaksi stock, dan analisa umur stock berdasarkan tanggal penerimaan batch.">
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={exportCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
         <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => window.print()}>Cetak</Button>
       </PageHeader>
       <Tabs value={tab} onChange={setTab} tabs={TABS} />
 
+      {tab === "balance" && (
+        <Card className="border-border shadow-2xs print:hidden"><CardContent className="p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          {warehouseSelect}
+          <label className="space-y-1 text-xs font-semibold">Produk<Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari SKU / nama" /></label>
+        </CardContent></Card>
+      )}
       {tab === "card" && <RangeFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }}>{productSelect(true)}{warehouseSelect}</RangeFilter>}
       {tab === "transactions" && (
         <RangeFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }}>
@@ -106,6 +124,33 @@ export default function StockReportsPage() {
       )}
 
       <ReportState loading={active.loading} error={active.error ?? masters.error} empty={tab === "card" && productId === "" ? "Pilih produk untuk melihat kartu stock." : false} />
+
+      {tab === "balance" && balance.data && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <Stat label="Total qty">{num(balanceQty)}</Stat>
+            {showPrices && <Stat label="Total nilai stock"><MoneyDisplay amount={balanceValue} /></Stat>}
+            {showPrices && <Stat label="Baris tanpa HPP">{num(noCost)}</Stat>}
+          </div>
+          <Note>{showPrices ? "Posisi saat ini. Nilai = qty × harga pokok produk sekarang." : "Posisi saat ini. HPP dan nilai disembunyikan karena peran Anda tidak punya akses harga."}</Note>
+          <Card className="border-border shadow-2xs"><CardContent className="p-0 overflow-x-auto">
+            <table className="w-full"><thead><tr><th className={th}>SKU</th><th className={th}>Produk</th><th className={th}>Gudang</th><th className={thr}>Qty</th>{showPrices && <><th className={thr}>HPP Satuan</th><th className={thr}>Nilai</th></>}</tr></thead>
+              <tbody>
+                {balanceRows.length === 0 && <tr><td className={td} colSpan={showPrices ? 6 : 4}>Tidak ada stock.</td></tr>}
+                {balanceRows.map((r, i) => (
+                  <tr key={i} className="border-t border-border">
+                    <td className={`${td} font-mono`}>{r.sku}</td><td className={td}>{r.product}</td><td className={td}>{r.warehouse}</td>
+                    <td className={`${tdr} ${r.quantity < 0 ? "text-rose-700" : ""}`}>{num(r.quantity)}</td>
+                    {showPrices && <><td className={tdr}>{r.unitCost > 0 ? <MoneyDisplay amount={r.unitCost} /> : <span className="text-amber-700">Belum diisi</span>}</td><td className={tdr}><MoneyDisplay amount={r.value} /></td></>}
+                  </tr>
+                ))}
+                {balanceRows.length > 0 && (
+                  <tr className="border-t-2 border-border font-bold bg-slate-50"><td className={td} colSpan={3}>Total</td><td className={tdr}>{num(balanceQty)}</td>{showPrices && <><td className={td} /><td className={tdr}><MoneyDisplay amount={balanceValue} /></td></>}</tr>
+                )}
+              </tbody></table>
+          </CardContent></Card>
+        </>
+      )}
 
       {tab === "card" && card.data && (
         <>

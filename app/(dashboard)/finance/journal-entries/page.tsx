@@ -46,6 +46,10 @@ const JOURNAL_TYPES = [
   { value: "TRF", label: "TRF — Transfer Kas/Bank" },
   { value: "ND", label: "ND — Nota Debit" },
   { value: "NK", label: "NK — Nota Kredit" },
+  { value: "SI", label: "SI — Faktur Penjualan" },
+  { value: "PI", label: "PI — Faktur Pembelian" },
+  { value: "SR", label: "SR — Retur Penjualan" },
+  { value: "PR", label: "PR — Retur Pembelian" },
   { value: "AUTO", label: "AUTO — Jurnal Otomatis Modul" },
   { value: "OB", label: "OB — Saldo Awal" },
   { value: "CL", label: "CL — Jurnal Penutup" },
@@ -74,6 +78,7 @@ function JournalEntriesInner() {
   const [date, setDate] = React.useState(today());
   const [voucherNumber, setVoucherNumber] = React.useState("");
   const [memo, setMemo] = React.useState("");
+  const [referenceNo, setReferenceNo] = React.useState("");
   const [lines, setLines] = React.useState<DraftJournalLine[]>([emptyJLine(), emptyJLine()]);
   const [busy, setBusy] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -154,6 +159,7 @@ function JournalEntriesInner() {
         date,
         voucherNumber: voucherNumber.trim() || undefined,
         memo: memo.trim(),
+        referenceNo: referenceNo.trim() || undefined,
         journalType: "JM",
         autoPost,
         lines: lines.map((l) => ({
@@ -169,6 +175,7 @@ function JournalEntriesInner() {
       setOpen(false);
       setVoucherNumber("");
       setMemo("");
+      setReferenceNo("");
       setLines([emptyJLine(), emptyJLine()]);
       setNotice(
         autoPost
@@ -180,6 +187,19 @@ function JournalEntriesInner() {
       setFormError(errText(e, "Gagal menyimpan jurnal."));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveReferenceNo = async (je: JournalEntryItem, input: HTMLInputElement) => {
+    const value = input.value.trim();
+    if (value === (je.referenceNo || "")) return;
+    try {
+      await financeApi.setJournalReferenceNo(je.id, value);
+      setJournals((prev) => prev.map((j) => (j.id === je.id ? { ...j, referenceNo: value } : j)));
+      setError(null);
+    } catch (e) {
+      input.value = je.referenceNo || "";
+      setError(errText(e, "Gagal menyimpan nomor bukti."));
     }
   };
 
@@ -270,7 +290,7 @@ function JournalEntriesInner() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari no. bukti atau memo..."
+            placeholder="Cari no. jurnal, nomor bukti, atau memo..."
             className="h-9 text-xs md:col-span-2"
           />
           <select
@@ -307,6 +327,7 @@ function JournalEntriesInner() {
                 <th className="w-8 px-3 py-3" />
                 <th className="px-3 py-3 font-semibold">No. Jurnal</th>
                 <th className="px-3 py-3 font-semibold">No. Bukti</th>
+                <th className="px-3 py-3 font-semibold">No. Referensi</th>
                 <th className="px-3 py-3 font-semibold">Tanggal</th>
                 <th className="px-3 py-3 font-semibold">Jenis / Sumber</th>
                 <th className="px-3 py-3 font-semibold">Memo</th>
@@ -319,13 +340,13 @@ function JournalEntriesInner() {
             <tbody className="divide-y">
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={11} className="px-4 py-8 text-center text-muted-foreground">
                     Memuat Jurnal Umum...
                   </td>
                 </tr>
               ) : journals.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={11} className="px-4 py-8 text-center text-muted-foreground">
                     Belum ada entri jurnal sesuai filter.
                   </td>
                 </tr>
@@ -405,6 +426,20 @@ function JournalEntriesInner() {
                             </button>
                           )}
                         </td>
+                        <td className="px-3 py-2.5">
+                          <Input
+                            key={je.referenceNo || ""}
+                            defaultValue={je.referenceNo || ""}
+                            maxLength={100}
+                            aria-label={`Nomor referensi ${je.entryNumber}`}
+                            placeholder="Isi no. referensi"
+                            className="h-8 w-36 text-xs"
+                            onBlur={(e) => saveReferenceNo(je, e.currentTarget)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                          />
+                        </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">{je.date}</td>
                         <td className="px-3 py-2.5">
                           <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold">
@@ -448,7 +483,7 @@ function JournalEntriesInner() {
                       </tr>
                       {isOpen && (
                         <tr className="bg-slate-50/70">
-                          <td colSpan={10} className="px-8 py-3">
+                          <td colSpan={11} className="px-8 py-3">
                             <table className="w-full text-[11px]">
                               <thead>
                                 <tr className="border-b text-muted-foreground">
@@ -512,16 +547,20 @@ function JournalEntriesInner() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block font-semibold">Tanggal Jurnal *</label>
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
               <div>
-                <label className="mb-1 block font-semibold">Nomor Bukti (Opsional)</label>
+                <label className="mb-1 block font-semibold">No. Bukti (Opsional)</label>
                 <Input value={voucherNumber} onChange={(e) => setVoucherNumber(e.target.value)} placeholder="Manual / kosong" />
               </div>
-              <div className="sm:col-span-2">
+              <div>
+                <label className="mb-1 block font-semibold">No. Referensi (Opsional)</label>
+                <Input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} maxLength={100} placeholder="Nomor referensi..." />
+              </div>
+              <div className="sm:col-span-3">
                 <label className="mb-1 block font-semibold">Memo / Keterangan *</label>
                 <Input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Mis. Penyesuaian biaya akrual Desember" />
               </div>

@@ -128,6 +128,7 @@ export interface OpnameLineItem {
   productName: string;
   itemType?: string;
   category?: string;
+  unit?: string;
   systemQty: number;
   countedQty: number;
   variance: number;

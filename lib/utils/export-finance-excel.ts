@@ -43,6 +43,7 @@ import {
   styleTotalRow,
   todayStamp,
 } from "@/lib/utils/excel-helpers";
+import { buildProfitLossRows } from "@/lib/utils/profit-loss-rows";
 
 const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   asset: "Aset",
@@ -84,6 +85,13 @@ const PARTY_TYPE_LABELS: Record<string, string> = {
 // Internal Sheet Builders (shared by standalone & package exports)
 // ─────────────────────────────────────────────────────────────────────────────
 
+function journalProofLabel(je: JournalEntryItem): string {
+  const parts = [je.voucherNumber?.trim(), je.referenceNo?.trim()].filter(
+    (v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i
+  );
+  return parts.length > 0 ? parts.join(" / ") : "-";
+}
+
 function buildJournalDetailSheet(
   wb: ExcelJS.Workbook,
   journals: JournalEntryItem[],
@@ -94,7 +102,7 @@ function buildJournalDetailSheet(
   const headers = [
     "Tanggal",
     "No. Jurnal",
-    "No. Bukti",
+    "Nomor Bukti",
     "Jenis",
     "Sumber",
     "Status",
@@ -133,7 +141,7 @@ function buildJournalDetailSheet(
       const r = ws.addRow([
         je.date,
         je.entryNumber,
-        je.voucherNumber || "",
+        journalProofLabel(je),
         je.journalType || "JM",
         src,
         (je.status || "").toUpperCase(),
@@ -168,7 +176,7 @@ function buildJournalDetailSheet(
       const r = ws.addRow([
         je.date,
         je.entryNumber,
-        je.voucherNumber || "",
+        journalProofLabel(je),
         je.journalType || "JM",
         src,
         (je.status || "").toUpperCase(),
@@ -207,7 +215,7 @@ function buildJournalDetailSheet(
     grandCredit,
   ]);
   styleTotalRow(totalRow, colCount, { 14: FMT_IDR, 15: FMT_IDR }, true);
-  setColumnWidths(ws, [12, 18, 16, 8, 22, 12, 32, 12, 26, 20, 28, 8, 12, 18, 18]);
+  setColumnWidths(ws, [12, 18, 20, 8, 22, 12, 32, 12, 26, 20, 28, 8, 12, 18, 18]);
 }
 
 function buildJournalSummarySheet(
@@ -221,6 +229,7 @@ function buildJournalSummarySheet(
     "No",
     "Tanggal",
     "No. Jurnal",
+    "Nomor Bukti",
     "Jenis",
     "Sumber",
     "Memo",
@@ -241,8 +250,8 @@ function buildJournalSummarySheet(
   styleHeaderRow(headerRow, colCount);
   freezeHeader(ws, startRow);
 
-  const numericCols: Record<number, string> = { 7: FMT_INT, 8: FMT_IDR, 9: FMT_IDR };
-  const centerCols = [1, 2, 3, 4, 10];
+  const numericCols: Record<number, string> = { 8: FMT_INT, 9: FMT_IDR, 10: FMT_IDR };
+  const centerCols = [1, 2, 3, 5, 11];
   let totalDebit = 0;
   let totalCredit = 0;
   let totalLines = 0;
@@ -259,6 +268,7 @@ function buildJournalSummarySheet(
       idx + 1,
       je.date,
       je.entryNumber,
+      je.referenceNo || "-",
       je.journalType || "JM",
       describeSource(je.sourceDoc).label,
       je.memo || "-",
@@ -277,13 +287,14 @@ function buildJournalSummarySheet(
     "",
     "",
     "",
+    "",
     totalLines,
     totalDebit,
     totalCredit,
     Math.abs(totalDebit - totalCredit) < 0.01 ? "BALANCE" : "TIDAK SEIMBANG",
   ]);
   styleTotalRow(totalRow, colCount, numericCols, true);
-  setColumnWidths(ws, [6, 12, 18, 8, 24, 38, 10, 18, 18, 14]);
+  setColumnWidths(ws, [6, 12, 18, 20, 8, 24, 38, 10, 18, 18, 14]);
 }
 
 function buildTrialBalanceSheet(
@@ -396,37 +407,53 @@ function buildProfitLossSheet(wb: ExcelJS.Workbook, pnl: ProfitLossReport, usedN
   styleHeaderRow(headerRow, colCount);
   freezeHeader(ws, startRow);
 
-  const rev = num(pnl.revenue);
-  const cogs = num(pnl.costOfGoodsSold);
-  const gp = num(pnl.grossProfit);
-  const opex = num(pnl.operatingExpense);
-  const np = num(pnl.netProfit);
-  const pct = (val: number) => (rev !== 0 ? (val / rev) * 100 : 0);
+  const normalizedPnl: ProfitLossReport =
+    pnl.lines && pnl.lines.length > 0
+      ? pnl
+      : {
+          ...pnl,
+          lines: [
+            ...(pnl.revenueLines || []).map((ln) => ({
+              code: ln.accountCode,
+              name: ln.accountName,
+              section: "revenue",
+              amount: num(ln.amount),
+            })),
+            ...(pnl.cogsLines || []).map((ln) => ({
+              code: ln.accountCode,
+              name: ln.accountName,
+              section: "cogs",
+              amount: num(ln.amount),
+            })),
+            ...(pnl.expenseLines || []).map((ln) => ({
+              code: ln.accountCode,
+              name: ln.accountName,
+              section: "other",
+              amount: num(ln.amount),
+            })),
+          ],
+        };
 
-  const rows: Array<{ label: string; amount: number; ratio: number; subtotal?: boolean; grand?: boolean }> = [
-    { label: "Pendapatan Usaha (Revenue)", amount: rev, ratio: rev !== 0 ? 100 : 0, subtotal: true },
-    ...(pnl.revenueLines || []).map((ln) => ({ label: `  ${ln.accountCode} ${ln.accountName}`, amount: num(ln.amount), ratio: num(ln.percentage) })),
-    { label: "Harga Pokok Penjualan (COGS)", amount: cogs, ratio: num(pnl.cogsPct ?? pct(cogs)), subtotal: true },
-    ...(pnl.cogsLines || []).map((ln) => ({ label: `  ${ln.accountCode} ${ln.accountName}`, amount: num(ln.amount), ratio: num(ln.percentage) })),
-    { label: "Laba Kotor (Gross Profit)", amount: gp, ratio: num(pnl.grossMarginPct ?? pct(gp)), subtotal: true },
-    { label: "Beban Operasional (Operating Expense)", amount: opex, ratio: num(pnl.operatingExpensePct ?? pct(opex)), subtotal: true },
-    ...(pnl.expenseLines || []).map((ln) => ({ label: `  ${ln.accountCode} ${ln.accountName}`, amount: num(ln.amount), ratio: num(ln.percentage) })),
-    { label: "Laba Bersih (Net Profit)", amount: np, ratio: num(pnl.netMarginPct ?? pct(np)), grand: true },
-  ];
-
-  const numericCols: Record<number, string> = { 2: FMT_IDR, 3: FMT_PCT };
-  rows.forEach((item, idx) => {
-    const r = ws.addRow([item.label, item.amount, item.ratio]);
-    if (item.grand) {
-      styleTotalRow(r, colCount, numericCols, true);
-    } else if (item.subtotal) {
-      styleTotalRow(r, colCount, numericCols, false);
+  const numericCols: Record<number, string> = {
+    2: '#,##0;(#,##0);"-"',
+    3: '0.00;(0.00);0.00',
+  };
+  buildProfitLossRows(normalizedPnl).forEach((item) => {
+    if (item.kind === "header") {
+      const r = ws.addRow([item.label, "", ""]);
+      styleDataRow(r, colCount, { bold: true, fillArgb: GROUP_FILL });
+      return;
+    }
+    const r = ws.addRow([item.label, item.amount, item.pct ?? "-"]);
+    if (item.kind === "line") {
+      styleDataRow(r, colCount, { numericCols });
+      r.getCell(1).alignment = { indent: 1, vertical: "middle" };
     } else {
-      styleDataRow(r, colCount, { numericCols, zebra: idx % 2 === 1 });
+      styleTotalRow(r, colCount, numericCols, item.kind === "grand");
     }
   });
 
-  setColumnWidths(ws, [42, 22, 16]);
+  setColumnWidths(ws, [46, 22, 16]);
 }
 
 function buildBalanceSheetSheet(wb: ExcelJS.Workbook, bs: BalanceSheetReport, usedNames?: Set<string>): void {

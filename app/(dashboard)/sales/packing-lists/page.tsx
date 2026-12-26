@@ -23,7 +23,7 @@ import {
   GlobalModalHeader,
   GlobalModalTitle,
 } from "@/components/shared/global-modal";
-import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
+import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { usePermission } from "@/lib/hooks/use-permission";
 import {
   packingListsApi,
@@ -50,6 +50,37 @@ function derivePlNumberFromCi(ciNumber: string): string {
   }
   if (upper.startsWith("PL")) return s;
   return `PL-${s}`;
+}
+
+/** Mirrors the server: a number held by a cancelled PL gets the next free -R<n>. */
+function nextPlNumber(number: string, all: PackingList[]): string {
+  const find = (n: string) => all.find((p) => p.number.toLowerCase() === n.toLowerCase());
+  if (find(number)?.status !== "cancelled") return number;
+  const base = number.replace(/-R\d+$/i, "");
+  let rev = 1;
+  while (find(`${base}-R${rev}`)) rev++;
+  return `${base}-R${rev}`;
+}
+
+function activePlForCi(ciId: string, all: PackingList[]): PackingList | undefined {
+  return all.find((p) => p.tradeInvoiceId === ciId && p.status !== "cancelled");
+}
+
+function hasZeroWeight(lines: PackingListLine[]): boolean {
+  // A row with no qty and no N.W is a packaging/note row (e.g. pallet).
+  return lines.some(
+    (l) =>
+      (Number(l.quantity) > 0 || Number(l.netWeightKg) > 0) &&
+      (!Number(l.netWeightKg) || !Number(l.grossWeightKg))
+  );
+}
+
+/** Puts the party's name above its address, as printed on the PL. */
+function withPartyName(name?: string, address?: string): string {
+  const n = (name || "").trim();
+  const a = (address || "").trim();
+  if (!n || !a || a.toLowerCase().includes(n.toLowerCase())) return a;
+  return `${n}\n${a}`;
 }
 
 function fmtNum(v: number): string {
@@ -80,7 +111,11 @@ function computeSayTotalPreview(lines: PackingListLine[], totalGW: number): stri
     groups.length > 0
       ? groups.map((g) => `${fmtNum(g.qty)} ${g.unit}`).join(" + ")
       : "0 Items";
-  return `Say Total ${qtyText}, G.W ${fmtNum(totalGW)} kg`;
+  const gw = (Number(totalGW) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  });
+  return `Say Total ${qtyText} around G.W ${gw} kg`;
 }
 
 const emptyLine = (): PackingListLine => ({
@@ -124,8 +159,10 @@ function PackingListsContent() {
   const { canView, canCreate, canEdit, canDelete } = usePermission("packing-lists");
   const confirm = useConfirm();
   const alert = useAlert();
+  const prompt = usePrompt();
 
   const [items, setItems] = React.useState<PackingList[]>([]);
+  const [allPackingLists, setAllPackingLists] = React.useState<PackingList[]>([]);
   const [commercialInvoices, setCommercialInvoices] = React.useState<TradeInvoice[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -146,6 +183,7 @@ function PackingListsContent() {
   const [customerName, setCustomerName] = React.useState("");
   const [issueDate, setIssueDate] = React.useState(todayISO());
   const [refNumber, setRefNumber] = React.useState("");
+  const [refLabel, setRefLabel] = React.useState("Ref #");
   const [purchaseContract, setPurchaseContract] = React.useState("");
   const [invoiceTo, setInvoiceTo] = React.useState("");
   const [deliverTo, setDeliverTo] = React.useState("");
@@ -164,7 +202,7 @@ function PackingListsContent() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [plRes, ciRes] = await Promise.all([
+      const [plRes, ciRes, allRes] = await Promise.all([
         packingListsApi.list({
           perPage: 100,
           status: statusFilter || undefined,
@@ -173,7 +211,10 @@ function PackingListsContent() {
         tradeInvoicesApi
           .list({ kind: "CI", perPage: 100 })
           .catch(() => ({ data: [] as TradeInvoice[] })),
+        // Unfiltered: tells which CIs and numbers are already taken.
+        packingListsApi.list({ perPage: 100 }),
       ]);
+      setAllPackingLists(allRes.data || []);
       setItems(plRes.data || []);
       setCommercialInvoices(ciRes.data || []);
       setError(null);
@@ -201,6 +242,7 @@ function PackingListsContent() {
     setCustomerName("");
     setIssueDate(todayISO());
     setRefNumber("");
+    setRefLabel("Ref #");
     setPurchaseContract("");
     setInvoiceTo("");
     setDeliverTo("");
@@ -217,15 +259,30 @@ function PackingListsContent() {
     setLines([emptyLine()]);
   };
 
-  const applyCommercialInvoice = React.useCallback((ci: TradeInvoice) => {
+  /** Clears everything a CI fills in, so nothing carries over from a previous pick. */
+  const clearCommercialInvoice = () => {
+    setTradeInvoiceId("");
+    setTradeInvoiceNumber("");
+    setNumber("");
+    setCustomerId("");
+    setCustomerName("");
+    setRefNumber("");
+    setInvoiceTo("");
+    setDeliverTo("");
+    setConsigneePhone("");
+    setDestination("");
+    setLines([emptyLine()]);
+  };
+
+  const applyCommercialInvoice = React.useCallback((ci: TradeInvoice, all: PackingList[]) => {
     setTradeInvoiceId(ci.id);
     setTradeInvoiceNumber(ci.number);
-    setNumber(derivePlNumberFromCi(ci.number));
+    setNumber(nextPlNumber(derivePlNumberFromCi(ci.number), all));
     setCustomerId(ci.customerId || "");
     setCustomerName(ci.customerName || "");
     setRefNumber(ci.customerPoNumber || "");
-    setInvoiceTo(ci.billingAddress || "");
-    setDeliverTo(ci.shippingAddress || "");
+    setInvoiceTo(withPartyName(ci.customerName, ci.billingAddress));
+    setDeliverTo(withPartyName(ci.customerName, ci.shippingAddress));
     setConsigneePhone(ci.contactPhone || "");
     setDestination(ci.destination || "");
     if (ci.lines && ci.lines.length > 0) {
@@ -243,22 +300,36 @@ function PackingListsContent() {
           isSample: false,
         }))
       );
+    } else {
+      setLines([emptyLine()]);
     }
   }, []);
 
   React.useEffect(() => {
     if (!fromCiId || didAutoOpenCi || !canCreate) return;
     setDidAutoOpenCi(true);
-    tradeInvoicesApi
-      .get(fromCiId)
-      .then((res) => {
-        if (!res.data) return;
+    Promise.all([tradeInvoicesApi.get(fromCiId), packingListsApi.list({ perPage: 100 })])
+      .then(async ([res, allRes]) => {
+        const ci = res.data;
+        if (!ci) return;
+        const all = allRes.data || [];
+        const active = activePlForCi(ci.id, all);
+        if (ci.status === "cancelled" || active) {
+          await alert({
+            title: "Packing List tidak bisa dibuat",
+            message: active
+              ? `${ci.number} sudah punya Packing List ${active.number}. Batalkan dulu Packing List tersebut.`
+              : `${ci.number} sudah dibatalkan.`,
+            variant: "warning",
+          });
+          return;
+        }
         resetForm();
-        applyCommercialInvoice(res.data);
+        applyCommercialInvoice(ci, all);
         setModalOpen(true);
       })
       .catch(() => undefined);
-  }, [fromCiId, didAutoOpenCi, canCreate, applyCommercialInvoice]);
+  }, [fromCiId, didAutoOpenCi, canCreate, applyCommercialInvoice, alert]);
 
   const openCreate = () => {
     resetForm();
@@ -274,6 +345,7 @@ function PackingListsContent() {
     setCustomerName(pl.customerName || "");
     setIssueDate(pl.issueDate || todayISO());
     setRefNumber(pl.refNumber || "");
+    setRefLabel(pl.refLabel || "Ref #");
     setPurchaseContract(pl.purchaseContract || "");
     setInvoiceTo(pl.invoiceTo || "");
     setDeliverTo(pl.deliverTo || "");
@@ -286,7 +358,13 @@ function PackingListsContent() {
     setSealNumber(pl.sealNumber || "");
     setPsSummary(pl.psSummary || "");
     setNotes(pl.notes || "");
-    setSayTotalOverride("");
+    // Keep a hand-written Say Total; an automatic one stays automatic.
+    const auto = computeSayTotalPreview(pl.lines || [], Number(pl.totalGrossWeightKg) || 0);
+    // Sentences generated before the "around G.W" wording are automatic too.
+    const isAuto =
+      pl.sayTotalText === auto ||
+      /^Say Total .*, G\.W [\d,.]+ kg$/.test(pl.sayTotalText || "");
+    setSayTotalOverride(pl.sayTotalText && !isAuto ? pl.sayTotalText : "");
     setLines(
       pl.lines && pl.lines.length > 0
         ? pl.lines.map((l) => ({ ...l }))
@@ -357,11 +435,12 @@ function PackingListsContent() {
     const payload = {
       number: number.trim() || undefined,
       tradeInvoiceId: tradeInvoiceId || undefined,
-      tradeInvoiceNumber: tradeInvoiceNumber.trim() || undefined,
+      tradeInvoiceNumber: tradeInvoiceNumber.trim(),
       customerId: customerId || undefined,
-      customerName: customerName.trim() || undefined,
+      customerName: customerName.trim(),
       issueDate: issueDate || todayISO(),
       refNumber: refNumber.trim(),
+      refLabel,
       purchaseContract: purchaseContract.trim(),
       invoiceTo: invoiceTo.trim(),
       deliverTo: deliverTo.trim(),
@@ -399,9 +478,12 @@ function PackingListsContent() {
   };
 
   const handleIssue = async (pl: PackingList) => {
+    const warning = hasZeroWeight(pl.lines || [])
+      ? " PERHATIAN: masih ada baris dengan N.W atau G.W 0 kg."
+      : "";
     const ok = await confirm({
       title: "Terbitkan Packing List",
-      message: `Terbitkan ${pl.number}? Setelah diterbitkan, dokumen tidak dapat diubah atau dihapus.`,
+      message: `Terbitkan ${pl.number}? Setelah diterbitkan, dokumen tidak dapat diubah atau dihapus.${warning}`,
       confirmText: "Terbitkan",
     });
     if (!ok) return;
@@ -419,15 +501,23 @@ function PackingListsContent() {
   };
 
   const handleCancel = async (pl: PackingList) => {
-    const ok = await confirm({
+    const reason = await prompt({
       title: "Batalkan Packing List",
-      message: `Batalkan dokumen ${pl.number}?`,
-      confirmText: "Batalkan",
+      message: `Alasan membatalkan ${pl.number}:`,
+      confirmText: "Batalkan Dokumen",
       variant: "destructive",
     });
-    if (!ok) return;
+    if (reason === null) return;
+    if (!reason.trim()) {
+      await alert({
+        title: "Alasan wajib diisi",
+        message: "Packing List belum dibatalkan.",
+        variant: "warning",
+      });
+      return;
+    }
     try {
-      const res = await packingListsApi.cancel(pl.id, "Dibatalkan oleh pengguna");
+      const res = await packingListsApi.cancel(pl.id, reason.trim());
       setViewItem(res.data);
       await load();
     } catch (err) {
@@ -484,39 +574,31 @@ function PackingListsContent() {
       header: "No. Packing List",
       sortable: true,
       render: (pl) => (
-        <span className="font-mono text-xs font-bold text-brand-primary">
-          {pl.number}
-        </span>
-      ),
-    },
-    {
-      key: "tradeInvoiceNumber",
-      header: "No. CI",
-      render: (pl) => (
-        <span className="font-mono text-xs text-muted-foreground">
-          {pl.tradeInvoiceNumber || "—"}
-        </span>
+        <div className="font-mono whitespace-nowrap">
+          <p className="text-xs font-bold text-brand-primary">{pl.number}</p>
+          {pl.tradeInvoiceNumber && (
+            <p className="text-[11px] text-muted-foreground">{pl.tradeInvoiceNumber}</p>
+          )}
+        </div>
       ),
     },
     {
       key: "customerName",
-      header: "Customer / Consignee",
+      header: "Customer / Tanggal",
       sortable: true,
       render: (pl) => (
-        <span className="text-xs font-medium">{pl.customerName || "—"}</span>
+        <div>
+          <p className="text-xs font-medium">{pl.customerName || "—"}</p>
+          <p className="text-[11px] text-muted-foreground whitespace-nowrap">{pl.issueDate}</p>
+        </div>
       ),
-    },
-    {
-      key: "issueDate",
-      header: "Tanggal",
-      render: (pl) => <span className="text-xs">{pl.issueDate}</span>,
     },
     {
       key: "totalGrossWeightKg",
       header: "N.W / G.W (Kg)",
       align: "right",
       render: (pl) => (
-        <span className="text-xs tabular-nums">
+        <span className="text-xs tabular-nums whitespace-nowrap">
           {fmtNum(pl.totalNetWeightKg)} / <strong>{fmtNum(pl.totalGrossWeightKg)}</strong>
         </span>
       ),
@@ -551,21 +633,24 @@ function PackingListsContent() {
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2 text-[11px] gap-1"
+            className="h-7 px-2 text-[11px]"
             onClick={() => setViewItem(pl)}
+            title="Lihat"
+            aria-label="Lihat"
           >
-            <Eye className="h-3 w-3" /> Lihat
+            <Eye className="h-3 w-3" />
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 px-2 text-[11px] gap-1"
+            className="h-7 px-2 text-[11px]"
             onClick={() => {
               window.location.href = `/sales/packing-lists/${pl.id}/print`;
             }}
             title="Cetak Packing List"
+            aria-label="Cetak Packing List"
           >
-            <Printer className="h-3 w-3" /> Cetak
+            <Printer className="h-3 w-3" />
           </Button>
           {pl.status === "draft" && canEdit && (
             <Button
@@ -665,26 +750,34 @@ function PackingListsContent() {
                   value={tradeInvoiceId}
                   onChange={(e) => {
                     const id = e.target.value;
-                    if (!id) {
-                      setTradeInvoiceId("");
-                      setTradeInvoiceNumber("");
+                    const found = commercialInvoices.find((c) => c.id === id);
+                    if (!found) {
+                      if (tradeInvoiceId) clearCommercialInvoice();
                       return;
                     }
-                    const found = commercialInvoices.find((c) => c.id === id);
-                    if (found) applyCommercialInvoice(found);
+                    clearCommercialInvoice();
+                    applyCommercialInvoice(found, allPackingLists);
                   }}
                 >
                   <option value="">— Standalone (tanpa CI) —</option>
-                  {commercialInvoices.map((ci) => (
-                    <option key={ci.id} value={ci.id}>
-                      {ci.number} — {ci.customerName}
-                    </option>
-                  ))}
+                  {commercialInvoices
+                    .filter((ci) => ci.status !== "cancelled")
+                    .map((ci) => {
+                      const active = activePlForCi(ci.id, allPackingLists);
+                      return (
+                        <option key={ci.id} value={ci.id} disabled={Boolean(active)}>
+                          {ci.number} — {ci.customerName}
+                          {ci.status === "draft" ? " (Draft)" : ""}
+                          {active ? ` — sudah ada ${active.number}` : ""}
+                        </option>
+                      );
+                    })}
                 </select>
                 <p className="text-[11px] text-sky-800">
                   Saat memilih CI, nomor otomatis diturunkan dengan mengganti awalan{" "}
                   <strong>CI → PL</strong> (mis. <code>CI 110.12.26</code> →{" "}
-                  <code>PL 110.12.26</code>). Semua kolom tetap bisa disesuaikan.
+                  <code>PL 110.12.26</code>). Bila nomor itu milik PL yang sudah batal, dipakai
+                  akhiran <code>-R1</code>. Semua kolom tetap bisa disesuaikan.
                 </p>
               </div>
             )}
@@ -711,7 +804,18 @@ function PackingListsContent() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold">Ref # (PI / PO)</label>
+                <label className="flex items-center gap-1 font-semibold">
+                  <select
+                    value={refLabel}
+                    onChange={(e) => setRefLabel(e.target.value)}
+                    aria-label="Label referensi di cetakan"
+                    className="rounded border border-border bg-white px-1 text-xs"
+                  >
+                    <option value="Ref #">Ref #</option>
+                    <option value="PO. #">PO. #</option>
+                  </select>
+                  (PI / PO)
+                </label>
                 <Input
                   value={refNumber}
                   onChange={(e) => setRefNumber(e.target.value)}
@@ -819,8 +923,14 @@ function PackingListsContent() {
                 </div>
               </div>
 
+              <p className="text-[11px] text-muted-foreground">
+                Deskripsi boleh lebih dari satu baris (shipping mark, rincian batch). Baris
+                berurutan dengan deskripsi sama digabung satu nomor di cetakan. Baris tanpa Qty
+                dan N.W (mis. pallet) dicetak sebagai keterangan.
+              </p>
+
               <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full min-w-[820px] text-xs">
+                <table className="w-full min-w-[1040px] text-xs">
                   <thead className="bg-slate-50 border-b border-border">
                     <tr>
                       <th className="w-8 p-2 text-center">No</th>
@@ -831,7 +941,6 @@ function PackingListsContent() {
                       <th className="w-24 p-2 text-left">Unit</th>
                       <th className="w-24 p-2 text-right">N.W (Kg)</th>
                       <th className="w-24 p-2 text-right">G.W (Kg)</th>
-                      <th className="w-28 p-2 text-left">TOTAL</th>
                       <th className="w-14 p-2 text-center">Sample</th>
                       <th className="w-9 p-2" />
                     </tr>
@@ -853,13 +962,14 @@ function PackingListsContent() {
                           />
                         </td>
                         <td className="p-1.5">
-                          <Input
+                          <textarea
                             value={line.description}
                             onChange={(e) =>
                               updateLine(idx, { description: e.target.value })
                             }
                             placeholder="Nama / deskripsi barang"
-                            className="h-8 text-xs"
+                            rows={Math.max(1, line.description.split("\n").length)}
+                            className="block w-full min-w-[240px] rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
                           />
                         </td>
                         <td className="p-1.5">
@@ -921,16 +1031,6 @@ function PackingListsContent() {
                             className="h-8 text-xs text-right"
                           />
                         </td>
-                        <td className="p-1.5">
-                          <Input
-                            value={line.totalLabel || ""}
-                            onChange={(e) =>
-                              updateLine(idx, { totalLabel: e.target.value })
-                            }
-                            placeholder="Auto"
-                            className="h-8 text-xs"
-                          />
-                        </td>
                         <td className="p-1.5 text-center">
                           <input
                             type="checkbox"
@@ -972,6 +1072,11 @@ function PackingListsContent() {
                   </span>
                   <span className="font-bold">{sayTotalPreview}</span>
                 </div>
+                {hasZeroWeight(lines.filter((l) => l.description.trim() !== "")) && (
+                  <p className="text-[11px] font-medium text-amber-700">
+                    Ada baris dengan N.W atau G.W 0 kg. Lengkapi beratnya sebelum diterbitkan.
+                  </p>
+                )}
                 <Input
                   value={sayTotalOverride}
                   onChange={(e) => setSayTotalOverride(e.target.value)}
@@ -1094,7 +1199,13 @@ function PackingListsContent() {
                 </div>
                 <div>
                   <span className="text-muted-foreground">Status:</span>{" "}
-                  <strong className="uppercase">{viewItem.status}</strong>
+                  <strong className="uppercase">
+                    {viewItem.status === "issued"
+                      ? "Terbit"
+                      : viewItem.status === "cancelled"
+                      ? "Batal"
+                      : "Draft"}
+                  </strong>
                 </div>
                 {viewItem.tradeInvoiceNumber && (
                   <div>
@@ -1104,7 +1215,7 @@ function PackingListsContent() {
                 )}
                 {viewItem.refNumber && (
                   <div>
-                    <span className="text-muted-foreground">Ref #:</span>{" "}
+                    <span className="text-muted-foreground">{viewItem.refLabel || "Ref #"}:</span>{" "}
                     <strong>{viewItem.refNumber}</strong>
                   </div>
                 )}
@@ -1115,6 +1226,12 @@ function PackingListsContent() {
                   </div>
                 )}
               </div>
+
+              {viewItem.status === "cancelled" && viewItem.cancelReason && (
+                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">
+                  <span className="font-semibold">Alasan batal:</span> {viewItem.cancelReason}
+                </div>
+              )}
 
               <div className="overflow-x-auto rounded border border-border">
                 <table className="w-full text-xs">
@@ -1136,7 +1253,7 @@ function PackingListsContent() {
                               {l.itemCode}
                             </span>
                           )}
-                          {l.description}
+                          <span className="whitespace-pre-line">{l.description}</span>
                           {l.isSample && (
                             <span className="ml-1.5 rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800">
                               SAMPLE
@@ -1203,30 +1320,30 @@ function PackingListsContent() {
                 <Printer className="h-3 w-3" /> Cetak / PDF
               </Button>
               {viewItem.status === "draft" && canEdit && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="gap-1"
-                    onClick={() => {
-                      const target = viewItem;
-                      setViewItem(null);
-                      openEdit(target);
-                    }}
-                  >
-                    <Pencil className="h-3 w-3" /> Edit Draft
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="gradient"
-                    className="gap-1"
-                    onClick={() => void handleIssue(viewItem)}
-                  >
-                    <Send className="h-3 w-3" /> Terbitkan
-                  </Button>
-                </>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1"
+                  onClick={() => {
+                    const target = viewItem;
+                    setViewItem(null);
+                    openEdit(target);
+                  }}
+                >
+                  <Pencil className="h-3 w-3" /> Edit Draft
+                </Button>
               )}
-              {viewItem.status !== "cancelled" && canEdit && (
+              {viewItem.status === "draft" && canCreate && (
+                <Button
+                  size="sm"
+                  variant="gradient"
+                  className="gap-1"
+                  onClick={() => void handleIssue(viewItem)}
+                >
+                  <Send className="h-3 w-3" /> Terbitkan
+                </Button>
+              )}
+              {viewItem.status !== "cancelled" && canCreate && (
                 <Button
                   size="sm"
                   variant="outline"

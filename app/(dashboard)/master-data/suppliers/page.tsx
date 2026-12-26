@@ -2,16 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Plus, Download, Mail, Phone, Pencil, Power, ChevronDown, ChevronRight, Building2, Tag } from "lucide-react";
+import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, Building2, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { suppliersApi, supplierCodesApi, SupplierItem, SupplierCodeItem, VendorTypeOption } from "@/lib/api/suppliers";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
-import { productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
+import { uniqueByName, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
+import { CitySelect } from "@/components/shared/city-select";
 import { CountrySelect } from "@/components/shared/country-select";
 import { downloadCsv } from "@/lib/utils/csv";
 import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
@@ -133,7 +134,6 @@ export default function SuppliersPage() {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [form, setForm] = React.useState<FormState>(emptyForm("PRD"));
-  const [showAddressDetails, setShowAddressDetails] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
   // Quick Add Vendor Code modal state
@@ -162,7 +162,7 @@ export default function SuppliersPage() {
     fetchSuppliers();
     suppliersApi.types().then((r) => r.data?.length && setVendorTypes(r.data)).catch(() => undefined);
     pricingApi.listPaymentTerms().then((r) => setPaymentTerms(r.data || [])).catch(() => undefined);
-    productCategoriesApi.list().then((r) => setCategories(r.data || [])).catch(() => undefined);
+    productCategoriesApi.list().then((r) => setCategories(uniqueByName(r.data || []))).catch(() => undefined);
   }, [fetchSuppliers]);
 
   const openCreate = () => {
@@ -173,14 +173,12 @@ export default function SuppliersPage() {
       initial.category = categories[0].name;
     }
     setForm(initial);
-    setShowAddressDetails(false);
     setDialogOpen(true);
   };
 
   const openEdit = (s: SupplierItem) => {
     setEditingId(s.id);
     setForm(fromItem(s));
-    setShowAddressDetails(Boolean(s.address || s.province || s.postalCode));
     setDialogOpen(true);
   };
 
@@ -311,11 +309,27 @@ export default function SuppliersPage() {
     }
   };
 
+  const handleDelete = async (s: SupplierItem) => {
+    const ok = await confirm({
+      title: "Hapus Vendor",
+      message: `Hapus ${s.name} beserta kode vendornya? Gunakan Nonaktifkan bila vendor pernah bertransaksi.`,
+      variant: "destructive",
+      confirmText: "Hapus",
+    });
+    if (!ok) return;
+    try {
+      await suppliersApi.delete(s.id);
+      setSuppliers((prev) => prev.filter((x) => x.id !== s.id));
+    } catch (err) {
+      await alert({ title: "Gagal Menghapus Vendor", message: err instanceof Error ? err.message : "Kesalahan server", variant: "destructive" });
+    }
+  };
+
   const handleExport = () => {
     downloadCsv(
       "vendor.csv",
-      ["Kode", "Nama", "Tipe", "Kategori", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "Negara", "Kota", "Payment Term", "Status"],
-      suppliers.map((s) => [s.code, s.name, s.vendorType ?? "", s.category, s.npwp ?? "", s.nik ?? "", s.contactPerson, s.email, s.phone, s.country ?? "Indonesia", s.city ?? "", s.paymentTerm ?? "", s.status])
+      ["Kode", "Nama", "Tipe", "Kategori", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "Negara", "Kota", "Alamat", "Payment Term", "Status"],
+      suppliers.map((s) => [s.code, s.name, s.vendorType ?? "", s.category, s.npwp ?? "", s.nik ?? "", s.contactPerson, s.email, s.phone, s.country ?? "Indonesia", s.city ?? "", s.address ?? "", s.paymentTerm ?? "", s.status])
     );
   };
 
@@ -411,6 +425,7 @@ export default function SuppliersPage() {
       render: (s) => (
         <span className="text-xs text-muted-foreground">
           {isDomestic(s.country) ? s.city || DEFAULT_CITY : [s.city, s.country].filter(Boolean).join(", ")}
+          {s.address && <span className="block text-[11px] text-muted-foreground max-w-56 truncate" title={s.address}>{s.address}</span>}
         </span>
       ),
     },
@@ -441,6 +456,11 @@ export default function SuppliersPage() {
                 }
               >
                 <Power className="h-3 w-3" /> <span>{active ? "Nonaktifkan" : "Aktifkan"}</span>
+              </Button>
+            )}
+            {canDeleteSupplier && (
+              <Button size="sm" variant="outline" onClick={() => handleDelete(s)} className="h-7 px-2 text-[11px] gap-1 border-rose-200 text-rose-700 hover:bg-rose-50">
+                <Trash2 className="h-3 w-3" /> <span>Hapus</span>
               </Button>
             )}
           </div>
@@ -621,33 +641,19 @@ export default function SuppliersPage() {
             </Field>
 
             <Field label="Kota" hint={isDomestic(form.country) ? "default Semarang" : undefined}>
-              <Input value={form.city} onChange={(e) => set({ city: e.target.value })} placeholder={isDomestic(form.country) ? DEFAULT_CITY : "mis. Guangzhou"} />
+              <CitySelect country={form.country} value={form.city} onChange={(city) => set({ city })} />
             </Field>
 
-            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setShowAddressDetails((v) => !v)}
-                className="flex w-full items-center justify-between text-left text-[11px] font-medium text-muted-foreground hover:text-foreground"
-              >
-                <span>Tambah Alamat, Provinsi &amp; Kode Pos (Opsional)</span>
-                {showAddressDetails ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              </button>
-              {showAddressDetails && (
-                <div className="space-y-3 pt-1">
-                  <Field label="Alamat (Opsional)">
-                    <Input value={form.address} onChange={(e) => set({ address: e.target.value })} placeholder="Alamat lengkap (opsional)" />
-                  </Field>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="Provinsi (Opsional)">
-                      <Input value={form.province} onChange={(e) => set({ province: e.target.value })} placeholder="Jawa Tengah" />
-                    </Field>
-                    <Field label="Kode Pos (Opsional)">
-                      <Input value={form.postalCode} onChange={(e) => set({ postalCode: e.target.value })} inputMode="numeric" maxLength={10} />
-                    </Field>
-                  </div>
-                </div>
-              )}
+            <Field label="Alamat">
+              <Input value={form.address} onChange={(e) => set({ address: e.target.value })} placeholder="Nama jalan, nomor, kawasan" />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Provinsi (Opsional)">
+                <Input value={form.province} onChange={(e) => set({ province: e.target.value })} placeholder="Jawa Tengah" />
+              </Field>
+              <Field label="Kode Pos (Opsional)">
+                <Input value={form.postalCode} onChange={(e) => set({ postalCode: e.target.value })} inputMode="numeric" maxLength={10} />
+              </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

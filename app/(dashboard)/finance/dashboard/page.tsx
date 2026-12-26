@@ -53,6 +53,8 @@ import { formatCurrency } from "@/lib/utils";
 import { downloadCsv } from "@/lib/utils/csv";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { bankingApi, OverviewSummaryReport } from "@/lib/api/banking";
+import { exportProfitLossToExcel } from "@/lib/utils/export-finance-excel";
+import { buildProfitLossRows, formatStatementNumber } from "@/lib/utils/profit-loss-rows";
 import { taxApi, VATSummary } from "@/lib/api/tax";
 import {
   financeApi,
@@ -902,6 +904,48 @@ export default function FinanceDashboardPage() {
                         </ResponsiveContainer>
                       )}
                     </div>
+                    {pnl && (
+                      <div className="pt-2 border-t border-border space-y-2">
+                        <div className="flex justify-end">
+                          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => exportProfitLossToExcel(pnl)}>
+                            Export Excel
+                          </Button>
+                        </div>
+                        <div className="max-h-[360px] overflow-auto">
+                          <table className="w-full text-xs">
+                            <thead className="sticky top-0 bg-card">
+                              <tr className="border-b border-border text-muted-foreground">
+                                <th className="py-1.5 text-left font-semibold">Laporan Laba Rugi</th>
+                                <th className="py-1.5 pl-2 text-right font-semibold">Nominal (IDR)</th>
+                                <th className="py-1.5 pl-3 text-right font-semibold">%</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {buildProfitLossRows(pnl).map((row, idx) => (
+                                <tr
+                                  key={idx}
+                                  className={
+                                    row.kind === "grand"
+                                      ? "border-y border-border bg-muted/60 font-bold"
+                                      : row.kind === "line"
+                                        ? ""
+                                        : "font-semibold"
+                                  }
+                                >
+                                  <td className={`py-1 ${row.kind === "line" ? "pl-3" : ""}`}>{row.label}</td>
+                                  <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">
+                                    {row.amount === undefined ? "" : formatStatementNumber(row.amount)}
+                                  </td>
+                                  <td className="py-1 pl-3 text-right tabular-nums whitespace-nowrap">
+                                    {row.kind === "header" ? "" : row.pct === undefined ? "-" : formatStatementNumber(row.pct, 2)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
                     {nonOp && (
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-[11px] text-muted-foreground">
                         <span>Pendapatan Non-Operasional: {formatCurrency(nonOp.totalIncome || 0)}</span>

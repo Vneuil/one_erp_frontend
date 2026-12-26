@@ -83,7 +83,13 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     try {
       const res = await authApi.getMe();
       if (get().accountKey !== accountKey) return;
-      const serverPrefs = res.data?.user?.themePreferences;
+      const serverUser = res.data?.user;
+      // Picks up a background photo set or removed on another device.
+      const { currentUser, setUser } = useAppStore.getState();
+      if (serverUser && currentUser) {
+        setUser({ ...currentUser, backgroundKey: serverUser.backgroundKey ?? "" });
+      }
+      const serverPrefs = serverUser?.themePreferences;
       if (serverPrefs && typeof serverPrefs === "object") {
         const normalized = normalizeThemePreferences(serverPrefs);
         applyThemeToDocument(normalized);

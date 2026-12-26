@@ -34,6 +34,27 @@ export interface InvoiceAmounts {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** PPN on a purchase order, computed like its invoice. Mirrors the backend's purchaseOrderVAT. */
+export function purchaseOrderVat(taxBase: number, rate?: number): number {
+  if (!rate || rate <= 0) return 0;
+  return r2((rate === VAT_RATE ? r2((taxBase * 11) / 12) : taxBase) * rate / 100);
+}
+
+/** PPN that is part of a saved PO's total. 0 for older POs, whose total was saved without it. */
+export function purchaseOrderVatInTotal(po: {
+  totalAmount: number;
+  vatRate?: number;
+  freightScheme?: string;
+  freightCost?: number;
+  additionalCost?: number;
+  lines?: { subtotal?: number; quantity: number; unitPrice: number }[];
+}): number {
+  if (!po.vatRate || !po.lines?.length) return 0;
+  const goods = po.lines.reduce((sum, l) => sum + (l.subtotal || l.quantity * l.unitPrice), 0);
+  const freight = (po.freightScheme || "").toLowerCase() === "loco" ? po.freightCost || 0 : 0;
+  return Math.max(0, r2(po.totalAmount - goods - freight - (po.additionalCost || 0)));
+}
+
 /** Live preview of the final invoice total. Mirrors the backend's ComputeInvoiceAmounts. */
 export function previewInvoiceAmounts(subtotal: number, a: InvoiceAdjustments): InvoiceAmounts {
   const base: InvoiceAmounts = { subtotal, discount: 0, additionalCost: 0, rounding: 0, taxBase: subtotal, vat: 0, total: subtotal };

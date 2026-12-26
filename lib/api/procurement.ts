@@ -117,6 +117,7 @@ export interface PurchaseOrderItem {
   freightCost?: number;
   additionalCost?: number;
   qualityNotes?: string;
+  supplierRefNo?: string;
   notes?: string;
   lines: PurchaseOrderLineItem[];
   createdAt?: string;
@@ -153,6 +154,7 @@ export interface CreatePurchaseOrderInput {
   freightCost?: number;
   additionalCost?: number;
   qualityNotes?: string;
+  supplierRefNo?: string;
   lines: PurchaseOrderLineInput[];
 }
 
@@ -576,6 +578,9 @@ export const procurementApi = {
   },
   createPurchaseOrder: async (data: CreatePurchaseOrderInput): Promise<ApiResponse<PurchaseOrderItem>> => {
     return apiClient<PurchaseOrderItem>("/procurement/orders", { method: "POST", body: JSON.stringify(data) });
+  },
+  setPurchaseOrderSupplierRef: async (id: string, supplierRefNo: string): Promise<ApiResponse<PurchaseOrderItem>> => {
+    return apiClient<PurchaseOrderItem>(`/procurement/orders/${id}/supplier-ref`, { method: "PUT", body: JSON.stringify({ supplierRefNo }) });
   },
   updatePurchaseOrder: async (id: string, data: Partial<CreatePurchaseOrderInput>): Promise<ApiResponse<PurchaseOrderItem>> => {
     return apiClient<PurchaseOrderItem>(`/procurement/orders/${id}`, { method: "PUT", body: JSON.stringify(data) });

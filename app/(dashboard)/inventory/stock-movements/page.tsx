@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { downloadCsv } from "@/lib/utils/csv";
 import { inventoryApi, WarehouseItem, MovementItem, isWarehouseActive } from "@/lib/api/inventory";
-import { productsApi, ProductItem, isProductActive, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
+import { productsApi, ProductItem, isProductActive, uniqueByName, productCategoriesApi, ProductCategoryItem } from "@/lib/api/products";
 import { useAppStore } from "@/stores/app-store";
 import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
@@ -117,7 +117,7 @@ export default function StockMovementsPage() {
 
     productCategoriesApi
       .list()
-      .then((res) => setCategories(res.data || []))
+      .then((res) => setCategories(uniqueByName(res.data || [])))
       .catch((err) => console.warn("Failed to load categories", err));
 
     inventoryApi

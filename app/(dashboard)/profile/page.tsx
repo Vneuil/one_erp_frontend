@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { ThemePersonalizerPanel } from "@/components/layout/theme-personalizer";
 import { Button } from "@/components/ui/button";
 import { authApi } from "@/lib/api/auth";
+import { ChangePasswordCard } from "./change-password-card";
 
 export default function ProfilePage() {
   const { currentUser, currentCompany, setUser } = useAppStore();
@@ -171,6 +172,8 @@ export default function ProfilePage() {
               </div>
             ))}
           </dl>
+
+          <ChangePasswordCard />
 
           <div className="erp-card p-6 space-y-4">
             <div className="space-y-1">

@@ -11,7 +11,6 @@ import {
   Trash2,
   Send,
   DollarSign,
-  Tag,
   Search,
   CheckSquare,
   Square,
@@ -22,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { PageHeader } from "@/components/shared/page-header";
 import { rbacApi, RoleItem, PermissionItem } from "@/lib/api/rbac";
 import { useNavigationAccess } from "@/providers/navigation-access";
+import { PRICE_MODULES } from "@/lib/price-modules";
 
 const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   sales: {
@@ -51,7 +51,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
   },
   operations: {
     label: "Operasional & Pabrik",
-    modules: ["inventory", "manufacturing", "bom", "qc", "qa"],
+    modules: ["inventory", "manufacturing", "bom", "maintenance", "qc", "qa"],
   },
   finance: {
     label: "Keuangan & Akuntansi",
@@ -85,6 +85,7 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
 
 const MODULE_LABELS: Record<string, string> = {
   bom: "Bill of Materials (BOM)",
+  maintenance: "Maintenance (PMP & PAM)",
   qa: "Quality Assurance (QA)",
   "trade-invoices": "Proforma / Commercial Invoice (PI/CI)",
   "packing-lists": "Packing List (PL)",
@@ -103,8 +104,7 @@ type PermissionField =
   | "canDelete"
   | "canSubmit"
   | "canApprove"
-  | "canViewPrices"
-  | "canEditPrices";
+  | "canViewPrices";
 
 export default function PermissionsMatrixPage() {
   return (
@@ -203,8 +203,6 @@ function PermissionsMatrixContent() {
           next.canView = true;
         } else if (field === "canCreate") {
           next.canView = true;
-        } else if (field === "canEditPrices") {
-          next.canViewPrices = true;
         }
       } else {
         // Turning OFF — turning off Create/Edit keeps Approve intact for pure approvers
@@ -217,11 +215,11 @@ function PermissionsMatrixContent() {
         } else if (field === "canCreate") {
           next.canEdit = false;
           next.canSubmit = false;
-        } else if (field === "canViewPrices") {
-          next.canEditPrices = false;
         }
       }
 
+      // "Harga" is one grant, stored in both price columns.
+      if (field === "canViewPrices") next.canEditPrices = next.canViewPrices;
       next.canManage = Boolean(next.canCreate && next.canEdit);
       return { ...prev, [mod]: next };
     });
@@ -237,8 +235,8 @@ function PermissionsMatrixContent() {
         canDelete: enable,
         canSubmit: enable,
         canApprove: enable,
-        canViewPrices: enable,
-        canEditPrices: enable,
+        canViewPrices: enable && PRICE_MODULES.has(mod),
+        canEditPrices: enable && PRICE_MODULES.has(mod),
         canManage: enable,
       };
       return { ...prev, [mod]: next };
@@ -262,8 +260,8 @@ function PermissionsMatrixContent() {
           canSubmit: Boolean(p.canSubmit),
           canManage,
           canApprove: Boolean(p.canApprove),
-          canViewPrices: Boolean(p.canViewPrices),
-          canEditPrices: Boolean(p.canEditPrices),
+          canViewPrices: PRICE_MODULES.has(m) && Boolean(p.canViewPrices || p.canEditPrices),
+          canEditPrices: PRICE_MODULES.has(m) && Boolean(p.canViewPrices || p.canEditPrices),
         };
       });
 
@@ -426,11 +424,8 @@ function PermissionsMatrixContent() {
                     <th className="text-center px-2 py-2.5 font-bold text-foreground w-16" title="Approve / Tolak / Finalisasi dokumen">
                       <span className="flex items-center justify-center gap-1"><ShieldCheck className="h-3 w-3 text-purple-600" /> Setujui</span>
                     </th>
-                    <th className="text-center px-2 py-2.5 font-bold text-foreground w-20" title="Akses harga, HPP, & nilai transaksi">
-                      <span className="flex items-center justify-center gap-1"><DollarSign className="h-3 w-3 text-teal-600" /> Cek Harga</span>
-                    </th>
-                    <th className="text-center px-2 py-2.5 font-bold text-foreground w-20" title="Ubah harga jual atau master harga">
-                      <span className="flex items-center justify-center gap-1"><Tag className="h-3 w-3 text-orange-600" /> Ubah Harga</span>
+                    <th className="text-center px-2 py-2.5 font-bold text-foreground w-20" title="Lihat dan isi harga, HPP, & nominal">
+                      <span className="flex items-center justify-center gap-1"><DollarSign className="h-3 w-3 text-teal-600" /> Harga</span>
                     </th>
                     <th className="text-center px-3 py-2.5 font-bold text-foreground w-20">Aksi Cepat</th>
                   </tr>
@@ -438,7 +433,7 @@ function PermissionsMatrixContent() {
                 <tbody className="divide-y divide-border/60">
                   {filteredModules.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+                      <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
                         Tidak ada modul yang cocok dengan pencarian atau filter.
                       </td>
                     </tr>
@@ -463,8 +458,7 @@ function PermissionsMatrixContent() {
                         Boolean(perm.canDelete) &&
                         Boolean(perm.canSubmit) &&
                         Boolean(perm.canApprove) &&
-                        Boolean(perm.canViewPrices) &&
-                        Boolean(perm.canEditPrices);
+                        (!PRICE_MODULES.has(m) || Boolean(perm.canViewPrices || perm.canEditPrices));
 
                       return (
                         <tr key={m} className="hover:bg-slate-50/70 transition-colors">
@@ -521,20 +515,17 @@ function PermissionsMatrixContent() {
                             />
                           </td>
                           <td className="px-2 py-2 text-center">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(perm.canViewPrices)}
-                              onChange={() => togglePermission(m, "canViewPrices")}
-                              className="h-3.5 w-3.5 rounded border-gray-300 accent-teal-600 cursor-pointer"
+                            {PRICE_MODULES.has(m) ? (
+                              <input
+                                type="checkbox"
+                                aria-label={`Harga ${m}`}
+                                checked={Boolean(perm.canViewPrices || perm.canEditPrices)}
+                                onChange={() => togglePermission(m, "canViewPrices")}
+                                className="h-3.5 w-3.5 rounded border-gray-300 accent-teal-600 cursor-pointer"
                             />
-                          </td>
-                          <td className="px-2 py-2 text-center">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(perm.canEditPrices)}
-                              onChange={() => togglePermission(m, "canEditPrices")}
-                              className="h-3.5 w-3.5 rounded border-gray-300 accent-orange-600 cursor-pointer"
-                            />
+                            ) : (
+                              <span className="text-muted-foreground" title="Modul ini tidak punya data harga">–</span>
+                            )}
                           </td>
                           <td className="px-3 py-2 text-center">
                             <button

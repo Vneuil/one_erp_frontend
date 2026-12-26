@@ -74,6 +74,16 @@ export const authApi = {
     });
   },
 
+  changePassword: async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<ApiResponse<null>> => {
+    return apiClient<null>("/auth/me/password", {
+      method: "PUT",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  },
+
   switchCompany: async (companyId: string): Promise<ApiResponse<SwitchCompanyResult>> => {
     return apiClient<SwitchCompanyResult>("/auth/switch-company", {
       method: "POST",
@@ -134,6 +144,30 @@ export const authApi = {
         reader.onerror = () => resolve(null);
         reader.readAsDataURL(res.blob);
       });
+    } catch {
+      return null;
+    }
+  },
+
+  uploadMyBackground: async (file: File): Promise<ApiResponse<UserInfo>> => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient<UserInfo>("/auth/me/background", {
+      method: "POST",
+      body: form,
+    });
+  },
+
+  deleteMyBackground: async (): Promise<ApiResponse<UserInfo>> => {
+    return apiClient<UserInfo>("/auth/me/background", {
+      method: "DELETE",
+    });
+  },
+
+  fetchMyBackgroundBlob: async (): Promise<Blob | null> => {
+    try {
+      const res = await apiClientDownload("/auth/me/background");
+      return "blob" in res ? res.blob : null;
     } catch {
       return null;
     }

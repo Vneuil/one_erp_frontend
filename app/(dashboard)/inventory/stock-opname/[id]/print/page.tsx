@@ -40,7 +40,7 @@ export default function OpnamePrintPage() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-slate-100">
-                <th className={`${cell} w-10 text-center`}>No</th><th className={`${cell} text-left`}>SKU</th><th className={`${cell} text-left`}>Nama Produk</th>
+                <th className={`${cell} w-10 text-center`}>No</th><th className={`${cell} text-left`}>SKU</th><th className={`${cell} text-left`}>Nama Produk</th><th className={`${cell} text-left w-16`}>Satuan</th>
                 {!blind && <th className={`${cell} text-right w-24`}>Stok Sistem</th>}
                 <th className={`${cell} w-32`}>Hasil Hitung</th><th className={`${cell} text-left w-40`}>Keterangan</th>
               </tr>
@@ -48,7 +48,7 @@ export default function OpnamePrintPage() {
             <tbody>
               {data.lines.map((l, i) => (
                 <tr key={l.id} style={{ breakInside: "avoid" }}>
-                  <td className={`${cell} text-center`}>{i + 1}</td><td className={`${cell} font-mono`}>{l.productSku}</td><td className={cell}>{l.productName}</td>
+                  <td className={`${cell} text-center`}>{i + 1}</td><td className={`${cell} font-mono`}>{l.productSku}</td><td className={cell}>{l.productName}</td><td className={cell}>{l.unit}</td>
                   {!blind && <td className={`${cell} text-right tabular-nums`}>{l.systemQty}</td>}
                   <td className={`${cell} h-8`} /><td className={cell} />
                 </tr>

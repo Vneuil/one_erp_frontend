@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  ListTodo,
   Database,
   ShoppingCart,
   Receipt,
@@ -17,6 +18,7 @@ import {
   DollarSign,
   UserCircle,
   ClipboardCheck,
+  Wrench,
   LucideIcon,
 } from "lucide-react";
 
@@ -50,6 +52,11 @@ export const navigationConfig: NavGroup[] = [
         title: "Dashboard",
         href: "/dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        title: "Todo List",
+        href: "/todos",
+        icon: ListTodo,
       },
       {
         title: "Pusat Laporan",
@@ -152,6 +159,14 @@ export const navigationConfig: NavGroup[] = [
           { title: "Laporan Hasil Produksi (LHP)", href: "/manufacturing/lhp" },
           { title: "Laporan Brontol (Reject)", href: "/qc/brontol" },
           { title: "Laporan Produksi", href: "/manufacturing/reports" },
+        ],
+      },
+      {
+        title: "Maintenance",
+        icon: Wrench,
+        items: [
+          { title: "Permintaan Perbaikan Mesin (PMP)", href: "/maintenance/requests" },
+          { title: "Perawatan Alat & Gedung (PAM)", href: "/maintenance/checklists" },
         ],
       },
       {

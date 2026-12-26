@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GlobalModal } from "@/components/shared/global-modal";
+import { BackgroundPhotoField } from "@/components/layout/background-photo-field";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "@/lib/i18n/translations";
@@ -266,6 +267,8 @@ export function ThemePersonalizerPanel() {
           </div>
         </div>
       </div>
+
+      <BackgroundPhotoField />
 
       {/* Density & Corner Radius */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

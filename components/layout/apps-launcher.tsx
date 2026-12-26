@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MENU_ICONS } from "@/config/menu-icons";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { MenuPicTooltip } from "@/components/layout/menu-pic-tooltip";
@@ -99,7 +100,7 @@ export function AppsMenuGrid({
               group: groupName,
               groupIndex: gIdx,
               href: sub.href,
-              icon: item.icon,
+              icon: MENU_ICONS[sub.href] ?? item.icon,
               badge: sub.badge,
             });
           });

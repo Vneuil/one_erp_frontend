@@ -445,6 +445,7 @@ export interface DeliveryLineInput {
 
 export interface DeliveryLineItem extends DeliveryLineInput {
   id: string;
+  batchNo?: string;
 }
 
 export interface DeliveryItem {
@@ -1033,6 +1034,7 @@ export interface PackingList {
   customerName?: string;
   issueDate: string;
   refNumber?: string;
+  refLabel?: string;
   invoiceTo?: string;
   deliverTo?: string;
   consigneeTaxId?: string;
@@ -1070,6 +1072,7 @@ export interface CreatePackingListInput {
   customerName?: string;
   issueDate?: string;
   refNumber?: string;
+  refLabel?: string;
   invoiceTo?: string;
   deliverTo?: string;
   consigneeTaxId?: string;

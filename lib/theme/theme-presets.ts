@@ -15,6 +15,8 @@ export type LauncherViewMode = "tiles" | "icons" | "list" | "compact";
 export type DensityMode = "comfortable" | "compact" | "spacious";
 export type RadiusMode = "default" | "sharp" | "rounded";
 
+export type BackgroundDimMode = "soft" | "medium" | "clear";
+
 export interface UserThemePreferences {
   colorPreset: ColorPresetId;
   appearance: AppearanceMode;
@@ -24,6 +26,7 @@ export interface UserThemePreferences {
   density: DensityMode;
   radius: RadiusMode;
   showDashboardHub: boolean;
+  backgroundDim: BackgroundDimMode;
 }
 
 export const DEFAULT_THEME_PREFERENCES: UserThemePreferences = {
@@ -35,6 +38,7 @@ export const DEFAULT_THEME_PREFERENCES: UserThemePreferences = {
   density: "comfortable",
   radius: "default",
   showDashboardHub: true,
+  backgroundDim: "medium",
 };
 
 export interface ColorPresetDefinition {
@@ -206,6 +210,7 @@ const VALID_SIDEBAR = new Set<SidebarStyleMode>(["light", "tinted", "dark"]);
 const VALID_NAV_VIEW = new Set<NavViewMode>(["list", "tiles", "icons", "compact"]);
 const VALID_LAUNCHER_VIEW = new Set<LauncherViewMode>(["tiles", "icons", "list", "compact"]);
 const VALID_DENSITY = new Set<DensityMode>(["comfortable", "compact", "spacious"]);
+const VALID_DIM = new Set<BackgroundDimMode>(["soft", "medium", "clear"]);
 const VALID_RADIUS = new Set<RadiusMode>(["default", "sharp", "rounded"]);
 
 export function normalizeThemePreferences(
@@ -240,6 +245,9 @@ export function normalizeThemePreferences(
       typeof raw.showDashboardHub === "boolean"
         ? raw.showDashboardHub
         : DEFAULT_THEME_PREFERENCES.showDashboardHub,
+    backgroundDim: VALID_DIM.has(raw.backgroundDim as BackgroundDimMode)
+      ? (raw.backgroundDim as BackgroundDimMode)
+      : DEFAULT_THEME_PREFERENCES.backgroundDim,
   };
 }
 

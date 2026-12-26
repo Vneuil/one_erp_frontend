@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban, Upload, Download, Paperclip } from "lucide-react";
+import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban, Upload, Download, Paperclip, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/shared/page-header";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
@@ -61,6 +62,14 @@ export default function SupplierCertificatesPage() {
   const [selectedSchemes, setSelectedSchemes] = React.useState<string[]>([]);
   const [schemeRows, setSchemeRows] = React.useState<Record<string, SchemeRow>>({});
   const [customScheme, setCustomScheme] = React.useState("");
+
+  // Satu input file untuk surat perpanjangan: dipicu dari menu Aksi tiap baris.
+  const renewalInputRef = React.useRef<HTMLInputElement>(null);
+  const renewalTargetRef = React.useRef<SupplierCertificateItem | null>(null);
+  const pickRenewalLetter = (c: SupplierCertificateItem) => {
+    renewalTargetRef.current = c;
+    renewalInputRef.current?.click();
+  };
 
   const fetchItems = React.useCallback(
     () =>
@@ -294,11 +303,11 @@ export default function SupplierCertificatesPage() {
             <thead><tr><th className={th}>Vendor</th><th className={th}>Jenis</th><th className={th}>No. Sertifikat</th><th className={th}>Penerbit</th><th className={th}>Berlaku</th><th className={th}>Lampiran</th><th className={th}>Status</th><th className={th}>Aksi</th></tr></thead>
             <tbody>{rows.map((c) => (
               <tr key={c.id} className="border-t border-border">
-                <td data-label="Vendor" className={td}>{c.supplierName || "-"}{c.supplierCode && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{c.supplierCode}</span>}</td>
+                <td data-label="Vendor" className={td}><div className="whitespace-nowrap">{c.supplierName || "-"}</div>{c.supplierCode && <div className="font-mono text-[10px] text-muted-foreground">{c.supplierCode}</div>}</td>
                 <td data-label="Jenis" className={td}>{c.scheme}</td>
-                <td data-label="No." className={`${td} font-mono`}>{c.number}</td>
+                <td data-label="No." className={`${td} font-mono whitespace-nowrap`}>{c.number}</td>
                 <td data-label="Penerbit" className={td}>{c.issuer || "-"}</td>
-                <td data-label="Berlaku" className={td}>{formatCertDate(c.validFrom)} – {formatCertDate(c.validUntil)}<div className="text-[10px] text-muted-foreground">{formatDaysLeft(c.daysLeft)}</div></td>
+                <td data-label="Berlaku" className={td}><div className="whitespace-nowrap">{formatCertDate(c.validFrom)} – {formatCertDate(c.validUntil)}</div><div className="text-[10px] text-muted-foreground">{formatDaysLeft(c.daysLeft)}</div></td>
                 <td data-label="Lampiran" className={td}>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {c.attachment && (
@@ -327,57 +336,69 @@ export default function SupplierCertificatesPage() {
                   </div>
                 </td>
                 <td data-label="Status" className={td}>
-                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${CERT_STATUS_CLASS[c.effectiveStatus]}`}>{CERT_STATUS_LABEL[c.effectiveStatus]}</span>
-                  {c.statusReason && <div className="text-[10px] text-muted-foreground">{c.statusReason}</div>}
-                  {(c.renewalLetterName || c.effectiveStatus === "expired" || c.effectiveStatus === "expiring_soon") && (
-                    <div className="mt-1.5 space-y-1">
-                      {c.renewalLetterName && (
-                        <button type="button" onClick={() => handleDownloadFile(c, true)} className="flex items-center gap-1 text-[10px] font-semibold text-sky-700 hover:underline cursor-pointer" title={c.renewalLetterName}>
-                          <Paperclip className="h-3 w-3" /> Proses perpanjangan (lihat surat)
-                        </button>
-                      )}
-                      {canManageMasterData && (
-                        <label className="inline-flex items-center gap-1 h-6 px-2 text-[10px] font-medium rounded-md border border-input bg-background hover:bg-accent cursor-pointer">
-                          <Upload className="h-3 w-3" />
-                          <span>{uploadingId === c.id ? "Mengunggah..." : c.renewalLetterName ? "Ganti surat" : "Unggah surat perpanjangan"}</span>
-                          <input
-                            type="file"
-                            className="sr-only"
-                            accept=".pdf,.png,.jpg,.jpeg,.webp"
-                            disabled={uploadingId === c.id}
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              e.currentTarget.value = "";
-                              void handleRowFileUpload(c, f, true);
-                            }}
-                          />
-                        </label>
-                      )}
-                    </div>
-                  )}
+                  <div className="flex flex-col items-start gap-1">
+                    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${CERT_STATUS_CLASS[c.effectiveStatus]}`}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+                      {CERT_STATUS_LABEL[c.effectiveStatus]}
+                    </span>
+                    {c.statusReason && <div className="max-w-[14rem] text-[10px] text-muted-foreground">{c.statusReason}</div>}
+                    {c.renewalLetterName && (
+                      <button type="button" onClick={() => handleDownloadFile(c, true)} className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-sky-700 hover:underline cursor-pointer" title={`Unduh ${c.renewalLetterName}`}>
+                        <Paperclip className="h-3 w-3" /> Proses perpanjangan
+                      </button>
+                    )}
+                    {uploadingId === c.id && <span className="text-[10px] text-muted-foreground">Mengunggah...</span>}
+                  </div>
                 </td>
                 <td data-label="Aksi" className={td}>
-                  <div className="flex flex-wrap gap-1">
-                    <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1" onClick={() => openEdit(c)}><Pencil className="h-3 w-3" /> Edit</Button>
-                    {canManageMasterData && c.status === "active" && (
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-orange-200 text-orange-800" onClick={() => changeStatus(c, "suspend")}><PauseCircle className="h-3 w-3" /> Tangguhkan</Button>
-                    )}
-                    {canManageMasterData && c.status === "suspended" && (
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-emerald-200 text-emerald-700" onClick={() => changeStatus(c, "resume")}><PlayCircle className="h-3 w-3" /> Aktifkan</Button>
-                    )}
-                    {canManageMasterData && c.status !== "revoked" && (
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-rose-200 text-rose-700" onClick={() => changeStatus(c, "revoke")}><Ban className="h-3 w-3" /> Cabut</Button>
-                    )}
-                    {canManageMasterData && (
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-[11px] gap-1 border-rose-200 text-rose-700" onClick={() => remove(c)} aria-label="Hapus sertifikat"><Trash2 className="h-3 w-3" /></Button>
-                    )}
-                  </div>
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" size="sm" variant="outline" className="h-8 px-3 text-xs gap-1.5" aria-label={`Aksi sertifikat ${c.scheme} ${c.number}`}>
+                        Aksi <ChevronDown className="h-3.5 w-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-[13rem]">
+                      <DropdownMenuItem className="gap-2 text-xs" onSelect={() => openEdit(c)}><Pencil className="h-3.5 w-3.5" /> Edit</DropdownMenuItem>
+                      {canManageMasterData && (c.renewalLetterName || c.effectiveStatus === "expired" || c.effectiveStatus === "expiring_soon") && (
+                        <DropdownMenuItem className="gap-2 text-xs" disabled={uploadingId === c.id} onSelect={() => pickRenewalLetter(c)}>
+                          <Upload className="h-3.5 w-3.5" /> {c.renewalLetterName ? "Ganti surat perpanjangan" : "Unggah surat perpanjangan"}
+                        </DropdownMenuItem>
+                      )}
+                      {canManageMasterData && (
+                        <>
+                          <DropdownMenuSeparator />
+                          {c.status === "active" && (
+                            <DropdownMenuItem className="gap-2 text-xs text-orange-800" onSelect={() => changeStatus(c, "suspend")}><PauseCircle className="h-3.5 w-3.5" /> Tangguhkan</DropdownMenuItem>
+                          )}
+                          {c.status === "suspended" && (
+                            <DropdownMenuItem className="gap-2 text-xs text-emerald-700" onSelect={() => changeStatus(c, "resume")}><PlayCircle className="h-3.5 w-3.5" /> Aktifkan</DropdownMenuItem>
+                          )}
+                          {c.status !== "revoked" && (
+                            <DropdownMenuItem className="gap-2 text-xs text-rose-700" onSelect={() => changeStatus(c, "revoke")}><Ban className="h-3.5 w-3.5" /> Cabut</DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem className="gap-2 text-xs text-rose-700" onSelect={() => remove(c)}><Trash2 className="h-3.5 w-3.5" /> Hapus</DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </td>
               </tr>
             ))}</tbody>
           </table>
         </CardContent></Card>
       )}
+
+      <input
+        ref={renewalInputRef}
+        type="file"
+        className="hidden"
+        accept=".pdf,.png,.jpg,.jpeg,.webp"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.currentTarget.value = "";
+          if (renewalTargetRef.current) void handleRowFileUpload(renewalTargetRef.current, f, true);
+        }}
+      />
 
       <GlobalModal open={open} onOpenChange={setOpen} size="lg" title={editingId ? "Edit Sertifikat Vendor" : "Tambah Sertifikat Vendor (bisa banyak sekaligus)"}>
         <form onSubmit={submit} className="space-y-3">

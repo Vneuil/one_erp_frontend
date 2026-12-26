@@ -468,6 +468,7 @@ export default function StockOpnamePage() {
                     <tr className="text-left text-muted-foreground">
                       <th className="p-2.5 font-semibold">SKU</th>
                       <th className="p-2.5 font-semibold">Produk</th>
+                      <th className="p-2.5 font-semibold">Satuan</th>
                       <th className="p-2.5 font-semibold text-right">Stok Sistem</th>
                       <th className="p-2.5 font-semibold text-right">Hasil Hitung</th>
                       <th className="p-2.5 font-semibold text-right">Selisih</th>
@@ -479,6 +480,7 @@ export default function StockOpnamePage() {
                       <tr key={line.id} className="border-t border-border/70">
                         <td className="p-2.5 font-mono font-bold text-brand-primary">{line.productSku}</td>
                         <td className="p-2.5 font-semibold text-foreground">{line.productName}</td>
+                        <td className="p-2.5 text-muted-foreground">{line.unit || "-"}</td>
                         <td className="p-2.5 text-right text-muted-foreground">{line.systemQty}</td>
                         <td className="p-2.5 text-right">
                           <Input

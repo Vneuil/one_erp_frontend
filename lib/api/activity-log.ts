@@ -123,6 +123,7 @@ export const MODULE_DISPLAY_LABELS: Record<string, string> = {
   warehouse: "Gudang",
   manufacturing: "Produksi",
   bom: "Bill of Material",
+  maintenance: "Maintenance",
   qc: "Quality Control (QC)",
   qa: "Quality Assurance (QA)",
   product: "Produk",

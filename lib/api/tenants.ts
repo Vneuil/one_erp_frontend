@@ -28,6 +28,9 @@ export const tenantsApi = {
   create: async (data: CreateTenantInput): Promise<ApiResponse<TenantItem>> => {
     return apiClient<TenantItem>("/tenants", { method: "POST", body: JSON.stringify(data) });
   },
+  setDefault: async (tenantId: string): Promise<ApiResponse<TenantItem>> => {
+    return apiClient<TenantItem>(`/tenants/${tenantId}/default`, { method: "POST" });
+  },
   switch: async (tenantId: string): Promise<ApiResponse<SwitchTenantResult>> => {
     return apiClient<SwitchTenantResult>("/tenants/switch", {
       method: "POST",

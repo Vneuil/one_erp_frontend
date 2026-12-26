@@ -17,6 +17,7 @@ import { StatusBadge, formatStatusLabel } from "@/components/shared/status-badge
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
 import { formatCurrency } from "@/lib/utils";
+import { purchaseOrderVat, purchaseOrderVatInTotal } from "@/lib/utils/invoice-amounts";
 import { procurementApi, PurchaseOrderItem, PurchaseOrderLineInput, PurchaseRequestItem } from "@/lib/api/procurement";
 import { SupplierCertWarning } from "@/components/procurement/supplier-cert-warning";
 import { LineUnitControl } from "@/components/procurement/line-unit-control";
@@ -93,6 +94,7 @@ export default function PurchaseOrdersPage() {
   const [qualityNotes, setQualityNotes] = React.useState("Kering oven, kadar air standar pabrik Manna.");
   const [supplierSoNumber, setSupplierSoNumber] = React.useState("");
   const [supplierInvoiceNumber, setSupplierInvoiceNumber] = React.useState("");
+  const [supplierRefNo, setSupplierRefNo] = React.useState("");
   const [directSoId, setDirectSoId] = React.useState<string | null>(null);
   const [directSoNo, setDirectSoNo] = React.useState<string | null>(null);
 
@@ -118,6 +120,7 @@ export default function PurchaseOrdersPage() {
   const [editQualityNotes, setEditQualityNotes] = React.useState("");
   const [editSupplierSoNumber, setEditSupplierSoNumber] = React.useState("");
   const [editSupplierInvoiceNumber, setEditSupplierInvoiceNumber] = React.useState("");
+  const [editSupplierRefNo, setEditSupplierRefNo] = React.useState("");
   const [editLines, setEditLines] = React.useState<PurchaseOrderLineInput[]>([]);
   const [paymentSchedule, setPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
   const [editPaymentSchedule, setEditPaymentSchedule] = React.useState<PaymentTermStep[]>([]);
@@ -354,12 +357,15 @@ export default function PurchaseOrdersPage() {
   const itemsSubtotal = poLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
   const effectiveFreightCost = freightScheme === "loco" ? Math.max(0, Number(freightCost) || 0) : 0;
   const parsedAdditionalCost = Math.max(0, Number(additionalCost) || 0);
-  const totalAmount = itemsSubtotal + effectiveFreightCost + parsedAdditionalCost;
+  const vatRate = taxRates.find((t) => t.id === taxRateId)?.rate;
+  const vatAmount = purchaseOrderVat(itemsSubtotal + effectiveFreightCost + parsedAdditionalCost, vatRate);
+  const totalAmount = itemsSubtotal + effectiveFreightCost + parsedAdditionalCost + vatAmount;
 
   const editItemsSubtotal = editLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
   const editEffectiveFreightCost = editFreightScheme === "loco" ? Math.max(0, Number(editFreightCost) || 0) : 0;
   const editParsedAdditionalCost = Math.max(0, Number(editAdditionalCost) || 0);
-  const editTotalAmount = editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost;
+  const editVatAmount = purchaseOrderVat(editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost, editingPo?.vatRate);
+  const editTotalAmount = editItemsSubtotal + editEffectiveFreightCost + editParsedAdditionalCost + editVatAmount;
 
   const handleExport = () => {
     const pricesAllowed = canViewPrices("procurement");
@@ -393,7 +399,6 @@ export default function PurchaseOrdersPage() {
     }
     setFormError(null);
     const linkedPr = approvedPRs.find((p) => p.id === prId);
-    const selectedTr = taxRates.find((t) => t.id === taxRateId);
     try {
       const res = await procurementApi.createPurchaseOrder({
         supplierId,
@@ -402,8 +407,7 @@ export default function PurchaseOrdersPage() {
         paymentTerm: paymentTerm || undefined,
         paymentSchedule,
         taxRateId: taxRateId || undefined,
-        vatRate: selectedTr?.rate,
-        vatAmount: selectedTr ? Math.round(itemsSubtotal * (selectedTr.rate / 100) * 100) / 100 : undefined,
+        vatRate,
         purchaseRequestId: prId || null,
         salesOrderId: linkedPr?.salesOrderId || directSoId || undefined,
         salesOrderNo: linkedPr?.salesOrderNo || directSoNo || undefined,
@@ -416,6 +420,7 @@ export default function PurchaseOrdersPage() {
         qualityNotes,
         supplierSoNumber: supplierSoNumber.trim() || undefined,
         supplierInvoiceNumber: supplierInvoiceNumber.trim() || undefined,
+        supplierRefNo: supplierRefNo.trim() || undefined,
         lines: poLines,
       });
       // Ingat ukuran satuan beli (mis. 1 Jerigen = 21 L) sebagai standar vendor ini.
@@ -440,6 +445,9 @@ export default function PurchaseOrdersPage() {
       setFreightCost("0");
       setAdditionalCost("0");
       setPoLines([]);
+      setSupplierSoNumber("");
+      setSupplierInvoiceNumber("");
+      setSupplierRefNo("");
       setPaymentSchedule([]);
       if (res.data?.status === "approved") {
         setNotice("Pesanan Pembelian berhasil dibuat dan langsung disetujui (tidak membutuhkan approval).");
@@ -497,6 +505,7 @@ export default function PurchaseOrdersPage() {
     setEditQualityNotes(po.qualityNotes || "");
     setEditSupplierSoNumber(po.supplierSoNumber || "");
     setEditSupplierInvoiceNumber(po.supplierInvoiceNumber || "");
+    setEditSupplierRefNo(po.supplierRefNo || "");
     setEditPaymentSchedule(po.paymentSchedule || []);
     setEditLines(
       (po.lines || []).map((l) => ({
@@ -560,10 +569,10 @@ export default function PurchaseOrdersPage() {
         freightCost: editEffectiveFreightCost,
         additionalCost: editParsedAdditionalCost,
         vatRate: editingPo.vatRate,
-        vatAmount: editingPo.vatRate && editingPo.vatRate > 0 ? Math.round(editItemsSubtotal * (editingPo.vatRate / 100) * 100) / 100 : editingPo.vatAmount,
         qualityNotes: editQualityNotes,
         supplierSoNumber: editSupplierSoNumber.trim() || undefined,
         supplierInvoiceNumber: editSupplierInvoiceNumber.trim() || undefined,
+        supplierRefNo: editSupplierRefNo.trim(),
         paymentSchedule: editPaymentSchedule,
         lines: editLines,
       });
@@ -574,6 +583,20 @@ export default function PurchaseOrdersPage() {
       setEditError(err instanceof Error ? err.message : "Gagal menyimpan perubahan PO.");
     } finally {
       setIsEditSubmitting(false);
+    }
+  };
+
+  const saveSupplierRef = async (po: PurchaseOrderItem, input: HTMLInputElement) => {
+    const value = input.value.trim();
+    if (value === (po.supplierRefNo || "")) return;
+    try {
+      await procurementApi.setPurchaseOrderSupplierRef(po.id, value);
+      setSelectedPo((prev) => (prev && prev.id === po.id ? { ...prev, supplierRefNo: value } : prev));
+      setNotice(`Referensi supplier untuk "${po.orderNo}" disimpan.`);
+      fetchPOs();
+    } catch (err) {
+      input.value = po.supplierRefNo || "";
+      setNotice(err instanceof Error ? `Gagal menyimpan referensi supplier: ${err.message}` : "Gagal menyimpan referensi supplier.");
     }
   };
 
@@ -679,6 +702,12 @@ export default function PurchaseOrdersPage() {
       header: "Vendor",
       sortable: true,
       render: (po) => <span className="text-xs font-semibold text-foreground">{po.supplierName}</span>,
+    },
+    {
+      key: "supplierRefNo",
+      header: "Ref. Supplier",
+      sortable: true,
+      render: (po) => <span className="font-mono text-xs text-foreground">{po.supplierRefNo || "-"}</span>,
     },
     {
       key: "paymentTerm",
@@ -1089,6 +1118,11 @@ export default function PurchaseOrdersPage() {
             </div>
 
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
+              <Input value={supplierRefNo} onChange={(e) => setSupplierRefNo(e.target.value)} maxLength={100} />
+            </div>
+
+            <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu / Standar Kualitas</label>
               <Input value={qualityNotes} onChange={(e) => setQualityNotes(e.target.value)} placeholder="Standar mutu..." />
             </div>
@@ -1167,6 +1201,12 @@ export default function PurchaseOrdersPage() {
                         <div className="flex justify-between text-muted-foreground">
                           <span>Biaya Tambahan</span>
                           <span>{formatCurrency(parsedAdditionalCost, currency || "IDR")}</span>
+                        </div>
+                      )}
+                      {vatAmount > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>PPN</span>
+                          <span>{formatCurrency(vatAmount, currency || "IDR")}</span>
                         </div>
                       )}
                       <div className="flex justify-between items-center pt-1 border-t border-border/70 font-bold text-foreground">
@@ -1295,6 +1335,11 @@ export default function PurchaseOrdersPage() {
             </div>
 
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
+              <Input value={editSupplierRefNo} onChange={(e) => setEditSupplierRefNo(e.target.value)} maxLength={100} />
+            </div>
+
+            <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Syarat Mutu</label>
               <Input value={editQualityNotes} onChange={(e) => setEditQualityNotes(e.target.value)} />
             </div>
@@ -1371,6 +1416,12 @@ export default function PurchaseOrdersPage() {
                         <div className="flex justify-between text-muted-foreground">
                           <span>Biaya Tambahan</span>
                           <span>{formatCurrency(editParsedAdditionalCost, editingPo?.currency || "IDR")}</span>
+                        </div>
+                      )}
+                      {editVatAmount > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>PPN</span>
+                          <span>{formatCurrency(editVatAmount, editingPo?.currency || "IDR")}</span>
                         </div>
                       )}
                       <div className="flex justify-between items-center pt-1 border-t border-border/70 font-bold text-foreground">
@@ -1474,6 +1525,21 @@ export default function PurchaseOrdersPage() {
                 )}
               </div>
               <div>
+                <span className="text-muted-foreground text-[11px] block">Ref. Invoice / SO Supplier</span>
+                <Input
+                  key={`${selectedPo.id}:${selectedPo.supplierRefNo || ""}`}
+                  defaultValue={selectedPo.supplierRefNo || ""}
+                  maxLength={100}
+                  aria-label="Referensi invoice atau sales order supplier"
+                  placeholder="Isi referensi"
+                  className="h-8 text-xs"
+                  onBlur={(e) => saveSupplierRef(selectedPo, e.currentTarget)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                />
+              </div>
+              <div>
                 <span className="text-muted-foreground text-[11px] block">Skema Ongkir</span>
                 <span className="font-semibold capitalize text-foreground">{selectedPo.freightScheme || "Franco"}</span>
                 {(selectedPo.freightScheme || "").toLowerCase() === "loco" && (selectedPo.freightCost || 0) > 0 && (
@@ -1540,6 +1606,7 @@ export default function PurchaseOrdersPage() {
                           ? selectedPo.freightCost || 0
                           : 0;
                       const detailAdditional = selectedPo.additionalCost || 0;
+                      const detailVat = purchaseOrderVatInTotal(selectedPo);
                       return (
                         <>
                           <tr>
@@ -1567,6 +1634,16 @@ export default function PurchaseOrdersPage() {
                               </td>
                               <td className="py-1.5 px-3 text-right font-semibold text-foreground">
                                 <MoneyDisplay amount={detailAdditional} currency={selectedPo.currency} />
+                              </td>
+                            </tr>
+                          )}
+                          {detailVat > 0 && (
+                            <tr>
+                              <td colSpan={3} className="py-1.5 px-3 text-right text-muted-foreground font-medium">
+                                PPN
+                              </td>
+                              <td className="py-1.5 px-3 text-right font-semibold text-foreground">
+                                <MoneyDisplay amount={detailVat} currency={selectedPo.currency} />
                               </td>
                             </tr>
                           )}

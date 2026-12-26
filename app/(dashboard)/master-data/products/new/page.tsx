@@ -12,18 +12,21 @@ import { PageHeader } from "@/components/shared/page-header";
 
 import {
   productsApi,
-  PRODUCT_ITEM_TYPES,
   productCategoriesApi,
   unitsOfMeasureApi,
   certificationsApi,
   ProductItem,
   CertificationItem,
+  ProductCategoryItem,
+  rootCategories,
 } from "@/lib/api/products";
 import { currencyApi, CurrencyItem, ExchangeRateItem } from "@/lib/api/currency";
 import { formatNumber } from "@/lib/utils";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAlert } from "@/components/shared/global-modal";
 import { CountrySelect } from "@/components/shared/country-select";
+import { OptionalField } from "@/components/shared/optional-field";
+import { ClassificationFields } from "@/components/shared/classification-fields";
 import { ProductUnitFields } from "@/components/shared/product-unit-fields";
 
 const PACKAGING_DEFAULT_SPEC: Record<string, string> = { Box: "1 Gelombang", Sak: "2 Layer", Jerigen: "", Lainnya: "" };
@@ -50,9 +53,7 @@ export default function NewProductPage() {
   const [baseProducts, setBaseProducts] = React.useState<ProductItem[]>([]);
   const [variantOf, setVariantOf] = React.useState("");
   const [variantLabel, setVariantLabel] = React.useState("");
-  const [availableCategories, setAvailableCategories] = React.useState<string[]>([]);
-  // Nama -> jalur lengkap ("Gula > Gula Semut") untuk label pilihan.
-  const [categoryPaths, setCategoryPaths] = React.useState<Record<string, string>>({});
+  const [categories, setCategories] = React.useState<ProductCategoryItem[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = React.useState(true);
   const [availableUnits, setAvailableUnits] = React.useState<{ name: string; symbol: string }[]>([
     { name: "Kilogram", symbol: "KG" },
@@ -69,7 +70,8 @@ export default function NewProductPage() {
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [exchangeRates, setExchangeRates] = React.useState<ExchangeRateItem[]>([]);
   const [formData, setFormData] = React.useState({
-    itemType: "",
+    productType: "barang" as "barang" | "jasa",
+    subCategory: "",
     barcode: "",
     name: "",
     grade: "",
@@ -102,12 +104,10 @@ export default function NewProductPage() {
     productCategoriesApi
       .list()
       .then((res) => {
-        const names = (res.data || []).map((c) => c.name);
-        setAvailableCategories(names);
-        setCategoryPaths(Object.fromEntries((res.data || []).map((c) => [c.name, c.path ?? c.name])));
-        if (names.length > 0) {
-          setFormData((prev) => ({ ...prev, category: names.includes(prev.category) ? prev.category : names[0] }));
-        }
+        const items = res.data || [];
+        setCategories(items);
+        const first = rootCategories(items)[0]?.name ?? "";
+        setFormData((prev) => ({ ...prev, category: prev.category || first }));
       })
       .catch((err) => console.error("Failed to load product categories", err))
       .finally(() => setIsLoadingCategories(false));
@@ -150,6 +150,7 @@ export default function NewProductPage() {
     setFormData((prev) => ({
       ...prev,
       category: cat,
+      subCategory: "",
       currency: nextCurrency,
     }));
   };
@@ -173,15 +174,16 @@ export default function NewProductPage() {
         barcode: formData.barcode,
         name: formData.name,
         category: formData.category,
-        itemType: formData.itemType,
+        productType: formData.productType,
+        subCategory: formData.subCategory,
         unit: formData.unit,
-        stock: Number(formData.minStock) || 0,
+        stock: isService ? 0 : Number(formData.minStock) || 0,
         costPrice: canShowPrices ? Number(formData.costPrice) || 0 : 0,
         sellingPrice: canShowPrices ? Number(formData.sellingPrice) || 0 : 0,
         currency: formData.currency,
         status: "Active",
         grade: showGrade ? formData.grade || undefined : undefined,
-        safetyStock: Number(formData.minStock) || 0,
+        safetyStock: isService ? 0 : Number(formData.minStock) || 0,
         density: Number(formData.density) > 0 ? Number(formData.density) : undefined,
         purchaseUnit: formData.purchaseUnit.trim() || undefined,
         purchaseUnitSize: formData.purchaseUnit.trim() && Number(formData.purchaseUnitSize) > 0 ? Number(formData.purchaseUnitSize) : undefined,
@@ -205,8 +207,10 @@ export default function NewProductPage() {
     }
   };
 
+  // Jasa tidak punya stok.
+  const isService = formData.productType === "jasa";
   // Grade Mutu hanya relevan untuk gula kelapa (bukan VCO dll).
-  const showGrade = /gula|sugar/i.test(`${formData.name} ${formData.category}`);
+  const showGrade = /gula|sugar/i.test(`${formData.name} ${formData.category} ${formData.subCategory}`);
   const isPackaging = formData.category.toLowerCase().includes("pack") || formData.category.toLowerCase().includes("kemas");
   // Kemasan baru default ke Box (permintaan Ko Steven) sampai dipilih manual atau mengikuti satuan.
   const pkgType = formData.packagingType || (isPackaging ? "Box" : "");
@@ -242,17 +246,10 @@ export default function NewProductPage() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Kode Produk</label>
                 <Input value="" readOnly disabled placeholder="Dibuat otomatis saat disimpan" />
-                <p className="text-[11px] text-muted-foreground">Format: Kategori-Kategori 2-TanggalMasuk(yyyymmdd)-No. urut 5 digit, mis. GS-SJ-20261221-00001.</p>
+                <p className="text-[11px] text-muted-foreground">Format: Kategori 1-Kategori 2-TanggalMasuk(yyyymmdd)-No. urut 5 digit, mis. GL-SMT-20261221-00001.</p>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground">Barcode / UPC</label>
-                <Input
-                  value={formData.barcode}
-                  onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                  placeholder="e.g. 899123456789"
-                />
-              </div>
+              <OptionalField label="Barcode / UPC" placeholder="e.g. 899123456789" value={formData.barcode} onChange={(barcode) => setFormData((cur) => ({ ...cur, barcode }))} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -294,61 +291,17 @@ export default function NewProductPage() {
               />
             </div>
 
+            <ClassificationFields
+              categories={categories}
+              loading={isLoadingCategories}
+              value={formData}
+              onChange={({ category, ...patch }) => {
+                if (category !== undefined) handleCategoryChange(category);
+                setFormData((prev) => ({ ...prev, ...patch }));
+              }}
+            />
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-foreground">Kategori *</label>
-                  <Link
-                    href="/master-data/categories-units"
-                    target="_blank"
-                    className="text-[11px] text-brand-primary hover:underline"
-                  >
-                    + Kelola Kategori
-                  </Link>
-                </div>
-                {isLoadingCategories ? (
-                  <div className="h-10 flex items-center px-3 border rounded-lg text-xs text-muted-foreground bg-slate-50">
-                    Memuat kategori dari Master Data...
-                  </div>
-                ) : availableCategories.length === 0 ? (
-                  <div className="p-2 border border-amber-200 bg-amber-50 rounded-lg text-xs text-amber-800">
-                    Belum ada kategori di Master Data. Silakan{" "}
-                    <Link href="/master-data/categories-units" className="underline font-bold">
-                      tambah kategori
-                    </Link>{" "}
-                    terlebih dahulu.
-                  </div>
-                ) : (
-                  <select
-                    value={formData.category}
-                    onChange={(e) => handleCategoryChange(e.target.value)}
-                    className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-                    required
-                  >
-                    {availableCategories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {categoryPaths[cat] ?? cat}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground">Kategori 2 *</label>
-                <select
-                  value={formData.itemType}
-                  onChange={(e) => setFormData({ ...formData, itemType: e.target.value })}
-                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-                  required
-                >
-                  <option value="">Pilih Kategori 2...</option>
-                  {PRODUCT_ITEM_TYPES.map((t) => (
-                    <option key={t.code} value={t.code}>{t.label}</option>
-                  ))}
-                </select>
-              </div>
-
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-foreground">Satuan / UoM *</label>
@@ -391,14 +344,7 @@ export default function NewProductPage() {
                 </select>
               </div>
               )}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground">HS Code (Ekspor / CI)</label>
-                <Input
-                  value={formData.hsCode}
-                  onChange={(e) => setFormData({ ...formData, hsCode: e.target.value })}
-                  placeholder="mis. 1702.90.00"
-                />
-              </div>
+              <OptionalField label="HS Code (Ekspor / CI)" placeholder="mis. 1702.90.00" value={formData.hsCode} onChange={(hsCode) => setFormData((cur) => ({ ...cur, hsCode }))} />
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Country of Origin</label>
                 <CountrySelect
@@ -718,7 +664,7 @@ export default function NewProductPage() {
               )}
             </div>
 
-            <div className="space-y-2 max-w-xs">
+            {!isService && <div className="space-y-2 max-w-xs">
               <label className="text-xs font-semibold text-foreground">Safety / Min Stock Alert ({formData.unit})</label>
               <Input
                 type="number"
@@ -730,7 +676,7 @@ export default function NewProductPage() {
                 placeholder="10"
               />
               <p className="text-[11px] text-muted-foreground">Dalam satuan {formData.unit}. Peringatan muncul bila stok di bawah jumlah ini.</p>
-            </div>
+            </div>}
 
             <ProductUnitFields
               unit={formData.unit}

@@ -27,6 +27,7 @@ export interface UserInfo {
   companyId?: string;
   hasLoggedIn?: boolean;
   signatureKey?: string;
+  backgroundKey?: string;
   themePreferences?: Partial<UserThemePreferences>;
 }
 
