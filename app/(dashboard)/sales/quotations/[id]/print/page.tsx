@@ -224,7 +224,7 @@ export default function QuotationPrintPage() {
                       {customer?.name || quotation.customerName}
                     </span>
                     {customer?.address && (
-                      <span className="text-[10px] text-black block leading-tight mt-0.5">
+                      <span className="text-[10px] text-black block leading-tight mt-0.5 whitespace-pre-line">
                         {customer.address}
                         {customer.city ? `, ${customer.city}` : ""}
                       </span>

@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { usePermission } from "@/lib/hooks/use-permission";
-import { customersApi, CustomerItem } from "@/lib/api/customers";
+import { customersApi, CustomerItem, formatShipTo, formatOfficeAddress } from "@/lib/api/customers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem, DeliveryTermItem } from "@/lib/api/pricing";
@@ -502,29 +502,11 @@ export default function TradeInvoicesPage() {
       setVatExempt(nextSaleType === "export" ? true : null);
       setContactPerson(c.contactPerson || "");
       setContactPhone(c.contactPhone || c.phone || "");
-      setBillingAddress(
-        [
-          c.address,
-          [c.city, c.province, c.postalCode].filter(Boolean).join(", "),
-          c.countryName,
-        ]
-          .filter(Boolean)
-          .join("\n")
-      );
+      setBillingAddress(formatOfficeAddress(c));
       const defShip =
         c.shippingAddresses?.find((a) => a.isDefault) || c.shippingAddresses?.[0];
       if (defShip) {
-        setShippingAddress(
-          [
-            defShip.recipientName,
-            defShip.address,
-            [defShip.city, defShip.province, defShip.postalCode]
-              .filter(Boolean)
-              .join(", "),
-          ]
-            .filter(Boolean)
-            .join("\n")
-        );
+        setShippingAddress(formatShipTo(defShip));
       }
       poLines.forEach(
         (l, i) => l.productId && void applyLastPrice(i, c.name, l.productId)
@@ -1175,7 +1157,7 @@ export default function TradeInvoicesPage() {
                   <textarea
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
-                    rows={2}
+                    rows={4}
                     className="flex w-full rounded-lg border border-border bg-white px-3 py-1.5 text-xs"
                   />
                 </div>

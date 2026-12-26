@@ -12,7 +12,7 @@ export interface Classification {
   subCategory: string;
 }
 
-/** Jenis (Barang/Jasa), Kategori 1, dan Kategori 2 (sub kategori dari Kategori 1). */
+/** Jenis (Barang/Jasa), Kategori, dan Sub-kategori. */
 export function ClassificationFields({ categories, value, onChange, loading, requireSubCategory = true }: {
   categories: ProductCategoryItem[];
   value: Classification;
@@ -33,13 +33,13 @@ export function ClassificationFields({ categories, value, onChange, loading, req
       </label>
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">Kategori 1 *</span>
+          <span className="text-xs font-semibold text-foreground">Kategori *</span>
           <Link href="/master-data/categories-units" target="_blank" className="text-[11px] text-brand-primary hover:underline">
             + Kelola Kategori
           </Link>
         </div>
         <select
-          aria-label="Kategori 1"
+          aria-label="Kategori"
           value={value.category}
           onChange={(e) => onChange({ category: e.target.value, subCategory: "" })}
           className={SELECT_CLASS}
@@ -54,7 +54,7 @@ export function ClassificationFields({ categories, value, onChange, loading, req
         </select>
       </div>
       <label className="space-y-2 text-xs font-semibold text-foreground">
-        <span className="block">Kategori 2{subs.length > 0 && " *"}</span>
+        <span className="block">Sub-kategori{subs.length > 0 && " *"}</span>
         <select
           value={value.subCategory}
           onChange={(e) => onChange({ subCategory: e.target.value })}
@@ -62,7 +62,7 @@ export function ClassificationFields({ categories, value, onChange, loading, req
           disabled={!subs.length && !value.subCategory}
           required={requireSubCategory && subs.length > 0}
         >
-          <option value="">{!value.category ? "Pilih Kategori 1 dulu" : subs.length ? "Pilih sub kategori..." : "Tidak ada sub kategori"}</option>
+          <option value="">{!value.category ? "Pilih Kategori dulu" : subs.length ? "Pilih sub-kategori..." : "Tidak ada sub-kategori"}</option>
           {value.subCategory && !subs.some((s) => s.name === value.subCategory) && <option value={value.subCategory}>{value.subCategory}</option>}
           {subs.map((s) => (
             <option key={s.name} value={s.name}>{s.label}</option>

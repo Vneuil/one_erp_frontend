@@ -246,7 +246,7 @@ export default function NewProductPage() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Kode Produk</label>
                 <Input value="" readOnly disabled placeholder="Dibuat otomatis saat disimpan" />
-                <p className="text-[11px] text-muted-foreground">Format: Kategori 1-Kategori 2-TanggalMasuk(yyyymmdd)-No. urut 5 digit, mis. GL-SMT-20261221-00001.</p>
+                <p className="text-[11px] text-muted-foreground">Format: Kategori-Subkategori-TanggalMasuk(yyyymmdd)-No. urut 5 digit, mis. GL-SMT-20261221-00001.</p>
               </div>
 
               <OptionalField label="Barcode / UPC" placeholder="e.g. 899123456789" value={formData.barcode} onChange={(barcode) => setFormData((cur) => ({ ...cur, barcode }))} />

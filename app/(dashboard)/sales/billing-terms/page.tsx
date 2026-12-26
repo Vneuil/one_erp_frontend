@@ -9,6 +9,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { salesApi, SalesOrderItem, BillingTermItem } from "@/lib/api/sales";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
+import { orderTax } from "@/lib/utils/order-tax";
 
 interface DraftTerm {
   label: string;
@@ -109,10 +110,10 @@ export default function BillingTermsPage() {
         <>
           <Card className="border-border shadow-2xs">
             <CardContent className="p-4 flex flex-wrap gap-6 text-xs">
-              <div><div className="text-muted-foreground font-semibold">Nilai order</div><div className="text-lg font-black"><MoneyDisplay amount={order.baseAmount ?? order.totalAmount} /></div></div>
+              <div><div className="text-muted-foreground font-semibold">Nilai order</div><div className="text-lg font-black"><MoneyDisplay amount={orderTax(order).gross} currency={order.currency} /></div></div>
               <div><div className="text-muted-foreground font-semibold">Termin (TOP) Order</div><div className="text-sm font-bold text-brand-primary mt-1">{order.paymentTerm || "Belum diatur"}</div></div>
-              <div><div className="text-muted-foreground font-semibold">Sudah ditagihkan</div><div className="text-lg font-black text-emerald-700"><MoneyDisplay amount={invoiced} /></div></div>
-              <div><div className="text-muted-foreground font-semibold">Belum ditagihkan</div><div className="text-lg font-black text-amber-700"><MoneyDisplay amount={(order.baseAmount ?? order.totalAmount) - invoiced} /></div></div>
+              <div><div className="text-muted-foreground font-semibold">Sudah ditagihkan</div><div className="text-lg font-black text-emerald-700"><MoneyDisplay amount={invoiced} currency={order.currency} /></div></div>
+              <div><div className="text-muted-foreground font-semibold">Belum ditagihkan</div><div className="text-lg font-black text-amber-700"><MoneyDisplay amount={orderTax(order).gross - invoiced} currency={order.currency} /></div></div>
             </CardContent>
           </Card>
 
@@ -129,7 +130,7 @@ export default function BillingTermsPage() {
                           <td className={td}>{t.seq}</td>
                           <td className={td}>{t.label}</td>
                           <td className={td}>{t.percent}%</td>
-                          <td className={`${td} font-bold`}><MoneyDisplay amount={t.amount} /></td>
+                          <td className={`${td} font-bold`}><MoneyDisplay amount={t.amount} currency={order.currency} /></td>
                           <td className={td}>{t.dueDate}</td>
                           <td className={td}><StatusBadge status={t.status === "invoiced" ? "paid" : "pending"} label={t.status === "invoiced" ? "Sudah ditagih" : "Terjadwal"} /></td>
                           <td className={td}>

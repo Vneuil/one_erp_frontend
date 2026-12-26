@@ -25,6 +25,7 @@ import {
 } from "@/components/shared/global-modal";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { usePermission } from "@/lib/hooks/use-permission";
+import { customersApi, namesShipToParty } from "@/lib/api/customers";
 import {
   packingListsApi,
   tradeInvoicesApi,
@@ -283,6 +284,15 @@ function PackingListsContent() {
     setRefNumber(ci.customerPoNumber || "");
     setInvoiceTo(withPartyName(ci.customerName, ci.billingAddress));
     setDeliverTo(withPartyName(ci.customerName, ci.shippingAddress));
+    // A ship-to party replaces the customer's name as consignee.
+    if (ci.customerId) {
+      customersApi
+        .getById(ci.customerId)
+        .then((res) => {
+          if (namesShipToParty(res.data, ci.shippingAddress)) setDeliverTo((ci.shippingAddress || "").trim());
+        })
+        .catch(() => {});
+    }
     setConsigneePhone(ci.contactPhone || "");
     setDestination(ci.destination || "");
     if (ci.lines && ci.lines.length > 0) {

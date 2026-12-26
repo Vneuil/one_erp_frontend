@@ -8,6 +8,8 @@ export interface InvoiceAdjustments {
   applyVat: boolean;
   /** DPP nilai lain (11/12 of the price), the default for non-luxury goods: effective PPN 11%. */
   vatOtherValueBase: boolean;
+  /** PPN rate in percent when it is not the statutory one. */
+  vatRate?: number;
   /** Purchases only: the PPN is creditable (PPN Masukan) rather than part of the cost. */
   vatCreditable: boolean;
 }
@@ -65,7 +67,7 @@ export function previewInvoiceAmounts(subtotal: number, a: InvoiceAdjustments): 
   const discount = a.discountType === "percent" ? r2((subtotal * a.discountValue) / 100) : a.discountValue;
   if (discount > subtotal) return { ...base, error: "Diskon melebihi jumlah invoice." };
   const taxBase = r2(subtotal - discount + a.additionalCost);
-  const vat = a.applyVat ? r2((a.vatOtherValueBase ? r2((taxBase * 11) / 12) : taxBase) * VAT_RATE / 100) : 0;
+  const vat = a.applyVat ? r2((a.vatOtherValueBase ? r2((taxBase * 11) / 12) : taxBase) * (a.vatRate || VAT_RATE) / 100) : 0;
   let total = r2(taxBase + vat);
   let rounding = 0;
   if (a.roundTo > 0) {
@@ -83,6 +85,7 @@ export function adjustmentPayload(a: InvoiceAdjustments) {
     additionalCost: a.additionalCost > 0 ? a.additionalCost : undefined,
     roundTo: a.roundTo > 0 ? a.roundTo : undefined,
     applyVat: a.applyVat ? true : undefined,
+    vatRate: a.applyVat ? a.vatRate : undefined,
     vatOtherValueBase: a.applyVat ? a.vatOtherValueBase : undefined,
     vatCreditable: a.applyVat ? a.vatCreditable : undefined,
   };

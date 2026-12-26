@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { InvoiceAdjustments, previewInvoiceAmounts } from "@/lib/utils/invoice-amounts";
+import { InvoiceAdjustments, previewInvoiceAmounts, VAT_RATE } from "@/lib/utils/invoice-amounts";
 
 interface Props {
   subtotal: number;
@@ -71,6 +71,7 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
             <option value={0}>Tanpa pembulatan</option>
             {curr === "IDR" && (
               <>
+                <option value={1}>Ke Rp1 terdekat</option>
                 <option value={100}>Ke Rp100 terdekat</option>
                 <option value={500}>Ke Rp500 terdekat</option>
                 <option value={1000}>Ke Rp1.000 terdekat</option>
@@ -82,7 +83,7 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
       <div className="space-y-1.5 rounded-md bg-slate-50 p-2.5">
         <label className="flex items-center gap-2 text-xs font-medium text-foreground">
           <input type="checkbox" checked={value.applyVat} onChange={(e) => set({ applyVat: e.target.checked })} />
-          {vatKind === "output" ? "Kenakan PPN 12%" : "Invoice memuat PPN Masukan 12%"}
+          {vatKind === "output" ? "Kenakan PPN" : "Invoice memuat PPN Masukan"} {value.vatRate || VAT_RATE}%
         </label>
         {value.applyVat && (
           <>

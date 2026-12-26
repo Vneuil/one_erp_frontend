@@ -28,7 +28,7 @@ export interface SalesOrderItem {
   totalAmount: number;
   currency?: string;
   exchangeRate?: number;
-  /** Order value in the company base currency (IDR); what billing terms split. */
+  /** Order value in the company base currency (IDR). */
   baseAmount?: number;
   saleType?: "local" | "export";
   emklCost?: number;
