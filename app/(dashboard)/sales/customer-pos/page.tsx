@@ -49,6 +49,8 @@ function mapCustomerPOStatusForTimeline(status: CustomerPOItem["status"]): strin
   }
 }
 
+const poLabel = (po: { poNumber?: string }) => po.poNumber || "(tanpa No. PO)";
+
 export default function CustomerPOsPage() {
   const router = useRouter();
   const { canApprove, roleName, roleNames, roleIds } = useNavigationAccess();
@@ -262,8 +264,8 @@ export default function CustomerPOsPage() {
   const handleSavePO = async (e: React.FormEvent) => {
     e.preventDefault();
     const selCust = customers.find((c) => c.id === customerId);
-    if (!selCust || !poNumber.trim()) {
-      await alert({ title: "Data Belum Lengkap", message: "Pilih pelanggan dan isi nomor PO Masuk.", variant: "warning" });
+    if (!selCust) {
+      await alert({ title: "Data Belum Lengkap", message: "Pilih pelanggan.", variant: "warning" });
       return;
     }
 
@@ -322,7 +324,7 @@ export default function CustomerPOsPage() {
   const handleAgreeAndCreatePI = async (po: CustomerPOItem) => {
     const ok = await confirm({
       title: "Setujui PO Masuk (Agree)?",
-      message: `Harga dan kuantiti pada ${po.poNumber} disetujui. Lanjutkan pembuatan Proforma Invoice (PI) untuk mengunci DP?`,
+      message: `Harga dan kuantiti pada ${poLabel(po)} disetujui. Lanjutkan pembuatan Proforma Invoice (PI) untuk mengunci DP?`,
       confirmText: "Lanjut Buat PI",
     });
     if (!ok) return;
@@ -340,7 +342,7 @@ export default function CustomerPOsPage() {
   const handleDisagreeAndCreateQuotation = async (po: CustomerPOItem) => {
     const ok = await confirm({
       title: "Ajukan Penawaran Balasan (Quotation)?",
-      message: `Harga atau kuantiti pada ${po.poNumber} tidak disetujui (Disagree). Buat penawaran balasan (Quotation) dari pihak Manna untuk negosiasi ulang?`,
+      message: `Harga atau kuantiti pada ${poLabel(po)} tidak disetujui (Disagree). Buat penawaran balasan (Quotation) dari pihak Manna untuk negosiasi ulang?`,
       confirmText: "Buat Quotation Balasan",
     });
     if (!ok) return;
@@ -383,7 +385,7 @@ export default function CustomerPOsPage() {
   const handleSubmitPO = async (po: CustomerPOItem) => {
     const ok = await confirm({
       title: "Kirim untuk Approval?",
-      message: `Kirim PO Masuk ${po.poNumber} untuk approval atasan? Setelah dikirim, PO tidak bisa diubah lagi.`,
+      message: `Kirim PO Masuk ${poLabel(po)} untuk approval atasan? Setelah dikirim, PO tidak bisa diubah lagi.`,
       confirmText: "Kirim",
     });
     if (!ok) return;
@@ -400,7 +402,7 @@ export default function CustomerPOsPage() {
   const handleApprovePO = async (po: CustomerPOItem) => {
     const ok = await confirm({
       title: "Setujui PO Masuk",
-      message: `Setujui PO Masuk "${po.poNumber}"?`,
+      message: `Setujui PO Masuk "${poLabel(po)}"?`,
       confirmText: "Setujui",
       variant: "default",
     });
@@ -419,8 +421,8 @@ export default function CustomerPOsPage() {
         title: "Berhasil",
         message:
           updated?.status === "Pending"
-            ? `PO Masuk "${po.poNumber}" berhasil disetujui dan siap direview (Agree / Tidak Setuju).`
-            : `Tahap approval PO Masuk "${po.poNumber}" disetujui dan diteruskan ke level berikutnya.`,
+            ? `PO Masuk "${poLabel(po)}" berhasil disetujui dan siap direview (Agree / Tidak Setuju).`
+            : `Tahap approval PO Masuk "${poLabel(po)}" disetujui dan diteruskan ke level berikutnya.`,
       });
     } catch (err) {
       await alert({
@@ -436,7 +438,7 @@ export default function CustomerPOsPage() {
   const handleRejectPO = async (po: CustomerPOItem) => {
     const comments = await prompt({
       title: "Tolak PO Masuk",
-      message: `Masukkan alasan penolakan PO Masuk "${po.poNumber}":`,
+      message: `Masukkan alasan penolakan PO Masuk "${poLabel(po)}":`,
       placeholder: "Tuliskan alasan penolakan (opsional)...",
       confirmText: "Tolak",
       cancelText: "Batal",
@@ -456,7 +458,7 @@ export default function CustomerPOsPage() {
       }
       await alert({
         title: "PO Masuk Ditolak",
-        message: `PO Masuk "${po.poNumber}" telah ditolak dan dapat direvisi kembali.`,
+        message: `PO Masuk "${poLabel(po)}" telah ditolak dan dapat direvisi kembali.`,
       });
     } catch (err) {
       await alert({
@@ -473,7 +475,7 @@ export default function CustomerPOsPage() {
   const handleCancelPO = async (po: CustomerPOItem) => {
     const ok = await confirm({
       title: "Batalkan PO Masuk?",
-      message: `Batalkan pencatatan PO Masuk ${po.poNumber}? Transaksi ini tidak akan diproses lebih lanjut.`,
+      message: `Batalkan pencatatan PO Masuk ${poLabel(po)}? Transaksi ini tidak akan diproses lebih lanjut.`,
       confirmText: "Batalkan PO",
       variant: "destructive",
     });
@@ -530,7 +532,7 @@ export default function CustomerPOsPage() {
           className="font-mono text-xs font-bold text-brand-primary hover:underline text-left"
           onClick={() => setSelectedPo(i)}
         >
-          {i.poNumber}
+          {poLabel(i)}
         </button>
       ),
     },
@@ -745,12 +747,11 @@ export default function CustomerPOsPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-foreground">Nomor PO Pembeli *</label>
+                <label className="font-semibold text-foreground">Nomor PO Pembeli (opsional)</label>
                 <Input
                   value={poNumber}
                   onChange={(e) => setPoNumber(e.target.value)}
                   placeholder="Contoh: PO 070.1026 - PBP"
-                  required
                 />
               </div>
 
@@ -893,7 +894,7 @@ export default function CustomerPOsPage() {
         header={<GlobalModalHeader>
             <div className="flex items-center justify-between">
               <GlobalModalTitle className="text-base font-bold flex items-center gap-2">
-                PO Masuk: {selectedPo?.poNumber}
+                PO Masuk: {selectedPo && poLabel(selectedPo)}
               </GlobalModalTitle>
               {selectedPo && getStatusBadge(selectedPo)}
             </div>

@@ -68,6 +68,10 @@ const emptyLine = (): DraftLine => ({
   unitPrice: 0,
 });
 
+/** Master Pelanggan cukup mengisi salah satu dari No. Telp, HP, atau WhatsApp. */
+const customerPhone = (c?: CustomerItem) =>
+  c?.contactPhone || c?.contactMobile || c?.contactWhatsapp || c?.phone || "";
+
 export default function TradeInvoicesPage() {
   const { canView: canUseTradeDocs, canDelete: canDeleteTradeDocs } = usePermission("trade-invoices");
   const { canCreate: canCreatePackingList } = usePermission("packing-lists");
@@ -343,14 +347,14 @@ export default function TradeInvoicesPage() {
 
     setPoCustomerId(c?.id || "");
     setContactPerson(doc?.contactPerson || c?.contactPerson || "");
-    setContactPhone(doc?.contactPhone || c?.contactPhone || c?.phone || "");
+    setContactPhone(doc?.contactPhone || customerPhone(c));
     setBillingAddress(doc?.billingAddress || (c ? formatOfficeAddress(c) : ""));
     setShippingAddress(doc?.shippingAddress || (defShip ? formatShipTo(defShip) : ""));
     // PO Masuk sudah membawa mata uangnya sendiri.
     if (source !== "po") setTradeCurrency(currency);
     setSaleType(nextSaleType);
     setVatExempt(doc?.vatExempt || nextSaleType === "export" ? true : null);
-    setDestination(doc?.destination || (nextSaleType === "export" ? c?.countryName || "" : ""));
+    setDestination(doc?.destination || c?.countryName || "");
   }, [createOpen, editingId, source, sourceId, poCustomerId, customers, orders, quotes, allPi, baseCurrencyCode]);
 
   const resetForm = (kind: TradeKind, fromPi?: TradeInvoice) => {
@@ -482,7 +486,7 @@ export default function TradeInvoicesPage() {
     setIncoterm(pi.incoterm || "");
     setShipmentSchedule(pi.shipmentSchedule || "");
     setPortOfLoading(pi.portOfLoading || "");
-    setDestination(pi.destination || "");
+    setDestination(pi.destination || customers.find((c) => c.id === pi.customerId)?.countryName || "");
     setAdditionalCostLabel(pi.additionalCostLabel || "Trucking Cost");
     setAdditionalCost(String(pi.additionalCost ?? 0));
     setGrossWeightKg(String(pi.grossWeightKg ?? 0));
@@ -559,12 +563,12 @@ export default function TradeInvoicesPage() {
       setSaleType(nextSaleType);
       setVatExempt(nextSaleType === "export" ? true : null);
       setContactPerson(c.contactPerson || "");
-      setContactPhone(c.contactPhone || c.phone || "");
+      setContactPhone(customerPhone(c));
       setBillingAddress(formatOfficeAddress(c));
       const defShip =
         c.shippingAddresses?.find((a) => a.isDefault) || c.shippingAddresses?.[0];
       setShippingAddress(defShip ? formatShipTo(defShip) : "");
-      setDestination(nextSaleType === "export" ? c.countryName || "" : "");
+      setDestination(c.countryName || "");
       poLines.forEach(
         (l, i) => l.productId && void applyLastPrice(i, c.name, l.productId)
       );

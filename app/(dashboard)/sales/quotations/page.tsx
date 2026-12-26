@@ -927,7 +927,7 @@ export default function QuotationsPage() {
                     <option value="">{referenceLoading ? "Memuat PO Masuk..." : "-- Pilih Dokumen PO Masuk --"}</option>
                     {customerPOs.map((po) => (
                       <option key={po.id} value={po.id}>
-                        PO #{po.poNumber} — {po.customerName} ({po.status})
+                        {po.poNumber ? `PO #${po.poNumber}` : `PO tanpa nomor (${po.poDate || "-"})`} — {po.customerName} ({po.status})
                       </option>
                     ))}
                   </select>
