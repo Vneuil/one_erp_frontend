@@ -144,7 +144,8 @@ export default function MasterCashBankAccountsPage() {
       setFormError("Bank wajib dipilih untuk tipe Rekening Bank / Kartu Kredit.");
       return;
     }
-    if (currency !== "IDR" && openingAmount > 0 && openingRate <= 1) {
+    // Saldo awal terkunci setelah ada transaksi, jadi tidak divalidasi lagi.
+    if (!editing?.hasTransactions && currency !== "IDR" && openingAmount > 0 && openingRate <= 1) {
       setFormError("Kurs Saldo Awal wajib diisi untuk mata uang asing.");
       return;
     }
@@ -435,7 +436,6 @@ export default function MasterCashBankAccountsPage() {
                 <label className="mb-1 block font-semibold">Tipe Rekening *</label>
                 <select
                   value={type}
-                  disabled={!!editing?.hasTransactions}
                   onChange={(e) => setType(e.target.value as CashBankAccountType)}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-2.5 text-xs"
                 >
@@ -448,7 +448,6 @@ export default function MasterCashBankAccountsPage() {
                 <label className="mb-1 block font-semibold">Mata Uang *</label>
                 <select
                   value={currency}
-                  disabled={!!editing?.hasTransactions}
                   onChange={(e) => {
                     const nextC = e.target.value;
                     setCurrency(nextC);
@@ -464,9 +463,10 @@ export default function MasterCashBankAccountsPage() {
                 </select>
               </div>
             </div>
-            {editing?.hasTransactions && (
-              <p className="text-[11px] text-amber-700">
-                Tipe Rekening dan Mata Uang terkunci karena rekening ini sudah punya transaksi di Buku Besar.
+            {editing?.hasTransactions && currency !== (editing.currency || "IDR") && (
+              <p role="alert" className="text-[11px] text-amber-700">
+                Rekening ini sudah punya transaksi. Nominal di jurnal lama tidak dikonversi ke {currency}, sehingga saldo
+                valas rekening bisa tidak sesuai.
               </p>
             )}
 

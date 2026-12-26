@@ -10,6 +10,7 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { financeApi } from "@/lib/api/finance";
+import { currencyApi } from "@/lib/api/currency";
 import { downloadCsv } from "@/lib/utils/csv";
 import { exportChartOfAccountsToExcel } from "@/lib/utils/export-finance-excel";
 
@@ -72,6 +73,20 @@ export default function AccountsPage() {
         setLoadError("Gagal memuat daftar akun dari server.");
       });
   }, []);
+
+  const [currencies, setCurrencies] = React.useState<{ code: string; name: string }[]>([]);
+  React.useEffect(() => {
+    currencyApi
+      .list()
+      .then((res) => setCurrencies((res.data || []).filter((c) => c.isActive)))
+      .catch((err) => console.error("Failed to load currencies", err));
+  }, []);
+
+  // IDR (mata uang dasar) selalu tersedia, sisanya dari Master Data Mata Uang.
+  const currencyOptions = new Map<string, string>([
+    ["IDR", "Rupiah"],
+    ...currencies.map((c) => [c.code, c.name] as [string, string]),
+  ]);
 
   const handleExport = () => {
     downloadCsv(
@@ -310,8 +325,11 @@ export default function AccountsPage() {
                   onChange={(e) => setCurrency(e.target.value)}
                   className="w-full h-9 px-2 rounded-lg border border-border bg-white text-xs"
                 >
-                  <option value="IDR">IDR</option>
-                  <option value="USD">USD</option>
+                  {[...currencyOptions].map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {code} - {label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="flex flex-col justify-end gap-1.5 pb-1">

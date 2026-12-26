@@ -207,6 +207,7 @@ export default function EmployeesPage() {
   };
 
   const openDetail = (emp: EmployeeItem) => {
+    setNotice(null);
     setSelected(emp);
     setDetailTab("profile");
     setEdit({
@@ -316,6 +317,7 @@ export default function EmployeesPage() {
       return;
     }
     setSaving(true);
+    setNotice(null);
     try {
       const skills = (edit.skillsText ?? "")
         .split(",")
@@ -370,7 +372,7 @@ export default function EmployeesPage() {
       }
       const res = await hrmApi.updateEmployee(selected.id, payload);
       if (res.success && res.data) {
-        setSelected(res.data);
+        setSelected(null);
         setNotice({ kind: "ok", text: `Profil ${res.data.name} berhasil diperbarui.` });
         await loadEmployees();
       }
@@ -1321,6 +1323,12 @@ export default function EmployeesPage() {
                         />
                         Minta persetujuan ulang Jobdesc saat login berikutnya jika Jobdesc berubah
                       </label>
+                    </div>
+                  )}
+
+                  {notice?.kind === "err" && (
+                    <div role="alert" className="px-3 py-2 rounded-lg border text-xs font-medium bg-rose-50 border-rose-200 text-rose-700">
+                      {notice.text}
                     </div>
                   )}
 
