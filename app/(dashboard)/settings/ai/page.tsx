@@ -28,7 +28,7 @@ export default function AiSettingsPage() {
   const [isTesting, setIsTesting] = React.useState(false);
   const [writeEnabled, setWriteEnabled] = React.useState(false);
   const [budget, setBudget] = React.useState("");
-  const [memory, setMemory] = React.useState("5");
+  const [memory, setMemory] = React.useState("8");
   const [usage, setUsage] = React.useState<{ tokensIn: number; tokensOut: number; turns: number } | null>(null);
   const [tokenDays, setTokenDays] = React.useState(90);
   const [tg, setTg] = React.useState<AiTelegramConfig | null>(null);
@@ -56,7 +56,7 @@ export default function AiSettingsPage() {
         setSettings(s);
         setWriteEnabled(!!s.writeEnabled);
         setBudget(s.dailyTokenBudget ? String(s.dailyTokenBudget) : "");
-        setMemory(String(s.memoryMessages ?? 5));
+        setMemory(String(s.memoryMessages ?? 8));
         setProvider(s.provider || s.providers[0]?.id || "");
         setModel(s.model || (s.provider ? "" : s.providers[0]?.defaultModel) || "");
       })
@@ -135,7 +135,7 @@ export default function AiSettingsPage() {
     setIsSaving(true);
     setMessage(null);
     try {
-      const res = await aiApi.saveSettings(provider, model, apiKey, writeEnabled, Math.max(0, parseInt(budget || "0", 10) || 0), Math.min(30, Math.max(0, parseInt(memory || "5", 10) || 0)));
+      const res = await aiApi.saveSettings(provider, model, apiKey, writeEnabled, Math.max(0, parseInt(budget || "0", 10) || 0), Math.min(30, Math.max(8, parseInt(memory || "8", 10) || 8)));
       if (res.data) setSettings(res.data);
       setApiKey("");
       setMessage({ ok: true, text: "Pengaturan AI tersimpan." });
@@ -245,9 +245,9 @@ export default function AiSettingsPage() {
 
             <div className="space-y-1.5">
               <label className="font-semibold">Memori percakapan (jumlah pesan terakhir)</label>
-              <Input type="number" min={0} max={30} value={memory} onChange={(e) => setMemory(e.target.value)} className="h-10 text-xs" />
+              <Input type="number" min={8} max={30} value={memory} onChange={(e) => setMemory(e.target.value)} className="h-10 text-xs" />
               <p className="text-[11px] text-muted-foreground">
-                Jumlah pesan terakhir (pertanyaan dan jawaban) dalam satu percakapan yang dikirim kembali ke AI sebagai konteks. Default 5, maksimal 30, 0 = AI tidak mengingat pesan sebelumnya.
+                Jumlah pesan terakhir (pertanyaan dan jawaban) dalam satu percakapan yang dikirim kembali ke AI sebagai konteks. Minimal 8, maksimal 30.
                 Semakin besar, semakin boros token.
               </p>
             </div>
