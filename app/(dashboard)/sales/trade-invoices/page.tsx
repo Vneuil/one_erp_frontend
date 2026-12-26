@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { Plus, Eye, Send, Ban, FilePlus2, Printer, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -1320,28 +1321,7 @@ export default function TradeInvoicesPage() {
                 value={tradeCurrency}
                 onChange={(e) => setTradeCurrency(e.target.value)}
               >
-                {currencies.length > 0 ? (
-                  <>
-                    {tradeCurrency && !currencies.some((c) => c.code === tradeCurrency) && (
-                      <option value={tradeCurrency}>{tradeCurrency}</option>
-                    )}
-                    {currencies.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} ({c.name})
-                      </option>
-                    ))}
-                  </>
-                ) : (
-                  <>
-                    {tradeCurrency && !["IDR", "USD", "EUR", "CNY"].includes(tradeCurrency) && (
-                      <option value={tradeCurrency}>{tradeCurrency}</option>
-                    )}
-                    <option value="IDR">IDR (Rupiah)</option>
-                    <option value="USD">USD (US Dollar)</option>
-                    <option value="EUR">EUR (Euro)</option>
-                    <option value="CNY">CNY (Chinese Yuan)</option>
-                  </>
-                )}
+                <CurrencyOptions value={tradeCurrency} />
               </select>
             </div>
             <div className="space-y-1">

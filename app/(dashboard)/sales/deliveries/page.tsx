@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -452,11 +453,7 @@ function DeliveriesContent() {
                     }}
                     className="flex h-10 w-full rounded-lg border border-border bg-white px-2.5 text-xs shadow-xs"
                   >
-                    <option value="IDR">IDR (Rp)</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="SGD">SGD</option>
-                    <option value="CNY">CNY</option>
+                    <CurrencyOptions value={costCurrency} />
                   </select>
                 </label>
                 {costCurrency !== "IDR" && (

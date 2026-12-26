@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { Printer, X, ExternalLink, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -447,20 +448,7 @@ export function QuotationPrintDialog({
                 onChange={(e) => setCustomCurrency(e.target.value)}
                 className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-xs"
               >
-                {currencies.length > 0 ? (
-                  currencies.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} ({c.name})
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="IDR">IDR (Rupiah)</option>
-                    <option value="USD">USD (US Dollar)</option>
-                    <option value="EUR">EUR (Euro)</option>
-                    <option value="CNY">CNY (Chinese Yuan)</option>
-                  </>
-                )}
+                <CurrencyOptions value={customCurrency} />
               </select>
             </div>
             <div>

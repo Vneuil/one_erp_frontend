@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import { Plus, Download, Check, X, Eye, Edit, Send, Printer } from "lucide-react";
@@ -1017,13 +1018,7 @@ export default function PurchaseOrdersPage() {
                   onChange={(e) => setCurrency(e.target.value)}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
                 >
-                  {currencies.length === 0 ? (
-                    <option value="IDR">IDR - Rupiah</option>
-                  ) : (
-                    currencies.map((c) => (
-                      <option key={c.id} value={c.code}>{c.code} - {c.name}</option>
-                    ))
-                  )}
+                  <CurrencyOptions value={currency} />
                 </select>
               </div>
             </div>

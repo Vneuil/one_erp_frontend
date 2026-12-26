@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { Plus, Download, Trash2, Pencil, XCircle, Copy, FilePlus2, X, CheckCircle2, History, Layers, AlertCircle, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -1071,28 +1072,7 @@ export default function QuotationsPage() {
                   onChange={(e) => setCurrency(e.target.value)}
                   className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                 >
-                  {currencies.length > 0 ? (
-                    <>
-                      {currency && !currencies.some((c) => c.code === currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      {currencies.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                        </option>
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      {currency && !["IDR", "USD", "EUR", "CNY"].includes(currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
-                      <option value="USD">USD — US Dollar ($)</option>
-                      <option value="EUR">EUR — Euro (€)</option>
-                      <option value="CNY">CNY — Chinese Yuan (¥)</option>
-                    </>
-                  )}
+                  <CurrencyOptions value={currency} />
                 </select>
               </div>
               <div className="space-y-1.5">
@@ -1495,28 +1475,7 @@ export default function QuotationsPage() {
                   onChange={(e) => setEditCurrency(e.target.value)}
                   className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                 >
-                  {currencies.length > 0 ? (
-                    <>
-                      {currency && !currencies.some((c) => c.code === currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      {currencies.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                        </option>
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      {currency && !["IDR", "USD", "EUR", "CNY"].includes(currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
-                      <option value="USD">USD — US Dollar ($)</option>
-                      <option value="EUR">EUR — Euro (€)</option>
-                      <option value="CNY">CNY — Chinese Yuan (¥)</option>
-                    </>
-                  )}
+                  <CurrencyOptions value={editCurrency} />
                 </select>
               </div>
               <div className="space-y-1.5">

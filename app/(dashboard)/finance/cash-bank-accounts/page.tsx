@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
 import { Wallet, Landmark, CreditCard, Plus, Pencil, BarChart3, BookOpen } from "lucide-react";
@@ -18,7 +19,6 @@ import {
   CashBankAccountType,
   CreateBankAccountInput,
 } from "@/lib/api/banking";
-import { currencyApi } from "@/lib/api/currency";
 
 const TYPE_LABELS: Record<CashBankAccountType, string> = {
   cash: "Kas (Operasional / Kecil)",
@@ -31,13 +31,12 @@ const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.messag
 export default function MasterCashBankAccountsPage() {
   const [accounts, setAccounts] = React.useState<BankAccountItem[]>([]);
   const [banks, setBanks] = React.useState<BankItem[]>([]);
-  const [currencies, setCurrencies] = React.useState<{ code: string; name: string }[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const [typeFilter, setTypeFilter] = React.useState<"" | CashBankAccountType>("");
-  const [currencyFilter, setCurrencyFilter] = React.useState<"" | "IDR" | "USD">("");
+  const [currencyFilter, setCurrencyFilter] = React.useState("");
 
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<BankAccountItem | null>(null);
@@ -78,21 +77,6 @@ export default function MasterCashBankAccountsPage() {
   React.useEffect(() => {
     load();
   }, [load]);
-
-  React.useEffect(() => {
-    currencyApi
-      .list()
-      .then((res) => setCurrencies((res.data || []).filter((c) => c.isActive)))
-      .catch(() => setCurrencies([]));
-  }, []);
-
-  // IDR, USD dan mata uang rekening yang sedang diedit selalu tersedia.
-  const currencyOptions = new Map<string, string>([
-    ["IDR", "Rupiah"],
-    ["USD", "US Dollar"],
-    ...currencies.map((c) => [c.code, c.name] as [string, string]),
-  ]);
-  if (!currencyOptions.has(currency)) currencyOptions.set(currency, currency);
 
   const openCreate = () => {
     setEditing(null);
@@ -399,7 +383,7 @@ export default function MasterCashBankAccountsPage() {
               ))}
             </div>
             <div className="flex gap-1.5">
-              {(["", "IDR", "USD"] as const).map((c) => (
+              {["", ...new Set(accounts.map((a) => a.currency || "IDR"))].map((c) => (
                 <Button
                   key={c || "allc"}
                   type="button"
@@ -455,11 +439,7 @@ export default function MasterCashBankAccountsPage() {
                   }}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-2.5 text-xs"
                 >
-                  {[...currencyOptions].map(([c, label]) => (
-                    <option key={c} value={c}>
-                      {c} ({label})
-                    </option>
-                  ))}
+                  <CurrencyOptions value={currency} />
                 </select>
               </div>
             </div>

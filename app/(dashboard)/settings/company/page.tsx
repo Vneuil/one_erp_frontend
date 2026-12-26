@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -18,7 +19,6 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { useAppStore } from "@/stores/app-store";
-import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { companiesApi, CompanyProfile } from "@/lib/api/companies";
 import { invalidateDocumentCompanyHeaderCache } from "@/lib/utils/document-company-header";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
@@ -31,7 +31,6 @@ export default function CompanySettingsPage() {
   const [savedMsg, setSavedMsg] = React.useState<string | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [bankAccounts, setBankAccounts] = React.useState<BankAccountItem[]>([]);
   const [profile, setProfile] = React.useState<CompanyProfile | null>(null);
 
@@ -86,17 +85,13 @@ export default function CompanySettingsPage() {
       setLoading(true);
       setErrorMsg(null);
       try {
-        const [compRes, currRes, bankRes] = await Promise.allSettled([
+        const [compRes, bankRes] = await Promise.allSettled([
           companiesApi.getCurrent(),
-          currencyApi.list(),
           bankingApi.listBankAccounts({ perPage: 100 }),
         ]);
 
         if (!mounted) return;
 
-        if (currRes.status === "fulfilled") {
-          setCurrencies(currRes.value.data || []);
-        }
         if (bankRes.status === "fulfilled") {
           setBankAccounts(
             (bankRes.value.data || []).filter((b) => b.type === "bank" && b.isActive !== false)
@@ -359,20 +354,7 @@ export default function CompanySettingsPage() {
                     onChange={(e) => setForm({ ...form, currency: e.target.value })}
                     className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                   >
-                    {currencies.length > 0 ? (
-                      currencies.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code} - {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                        </option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="IDR">IDR - Indonesian Rupiah</option>
-                        <option value="USD">USD - US Dollar</option>
-                        <option value="EUR">EUR - Euro</option>
-                        <option value="SGD">SGD - Singapore Dollar</option>
-                      </>
-                    )}
+                    <CurrencyOptions value={form.currency} />
                   </select>
                 </div>
               </div>

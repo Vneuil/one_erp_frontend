@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Eye, Edit, Send, FileText, CheckCircle2, MessageSquare, XCircle, Trash2, Download, ExternalLink, Check, X } from "lucide-react";
@@ -761,28 +762,7 @@ export default function CustomerPOsPage() {
               <div className="space-y-1">
                 <label className="font-semibold text-foreground">Mata Uang</label>
                 <select className={selectClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                  {currencies.length > 0 ? (
-                    <>
-                      {currency && !currencies.some((c) => c.code === currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      {currencies.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code} ({c.name})
-                        </option>
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      {currency && !["IDR", "USD", "CNY", "EUR"].includes(currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      <option value="IDR">IDR (Rupiah)</option>
-                      <option value="USD">USD (US Dollar)</option>
-                      <option value="CNY">CNY (Chinese Yuan)</option>
-                      <option value="EUR">EUR (Euro)</option>
-                    </>
-                  )}
+                  <CurrencyOptions value={currency} />
                 </select>
               </div>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
 import * as React from "react";
 import Link from "next/link";
@@ -25,7 +26,6 @@ import {
   CertificationItem,
   classify,
 } from "@/lib/api/products";
-import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { inventoryApi, isWarehouseActive } from "@/lib/api/inventory";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -91,10 +91,6 @@ function ProductDetail() {
   const certsQuery = useQuery({
     queryKey: ["product-certifications"],
     queryFn: async () => (await certificationsApi.list()).data,
-  });
-  const currenciesQuery = useQuery({
-    queryKey: ["currencies"],
-    queryFn: async () => (await currencyApi.list()).data,
   });
 
   const [editFields, setEditFields] = React.useState<
@@ -712,14 +708,7 @@ function ProductDetail() {
                   value={editFields.currency ?? product.currency ?? "IDR"}
                   onChange={(e) => setEditFields((current) => ({ ...current, currency: e.target.value }))}
                 >
-                  {currenciesQuery.data?.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} — {c.name}
-                    </option>
-                  ))}
-                  {!currenciesQuery.data?.some((c) => c.code === "IDR") && <option value="IDR">IDR</option>}
-                  {!currenciesQuery.data?.some((c) => c.code === "USD") && <option value="USD">USD</option>}
-                  {!currenciesQuery.data?.some((c) => c.code === "CNY") && <option value="CNY">CNY</option>}
+                  <CurrencyOptions value={editFields.currency ?? product.currency ?? "IDR"} />
                 </select>
               </label>
 

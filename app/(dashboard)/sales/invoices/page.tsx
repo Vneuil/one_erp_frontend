@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
 import { Plus, Download, Wallet, History, Ban, Printer, Truck, Eye, Edit, Send, Check, X, Copy, Package } from "lucide-react";
@@ -852,30 +853,7 @@ export default function InvoicesPage() {
                   onChange={(e) => void applyInvoiceCurrency(e.target.value)}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
                 >
-                  {currencies.length > 0 ? (
-                    <>
-                      {invoiceCurrency && !currencies.some((c) => c.code === invoiceCurrency) && (
-                        <option value={invoiceCurrency}>{invoiceCurrency}</option>
-                      )}
-                      {currencies
-                        .filter((c) => c.isActive !== false)
-                        .map((c) => (
-                          <option key={c.id || c.code} value={c.code}>
-                            {c.code} — {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                          </option>
-                        ))}
-                    </>
-                  ) : (
-                    <>
-                      {invoiceCurrency && !["IDR", "USD", "EUR", "CNY"].includes(invoiceCurrency) && (
-                        <option value={invoiceCurrency}>{invoiceCurrency}</option>
-                      )}
-                      <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
-                      <option value="USD">USD — US Dollar ($)</option>
-                      <option value="EUR">EUR — Euro (€)</option>
-                      <option value="CNY">CNY — Chinese Yuan (¥)</option>
-                    </>
-                  )}
+                  <CurrencyOptions value={invoiceCurrency} />
                 </select>
               </div>
               {invoiceCurrency !== "IDR" && (

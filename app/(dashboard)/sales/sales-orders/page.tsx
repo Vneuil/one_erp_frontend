@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -2802,22 +2803,7 @@ export default function SalesOrdersPage() {
                 onChange={(e) => setOrderCurrency(e.target.value)}
                 className="flex h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
               >
-                {currencies.length === 0 ? (
-                  <option value="IDR">IDR - Indonesian Rupiah</option>
-                ) : (
-                  <>
-                    {orderCurrency && !currencies.some((c) => c.isActive !== false && c.code === orderCurrency) && (
-                      <option value={orderCurrency}>{orderCurrency}</option>
-                    )}
-                    {currencies
-                      .filter((c) => c.isActive !== false)
-                      .map((c) => (
-                        <option key={c.id || c.code} value={c.code}>
-                          {c.code} - {c.name} {c.symbol ? `(${c.symbol})` : ""}
-                        </option>
-                      ))}
-                  </>
-                )}
+                <CurrencyOptions value={orderCurrency} />
               </select>
             </div>
 

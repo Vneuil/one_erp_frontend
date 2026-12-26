@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
 import * as React from "react";
 import Link from "next/link";
@@ -600,14 +601,7 @@ export default function NewProductPage() {
                   onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:bg-slate-100 disabled:text-muted-foreground"
                 >
-                  {currencies.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} — {c.name} {c.isBase ? "(Mata Uang Dasar)" : ""}
-                    </option>
-                  ))}
-                  {!currencies.some((c) => c.code === "IDR") && <option value="IDR">IDR — Indonesian Rupiah</option>}
-                  {!currencies.some((c) => c.code === "USD") && <option value="USD">USD — US Dollar</option>}
-                  {!currencies.some((c) => c.code === "CNY") && <option value="CNY">CNY — Chinese Yuan</option>}
+                  <CurrencyOptions value={formData.currency} />
                 </select>
                 {formData.currency !== baseCurrency && activeRate && (
                   <p className="text-[11px] text-brand-primary font-semibold">

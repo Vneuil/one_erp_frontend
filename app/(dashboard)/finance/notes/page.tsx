@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { FilePlus2, Plus, Trash2, CheckCircle2, Ban, Pencil, FileSpreadsheet } from "lucide-react";
@@ -528,26 +529,7 @@ function NotesInner() {
                   onChange={(e) => handleCurrencyChange(e.target.value)}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
                 >
-                  {currencies.length > 0 ? (
-                    <>
-                      {currency && !currencies.some((c) => c.code === currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      {currencies.map((c) => (
-                        <option key={c.id || c.code} value={c.code}>
-                          {c.code}
-                        </option>
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      {currency && !["IDR", "USD"].includes(currency) && (
-                        <option value={currency}>{currency}</option>
-                      )}
-                      <option value="IDR">IDR</option>
-                      <option value="USD">USD</option>
-                    </>
-                  )}
+                  <CurrencyOptions value={currency} />
                 </select>
               </div>
               <div>
