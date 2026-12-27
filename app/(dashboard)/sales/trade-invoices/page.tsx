@@ -782,6 +782,7 @@ export default function TradeInvoicesPage() {
         ? `Create a Sales Order from ${pi.number} with the DP already received?`
         : `Create a Sales Order from ${pi.number} now, DP not yet received. PR/PO and production can start; tick DP on the SO once the transfer arrives.`,
       confirmText: "Create SO",
+      cancelText: "Cancel",
     });
     if (!ok) return;
     try {
@@ -808,7 +809,8 @@ export default function TradeInvoicesPage() {
         action === "issue"
           ? `Issue ${inv.number}? An issued document can no longer be edited.`
           : `Cancel ${inv.number}?`,
-      confirmText: action === "issue" ? "Terbitkan" : "Batalkan",
+      confirmText: action === "issue" ? "Issue" : "Cancel Document",
+      cancelText: "Back",
       variant: action === "cancel" ? "destructive" : "default",
     });
     if (!ok) return;
@@ -1020,7 +1022,7 @@ export default function TradeInvoicesPage() {
           size="sm"
           className="h-9 gap-1.5 text-xs font-semibold"
         >
-          <Plus className="h-3.5 w-3.5" /> Buat Baru
+          <Plus className="h-3.5 w-3.5" /> Create New
         </Button>
       </PageHeader>
 
@@ -1144,7 +1146,7 @@ export default function TradeInvoicesPage() {
                       window.location.href = `/sales/quotations?new=true&${params.toString()}`;
                     }}
                   >
-                    Buat Quotation Balasan
+                    Create Counter Quotation
                   </Button>
                 </div>
               )}
@@ -1341,7 +1343,7 @@ export default function TradeInvoicesPage() {
                   variant="outline"
                   onClick={() => setPoLines((ls) => [...ls, emptyLine()])}
                 >
-                  <Plus className="h-3 w-3 mr-1" /> Tambah barang
+                  <Plus className="h-3 w-3 mr-1" /> Add item
                 </Button>
               </div>
             </div>
@@ -1655,7 +1657,7 @@ export default function TradeInvoicesPage() {
               size="sm"
               onClick={() => setCreateOpen(false)}
             >
-              Batal
+              Cancel
             </Button>
             <Button
               type="submit"
@@ -1858,7 +1860,7 @@ export default function TradeInvoicesPage() {
                   className="gap-1"
                   onClick={() => openCreate("CI", view)}
                 >
-                  <FilePlus2 className="h-3 w-3" /> Buat CI dari {view.kind} ini
+                  <FilePlus2 className="h-3 w-3" /> Create CI from this {view.kind}
                 </Button>
               )}
               {view.kind === "CI" && view.status !== "cancelled" && canCreatePackingList && (
@@ -1870,7 +1872,7 @@ export default function TradeInvoicesPage() {
                     window.location.href = `/sales/packing-lists?fromCiId=${encodeURIComponent(view.id)}`;
                   }}
                 >
-                  <FilePlus2 className="h-3 w-3" /> Buat Packing List
+                  <FilePlus2 className="h-3 w-3" /> Create Packing List
                 </Button>
               )}
               {view.status !== "cancelled" && (
@@ -1880,7 +1882,7 @@ export default function TradeInvoicesPage() {
                   className="gap-1 border-rose-200 text-rose-700"
                   onClick={() => act(view, "cancel")}
                 >
-                  <Ban className="h-3 w-3" /> Batalkan
+                  <Ban className="h-3 w-3" /> Cancel
                 </Button>
               )}
             </GlobalModalFooter>
