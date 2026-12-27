@@ -191,7 +191,9 @@ interface ProductSelectProps extends Omit<MasterSelectProps, "options" | "onChan
 
 /** Products that go through sieving: sugar lines only, never packaging or supplies. */
 export function isSievingProduct(p: ProductItem) {
-  return /gula|sugar|brontol/i.test(`${p.name} ${p.category}`) && !/kemas|packaging|karung|plastik|label|stiker|sticker|box|karton/i.test(`${p.name} ${p.category}`);
+  const text = `${p.name} ${p.category} ${p.subCategory || ""}`;
+  // Generated codes read <category>-<sub category>-<date>-<no>; KM is packaging material.
+  return /gula|sugar|brontol/i.test(text) && !/-KM-/i.test(p.sku) && !/kemas|packaging|karung|nylon|label|stiker|sticker|karton/i.test(text);
 }
 
 export function ProductSelect({ onChange, categoryFilter, match, ...rest }: ProductSelectProps) {
