@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { GlobalModal, GlobalModalFooter, useConfirmDelete } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem } from "@/lib/api/hrm";
 import { hrisApi, type TrainingSchedule } from "@/lib/api/hris";
 
 const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 export default function TrainingSchedulesPage() {
+  const confirmDelete = useConfirmDelete();
   const [year, setYear] = React.useState(new Date().getFullYear());
   const [schedules, setSchedules] = React.useState<TrainingSchedule[]>([]);
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
@@ -214,6 +215,7 @@ export default function TrainingSchedulesPage() {
                     variant="outline"
                     className="h-8 text-xs text-rose-600"
                     onClick={async () => {
+                      if (!(await confirmDelete("jadwal training"))) return;
                       await hrisApi.deleteTrainingSchedule(s.id);
                       await loadAll();
                     }}

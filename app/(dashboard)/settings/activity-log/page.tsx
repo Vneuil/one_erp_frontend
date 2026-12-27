@@ -30,6 +30,7 @@ import {
 } from "@/lib/api/activity-log";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { useAppStore } from "@/stores/app-store";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 const ACTION_COLORS: Record<string, string> = {
   CREATE: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -219,6 +220,7 @@ function RuleEditorCard({
 }
 
 function ActivityLogInner() {
+  const confirmDelete = useConfirmDelete();
   const searchParams = useSearchParams();
   const { currentUser } = useAppStore();
   const { canEdit: isAdmin } = usePermission("activity-logs");
@@ -331,6 +333,7 @@ function ActivityLogInner() {
   };
 
   const handleDeleteRule = async (mod: string) => {
+    if (!(await confirmDelete("aturan notifikasi modul"))) return;
     setRulesMessage(null);
     try {
       await activityLogApi.deleteNotificationRule(mod);

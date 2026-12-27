@@ -12,6 +12,7 @@ import {
   CrmDocumentItem,
   CrmTagItem,
 } from "@/lib/api/crmplus";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 type Tab = "activity" | "tasks" | "documents" | "tags";
 
@@ -39,6 +40,7 @@ const TAG_COLORS: Record<string, string> = {
 
 /** Activity log, tasks, documents and tags for one lead, deal or customer. */
 export function CrmActivityPanel({ parentType, parentId }: { parentType: ParentType; parentId: string }) {
+  const confirmDelete = useConfirmDelete();
   const [tab, setTab] = React.useState<Tab>("activity");
   const [interactions, setInteractions] = React.useState<InteractionItem[]>([]);
   const [tasks, setTasks] = React.useState<SalesTaskItem[]>([]);
@@ -191,7 +193,7 @@ export function CrmActivityPanel({ parentType, parentId }: { parentType: ParentT
                   {d.fileName && <button type="button" className="underline text-[10px] cursor-pointer break-all" onClick={() => downloadFromApi(`/crm/documents/${d.id}/file`, d.fileName!).catch(() => undefined)}>{d.fileName}</button>}
                   {d.fileRef && (/^https?:\/\//.test(d.fileRef) ? <a href={d.fileRef} target="_blank" rel="noreferrer" className="underline text-[10px] break-all">{d.fileRef}</a> : <span className="text-[10px] text-muted-foreground break-all">{d.fileRef}</span>)}
                 </div>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => crmPlusApi.deleteDocument(d.id))} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200">Hapus</Button>
+                <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await confirmDelete("dokumen")) run(() => crmPlusApi.deleteDocument(d.id)); }} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200">Hapus</Button>
               </li>
             ))}
           </ul>

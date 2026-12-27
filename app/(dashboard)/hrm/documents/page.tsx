@@ -8,12 +8,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { hrmApi, EmployeeItem } from "@/lib/api/hrm";
 import { hropsApi, EmployeeDocumentItem } from "@/lib/api/hrops";
 import { downloadFromApi, checkUpload, UPLOAD_ACCEPT } from "@/lib/utils/download";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const DOC_TYPES = ["KTP", "NPWP", "Kontrak Kerja", "Ijazah", "Sertifikat", "BPJS", "Lainnya"];
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
 export default function EmployeeDocumentsPage() {
+  const confirmDelete = useConfirmDelete();
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
   const [employeeId, setEmployeeId] = React.useState("");
   const [docs, setDocs] = React.useState<EmployeeDocumentItem[]>([]);
@@ -138,7 +140,7 @@ export default function EmployeeDocumentsPage() {
                         </td>
                         <td className={`px-3 py-2 text-xs ${expired ? "text-rose-600 font-bold" : ""}`}>{d.expiresOn ? `${d.expiresOn}${expired ? " (kedaluwarsa)" : ""}` : "-"}</td>
                         <td className="px-3 py-2">
-                          <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => hropsApi.deleteDocument(d.id), "Dokumen dihapus.")} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200">Hapus</Button>
+                          <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await confirmDelete("dokumen")) run(() => hropsApi.deleteDocument(d.id), "Dokumen dihapus."); }} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200">Hapus</Button>
                         </td>
                       </tr>
                     );

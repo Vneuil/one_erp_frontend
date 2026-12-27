@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GlobalModal } from "@/components/shared/global-modal";
+import { GlobalModal, useConfirmDelete } from "@/components/shared/global-modal";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { payrollApi, type CompanyRegulation } from "@/lib/api/payroll";
@@ -33,6 +33,7 @@ const DEFAULT_RULES: SeveranceRule[] = [
 ];
 
 export default function CompanyRegulationsPage() {
+  const confirmDelete = useConfirmDelete();
   const [regs, setRegs] = React.useState<CompanyRegulation[]>([]);
   const [form, setForm] = React.useState({
     title: "",
@@ -247,6 +248,7 @@ export default function CompanyRegulationsPage() {
                       variant="outline"
                       className="h-7 text-xs text-rose-600"
                       onClick={async () => {
+                        if (!(await confirmDelete("peraturan perusahaan"))) return;
                         await payrollApi.deleteRegulation(r.id);
                         await load();
                       }}

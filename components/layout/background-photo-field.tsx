@@ -10,6 +10,7 @@ import { useThemeStore } from "@/stores/theme-store";
 import { useTranslation } from "@/lib/i18n/translations";
 import { resizeImageToJpeg } from "@/lib/utils/resize-image";
 import type { BackgroundDimMode } from "@/lib/theme/theme-presets";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 const DIM_MODES: { id: BackgroundDimMode; label: string; labelEn: string }[] = [
   { id: "soft", label: "Samar", labelEn: "Faint" },
@@ -18,6 +19,7 @@ const DIM_MODES: { id: BackgroundDimMode; label: string; labelEn: string }[] = [
 ];
 
 export function BackgroundPhotoField() {
+  const confirmDelete = useConfirmDelete();
   const hasPhoto = useAppStore((s) => Boolean(s.currentUser.backgroundKey));
   const dim = useThemeStore((s) => s.preferences.backgroundDim);
   const updatePreferences = useThemeStore((s) => s.updatePreferences);
@@ -121,7 +123,7 @@ export function BackgroundPhotoField() {
               size="sm"
               className="h-8 gap-1.5 text-xs text-red-600 hover:text-red-700"
               disabled={busy}
-              onClick={() => void remove()}
+              onClick={async () => { if (await confirmDelete("foto latar")) void remove(); }}
             >
               <Trash2 className="h-3.5 w-3.5" />
               {isIndonesian ? "Hapus Foto" : "Remove Photo"}

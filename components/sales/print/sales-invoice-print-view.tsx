@@ -9,7 +9,6 @@ import { ResolvedBankAccount } from "@/hooks/use-company-print-assets";
 import { DocumentSigner } from "@/hooks/use-document-signatures";
 import { formatAccountingNumber, formatDocDateShort } from "@/lib/utils/document-format";
 import {
-  terbilangCurrency,
   numberToWordsCurrencyEnglish,
 } from "@/lib/utils/terbilang";
 import { CompanyLetterhead } from "./company-letterhead";
@@ -73,10 +72,10 @@ export function SalesInvoicePrintView({
     invoice.outstanding ?? Math.max(0, invoice.totalAmount - credited - paid)
   );
 
-  const terbilangText =
-    currency === "IDR"
-      ? terbilangCurrency(Math.round(invoice.totalAmount), "IDR")
-      : numberToWordsCurrencyEnglish(invoice.totalAmount, currency);
+  const amountInWords = numberToWordsCurrencyEnglish(
+    currency === "IDR" ? Math.round(invoice.totalAmount) : invoice.totalAmount,
+    currency
+  );
 
   const noteDisplay = invoice.notes || company?.defaultInvoiceNote || "";
   const resolvedCourier = (
@@ -102,7 +101,7 @@ export function SalesInvoicePrintView({
       {/* Customer Box & Metadata */}
       <div className="grid grid-cols-12 gap-4 items-start mb-4">
         <div className="col-span-7">
-          <p className="text-[11px] mb-0.5">Kepada Yth. / Bill To :</p>
+          <p className="text-[11px] mb-0.5">Bill To :</p>
           <div className="border-[1.5px] border-black px-2.5 py-2 min-h-[76px]">
             <p className="font-bold">{invoice.customerName}</p>
             {customerAddr && <p className="whitespace-pre-line">{customerAddr}</p>}
@@ -120,45 +119,45 @@ export function SalesInvoicePrintView({
           <table className="w-full text-[11px] border-collapse">
             <tbody>
               <tr>
-                <td className="font-semibold pr-2 py-0.5 w-[105px]">Tanggal Invoice</td>
+                <td className="font-semibold pr-2 py-0.5 w-[105px]">Invoice Date</td>
                 <td className="pr-1.5 py-0.5">:</td>
                 <td className="py-0.5">{formatDocDateShort(invoice.invoiceDate)}</td>
               </tr>
               <tr>
-                <td className="font-semibold pr-2 py-0.5">Jatuh Tempo</td>
+                <td className="font-semibold pr-2 py-0.5">Due Date</td>
                 <td className="pr-1.5 py-0.5">:</td>
                 <td className="py-0.5">{formatDocDateShort(invoice.dueDate)}</td>
               </tr>
               {invoice.paymentTerm && (
                 <tr>
-                  <td className="font-semibold pr-2 py-0.5">Termin</td>
+                  <td className="font-semibold pr-2 py-0.5">Payment Term</td>
                   <td className="pr-1.5 py-0.5">:</td>
                   <td className="py-0.5">{invoice.paymentTerm}</td>
                 </tr>
               )}
               {salesOrder?.orderNumber && (
                 <tr>
-                  <td className="font-semibold pr-2 py-0.5">No. Sales Order</td>
+                  <td className="font-semibold pr-2 py-0.5">Sales Order No.</td>
                   <td className="pr-1.5 py-0.5">:</td>
                   <td className="py-0.5">{salesOrder.orderNumber}</td>
                 </tr>
               )}
               {salesOrder?.customerPoNumber && (
                 <tr>
-                  <td className="font-semibold pr-2 py-0.5">Ref. PO Customer</td>
+                  <td className="font-semibold pr-2 py-0.5">Customer PO Ref.</td>
                   <td className="pr-1.5 py-0.5">:</td>
                   <td className="py-0.5">{salesOrder.customerPoNumber}</td>
                 </tr>
               )}
               {resolvedCourier && (
                 <tr>
-                  <td className="font-semibold pr-2 py-0.5">Jasa Kirim</td>
+                  <td className="font-semibold pr-2 py-0.5">Courier</td>
                   <td className="pr-1.5 py-0.5">:</td>
                   <td className="py-0.5">{resolvedCourier}</td>
                 </tr>
               )}
               <tr>
-                <td className="font-semibold pr-2 py-0.5">Mata Uang</td>
+                <td className="font-semibold pr-2 py-0.5">Currency</td>
                 <td className="pr-1.5 py-0.5">:</td>
                 <td className="py-0.5 font-semibold">{currency}</td>
               </tr>
@@ -173,13 +172,13 @@ export function SalesInvoicePrintView({
           <tr className="border-b border-black bg-slate-50 font-bold">
             <th className="px-2 py-1.5 border-r border-black text-center w-[6%]">No</th>
             <th className="px-2 py-1.5 border-r border-black text-left w-[48%]">
-              Deskripsi Produk / Barang
+              Description of Goods
             </th>
             <th className="px-2 py-1.5 border-r border-black text-right w-[12%]">Qty</th>
             <th className="px-2 py-1.5 border-r border-black text-right w-[16%]">
-              Harga Satuan ({currency})
+              Unit Price ({currency})
             </th>
-            <th className="px-2 py-1.5 text-right w-[18%]">Jumlah ({currency})</th>
+            <th className="px-2 py-1.5 text-right w-[18%]">Amount ({currency})</th>
           </tr>
         </thead>
         <tbody>
@@ -211,7 +210,7 @@ export function SalesInvoicePrintView({
             <tr className="border-b border-slate-300">
               <td className="px-2 py-2 border-r border-black text-center">1</td>
               <td className="px-2 py-2 border-r border-black">
-                Tagihan Penjualan — {invoice.invoiceNumber}
+                Sales Invoice — {invoice.invoiceNumber}
                 {invoice.notes ? ` (${invoice.notes})` : ""}
               </td>
               <td className="px-2 py-2 border-r border-black text-right tabular-nums">1</td>
@@ -226,16 +225,16 @@ export function SalesInvoicePrintView({
         </tbody>
       </table>
 
-      {/* Summary & Terbilang */}
+      {/* Summary & amount in words */}
       <div className="grid grid-cols-12 gap-4 items-start mb-4">
         <div className="col-span-7 space-y-2">
           <div className="border border-black p-2 bg-slate-50/70">
-            <p className="text-[10.5px] font-bold">Terbilang :</p>
-            <p className="text-[11px] italic">{terbilangText}</p>
+            <p className="text-[10.5px] font-bold">Amount in Words :</p>
+            <p className="text-[11px] italic">{amountInWords}</p>
           </div>
 
           <div>
-            <p className="font-bold underline mb-1">Instruksi Pembayaran / Bank Details :</p>
+            <p className="font-bold underline mb-1">Payment Instructions / Bank Details :</p>
             <BankDetailsBlock
               bankAccount={bankAccount}
               company={company}
@@ -256,7 +255,7 @@ export function SalesInvoicePrintView({
               </tr>
               {discount > 0 && (
                 <tr className="border-b border-slate-300">
-                  <td className="px-2 py-1">Diskon</td>
+                  <td className="px-2 py-1">Discount</td>
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatAccountingNumber(-discount, 2, true)}
                   </td>
@@ -264,7 +263,7 @@ export function SalesInvoicePrintView({
               )}
               {additionalCost > 0 && (
                 <tr className="border-b border-slate-300">
-                  <td className="px-2 py-1">Biaya Tambahan</td>
+                  <td className="px-2 py-1">Additional Cost</td>
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatAccountingNumber(additionalCost, 2, true)}
                   </td>
@@ -272,7 +271,7 @@ export function SalesInvoicePrintView({
               )}
               {vatAmount > 0 && (
                 <tr className="border-b border-slate-300">
-                  <td className="px-2 py-1">PPN {vatRate}%</td>
+                  <td className="px-2 py-1">VAT {vatRate}%</td>
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatAccountingNumber(vatAmount, 2, true)}
                   </td>
@@ -280,7 +279,7 @@ export function SalesInvoicePrintView({
               )}
               {rounding !== 0 && (
                 <tr className="border-b border-slate-300">
-                  <td className="px-2 py-1">Pembulatan</td>
+                  <td className="px-2 py-1">Rounding</td>
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatAccountingNumber(rounding, 2, true)}
                   </td>
@@ -294,7 +293,7 @@ export function SalesInvoicePrintView({
               </tr>
               {credited > 0 && (
                 <tr className="border-b border-slate-300">
-                  <td className="px-2 py-1">Nota Retur</td>
+                  <td className="px-2 py-1">Credit Note</td>
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatAccountingNumber(-credited, 2, true)}
                   </td>
@@ -302,14 +301,14 @@ export function SalesInvoicePrintView({
               )}
               {paid > 0 && (
                 <tr className="border-b border-slate-300">
-                  <td className="px-2 py-1">Sudah Dibayar</td>
+                  <td className="px-2 py-1">Paid</td>
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatAccountingNumber(-paid, 2, true)}
                   </td>
                 </tr>
               )}
               <tr className="border-t border-black font-bold">
-                <td className="px-2 py-1">Sisa Tagihan ({currency})</td>
+                <td className="px-2 py-1">Balance Due ({currency})</td>
                 <td className="px-2 py-1 text-right tabular-nums">
                   {formatAccountingNumber(outstanding, 2, true)}
                 </td>
@@ -321,7 +320,7 @@ export function SalesInvoicePrintView({
 
       {noteDisplay && (
         <p className="text-[10.5px] font-semibold mb-4 whitespace-pre-line">
-          Catatan : {noteDisplay}
+          Note : {noteDisplay}
         </p>
       )}
 
@@ -335,7 +334,7 @@ export function SalesInvoicePrintView({
         return (
           <div className="mt-6 flex justify-end break-inside-avoid">
             <div className="w-[240px] text-center">
-              <p>Hormat kami,</p>
+              <p>Sincerely,</p>
               {company?.name && <p className="font-bold">{company.name}</p>}
               <div className="h-20 flex items-center justify-center gap-2 my-1">
                 {renderMeterai && (

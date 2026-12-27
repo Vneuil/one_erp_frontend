@@ -511,7 +511,7 @@ export default function InvoicesPage() {
     },
     {
       key: "paymentTerm",
-      header: "Termin (TOP)",
+      header: "Term (TOP)",
       render: (inv) => (
         <span className="text-xs font-medium text-foreground">
           {inv.paymentTerm || <span className="text-muted-foreground italic">-</span>}
@@ -525,7 +525,7 @@ export default function InvoicesPage() {
     },
     {
       key: "shippingCourier",
-      header: "Jasa Kirim",
+      header: "Courier",
       render: (inv) =>
         inv.shippingCourier ? (
           <span className="inline-flex items-center gap-1 text-xs text-foreground">
@@ -545,7 +545,7 @@ export default function InvoicesPage() {
     },
     {
       key: "vatAmount",
-      header: "PPN",
+      header: "VAT",
       align: "right",
       render: (inv) =>
         inv.vatAmount ? <MoneyDisplay amount={inv.vatAmount} keepCents className="text-xs" /> : <span className="text-xs text-muted-foreground">-</span>,
@@ -569,7 +569,7 @@ export default function InvoicesPage() {
     },
     {
       key: "id",
-      header: "Aksi",
+      header: "Actions",
       render: (inv) => {
         const s = (inv.status || "").toLowerCase();
         const isDraft = s === "draft";
@@ -628,7 +628,7 @@ export default function InvoicesPage() {
                 <Wallet className="h-3 w-3" /> Bayar
               </Button>
             ) : s === "paid" || (["approved", "pending", "partial", "overdue"].includes(s) && inv.outstanding <= 0) ? (
-              <span className="text-[11px] text-emerald-600 font-semibold">Lunas</span>
+              <span className="text-[11px] text-emerald-600 font-semibold">Paid</span>
             ) : null}
             <Button
               size="sm"
@@ -668,8 +668,8 @@ export default function InvoicesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Nota / Invoice"
-        description="Pantau faktur pajak pelanggan, jatuh tempo, dan status pelunasan."
+        title="Invoice"
+        description="Track customer invoices, due dates and payment status."
       >
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExport}>
           <Download className="h-3.5 w-3.5" /> Export
@@ -701,16 +701,16 @@ export default function InvoicesPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-foreground">Jenis Penjualan:</span>
+        <span className="font-semibold text-foreground">Sale Type:</span>
         <select
           aria-label="Filter jenis penjualan"
           value={saleTypeFilter}
           onChange={(e) => setSaleTypeFilter(e.target.value as "" | "local" | "export")}
           className="h-8 rounded-lg border border-border bg-white px-2.5 text-xs text-foreground shadow-xs"
         >
-          <option value="">Semua (Lokal &amp; Ekspor)</option>
-          <option value="local">Lokal</option>
-          <option value="export">Ekspor</option>
+          <option value="">All (Local &amp; Export)</option>
+          <option value="local">Local</option>
+          <option value="export">Export</option>
         </select>
       </div>
 
@@ -741,7 +741,7 @@ export default function InvoicesPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Sales Order (opsional)</label>
+              <label className="text-xs font-medium text-foreground">Sales Order (optional)</label>
               <select
                 value={salesOrderId}
                 onChange={(e) => {
@@ -782,7 +782,7 @@ export default function InvoicesPage() {
                 }}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
               >
-                <option value="">Tanpa referensi Sales Order</option>
+                <option value="">No Sales Order reference</option>
                 {salesOrders.map((so) => (
                   <option key={so.id} value={so.id}>
                     {so.orderNumber} · {so.customerName} {so.paymentTerm ? `(${so.paymentTerm})` : ""}
@@ -822,7 +822,7 @@ export default function InvoicesPage() {
               )}
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Termin Pembayaran (TOP)</label>
+              <label className="text-xs font-medium text-foreground">Term of Payment (TOP)</label>
               <select
                 value={paymentTermId}
                 onChange={(e) => {
@@ -837,7 +837,7 @@ export default function InvoicesPage() {
                 }}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
               >
-                <option value="">Pilih Termin Pembayaran...</option>
+                <option value="">Select payment term...</option>
                 {paymentTerms.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} ({t.days} hari)
@@ -847,7 +847,7 @@ export default function InvoicesPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Mata Uang (Currency)</label>
+                <label className="text-xs font-medium text-foreground">Currency</label>
                 <select
                   value={invoiceCurrency}
                   onChange={(e) => void applyInvoiceCurrency(e.target.value)}
@@ -858,19 +858,19 @@ export default function InvoicesPage() {
               </div>
               {invoiceCurrency !== "IDR" && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Kurs {invoiceCurrency} ke IDR</label>
+                  <label className="text-xs font-medium text-foreground">{invoiceCurrency} to IDR rate</label>
                   <Input
                     type="number"
                     step="0.01"
                     value={invoiceExchangeRate || ""}
                     onChange={(e) => setInvoiceExchangeRate(parseFloat(e.target.value) || 0)}
-                    placeholder="Otomatis dari kurs harian"
+                    placeholder="Filled from daily rate"
                   />
                 </div>
               )}
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Jenis Penjualan</label>
+              <label className="text-xs font-medium text-foreground">Sale Type</label>
               <select
                 value={saleType}
                 onChange={(e) => {
@@ -880,12 +880,12 @@ export default function InvoicesPage() {
                 }}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
               >
-                <option value="local">Lokal (PPN aktif otomatis)</option>
-                <option value="export">Ekspor (bebas PPN default)</option>
+                <option value="local">Local (VAT on automatically)</option>
+                <option value="export">Export (VAT-free by default)</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Jumlah sebelum diskon (Subtotal)</label>
+              <label className="text-xs font-medium text-foreground">Amount before discount (Subtotal)</label>
               <Input type="number" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} placeholder="0" required />
             </div>
             <InvoiceAdjustmentsFields
@@ -897,7 +897,7 @@ export default function InvoicesPage() {
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-border/80 bg-slate-50/50 p-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Biaya EMKL ({invoiceCurrency})</label>
+                <label className="text-xs font-medium text-foreground">EMKL Cost ({invoiceCurrency})</label>
                 <Input
                   type="number"
                   min={0}
@@ -908,7 +908,7 @@ export default function InvoicesPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Biaya Freight ({invoiceCurrency})</label>
+                <label className="text-xs font-medium text-foreground">Freight Cost ({invoiceCurrency})</label>
                 <Input
                   type="number"
                   min={0}
@@ -919,7 +919,7 @@ export default function InvoicesPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Biaya Transport ({invoiceCurrency})</label>
+                <label className="text-xs font-medium text-foreground">Transport Cost ({invoiceCurrency})</label>
                 <Input
                   type="number"
                   min={0}
@@ -935,7 +935,7 @@ export default function InvoicesPage() {
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Jasa Kirim / Ekspedisi (opsional)</label>
+              <label className="text-xs font-medium text-foreground">Courier / Forwarder (optional)</label>
               {shippingMethods.length > 0 && (
                 <select
                   value={
@@ -956,31 +956,31 @@ export default function InvoicesPage() {
                   }}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs text-foreground shadow-xs"
                 >
-                  <option value="">Pilih Jasa Kirim (opsional)...</option>
+                  <option value="">Select courier (optional)...</option>
                   {shippingMethodValues.map((val) => (
                     <option key={val} value={val}>
                       {val}
                     </option>
                   ))}
-                  <option value="__custom__">Lainnya (ketik manual)...</option>
+                  <option value="__custom__">Other (type manually)...</option>
                 </select>
               )}
               {(customCourierMode || shippingMethods.length === 0) && (
                 <Input
                   value={shippingCourier}
                   onChange={(e) => setShippingCourier(e.target.value)}
-                  placeholder="Contoh: JNE / Truk Pabrik / Ambil Sendiri"
+                  placeholder="e.g. JNE / Factory truck / Self pickup"
                 />
               )}
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Rekening Bank Pembayaran (opsional)</label>
+              <label className="text-xs font-medium text-foreground">Payment Bank Account (optional)</label>
               <select
                 value={invoiceBankAccountId}
                 onChange={(e) => setInvoiceBankAccountId(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
               >
-                <option value="">Otomatis (Default Perusahaan / Mata Uang)</option>
+                <option value="">Automatic (Company / Currency default)</option>
                 {bankAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.bankName} — {acc.accountNumber} ({acc.currency})
@@ -989,11 +989,11 @@ export default function InvoicesPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Catatan Invoice (opsional)</label>
+              <label className="text-xs font-medium text-foreground">Invoice Note (optional)</label>
               <Input
                 value={invoiceNotes}
                 onChange={(e) => setInvoiceNotes(e.target.value)}
-                placeholder="Kosongkan untuk menggunakan catatan default perusahaan"
+                placeholder="Leave empty to use the company default note"
               />
             </div>
             <GlobalModalFooter>
@@ -1022,17 +1022,17 @@ export default function InvoicesPage() {
           }
         }}
         size="2xl"
-        title={selectedInv ? `Detail Faktur ${selectedInv.invoiceNumber}` : "Detail Faktur"}
+        title={selectedInv ? `Invoice Detail ${selectedInv.invoiceNumber}` : "Invoice Detail"}
       >
         {selectedInv && (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl border border-border bg-slate-50/70 p-3">
               <div>
-                <div className="text-muted-foreground">Pelanggan</div>
+                <div className="text-muted-foreground">Customer</div>
                 <div className="font-semibold text-foreground">{selectedInv.customerName}</div>
               </div>
               <div>
-                <div className="text-muted-foreground">Total Tagihan</div>
+                <div className="text-muted-foreground">Total Amount</div>
                 <div className="font-bold text-foreground">
                   <MoneyDisplay amount={selectedInv.totalAmount} keepCents currency={selectedInv.currency || "IDR"} />
                 </div>

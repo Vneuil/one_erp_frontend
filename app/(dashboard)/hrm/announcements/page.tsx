@@ -7,11 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { hropsApi, AnnouncementItem, NotificationItem } from "@/lib/api/hrops";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const fmt = (iso?: string) => (iso ? iso.slice(0, 16).replace("T", " ") : "");
 
 export default function AnnouncementsPage() {
+  const confirmDelete = useConfirmDelete();
   const { canApprove } = useNavigationAccess();
   // Publishing needs write access to HR; approvers are the roles that have it.
   const canPublish = canApprove("hrm");
@@ -151,7 +153,7 @@ export default function AnnouncementsPage() {
                     {a.title}
                   </div>
                   {canPublish && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => hropsApi.deleteAnnouncement(a.id), "Pengumuman dihapus.")} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200">
+                    <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await confirmDelete("pengumuman")) run(() => hropsApi.deleteAnnouncement(a.id), "Pengumuman dihapus."); }} className="h-7 px-2 text-[11px] text-rose-600 border-rose-200">
                       Hapus
                     </Button>
                   )}

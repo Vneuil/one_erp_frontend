@@ -10,8 +10,10 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { hrmApi, type EmployeeItem } from "@/lib/api/hrm";
 import { payrollApi, type PayrollConfig, type ShipmentBonus } from "@/lib/api/payroll";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 export default function ShipmentBonusesPage() {
+  const confirmDelete = useConfirmDelete();
   const [period, setPeriod] = React.useState(new Date().toISOString().slice(0, 7));
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
   const [config, setConfig] = React.useState<PayrollConfig | null>(null);
@@ -244,6 +246,7 @@ export default function ShipmentBonusesPage() {
                               variant="outline"
                               className="h-7 text-xs text-rose-600"
                               onClick={async () => {
+                                if (!(await confirmDelete("bonus pengiriman"))) return;
                                 await payrollApi.deleteShipmentBonus(b.id);
                                 await load();
                               }}

@@ -172,6 +172,21 @@ export function useConfirm() {
   );
 }
 
+/** Konfirmasi seragam sebelum menghapus data. */
+export function useConfirmDelete() {
+  const confirm = useConfirm();
+  return React.useCallback(
+    (what: string) =>
+      confirm({
+        title: `Hapus ${what}`,
+        message: `Apakah Anda yakin ingin menghapus ${what} ini? Data yang dihapus tidak bisa dikembalikan.`,
+        confirmText: "Hapus",
+        variant: "destructive",
+      }),
+    [confirm]
+  );
+}
+
 /**
  * Hook to trigger an alert/notification modal.
  * Returns a promise resolving when dismissed.

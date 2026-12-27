@@ -26,6 +26,7 @@ import { ActionCard } from "@/components/ai/action-card";
 import { ChannelLink } from "@/components/ai/channel-link";
 import { ChatText } from "@/components/shared/chat-text";
 import { useAppStore } from "@/stores/app-store";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 interface AiChatMessage {
   id: string;
@@ -104,6 +105,7 @@ async function answerFromErp(query: string): Promise<{ content: string; actions?
 }
 
 export default function AiAssistantPage() {
+  const confirmDelete = useConfirmDelete();
   const { currentUser } = useAppStore();
   const [messages, setMessages] = React.useState<AiChatMessage[]>(() => [
     {
@@ -170,6 +172,7 @@ export default function AiAssistantPage() {
   };
 
   const removeConversation = async (id: string) => {
+    if (!(await confirmDelete("percakapan"))) return;
     try {
       await aiApi.deleteConversation(id);
       if (id === conversationId) startNewConversation();

@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { useConfirm } from "@/components/shared/confirm-modal";
-import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
+import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle, useConfirmDelete } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem, type ProvisionedAccount } from "@/lib/api/hrm";
 import { hrisApi, type EmployeeCertificate, type JobdescAcknowledgmentAudit } from "@/lib/api/hris";
 import { rbacApi, type RoleItem } from "@/lib/api/rbac";
@@ -70,6 +70,7 @@ function statusColor(cs?: string) {
 }
 
 export default function EmployeesPage() {
+  const confirmDelete = useConfirmDelete();
   const confirm = useConfirm();
   const { currentUser } = useAppStore();
   const { canView: canViewPayroll } = usePermission("payroll");
@@ -1416,6 +1417,7 @@ export default function EmployeesPage() {
                               variant="outline"
                               className="h-7 text-xs text-rose-600"
                               onClick={async () => {
+                                if (!(await confirmDelete("sertifikat"))) return;
                                 await hrisApi.deleteCertificate(c.id);
                                 await loadEmployeeExtras(selected.id);
                               }}

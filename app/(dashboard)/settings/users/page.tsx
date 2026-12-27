@@ -12,11 +12,12 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { usersApi, UserItem } from "@/lib/api/users";
 import { authApi } from "@/lib/api/auth";
 import { rbacApi, RoleItem } from "@/lib/api/rbac";
-import { useAlert, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { useAlert, GlobalModal, GlobalModalFooter, useConfirmDelete } from "@/components/shared/global-modal";
 import { MultiRoleSelect } from "@/components/shared/multi-role-select";
 import { useNavigationAccess } from "@/providers/navigation-access";
 
 export default function UsersSettingsPage() {
+  const confirmDelete = useConfirmDelete();
   const alert = useAlert();
   const { refreshMenuAccess } = useNavigationAccess();
   const [users, setUsers] = React.useState<UserItem[]>([]);
@@ -98,6 +99,7 @@ export default function UsersSettingsPage() {
   };
 
   const handleDeleteUserSignature = async () => {
+    if (!(await confirmDelete("tanda tangan user"))) return;
     if (!sigUser) return;
     setSigError(null);
     setSigBusy(true);

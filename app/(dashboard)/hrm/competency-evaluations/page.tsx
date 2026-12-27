@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { GlobalModal, GlobalModalFooter, useConfirmDelete } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem } from "@/lib/api/hrm";
 import { hrisApi, type KPIEvaluation, type KPIParameter } from "@/lib/api/hris";
 
 export default function CompetencyEvaluationsPage() {
+  const confirmDelete = useConfirmDelete();
   const [tab, setTab] = React.useState<"evaluations" | "parameters">("evaluations");
   const [year, setYear] = React.useState<number>(new Date().getFullYear());
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
@@ -350,6 +351,7 @@ export default function CompetencyEvaluationsPage() {
                         variant="outline"
                         className="h-7 text-xs text-rose-600"
                         onClick={async () => {
+                          if (!(await confirmDelete("parameter KPI"))) return;
                           await hrisApi.deleteKpiParameter(p.id);
                           await loadAll();
                         }}

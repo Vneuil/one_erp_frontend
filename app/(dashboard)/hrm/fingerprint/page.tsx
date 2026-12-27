@@ -16,6 +16,7 @@ import {
   IngestResult,
   RegisteredDevice,
 } from "@/lib/api/fingerprint";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 type Tab = "devices" | "pins" | "punches" | "import";
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -41,6 +42,7 @@ function parsePunchFile(text: string): { rows: { pin: string; time: string }[]; 
 }
 
 export default function FingerprintPage() {
+  const confirmDelete = useConfirmDelete();
   const confirm = useConfirm();
   const [tab, setTab] = React.useState<Tab>("devices");
   const [devices, setDevices] = React.useState<FingerprintDevice[]>([]);
@@ -286,7 +288,7 @@ export default function FingerprintPage() {
                       <td className={`${td} font-mono`}>{m.pin}</td>
                       <td className={`${td} font-mono`}>{m.nip}</td>
                       <td className={td}>{m.employeeName}</td>
-                      <td className={td}><Button size="sm" variant="outline" className="h-7 text-[11px] text-rose-700" disabled={busy} onClick={() => run(async () => { await fingerprintApi.deletePinMap(m.id); return "Pemetaan dihapus."; })}>Hapus</Button></td>
+                      <td className={td}><Button size="sm" variant="outline" className="h-7 text-[11px] text-rose-700" disabled={busy} onClick={async () => { if (await confirmDelete("pemetaan PIN")) run(async () => { await fingerprintApi.deletePinMap(m.id); return "Pemetaan dihapus."; }); }}>Hapus</Button></td>
                     </tr>
                   ))}
                 </tbody>

@@ -9,8 +9,10 @@ import { ThemePersonalizerPanel } from "@/components/layout/theme-personalizer";
 import { Button } from "@/components/ui/button";
 import { authApi } from "@/lib/api/auth";
 import { ChangePasswordCard } from "./change-password-card";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 export default function ProfilePage() {
+  const confirmDelete = useConfirmDelete();
   const { currentUser, currentCompany, setUser } = useAppStore();
   const { t, isIndonesian } = useTranslation();
 
@@ -115,6 +117,7 @@ export default function ProfilePage() {
   };
 
   const handleDeleteSignature = async () => {
+    if (!(await confirmDelete("tanda tangan"))) return;
     setSigError(null);
     setSigMsg(null);
     setUploading(true);

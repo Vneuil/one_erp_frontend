@@ -23,8 +23,10 @@ import { companiesApi, CompanyProfile } from "@/lib/api/companies";
 import { invalidateDocumentCompanyHeaderCache } from "@/lib/utils/document-company-header";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
 import { validateNpwpInput, formatNpwp } from "@/lib/utils/tax-id";
+import { useConfirmDelete } from "@/components/shared/global-modal";
 
 export default function CompanySettingsPage() {
+  const confirmDelete = useConfirmDelete();
   const { currentCompany, setCompany } = useAppStore();
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
@@ -222,6 +224,7 @@ export default function CompanySettingsPage() {
   };
 
   const handleDeleteLogo = async () => {
+    if (!(await confirmDelete("logo perusahaan"))) return;
     setErrorMsg(null);
     setUploadingLogo(true);
     try {
@@ -255,6 +258,7 @@ export default function CompanySettingsPage() {
   };
 
   const handleDeleteSignature = async () => {
+    if (!(await confirmDelete("tanda tangan perusahaan"))) return;
     setErrorMsg(null);
     setUploadingSignature(true);
     try {
@@ -604,7 +608,7 @@ export default function CompanySettingsPage() {
                       size="sm"
                       className="h-7 text-xs text-rose-600"
                       disabled={uploadingSignature}
-                      onClick={() => void handleSignature(null)}
+                      onClick={async () => { if (await confirmDelete("tanda tangan perusahaan")) void handleSignature(null); }}
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-1" /> Hapus
                     </Button>
