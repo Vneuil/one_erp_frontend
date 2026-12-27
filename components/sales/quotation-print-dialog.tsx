@@ -18,6 +18,7 @@ import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
 import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { useAppStore } from "@/stores/app-store";
 import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
+import { PaperPreview } from "@/components/shared/paper-preview";
 
 export interface PrintableQuotation {
   id: string;
@@ -167,7 +168,7 @@ export function QuotationPrintDialog({
 
       {/* Customer Box (Messrs) & Metadata */}
       <div className="flex items-start justify-between mt-6">
-        <div className="w-[300px] sm:w-[340px]">
+        <div className="w-[340px]">
           <span className="text-[11px] font-medium text-black block mb-1">
             Messrs :
           </span>
@@ -210,10 +211,10 @@ export function QuotationPrintDialog({
 
       {/* Document Title */}
       <div className="text-center my-6">
-        <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
+        <h1 className="text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
           QUOTATION
         </h1>
-        <h2 className="text-sm sm:text-base font-bold text-black mt-1">
+        <h2 className="text-base font-bold text-black mt-1">
           {quotation.quotationNumber}
         </h2>
       </div>
@@ -343,8 +344,8 @@ export function QuotationPrintDialog({
     >
 
         {/* Top Control Bar (Hidden on print) */}
-        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur print:hidden">
-          <div className="flex items-center gap-2">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 pl-4 pr-14 sm:px-6 py-3 backdrop-blur print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
               <Printer className="h-4 w-4 text-emerald-600" />
               Preview Quotation:{" "}
@@ -404,7 +405,7 @@ export function QuotationPrintDialog({
               variant="ghost"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-xs text-slate-500 hover:text-slate-800"
+              className="hidden sm:inline-flex text-xs text-slate-500 hover:text-slate-800"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -473,15 +474,17 @@ export function QuotationPrintDialog({
         )}
 
         {/* Paper Container - Matches exact A4 standard layout of official PDF */}
-        <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70 print:p-0 print:bg-white">
-          <div
-            ref={printDocRef}
-            id="quotation-print-document"
-            className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
-            style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
-          >
-            {documentContent}
-          </div>
+        <div className="p-3 sm:p-8 bg-slate-200/70 print:p-0 print:bg-white">
+          <PaperPreview>
+            <div
+              ref={printDocRef}
+              id="quotation-print-document"
+              className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
+              style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+            >
+              {documentContent}
+            </div>
+          </PaperPreview>
         </div>
     </GlobalModal>
     <PrintPortal open={open} padding="12mm 18mm">

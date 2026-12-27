@@ -15,6 +15,7 @@ import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
 import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { CompanyLetterhead } from "@/components/sales/print/company-letterhead";
+import { PaperPreview } from "@/components/shared/paper-preview";
 
 interface PoPrintDialogProps {
   open: boolean;
@@ -116,7 +117,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
 
       {/* Vendor / Supplier Box & Metadata */}
       <div className="flex items-start justify-between mt-6">
-        <div className="w-[280px] sm:w-[320px]">
+        <div className="w-[320px]">
           <span className="text-[11px] font-medium text-black block mb-1">
             Messrs :
           </span>
@@ -157,10 +158,10 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
 
       {/* Document Title */}
       <div className="text-center my-6">
-        <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
+        <h1 className="text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
           PURCHASE ORDER
         </h1>
-        <h2 className="text-sm sm:text-base font-bold text-black mt-1">
+        <h2 className="text-base font-bold text-black mt-1">
           {po.orderNo}
         </h2>
       </div>
@@ -348,8 +349,8 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
     >
 
         {/* Top Control Bar (Hidden on print) */}
-        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur print:hidden">
-          <div className="flex items-center gap-2">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 pl-4 pr-14 sm:px-6 py-3 backdrop-blur print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
               <Printer className="h-4 w-4 text-brand-primary" />
               Preview Cetak Dokumen: <span className="font-mono text-brand-primary">{po.orderNo}</span>
@@ -380,7 +381,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-xs"
+              className="hidden sm:inline-flex text-xs"
             >
               <X className="h-3.5 w-3.5 mr-1" /> Tutup
             </Button>
@@ -388,15 +389,17 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
         </div>
 
         {/* Paper Container - Matches exact A4 standard layout of existing PO */}
-        <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70 print:p-0 print:bg-white">
-          <div
-            ref={printDocRef}
-            id="po-print-document"
-            className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
-            style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
-          >
-            {documentContent}
-          </div>
+        <div className="p-3 sm:p-8 bg-slate-200/70 print:p-0 print:bg-white">
+          <PaperPreview>
+            <div
+              ref={printDocRef}
+              id="po-print-document"
+              className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-12 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0 flex flex-col justify-between"
+              style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+            >
+              {documentContent}
+            </div>
+          </PaperPreview>
         </div>
     </GlobalModal>
     <PrintPortal open={open} padding="12mm 18mm">

@@ -14,6 +14,7 @@ import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { useAppStore } from "@/stores/app-store";
 import { ProformaInvoicePrintView } from "./proforma-invoice-print-view";
 import { CommercialInvoicePrintView } from "./commercial-invoice-print-view";
+import { PaperPreview } from "@/components/shared/paper-preview";
 
 interface TradeInvoicePrintDialogProps {
   open: boolean;
@@ -129,9 +130,9 @@ export function TradeInvoicePrintDialog({
       contentClassName="p-0 border-none bg-slate-100"
     >
       {/* Top Control Bar */}
-      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur print:hidden">
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 pl-4 pr-14 sm:px-6 py-3 backdrop-blur print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
               <Printer className="h-4 w-4 text-brand-primary" />
               Preview {docLabel}:{" "}
@@ -184,7 +185,7 @@ export function TradeInvoicePrintDialog({
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-xs"
+              className="hidden sm:inline-flex text-xs"
             >
               <X className="h-3.5 w-3.5 mr-1" /> Tutup
             </Button>
@@ -236,15 +237,17 @@ export function TradeInvoicePrintDialog({
       </div>
 
       {/* Paper Preview */}
-      <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70 print:p-0 print:bg-white">
-        <div
-          ref={printDocRef}
-          id="trade-invoice-print-document"
-          className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-8 sm:p-10 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0"
-          style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
-        >
-          {documentContent}
-        </div>
+      <div className="p-3 sm:p-8 bg-slate-200/70 print:p-0 print:bg-white">
+        <PaperPreview>
+          <div
+            ref={printDocRef}
+            id="trade-invoice-print-document"
+            className="w-full max-w-[210mm] min-h-[297mm] bg-white text-black p-10 shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-0 print:m-0"
+            style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+          >
+            {documentContent}
+          </div>
+        </PaperPreview>
       </div>
     </GlobalModal>
     <PrintPortal open={open} padding="10mm 14mm">

@@ -11,6 +11,7 @@ import {
   GlobalModalTitle,
   GlobalModalFooter,
 } from "@/components/shared/global-modal";
+import { PaperPreview } from "@/components/shared/paper-preview";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { PurchaseRequestItem, procurementApi, PurchaseRequestLineInput } from "@/lib/api/procurement";
@@ -2249,177 +2250,179 @@ export default function PurchaseRequestsPage() {
           <>
 
             {/* Document Preview Sheet (Simulates A4 Paper) */}
-            <div className="bg-slate-100/80 p-3 sm:p-6 rounded-xl border border-slate-200 overflow-x-auto flex justify-center">
-              <div
-                id="pr-printable-document"
-                className="bg-white text-slate-900 shadow-md border border-slate-300 rounded-sm p-6 sm:p-10 w-full max-w-[210mm] text-xs space-y-5"
-              >
-                {/* Header / Kop */}
-                <div className="header border-b-2 border-slate-900 pb-3 flex justify-between items-start">
-                  <div>
-                    <h2 className="company-name text-lg font-black tracking-wider uppercase text-slate-950">
-                      {currentCompany?.name || ""}
-                    </h2>
-                    <p className="company-sub text-[11px] text-slate-500 font-medium">
-                      One ERP Requisition & Procurement System • Dokumen Resmi
-                    </p>
-                  </div>
-                  <div className="doc-title text-right">
-                    <h1 className="text-base font-black uppercase tracking-wide text-slate-900">PURCHASE REQUEST</h1>
-                    <div className="doc-badge inline-block text-[10px] font-bold px-2 py-0.5 rounded border border-slate-400 mt-1 uppercase">
-                      {formatStatusLabel(selectedPr.status)}
+            <div className="bg-slate-100/80 p-3 sm:p-6 rounded-xl border border-slate-200">
+              <PaperPreview>
+                <div
+                  id="pr-printable-document"
+                  className="bg-white text-slate-900 shadow-md border border-slate-300 rounded-sm p-10 w-full max-w-[210mm] text-xs space-y-5"
+                >
+                  {/* Header / Kop */}
+                  <div className="header border-b-2 border-slate-900 pb-3 flex justify-between items-start">
+                    <div>
+                      <h2 className="company-name text-lg font-black tracking-wider uppercase text-slate-950">
+                        {currentCompany?.name || ""}
+                      </h2>
+                      <p className="company-sub text-[11px] text-slate-500 font-medium">
+                        One ERP Requisition & Procurement System • Dokumen Resmi
+                      </p>
+                    </div>
+                    <div className="doc-title text-right">
+                      <h1 className="text-base font-black uppercase tracking-wide text-slate-900">PURCHASE REQUEST</h1>
+                      <div className="doc-badge inline-block text-[10px] font-bold px-2 py-0.5 rounded border border-slate-400 mt-1 uppercase">
+                        {formatStatusLabel(selectedPr.status)}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Metadata Grid */}
-                <div className="meta-grid grid grid-cols-2 gap-x-6 gap-y-2 bg-slate-50 border border-slate-200 rounded p-3 text-[11px]">
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">No. Dokumen:</span>
-                    <span className="meta-val font-bold text-slate-900 font-mono">{selectedPr.prNumber}</span>
+                  {/* Metadata Grid */}
+                  <div className="meta-grid grid grid-cols-2 gap-x-6 gap-y-2 bg-slate-50 border border-slate-200 rounded p-3 text-[11px]">
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">No. Dokumen:</span>
+                      <span className="meta-val font-bold text-slate-900 font-mono">{selectedPr.prNumber}</span>
+                    </div>
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">Tanggal Pengajuan:</span>
+                      <span className="meta-val font-semibold text-slate-900">{selectedPr.requestDate}</span>
+                    </div>
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">Vendor:</span>
+                      <span className="meta-val font-semibold text-slate-900">{selectedPr.supplierName || "-"}</span>
+                    </div>
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">Departemen:</span>
+                      <span className="meta-val font-semibold text-slate-900">{selectedPr.department}</span>
+                    </div>
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">Target Kebutuhan:</span>
+                      <span className="meta-val font-semibold text-slate-900">{selectedPr.requiredDate}</span>
+                    </div>
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">Diajukan Oleh:</span>
+                      <span className="meta-val font-semibold text-slate-900">{selectedPr.requestedBy}</span>
+                    </div>
+                    <div className="meta-row flex">
+                      <span className="meta-label w-36 text-slate-500 font-medium">Kategori Pengadaan:</span>
+                      <span className="meta-val font-semibold text-slate-900 capitalize">{selectedPr.category || "Inventory"}</span>
+                    </div>
                   </div>
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">Tanggal Pengajuan:</span>
-                    <span className="meta-val font-semibold text-slate-900">{selectedPr.requestDate}</span>
-                  </div>
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">Vendor:</span>
-                    <span className="meta-val font-semibold text-slate-900">{selectedPr.supplierName || "-"}</span>
-                  </div>
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">Departemen:</span>
-                    <span className="meta-val font-semibold text-slate-900">{selectedPr.department}</span>
-                  </div>
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">Target Kebutuhan:</span>
-                    <span className="meta-val font-semibold text-slate-900">{selectedPr.requiredDate}</span>
-                  </div>
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">Diajukan Oleh:</span>
-                    <span className="meta-val font-semibold text-slate-900">{selectedPr.requestedBy}</span>
-                  </div>
-                  <div className="meta-row flex">
-                    <span className="meta-label w-36 text-slate-500 font-medium">Kategori Pengadaan:</span>
-                    <span className="meta-val font-semibold text-slate-900 capitalize">{selectedPr.category || "Inventory"}</span>
-                  </div>
-                </div>
 
-                {/* Items Table */}
-                <table className="w-full border-collapse border border-slate-300 text-[11px]">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-700">
-                      <th className="border border-slate-300 py-2 px-2.5 text-center w-10 font-bold">No</th>
-                      <th className="border border-slate-300 py-2 px-2.5 text-left font-bold">Kode / SKU</th>
-                      <th className="border border-slate-300 py-2 px-2.5 text-left font-bold">Deskripsi Barang</th>
-                      <th className="border border-slate-300 py-2 px-2.5 text-center w-16 font-bold">Qty</th>
-                      <th className="border border-slate-300 py-2 px-2.5 text-center w-16 font-bold">Satuan</th>
-                      {pricesAllowed && (
-                        <>
-                          <th className="border border-slate-300 py-2 px-2.5 text-right w-28 font-bold">Harga Satuan (Est.)</th>
-                          <th className="border border-slate-300 py-2 px-2.5 text-right w-28 font-bold">Subtotal (Est.)</th>
-                        </>
+                  {/* Items Table */}
+                  <table className="w-full border-collapse border border-slate-300 text-[11px]">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-700">
+                        <th className="border border-slate-300 py-2 px-2.5 text-center w-10 font-bold">No</th>
+                        <th className="border border-slate-300 py-2 px-2.5 text-left font-bold">Kode / SKU</th>
+                        <th className="border border-slate-300 py-2 px-2.5 text-left font-bold">Deskripsi Barang</th>
+                        <th className="border border-slate-300 py-2 px-2.5 text-center w-16 font-bold">Qty</th>
+                        <th className="border border-slate-300 py-2 px-2.5 text-center w-16 font-bold">Satuan</th>
+                        {pricesAllowed && (
+                          <>
+                            <th className="border border-slate-300 py-2 px-2.5 text-right w-28 font-bold">Harga Satuan (Est.)</th>
+                            <th className="border border-slate-300 py-2 px-2.5 text-right w-28 font-bold">Subtotal (Est.)</th>
+                          </>
+                        )}
+                        <th className="border border-slate-300 py-2 px-2.5 text-left font-bold">Catatan</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedPr.lines && selectedPr.lines.length > 0 ? (
+                        selectedPr.lines.map((l, idx) => {
+                          const product = productMap.get(l.productId);
+                          const unitPrice = linePrice(l, product);
+                          const subtotal = l.quantity * unitPrice;
+                          return (
+                            <tr key={idx} className="border-b border-slate-200">
+                              <td className="border border-slate-300 py-2 px-2.5 text-center text-slate-500">{idx + 1}</td>
+                              <td className="border border-slate-300 py-2 px-2.5 font-mono text-[10px] text-slate-600">
+                                {product?.sku || "—"}
+                              </td>
+                              <td className="border border-slate-300 py-2 px-2.5 font-medium text-slate-900">
+                                {product?.name || l.productId}
+                              </td>
+                              <td className="border border-slate-300 py-2 px-2.5 text-center font-bold text-slate-900">
+                                {l.quantity.toLocaleString("id-ID")}
+                              </td>
+                              <td className="border border-slate-300 py-2 px-2.5 text-center text-slate-700 font-medium">
+                                {lineUnitName(l, product) || "Unit"}
+                              </td>
+                              {pricesAllowed && (
+                                <>
+                                  <td className="border border-slate-300 py-2 px-2.5 text-right text-slate-600">
+                                    Rp {unitPrice.toLocaleString("id-ID")}
+                                  </td>
+                                  <td className="border border-slate-300 py-2 px-2.5 text-right font-bold text-slate-900">
+                                    Rp {subtotal.toLocaleString("id-ID")}
+                                  </td>
+                                </>
+                              )}
+                              <td className="border border-slate-300 py-2 px-2.5 text-slate-600 text-[10.5px]">
+                                {l.notes || "—"}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={pricesAllowed ? 8 : 6} className="py-4 text-center text-slate-400">
+                            {selectedPr.itemCount} items
+                          </td>
+                        </tr>
                       )}
-                      <th className="border border-slate-300 py-2 px-2.5 text-left font-bold">Catatan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedPr.lines && selectedPr.lines.length > 0 ? (
-                      selectedPr.lines.map((l, idx) => {
-                        const product = productMap.get(l.productId);
-                        const unitPrice = linePrice(l, product);
-                        const subtotal = l.quantity * unitPrice;
-                        return (
-                          <tr key={idx} className="border-b border-slate-200">
-                            <td className="border border-slate-300 py-2 px-2.5 text-center text-slate-500">{idx + 1}</td>
-                            <td className="border border-slate-300 py-2 px-2.5 font-mono text-[10px] text-slate-600">
-                              {product?.sku || "—"}
-                            </td>
-                            <td className="border border-slate-300 py-2 px-2.5 font-medium text-slate-900">
-                              {product?.name || l.productId}
-                            </td>
-                            <td className="border border-slate-300 py-2 px-2.5 text-center font-bold text-slate-900">
-                              {l.quantity.toLocaleString("id-ID")}
-                            </td>
-                            <td className="border border-slate-300 py-2 px-2.5 text-center text-slate-700 font-medium">
-                              {lineUnitName(l, product) || "Unit"}
-                            </td>
-                            {pricesAllowed && (
-                              <>
-                                <td className="border border-slate-300 py-2 px-2.5 text-right text-slate-600">
-                                  Rp {unitPrice.toLocaleString("id-ID")}
-                                </td>
-                                <td className="border border-slate-300 py-2 px-2.5 text-right font-bold text-slate-900">
-                                  Rp {subtotal.toLocaleString("id-ID")}
-                                </td>
-                              </>
-                            )}
-                            <td className="border border-slate-300 py-2 px-2.5 text-slate-600 text-[10.5px]">
-                              {l.notes || "—"}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={pricesAllowed ? 8 : 6} className="py-4 text-center text-slate-400">
-                          {selectedPr.itemCount} items
-                        </td>
-                      </tr>
+                    </tbody>
+                    {pricesAllowed && selectedPr.lines && selectedPr.lines.length > 0 && (
+                      <tfoot>
+                        <tr className="total-row bg-slate-50 font-bold border-t-2 border-slate-400">
+                          <td colSpan={6} className="border border-slate-300 py-2.5 px-3 text-right text-slate-700">
+                            Total Estimasi Nilai PR:
+                          </td>
+                          <td className="border border-slate-300 py-2.5 px-3 text-right text-slate-950 font-bold">
+                            Rp {selectedPrTotalNominal.toLocaleString("id-ID")}
+                          </td>
+                          <td className="border border-slate-300"></td>
+                        </tr>
+                      </tfoot>
                     )}
-                  </tbody>
-                  {pricesAllowed && selectedPr.lines && selectedPr.lines.length > 0 && (
-                    <tfoot>
-                      <tr className="total-row bg-slate-50 font-bold border-t-2 border-slate-400">
-                        <td colSpan={6} className="border border-slate-300 py-2.5 px-3 text-right text-slate-700">
-                          Total Estimasi Nilai PR:
-                        </td>
-                        <td className="border border-slate-300 py-2.5 px-3 text-right text-slate-950 font-bold">
-                          Rp {selectedPrTotalNominal.toLocaleString("id-ID")}
-                        </td>
-                        <td className="border border-slate-300"></td>
-                      </tr>
-                    </tfoot>
-                  )}
-                </table>
+                  </table>
 
-                {/* Signatures / Persetujuan */}
-                <div className="signatures grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 pt-4">
-                  <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
-                    <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Diajukan Oleh</span>
-                    <div className="space-y-0.5">
-                      <span className="sig-name block font-bold text-slate-900 text-xs border-t border-slate-400 pt-1">
-                        {selectedPr.requestedBy || "Pemohon"}
-                      </span>
-                      <span className="text-[9px] text-slate-500 block">Tgl: {selectedPr.requestDate}</span>
+                  {/* Signatures / Persetujuan */}
+                  <div className="signatures grid grid-cols-1 grid-cols-3 print:grid-cols-3 gap-4 pt-4">
+                    <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
+                      <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Diajukan Oleh</span>
+                      <div className="space-y-0.5">
+                        <span className="sig-name block font-bold text-slate-900 text-xs border-t border-slate-400 pt-1">
+                          {selectedPr.requestedBy || "Pemohon"}
+                        </span>
+                        <span className="text-[9px] text-slate-500 block">Tgl: {selectedPr.requestDate}</span>
+                      </div>
+                    </div>
+
+                    <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
+                      <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Diperiksa Supervisor</span>
+                      <div className="space-y-0.5">
+                        <span className="sig-name block font-bold text-slate-900 text-xs border-t border-slate-400 pt-1">
+                          {selectedPr.supervisorApprovedBy || "(Belum Disetujui)"}
+                        </span>
+                        <span className="text-[9px] text-slate-500 block">Supervisor Dept.</span>
+                      </div>
+                    </div>
+
+                    <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
+                      <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Disetujui Owner / Management</span>
+                      <div className="space-y-0.5">
+                        <span className="sig-name block font-bold text-slate-900 text-xs border-t border-slate-400 pt-1">
+                          {selectedPr.ownerApprovedBy || "(Belum Disetujui)"}
+                        </span>
+                        <span className="text-[9px] text-slate-500 block">General Manager / Owner</span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
-                    <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Diperiksa Supervisor</span>
-                    <div className="space-y-0.5">
-                      <span className="sig-name block font-bold text-slate-900 text-xs border-t border-slate-400 pt-1">
-                        {selectedPr.supervisorApprovedBy || "(Belum Disetujui)"}
-                      </span>
-                      <span className="text-[9px] text-slate-500 block">Supervisor Dept.</span>
-                    </div>
-                  </div>
-
-                  <div className="sig-box border border-slate-300 rounded p-2.5 text-center h-28 flex flex-col justify-between">
-                    <span className="sig-title text-[10px] font-bold text-slate-600 uppercase">Disetujui Owner / Management</span>
-                    <div className="space-y-0.5">
-                      <span className="sig-name block font-bold text-slate-900 text-xs border-t border-slate-400 pt-1">
-                        {selectedPr.ownerApprovedBy || "(Belum Disetujui)"}
-                      </span>
-                      <span className="text-[9px] text-slate-500 block">General Manager / Owner</span>
-                    </div>
+                  {/* Footer Note */}
+                  <div className="footer-note border-t border-slate-200 pt-2 text-[9px] text-slate-400 text-center">
+                    Dokumen ini dicetak otomatis dari sistem One ERP pada {new Date().toLocaleDateString("id-ID", { dateStyle: "full" })}. Dokumen sah tanpa cap basah jika telah disetujui secara digital.
                   </div>
                 </div>
-
-                {/* Footer Note */}
-                <div className="footer-note border-t border-slate-200 pt-2 text-[9px] text-slate-400 text-center">
-                  Dokumen ini dicetak otomatis dari sistem One ERP pada {new Date().toLocaleDateString("id-ID", { dateStyle: "full" })}. Dokumen sah tanpa cap basah jika telah disetujui secara digital.
-                </div>
-              </div>
+              </PaperPreview>
             </div>
           </>
         )}

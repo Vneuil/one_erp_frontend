@@ -4,6 +4,7 @@ import * as React from "react";
 import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PaperPreview } from "@/components/shared/paper-preview";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { PrintPortal } from "@/components/shared/print-portal";
 import { printElementViaIframe } from "@/lib/utils/print-document";
@@ -114,7 +115,7 @@ export function SuratJalanPrintDialog({ delivery, productMap, onClose }: SuratJa
         description="Pratinjau cetak dokumen Surat Jalan"
         contentClassName="p-0 border-none bg-slate-100"
       >
-        <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur print:hidden space-y-3 text-xs">
+        <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 pl-4 pr-14 sm:px-6 py-3 backdrop-blur print:hidden space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-foreground text-sm">
               Surat Jalan <span className="font-mono text-brand-primary">{delivery.deliveryNumber}</span>
@@ -149,7 +150,7 @@ export function SuratJalanPrintDialog({ delivery, productMap, onClose }: SuratJa
               >
                 <Printer className="h-3.5 w-3.5" /> Cetak / PDF
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs">
+              <Button type="button" variant="outline" size="sm" onClick={onClose} className="hidden sm:inline-flex text-xs">
                 <X className="h-3.5 w-3.5 mr-1" /> Tutup
               </Button>
             </div>
@@ -161,14 +162,16 @@ export function SuratJalanPrintDialog({ delivery, productMap, onClose }: SuratJa
           </div>
         </div>
 
-        <div className="p-4 sm:p-8 flex justify-center bg-slate-200/70">
-          <div ref={printDocRef} className="w-full max-w-[210mm] bg-white text-black shadow-xl border border-slate-300">
-            {loading ? (
-              <div className="py-20 text-center text-xs text-slate-500">Memuat dokumen...</div>
-            ) : (
-              documentContent
-            )}
-          </div>
+        <div className="p-3 sm:p-8 bg-slate-200/70">
+          <PaperPreview>
+            <div ref={printDocRef} className="w-full max-w-[210mm] bg-white text-black shadow-xl border border-slate-300">
+              {loading ? (
+                <div className="py-20 text-center text-xs text-slate-500">Memuat dokumen...</div>
+              ) : (
+                documentContent
+              )}
+            </div>
+          </PaperPreview>
         </div>
       </GlobalModal>
       <PrintPortal open={!loading} padding="0">
