@@ -6,6 +6,7 @@ import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { assetsApi, AssetItem } from "@/lib/api/assets";
 import { hrmApi, EmployeeItem } from "@/lib/api/hrm";
+import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { qcApi, IncomingCheckItem } from "@/lib/api/qc";
 
 const CUSTOM = "__custom__";
@@ -114,6 +115,22 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return p;
 }
 
+/** The API returns at most 100 rows per request, so read every page. */
+async function allPages<T>(load: (page: number) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const rows = await load(page);
+    out.push(...rows);
+    if (rows.length < 100) break;
+  }
+  return out;
+}
+
+const loadProducts = () => allPages<ProductItem>((page) => productsApi.list({ page, perPage: 100 }).then((r) => r.data || []));
+const loadEmployees = () => allPages<EmployeeItem>((page) => hrmApi.listEmployees({ page, perPage: 100 }).then((r) => r.data || []));
+
+const loadAssets = () => allPages<AssetItem>((page) => assetsApi.listAssets({ page, perPage: 100 }).then((r) => r.data || []));
+
 function useLoaded<T>(key: string, load: () => Promise<T[]>): { items: T[]; loading: boolean } {
   const [items, setItems] = React.useState<T[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -168,21 +185,25 @@ interface ProductSelectProps extends Omit<MasterSelectProps, "options" | "onChan
   onChange: (name: string, product?: ProductItem) => void;
   /** Optional filter on the product category label, e.g. /kemas|packaging/i. */
   categoryFilter?: RegExp;
+  /** Narrow the list to the products a process actually handles. */
+  match?: (p: ProductItem) => boolean;
 }
 
-export function ProductSelect({ onChange, categoryFilter, ...rest }: ProductSelectProps) {
-  const { items, loading } = useLoaded<ProductItem>("products", () =>
-    productsApi.list({ perPage: 100 }).then((r) => r.data || [])
-  );
-  const options = React.useMemo(
-    () =>
-      items
-        .filter(isProductActive)
-        .filter((p) => !categoryFilter || categoryFilter.test(p.category || ""))
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map<PickerOption>((p) => ({ value: p.name, label: p.name, hint: p.sku, data: p })),
-    [items, categoryFilter]
-  );
+/** Products that go through sieving: sugar lines only, never packaging or supplies. */
+export function isSievingProduct(p: ProductItem) {
+  return /gula|sugar|brontol/i.test(`${p.name} ${p.category}`) && !/kemas|packaging|karung|plastik|label|stiker|sticker|box|karton/i.test(`${p.name} ${p.category}`);
+}
+
+export function ProductSelect({ onChange, categoryFilter, match, ...rest }: ProductSelectProps) {
+  const { items, loading } = useLoaded<ProductItem>("products", loadProducts);
+  const options = React.useMemo(() => {
+    const active = items.filter(isProductActive).filter((p) => !categoryFilter || categoryFilter.test(p.category || ""));
+    const matched = match ? active.filter(match) : active;
+    // If the rule hides everything, show the whole list so the user is never stuck.
+    return (matched.length ? matched : active)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map<PickerOption>((p) => ({ value: p.name, label: p.name, hint: p.sku, data: p }));
+  }, [items, categoryFilter, match]);
   return (
     <MasterSelect
       {...rest}
@@ -200,6 +221,8 @@ interface MachineSelectProps extends Omit<MasterSelectProps, "options" | "onChan
   onChange: (name: string, asset?: AssetItem) => void;
   /** Case-insensitive text matched against asset name / code, e.g. "ayak", "jahit". */
   nameFilter?: RegExp;
+  /** Store only the asset name (for records that keep the code in its own field). */
+  byName?: boolean;
 }
 
 /**
@@ -210,10 +233,8 @@ export function machineLabel(a: AssetItem) {
   return `${a.assetCode} · ${a.name}`;
 }
 
-export function MachineSelect({ onChange, nameFilter, ...rest }: MachineSelectProps) {
-  const { items: loaded, loading } = useLoaded<AssetItem>("assets", () =>
-    assetsApi.listAssets({ perPage: 500 }).then((r) => r.data || [])
-  );
+export function MachineSelect({ onChange, nameFilter, byName, ...rest }: MachineSelectProps) {
+  const { items: loaded, loading } = useLoaded<AssetItem>("assets", loadAssets);
   // Machines registered from this picker, so they are selectable right away.
   const [added, setAdded] = React.useState<AssetItem[]>([]);
   const items = React.useMemo(() => [...loaded, ...added.filter((x) => !loaded.some((l) => l.id === x.id))], [loaded, added]);
@@ -232,7 +253,7 @@ export function MachineSelect({ onChange, nameFilter, ...rest }: MachineSelectPr
       if (asset) {
         cache.delete("assets");
         setAdded((prev) => [...prev, asset]);
-        onChange(machineLabel(asset), asset);
+        onChange(byName ? asset.name : machineLabel(asset), asset);
       }
       setNewName("");
       setAdding(false);
@@ -249,8 +270,8 @@ export function MachineSelect({ onChange, nameFilter, ...rest }: MachineSelectPr
     const list = filtered.length ? filtered : machinery;
     return list
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map<PickerOption>((a) => ({ value: machineLabel(a), label: a.name, hint: a.assetCode, data: a }));
-  }, [items, nameFilter]);
+      .map<PickerOption>((a) => ({ value: byName ? a.name : machineLabel(a), label: a.name, hint: a.assetCode, data: a }));
+  }, [items, nameFilter, byName]);
   return (
     <div className="space-y-1">
       <MasterSelect
@@ -296,20 +317,34 @@ export function MachineSelect({ onChange, nameFilter, ...rest }: MachineSelectPr
 // ── Operator / PIC (Master Karyawan) ─────────────────────────────────────────
 interface EmployeeSelectProps extends Omit<MasterSelectProps, "options" | "onChange" | "loading"> {
   onChange: (name: string, employee?: EmployeeItem) => void;
+  /** Every active employee. By default office departments are left out of production / QC forms. */
+  everyone?: boolean;
 }
 
-export function EmployeeSelect({ onChange, ...rest }: EmployeeSelectProps) {
-  const { items, loading } = useLoaded<EmployeeItem>("employees", () =>
-    hrmApi.listEmployees({ perPage: 100 }).then((r) => r.data || [])
-  );
-  const options = React.useMemo(
-    () =>
-      items
-        .filter((e) => !e.status || /active|aktif/i.test(e.status))
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map<PickerOption>((e) => ({ value: e.name, label: e.name, hint: e.department || e.nip, data: e })),
-    [items]
-  );
+/** Account roles, positions and departments that work on the floor or verify its records. */
+const OPERATIONAL = /\bqc\b|\bqa\b|quality|produksi|production|operator|gudang|warehouse|\bwms\b|maintenance|teknisi|\bmtc\b|ayak|oven|packing/i;
+/** Office work that never fills in or verifies a production / QC form. */
+const NON_OPERATIONAL = /keuangan|finance|akunt|account|ekspor|export|marketing|penjualan|sales|purchas|pembelian|pajak|\btax\b|legal|direktur|director|admin/i;
+/** The default account role, which says nothing about where someone works. */
+const GENERIC_ROLE = /^(employee|karyawan|staff)$/i;
+
+export function isOperationalEmployee(e: EmployeeItem) {
+  const roles = (e.rbacRoleNames?.length ? e.rbacRoleNames : e.rbacRoleName ? [e.rbacRoleName] : []).filter((r) => !GENERIC_ROLE.test(r));
+  const text = `${roles.join(" ")} ${e.role || ""} ${e.department || ""}`;
+  if (OPERATIONAL.test(text)) return true;
+  return !roles.length && !NON_OPERATIONAL.test(`${text} ${e.name}`);
+}
+
+export function EmployeeSelect({ onChange, everyone, ...rest }: EmployeeSelectProps) {
+  const { items, loading } = useLoaded<EmployeeItem>("employees", loadEmployees);
+  const options = React.useMemo(() => {
+    const active = items.filter((e) => !e.status || /^(active|aktif)$/i.test(e.status));
+    const operational = active.filter(isOperationalEmployee);
+    const list = everyone || !operational.length ? active : operational;
+    return [...list]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map<PickerOption>((e) => ({ value: e.name, label: e.name, hint: e.rbacRoleNames?.[0] || e.nip, data: e }));
+  }, [items, everyone]);
   return (
     <MasterSelect
       {...rest}
@@ -359,6 +394,165 @@ export function BatchSelect({ onChange, ...rest }: BatchSelectProps) {
         const c = o?.data as IncomingCheckItem | undefined;
         onChange(v, c ? { productName: c.productName, itemCode: c.itemCode } : undefined);
       }}
+    />
+  );
+}
+
+// ── Kode barang (Master Product) ─────────────────────────────────────────────
+export function ProductCodeSelect({ onChange, categoryFilter, ...rest }: ProductSelectProps) {
+  const { items, loading } = useLoaded<ProductItem>("products", loadProducts);
+  const options = React.useMemo(
+    () =>
+      items
+        .filter(isProductActive)
+        .filter((p) => !categoryFilter || categoryFilter.test(p.category || ""))
+        .sort((a, b) => a.sku.localeCompare(b.sku))
+        .map<PickerOption>((p) => ({ value: p.sku, label: p.sku, hint: p.name, data: p })),
+    [items, categoryFilter]
+  );
+  return (
+    <MasterSelect
+      {...rest}
+      options={options}
+      loading={loading}
+      placeholder={rest.placeholder || "-- Pilih Kode Barang (Master Product) --"}
+      onChange={(v, o) => onChange(v, o?.data as ProductItem | undefined)}
+    />
+  );
+}
+
+// ── Customer / Consignee (Master Pelanggan) ──────────────────────────────────
+interface CustomerSelectProps extends Omit<MasterSelectProps, "options" | "onChange" | "loading"> {
+  onChange: (name: string, customer?: CustomerItem) => void;
+}
+
+export function CustomerSelect({ onChange, ...rest }: CustomerSelectProps) {
+  const { items, loading } = useLoaded<CustomerItem>("customers", () =>
+    allPages<CustomerItem>((page) => customersApi.list({ page, perPage: 100 }).then((r) => r.data || []))
+  );
+  const options = React.useMemo(() => {
+    const byName = new Map<string, CustomerItem>();
+    items.forEach((c) => byName.set(c.name, c));
+    return [...byName.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map<PickerOption>((c) => ({ value: c.name, label: c.name, hint: c.code, data: c }));
+  }, [items]);
+  return (
+    <MasterSelect
+      {...rest}
+      options={options}
+      loading={loading}
+      placeholder={rest.placeholder || "-- Pilih Customer (Master Pelanggan) --"}
+      onChange={(v, o) => onChange(v, o?.data as CustomerItem | undefined)}
+    />
+  );
+}
+
+// ── Alat uji (Daftar Inventaris / Aset) ──────────────────────────────────────
+const TEST_TOOL = /alat|uji|ukur|meter|analy[sz]er|timbang|scale|refract|thermo|termo|detector|detektor|moisture|lab|mesh|x-?ray/i;
+
+export function TestToolSelect({ onChange, ...rest }: Omit<MasterSelectProps, "options" | "loading">) {
+  const { items, loading } = useLoaded<AssetItem>("assets", loadAssets);
+  const options = React.useMemo(() => {
+    const active = items.filter((a) => a.status !== "Disposed");
+    const tools = active.filter((a) => TEST_TOOL.test(`${a.name} ${a.category}`));
+    return [...(tools.length ? tools : active)]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map<PickerOption>((a) => ({ value: machineLabel(a), label: a.name, hint: a.assetCode, data: a }));
+  }, [items]);
+  return (
+    <MasterSelect
+      {...rest}
+      onChange={onChange}
+      options={options}
+      loading={loading}
+      placeholder={rest.placeholder || "-- Pilih Alat Uji (Daftar Inventaris) --"}
+      emptyHint="Belum ada alat di Daftar Inventaris. Pilih 'Lainnya' untuk mengetik."
+    />
+  );
+}
+
+/** Unique, sorted, non-empty values: turns past entries into dropdown choices. */
+export function distinctValues(...lists: (string | undefined | null)[][]): string[] {
+  const seen = new Map<string, string>();
+  lists.flat().forEach((v) => {
+    const t = (v || "").trim();
+    if (t && !seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t);
+  });
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+}
+
+// ── Bagian / Departemen (dari Master Karyawan) ───────────────────────────────
+const DEPARTMENTS = ["Produksi", "QC", "QA", "Gudang", "Maintenance", "Purchasing", "Marketing / Ekspor", "Finance & Accounting", "HR & GA", "Management"] as const;
+
+export function DepartmentSelect({ extra = [], ...rest }: Omit<MasterSelectProps, "options" | "loading"> & { extra?: readonly string[] }) {
+  const { items, loading } = useLoaded<EmployeeItem>("employees", loadEmployees);
+  const extraKey = extra.join("|");
+  const options = React.useMemo(
+    () =>
+      distinctValues([...DEPARTMENTS], items.map((e) => e.department).filter((d) => !/^general$/i.test(d || "")), extraKey.split("|")).map<PickerOption>(
+        (v) => ({ value: v, label: v })
+      ),
+    [items, extraKey]
+  );
+  return <MasterSelect {...rest} options={options} loading={loading} placeholder={rest.placeholder || "-- Pilih Bagian --"} />;
+}
+
+// ── Lokasi (ruang standar + lokasi di Daftar Inventaris) ─────────────────────
+export const PLANT_ROOMS = [
+  "R. Ayak Mentah",
+  "R. Oven",
+  "R. Ayak Kering",
+  "R. Packing",
+  "R. Gula Cair",
+  "R. VCO",
+  "Gudang Bahan Baku",
+  "Gudang Barang Jadi",
+  "Gudang Kemasan",
+  "Laboratorium",
+  "Kantor",
+] as const;
+
+export function LocationSelect({ extra = [], ...rest }: Omit<MasterSelectProps, "options" | "loading"> & { extra?: readonly string[] }) {
+  const { items, loading } = useLoaded<AssetItem>("assets", loadAssets);
+  const extraKey = extra.join("|");
+  const options = React.useMemo(
+    () => distinctValues([...PLANT_ROOMS], items.map((a) => a.location), extraKey.split("|")).map<PickerOption>((v) => ({ value: v, label: v })),
+    [items, extraKey]
+  );
+  return <MasterSelect {...rest} options={options} loading={loading} placeholder={rest.placeholder || "-- Pilih Lokasi --"} />;
+}
+
+// ── Ukuran mesh ──────────────────────────────────────────────────────────────
+export const MESH_SIZES = [8, 10, 12, 14, 16, 18, 20, 30, 40, 60, 80, 100, 120, 150, 200].map((n) => `Mesh ${n}`);
+
+export function MeshSelect(props: Omit<MasterSelectProps, "options" | "loading">) {
+  return <ListSelect {...props} values={MESH_SIZES} placeholder={props.placeholder || "-- Pilih Ukuran Mesh --"} />;
+}
+
+// ── Nomor lot / batch yang sudah pernah dicatat ──────────────────────────────
+export function LotSelect({ onChange, ...rest }: Omit<MasterSelectProps, "options" | "loading">) {
+  const { items, loading } = useLoaded<PickerOption>("recorded-lots", async () => {
+    // Each source is optional: a user without access to one still gets the others.
+    const sources = await Promise.all(
+      [qcApi.listIncomingChecks(), qcApi.listFinishedGoodsLogs(), qcApi.listSievingLogs()].map((p) =>
+        p.then((r) => (r.data || []) as { batchNo?: string; productName?: string }[]).catch(() => [])
+      )
+    );
+    const seen = new Map<string, PickerOption>();
+    sources.flat().forEach((row) => {
+      const b = (row.batchNo || "").trim().toUpperCase();
+      if (b && !seen.has(b)) seen.set(b, { value: b, label: b, hint: row.productName });
+    });
+    return [...seen.values()].sort((a, b) => b.value.localeCompare(a.value));
+  });
+  return (
+    <MasterSelect
+      {...rest}
+      onChange={onChange}
+      options={items}
+      loading={loading}
+      placeholder={rest.placeholder || "-- Pilih Lot / Batch yang sudah tercatat --"}
     />
   );
 }

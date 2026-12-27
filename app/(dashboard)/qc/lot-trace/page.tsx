@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Search, Download, Printer, ArrowLeftRight, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LotSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -133,7 +134,7 @@ export default function LotTracePage() {
       </PageHeader>
 
       <form onSubmit={search} className="flex flex-wrap gap-2 items-center max-w-2xl">
-        <Input value={lot} onChange={(e) => setLot(e.target.value.toUpperCase())} placeholder="LOT-261112-0037-01 / BATCH-FG-01" className="font-mono flex-1 min-w-[220px]" />
+        <div className="flex-1 min-w-[260px]"><LotSelect value={lot} onChange={(v) => setLot(v.toUpperCase())} /></div>
         <select
           value={direction}
           onChange={(e) => setDirection(e.target.value as "both" | "backward" | "forward")}

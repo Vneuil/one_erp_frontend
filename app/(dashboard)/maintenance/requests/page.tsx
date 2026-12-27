@@ -5,6 +5,7 @@ import { Plus, Printer, Pencil, Trash2, Inbox, Hammer, ClipboardCheck } from "lu
 import { PageHeader } from "@/components/shared/page-header";
 import { GlobalModal, GlobalModalFooter, useAlert, useConfirm } from "@/components/shared/global-modal";
 import { Button } from "@/components/ui/button";
+import { MachineSelect, LocationSelect, DepartmentSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAppStore } from "@/stores/app-store";
@@ -42,10 +43,10 @@ const AREA = "w-full text-xs border rounded-md px-2 py-1.5 bg-background";
 
 function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <label className={wide ? "col-span-full block" : "block"}>
+    <div className={wide ? "col-span-full block" : "block"}>
       <span className="font-semibold block mb-1">{label}</span>
       {children}
-    </label>
+    </div>
   );
 }
 
@@ -301,10 +302,10 @@ export default function MaintenanceRequestsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs py-2">
           {dialog?.step === "request" && (
             <>
-              <Field label="Nama Mesin Proses Produksi"><Input value={dialog.form.machineName} onChange={(e) => set({ machineName: e.target.value })} placeholder="Misal: Mesh 16" className="h-8 text-xs" /></Field>
-              <Field label="Lokasi"><Input value={dialog.form.location} onChange={(e) => set({ location: e.target.value })} placeholder="Misal: Ayak Mentah" className="h-8 text-xs" /></Field>
+              <Field label="Nama Mesin Proses Produksi"><MachineSelect byName value={dialog.form.machineName} onChange={(v, a) => set(a ? { machineName: v, machineNo: a.assetCode, ...(a.location ? { location: a.location } : {}) } : { machineName: v })} /></Field>
+              <Field label="Lokasi"><LocationSelect value={dialog.form.location} onChange={(v) => set({ location: v })} /></Field>
               <Field label="No. Mesin"><Input value={dialog.form.machineNo} onChange={(e) => set({ machineNo: e.target.value })} className="h-8 text-xs" /></Field>
-              <Field label="Diajukan oleh Bagian"><Input value={dialog.form.department} onChange={(e) => set({ department: e.target.value })} className="h-8 text-xs" /></Field>
+              <Field label="Diajukan oleh Bagian"><DepartmentSelect extra={["Produksi", "QC", "Gudang", "Maintenance"]} value={dialog.form.department} onChange={(v) => set({ department: v })} /></Field>
               <Field label="Jenis Perbaikan">
                 <select value={dialog.form.repairType} onChange={(e) => set({ repairType: e.target.value })} className={SELECT}>
                   <option value="breakdown">Breakdown (kerusakan)</option>

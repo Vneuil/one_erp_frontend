@@ -41,7 +41,7 @@ const CONTRACT_STATUS_LABELS: Record<string, string> = {
   PROBATION_3M: "Probation 3 Bulan",
   CONTRACT_1Y: "Kontrak 1 Tahun",
   PERMANENT: "Karyawan Tetap",
-  FREELANCE: "Freelance Produksi",
+  FREELANCE: "Freelance",
 };
 
 const FACILITY_PRESETS = [

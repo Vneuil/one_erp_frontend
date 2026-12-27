@@ -200,7 +200,7 @@ export const navigationConfig: NavGroup[] = [
           { title: "Certificate of Analysis (COA)", href: "/qc/coa" },
           { title: "Penelusuran Lot & QA-044-LST", href: "/qc/lot-trace" },
           { title: "Laporan Analitik & Ringkasan Mutu", href: "/qc/reports" },
-          { title: "Sertifikasi Produk", href: "/master-data/certifications" },
+          { title: "Master Sertifikasi", href: "/master-data/certifications" },
           { title: "Sertifikat Supplier", href: "/master-data/supplier-certificates" },
         ],
       },

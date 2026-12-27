@@ -331,7 +331,7 @@ export default function InventoryProductionFlowPage() {
       buyerId: newBatchData.buyerId || defaultCust?.id,
       buyerName: newBatchData.buyerName || defaultCust?.name || "Buyer Ekspor",
       certification: newBatchData.certification || defaultProd?.certifications || "Organik Standar",
-      fairtradeStatus: newBatchData.fairtradeStatus || "FAIRTRADE",
+      fairtradeStatus: newBatchData.fairtradeStatus || "NON FAIRTRADE",
       rawInputKg: newBatchData.rawInputKg || 20000,
       fgOutputPcs: newBatchData.fgOutputPcs || Math.floor((newBatchData.rawInputKg || 20000) / 25),
       fgOutputKg: newBatchData.fgOutputKg || Math.floor((newBatchData.rawInputKg || 20000) / 25) * 25,

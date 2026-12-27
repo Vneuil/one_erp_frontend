@@ -25,6 +25,7 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
+import { EmployeeSelect, ProductSelect, ProductCodeSelect, CustomerSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -59,7 +60,7 @@ const emptyCleaningForm = (): CreateMetalCleaningInput => ({
   machineNo: "MD-01",
   location: "R. Packing",
   equipmentName: "Metal Detector",
-  fairtradeStatus: "",
+  fairtradeStatus: "NON FAIRTRADE",
   cleaningType: "post_operational",
   sensorCleanliness: "Bersih",
   beltCleanliness: "Bersih",
@@ -271,7 +272,7 @@ export default function QCMetalDetectorPage() {
   const [cleaningForm, setCleaningForm] = React.useState<CreateMetalCleaningInput>(emptyCleaningForm());
 
   const [verifForm, setVerifForm] = React.useState<CreateMetalVerificationInput>({
-    fairtradeStatus: "",
+    fairtradeStatus: "NON FAIRTRADE",
     checkDate: new Date().toISOString().slice(0, 10),
     productType: "gula_semut",
     location: "Ruang Packing",
@@ -457,7 +458,7 @@ export default function QCMetalDetectorPage() {
     const pkgCat = productType === "gula_cair" ? "Gula Cair" : "<= 12.5 kg";
     const defaults = resolveVmdTestSizes(productType, pkgCat);
     setVerifForm({
-      fairtradeStatus: "",
+      fairtradeStatus: "NON FAIRTRADE",
       checkDate: new Date().toISOString().slice(0, 10),
       productType,
       location: productType === "gula_cair" ? "Gula Cair" : "Ruang Packing",
@@ -1263,19 +1264,11 @@ export default function QCMetalDetectorPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Nama PIC</label>
-              <Input
-                value={verifForm.picName}
-                onChange={(e) => setVerifForm({ ...verifForm, picName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={verifForm.picName || ""} onChange={(v) => setVerifForm((f) => ({ ...f, picName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Verifikator QC</label>
-              <Input
-                value={verifForm.qcVerifierName || ""}
-                onChange={(e) => setVerifForm({ ...verifForm, qcVerifierName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={verifForm.qcVerifierName || ""} onChange={(v) => setVerifForm((f) => ({ ...f, qcVerifierName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Tindakan Perbaikan (Bila Gagal)</label>
@@ -1391,27 +1384,15 @@ export default function QCMetalDetectorPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Nama Produk</label>
-              <Input
-                value={cleaningForm.productName || ""}
-                onChange={(e) => setCleaningForm({ ...cleaningForm, productName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <ProductSelect value={cleaningForm.productName || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, productName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Kode Barang</label>
-              <Input
-                value={cleaningForm.batchNo || ""}
-                onChange={(e) => setCleaningForm({ ...cleaningForm, batchNo: e.target.value })}
-                className="text-xs h-8"
-              />
+              <ProductCodeSelect value={cleaningForm.batchNo || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, batchNo: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Customer</label>
-              <Input
-                value={cleaningForm.customerName || ""}
-                onChange={(e) => setCleaningForm({ ...cleaningForm, customerName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <CustomerSelect value={cleaningForm.customerName || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, customerName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Jumlah</label>
@@ -1523,19 +1504,11 @@ export default function QCMetalDetectorPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">PIC *</label>
-              <Input
-                value={cleaningForm.operatorName}
-                onChange={(e) => setCleaningForm({ ...cleaningForm, operatorName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={cleaningForm.operatorName || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, operatorName: v }))} required />
             </div>
             <div>
               <label className="font-semibold block mb-1">QA</label>
-              <Input
-                value={cleaningForm.qcInspectorName || ""}
-                onChange={(e) => setCleaningForm({ ...cleaningForm, qcInspectorName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={cleaningForm.qcInspectorName || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, qcInspectorName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Tgl. Diketahui QA</label>

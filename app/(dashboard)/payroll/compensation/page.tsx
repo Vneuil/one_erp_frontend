@@ -118,6 +118,23 @@ export default function EmployeeCompensationPage() {
           <p className="text-xs sm:text-sm text-muted-foreground">
             Atur gaji pokok bulanan, tarif harian freelance, pengecualian potongan kehadiran, Tunjangan Jabatan, BBM Mingguan/Bulanan, dan Tunjangan Kos.
           </p>
+          <label className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+            Isi / ubah gaji pokok & exempt kehadiran:
+            <select
+              value=""
+              onChange={(e) => {
+                const emp = items.find((i) => i.employeeId === e.target.value);
+                if (emp) openEditor(emp);
+              }}
+              disabled={loading || items.length === 0}
+              className="h-9 min-w-[260px] rounded-md border border-primary bg-background px-2 text-xs"
+            >
+              <option value="">{items.length === 0 && !loading ? "Belum ada karyawan" : "-- Pilih Karyawan --"}</option>
+              {items.map((i) => (
+                <option key={i.employeeId} value={i.employeeId}>{i.name} ({i.nip})</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {notice && (
@@ -144,7 +161,7 @@ export default function EmployeeCompensationPage() {
                     <th className="p-3 font-semibold text-right">Gaji Pokok / Tarif</th>
                     <th className="p-3 font-semibold">Tunjangan Aktif</th>
                     <th className="p-3 font-semibold text-center">Exempt Potongan</th>
-                    <th className="p-3 font-semibold text-right">Aksi</th>
+                    <th className="sticky right-0 bg-slate-50 p-3 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -191,8 +208,8 @@ export default function EmployeeCompensationPage() {
                           <span className="text-muted-foreground">Normal</span>
                         )}
                       </td>
-                      <td className="p-3 text-right">
-                        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEditor(emp)}>
+                      <td className="sticky right-0 bg-white p-3 text-right">
+                        <Button size="sm" variant="outline" className="h-7 text-xs whitespace-nowrap" onClick={() => openEditor(emp)}>
                           Atur Gaji & Tunjangan
                         </Button>
                       </td>

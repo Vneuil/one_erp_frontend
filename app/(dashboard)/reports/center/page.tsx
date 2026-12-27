@@ -27,7 +27,14 @@ const GROUPS: { title: string; items: { title: string; desc: string; href: strin
   { title: "Pembelian", items: [{ title: "Laporan Pembelian", desc: "PO, penerimaan, dan hutang pembelian.", href: "/reports/purchases" }] },
   { title: "Produksi & Mutu", items: [
     { title: "Laporan Produksi", desc: "Hasil dan efisiensi produksi.", href: "/manufacturing/reports" },
+    { title: "Laporan Oven (LHO)", desc: "Hasil proses oven per tanggal.", href: "/manufacturing/oven" },
+    { title: "Laporan Hasil Produksi (LHP)", desc: "Hasil produksi per batch.", href: "/manufacturing/lhp" },
+    { title: "Laporan Brontol (Reject)", desc: "Brontol dan retur per periode.", href: "/qc/brontol" },
     { title: "Laporan Mutu (QC)", desc: "Rekap pemeriksaan mutu. Setiap form QC punya tombol PDF per baris.", href: "/qc/reports" },
+  ] },
+  { title: "Perawatan & Perbaikan", items: [
+    { title: "Perawatan Alat, Mesin & Gedung (PAM)", desc: "Ceklis perawatan per ruangan dan periode, bisa dicetak / disimpan PDF.", href: "/maintenance/checklists" },
+    { title: "Permintaan Perbaikan Mesin (PMP)", desc: "Riwayat permintaan perbaikan per bulan dan status.", href: "/maintenance/requests" },
   ] },
   { title: "Keuangan", items: [
     { title: "Neraca & Laporan", desc: "Laporan keuangan.", href: "/finance/reports" },

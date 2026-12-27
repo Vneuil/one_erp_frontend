@@ -30,7 +30,7 @@ import {
   PackagingCheckItem,
   CreatePackagingCheckInput,
 } from "@/lib/api/qc";
-import { SupplierSelect, ProductSelect, ListSelect } from "@/components/qc/master-pickers";
+import { SupplierSelect, ProductSelect, ListSelect, ProductCodeSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 const MATERIAL_TYPES = [
@@ -140,7 +140,7 @@ export default function PackagingQualityPage() {
 
   // Form State
   const [formData, setFormData] = React.useState<CreatePackagingCheckInput>({
-    fairtradeStatus: "",
+    fairtradeStatus: "NON FAIRTRADE",
     checkMonth: currentMonthStr,
     goodsReceiptId: initialGrId || undefined,
     checkDate: new Date().toISOString().slice(0, 10),
@@ -165,7 +165,7 @@ export default function PackagingQualityPage() {
   const handleOpenCreate = () => {
     setEditTarget(null);
     setFormData({
-      fairtradeStatus: "",
+      fairtradeStatus: "NON FAIRTRADE",
       checkMonth: filterMonth || currentMonthStr,
       goodsReceiptId: initialGrId || undefined,
       checkDate: new Date().toISOString().slice(0, 10),
@@ -1110,12 +1110,7 @@ export default function PackagingQualityPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Kode Bahan Kemas</label>
-                <Input
-                  placeholder="Cth: KMS-PL-025"
-                  value={formData.itemCode || ""}
-                  onChange={(e) => setFormData((p) => ({ ...p, itemCode: e.target.value }))}
-                  className="h-9 text-xs font-mono"
-                />
+                <ProductCodeSelect value={formData.itemCode || ""} onChange={(v) => setFormData((f) => ({ ...f, itemCode: v }))} />
               </div>
 
               <div>
@@ -1266,20 +1261,12 @@ export default function PackagingQualityPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Diketahui Oleh (QC)</label>
-                <Input
-                  value={formData.qcName || ""}
-                  onChange={(e) => setFormData((p) => ({ ...p, qcName: e.target.value }))}
-                  className="h-9 text-xs"
-                />
+                <EmployeeSelect value={formData.qcName || ""} onChange={(v) => setFormData((f) => ({ ...f, qcName: v }))} />
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Diverifikasi Oleh (QA)</label>
-                <Input
-                  value={formData.qaName || ""}
-                  onChange={(e) => setFormData((p) => ({ ...p, qaName: e.target.value }))}
-                  className="h-9 text-xs"
-                />
+                <EmployeeSelect value={formData.qaName || ""} onChange={(v) => setFormData((f) => ({ ...f, qaName: v }))} />
               </div>
             </div>
 

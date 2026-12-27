@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DepartmentSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Card, CardContent } from "@/components/ui/card";
@@ -340,7 +341,7 @@ export default function RecruitmentPage() {
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Departemen</label>
-              <Input value={department} onChange={(e) => setDepartment(e.target.value)} required />
+              <DepartmentSelect value={department} onChange={setDepartment} required />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Jumlah Posisi</label>

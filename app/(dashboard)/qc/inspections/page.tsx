@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BatchSelect, ProductCodeSelect, TestToolSelect, ListSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -24,6 +25,17 @@ import { qcApi, QCInspectionItem, QCParameterItem, CreateQCInspectionInput } fro
 import { manufacturingApi, ProductionOrderItem } from "@/lib/api/manufacturing";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
+
+const PACKAGE_CONDITIONS = [
+  "Karung Baik & Bersih (Tidak Sobek)",
+  "Beberapa Karung Sobek Ringan",
+  "Kemasan Rusak / Kotor",
+  "Kemasan Basah / Lembap",
+  "Kemasan Bocor",
+  "Segel / Jahitan Terbuka",
+  "Ada Hama / Kotoran Hewan",
+  "Label Hilang / Tidak Terbaca",
+] as const;
 
 export default function QCInspectionsPage() {
   const [reload, setReload] = React.useState(0);
@@ -451,7 +463,7 @@ export default function QCInspectionsPage() {
               ) : (
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Kode Barang / Referensi Penerimaan</label>
-                  <Input value={selectedOrderId} onChange={(e) => setSelectedOrderId(e.target.value)} placeholder="e.g. LBM-001-1126" required />
+                  <BatchSelect value={selectedOrderId} onChange={(v) => setSelectedOrderId(v)} required />
                 </div>
               )}
             </div>
@@ -459,20 +471,11 @@ export default function QCInspectionsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Kode Barang yang Diuji</label>
-                <Input
-                  value={batchNo}
-                  onChange={(e) => setBatchNo(e.target.value)}
-                  placeholder="e.g. BTH-GS-202611-01"
-                  required
-                />
+                <ProductCodeSelect value={batchNo} onChange={(v) => setBatchNo(v)} required />
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Alat Uji yang Dipakai</label>
-                <Input
-                  value={testingTool}
-                  onChange={(e) => setTestingTool(e.target.value)}
-                  placeholder="e.g. Moisture Analyzer Ohaus MB90"
-                />
+                <TestToolSelect value={testingTool} onChange={(v) => setTestingTool(v)} />
               </div>
             </div>
 
@@ -646,16 +649,7 @@ export default function QCInspectionsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Kondisi Kemasan / Karung</label>
-                  <select
-                    value={packageCondition}
-                    onChange={(e) => setPackageCondition(e.target.value)}
-                    className="flex h-10 w-full rounded-lg border border-border bg-white px-3 text-sm"
-                  >
-                    <option value="">— Pilih kondisi —</option>
-                    <option value="Karung Baik & Bersih (Tidak Sobek)">Karung Baik &amp; Bersih (Tidak Sobek)</option>
-                    <option value="Beberapa Karung Sobek Ringan">Beberapa Karung Sobek Ringan</option>
-                    <option value="Kemasan Rusak / Kotor">Kemasan Rusak / Kotor (Evaluasi Supplier)</option>
-                  </select>
+                  <ListSelect values={PACKAGE_CONDITIONS} value={packageCondition} onChange={(v) => setPackageCondition(v)} placeholder="— Pilih kondisi —" />
                 </div>
               </div>
             )}

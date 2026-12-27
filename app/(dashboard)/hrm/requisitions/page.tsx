@@ -3,12 +3,15 @@
 import * as React from "react";
 import { UserPlus, Plus, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DepartmentSelect, ListSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { hrisApi, type EmployeeRequisition } from "@/lib/api/hris";
 import { useNavigationAccess } from "@/providers/navigation-access";
+
+const EDUCATION_LEVELS = ["SD", "SMP", "SMA / SMK", "D1", "D2", "D3", "D4 / S1", "S2"] as const;
 
 export default function EmployeeRequisitionsPage() {
   const { canApprove } = useNavigationAccess();
@@ -27,7 +30,7 @@ export default function EmployeeRequisitionsPage() {
     contractStatusRequested: "PROBATION_3M",
     reasonType: "NEW_POSITION",
     reasonDetail: "",
-    minEducation: "S1",
+    minEducation: "D4 / S1",
     requiredSkills: "",
     proposedJobdesc: "",
     targetJoinDate: "",
@@ -173,10 +176,10 @@ export default function EmployeeRequisitionsPage() {
       <GlobalModal open={openNew} onOpenChange={setOpenNew} size="xl" title="Form Permohonan Karyawan Baru">
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <label className="space-y-1 font-semibold">
+              <div className="space-y-1 font-semibold">
                 Divisi / Departemen *
-                <Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} required />
-              </label>
+                <DepartmentSelect value={form.department} onChange={(v) => setForm((f) => ({ ...f, department: v }))} required />
+              </div>
               <label className="space-y-1 font-semibold">
                 Jabatan yang Dibutuhkan *
                 <Input value={form.positionTitle} onChange={(e) => setForm({ ...form, positionTitle: e.target.value })} required />
@@ -195,7 +198,7 @@ export default function EmployeeRequisitionsPage() {
                   <option value="PROBATION_3M">Probation 3 Bulan</option>
                   <option value="CONTRACT_1Y">Kontrak 1 Tahun</option>
                   <option value="PERMANENT">Tetap</option>
-                  <option value="FREELANCE">Freelance Produksi</option>
+                  <option value="FREELANCE">Freelance</option>
                 </select>
               </label>
               <label className="space-y-1 font-semibold">
@@ -222,10 +225,10 @@ export default function EmployeeRequisitionsPage() {
                   <option value="URGENT">URGENT</option>
                 </select>
               </label>
-              <label className="space-y-1 font-semibold">
+              <div className="space-y-1 font-semibold">
                 Pendidikan Minimal
-                <Input value={form.minEducation} onChange={(e) => setForm({ ...form, minEducation: e.target.value })} />
-              </label>
+                <ListSelect values={EDUCATION_LEVELS} value={form.minEducation} onChange={(v) => setForm((f) => ({ ...f, minEducation: v }))} placeholder="-- Pilih Pendidikan --" />
+              </div>
               <label className="space-y-1 font-semibold">
                 Target Tanggal Masuk
                 <Input type="date" value={form.targetJoinDate} onChange={(e) => setForm({ ...form, targetJoinDate: e.target.value })} />

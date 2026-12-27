@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Printer, Trash2, Lock, Edit, FileCheck2, Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { ProductSelect, CustomerSelect, ListSelect, distinctValues } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { GlobalModal, GlobalModalFooter, useAlert, useConfirm } from "@/components/shared/global-modal";
@@ -26,6 +27,11 @@ const DEFAULT_PARAMS: COAParameterRow[] = [
   "Salmonella spp.",
   "pH",
 ].map((item, i) => ({ sortOrder: i + 1, item, uom: "", result: "", standard: "", methodOfAnalysis: "" }));
+
+// Baseline choices; values typed on earlier COAs are added to these.
+const UOM_CHOICES = ["%", "ppm", "ppb", "mg/kg", "cfu/g", "MPN/g", "g/100g", "mesh", "°Brix", "-"] as const;
+const STANDARD_CHOICES = ["Negative", "Negative / 25 g", "Normal", "Free", "Max. 3.0", "Max. 10"] as const;
+const METHOD_CHOICES = ["Organoleptic", "Visual", "Gravimetry", "Sieving", "pH Meter", "Refractometer", "AOAC", "SNI", "ISO", "ICP-MS", "Plate Count"] as const;
 
 const coaApi = {
   list: (search?: string): Promise<ApiResponse<COADocument[]>> =>
@@ -59,6 +65,9 @@ export default function COAPage() {
   React.useEffect(() => {
     load();
   }, [load]);
+
+  const pastValues = (field: "uom" | "standard" | "methodOfAnalysis") =>
+    items.flatMap((d) => (d.parameters || []).map((p) => p[field]));
 
   const openCreate = () => {
     setEditing(null);
@@ -253,10 +262,10 @@ export default function COAPage() {
             <label className="space-y-1 font-semibold">No. Dokumen (Kosong = Otomatis)<Input value={form.documentNo || ""} onChange={(e) => setForm({ ...form, documentNo: e.target.value })} placeholder="013/COA-M/VIII/2026" className="font-mono h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Tanggal Terbit *<Input type="date" required value={form.issueDate || ""} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} className="h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Number of Lot<Input value={form.lotNumber || ""} onChange={(e) => setForm({ ...form, lotNumber: e.target.value })} className="font-mono h-9 text-xs" /></label>
-            <label className="space-y-1 font-semibold">Product *<Input required value={form.productName || ""} onChange={(e) => setForm({ ...form, productName: e.target.value })} className="h-9 text-xs" /></label>
+            <label className="space-y-1 font-semibold">Product *<ProductSelect value={form.productName || ""} onChange={(v) => setForm((f) => ({ ...f, productName: v }))} required /></label>
             <label className="space-y-1 font-semibold">Generic Name<Input value={form.genericName || ""} onChange={(e) => setForm({ ...form, genericName: e.target.value })} className="h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Producer<Input value={form.producer || ""} onChange={(e) => setForm({ ...form, producer: e.target.value })} className="h-9 text-xs" /></label>
-            <label className="space-y-1 font-semibold">Consignee<Input value={form.consignee || ""} onChange={(e) => setForm({ ...form, consignee: e.target.value })} className="h-9 text-xs" /></label>
+            <label className="space-y-1 font-semibold">Consignee<CustomerSelect value={form.consignee || ""} onChange={(v) => setForm((f) => ({ ...f, consignee: v }))} /></label>
             <label className="space-y-1 font-semibold">Manufacturing Date<Input value={form.manufacturingDate || ""} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} placeholder="YYYY-MM-DD" className="h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Best Before Date<Input value={form.bestBeforeDate || ""} onChange={(e) => setForm({ ...form, bestBeforeDate: e.target.value })} placeholder="YYYY-MM-DD" className="h-9 text-xs" /></label>
           </div>
@@ -292,10 +301,10 @@ export default function COAPage() {
                     <tr key={idx}>
                       <td className="p-1.5 text-center text-muted-foreground">{idx + 1}</td>
                       <td className="p-1.5"><Input value={row.item} onChange={(e) => setParams((p) => p.map((r, i) => i === idx ? { ...r, item: e.target.value } : r))} className="h-8 text-xs" /></td>
-                      <td className="p-1.5"><Input value={row.uom || ""} onChange={(e) => setParams((p) => p.map((r, i) => i === idx ? { ...r, uom: e.target.value } : r))} className="h-8 text-xs" /></td>
+                      <td className="p-1.5"><ListSelect values={distinctValues([...UOM_CHOICES], pastValues("uom"))} value={row.uom || ""} onChange={(v) => setParams((p) => p.map((r, i) => i === idx ? { ...r, uom: v } : r))} placeholder="-" /></td>
                       <td className="p-1.5"><Input value={row.result || ""} onChange={(e) => setParams((p) => p.map((r, i) => i === idx ? { ...r, result: e.target.value } : r))} className="h-8 text-xs" /></td>
-                      <td className="p-1.5"><Input value={row.standard || ""} onChange={(e) => setParams((p) => p.map((r, i) => i === idx ? { ...r, standard: e.target.value } : r))} className="h-8 text-xs" /></td>
-                      <td className="p-1.5"><Input value={row.methodOfAnalysis || ""} onChange={(e) => setParams((p) => p.map((r, i) => i === idx ? { ...r, methodOfAnalysis: e.target.value } : r))} className="h-8 text-xs" /></td>
+                      <td className="p-1.5"><ListSelect values={distinctValues([...STANDARD_CHOICES], pastValues("standard"))} value={row.standard || ""} onChange={(v) => setParams((p) => p.map((r, i) => i === idx ? { ...r, standard: v } : r))} placeholder="-" /></td>
+                      <td className="p-1.5"><ListSelect values={distinctValues([...METHOD_CHOICES], pastValues("methodOfAnalysis"))} value={row.methodOfAnalysis || ""} onChange={(v) => setParams((p) => p.map((r, i) => i === idx ? { ...r, methodOfAnalysis: v } : r))} placeholder="-" /></td>
                       <td className="p-1.5 text-center">
                         <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0 text-rose-600" onClick={() => setParams((p) => p.filter((_, i) => i !== idx))}>
                           <Trash2 className="h-3.5 w-3.5" />

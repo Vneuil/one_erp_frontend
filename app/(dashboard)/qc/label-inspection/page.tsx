@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
+import { EmployeeSelect, CustomerSelect, ProductSelect, ProductCodeSelect, ListSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -79,7 +80,7 @@ function createEmptyItem(itemNo: number, defaultDate: string, defaultQc: string)
     itemNo,
     itemCheckDate: defaultDate,
     buyerName: "",
-    itemName: "Organic Coconut Sugar 25kg",
+    itemName: "",
     itemCode: "",
     batchNo: "",
     productionDate: defaultDate,
@@ -114,6 +115,8 @@ function createEmptyItem(itemNo: number, defaultDate: string, defaultQc: string)
 function allChecksPassed(it: PackagingLabelCheckLineItem): boolean {
   return CHECK_PARAMS.every((p) => it[p.key] !== false);
 }
+
+const PACKAGING_CHOICES = ["Kraft Bag 25kg", "Karung 25kg", "Karung 50kg", "Box", "Pouch", "Jerigen", "Drum", "IBC Tank"] as const;
 
 export default function QCLabelInspectionPage() {
   const alert = useAlert();
@@ -867,21 +870,12 @@ export default function QCLabelInspectionPage() {
 
               <div>
                 <label className="text-xs font-semibold text-slate-700">Paraf QC (Inspector) *</label>
-                <Input
-                  className="mt-1 h-9 text-xs"
-                  value={qcInspectorName}
-                  onChange={(e) => setQcInspectorName(e.target.value)}
-                  required
-                />
+                <div className="mt-1"><EmployeeSelect value={qcInspectorName} onChange={setQcInspectorName} required /></div>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-700">Supervisor QC / QA</label>
-                <Input
-                  className="mt-1 h-9 text-xs"
-                  value={qcSupervisorName}
-                  onChange={(e) => setQcSupervisorName(e.target.value)}
-                />
+                <div className="mt-1"><EmployeeSelect value={qcSupervisorName} onChange={setQcSupervisorName} /></div>
               </div>
             </div>
 
@@ -926,32 +920,15 @@ export default function QCLabelInspectionPage() {
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Customer</label>
-                      <Input
-                        placeholder="Nama customer..."
-                        className="h-8 text-xs"
-                        value={it.buyerName || ""}
-                        onChange={(e) => handleItemChange(idx, "buyerName", e.target.value)}
-                      />
+                      <CustomerSelect value={it.buyerName || ""} onChange={(v) => handleItemChange(idx, "buyerName", v)} />
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Nama Produk *</label>
-                      <Input
-                        placeholder="Nama produk..."
-                        className="h-8 text-xs"
-                        value={it.itemName}
-                        onChange={(e) => handleItemChange(idx, "itemName", e.target.value)}
-                        required
-                      />
+                      <ProductSelect value={it.itemName} onChange={(v) => handleItemChange(idx, "itemName", v)} required />
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Kode Barang / Produk *</label>
-                      <Input
-                        placeholder="26N48PW01"
-                        className="h-8 text-xs font-mono"
-                        value={it.batchNo}
-                        onChange={(e) => handleItemChange(idx, "batchNo", e.target.value)}
-                        required
-                      />
+                      <ProductCodeSelect value={it.batchNo} onChange={(v) => handleItemChange(idx, "batchNo", v)} required />
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Production Date</label>
@@ -1011,12 +988,7 @@ export default function QCLabelInspectionPage() {
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5">
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Kemasan</label>
-                      <Input
-                        placeholder="Kraft 25kg..."
-                        className="h-8 text-xs"
-                        value={it.packagingType || ""}
-                        onChange={(e) => handleItemChange(idx, "packagingType", e.target.value)}
-                      />
+                      <ListSelect values={PACKAGING_CHOICES} value={it.packagingType || ""} onChange={(v) => handleItemChange(idx, "packagingType", v)} placeholder="-- Pilih Kemasan --" />
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">No Sticker</label>
@@ -1049,12 +1021,7 @@ export default function QCLabelInspectionPage() {
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Paraf QC</label>
-                      <Input
-                        placeholder="Nama QC"
-                        className="h-8 text-xs"
-                        value={it.qcPicName || ""}
-                        onChange={(e) => handleItemChange(idx, "qcPicName", e.target.value)}
-                      />
+                      <EmployeeSelect value={it.qcPicName || ""} onChange={(v) => handleItemChange(idx, "qcPicName", v)} />
                     </div>
                   </div>
                 </div>

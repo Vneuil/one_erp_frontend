@@ -124,7 +124,7 @@ export default function RequisitionsPage() {
     requisitionType: "raw_material",
     documentCode: "GDG-011-BPB",
     materialCategory: "GSKN",
-    fairtradeStatus: "Fairtrade",
+    fairtradeStatus: "Non-Fairtrade",
     requestDate: new Date().toISOString().slice(0, 10),
     department: "Produksi Ayak",
     requestedBy: "Produksi",
@@ -151,7 +151,7 @@ export default function RequisitionsPage() {
   const [formDataLBB, setFormDataLBB] = React.useState<CreateLBBReportInput>({
     reportDate: new Date().toISOString().slice(0, 10),
     variantType: "GSKN",
-    fairtradeStatus: "Fairtrade",
+    fairtradeStatus: "Non-Fairtrade",
     productId: "",
     materialCode: "",
     productName: "",
@@ -268,7 +268,7 @@ export default function RequisitionsPage() {
       requisitionType: activeTab === "packaging" ? "packaging" : activeTab === "liquid_sugar" ? "liquid_sugar" : "raw_material",
       documentCode: activeTab === "packaging" ? "GDG-012-BPK" : activeTab === "liquid_sugar" ? "GDG-008-LPC" : "GDG-011-BPB",
       materialCategory: "GSKN",
-      fairtradeStatus: "Fairtrade",
+      fairtradeStatus: "Non-Fairtrade",
       warehouseId: preselectedLot ? preselectedLot.warehouseId : availableSbbLots[0]?.warehouseId,
       requestDate: new Date().toISOString().slice(0, 10),
       department:
@@ -1112,7 +1112,7 @@ export default function RequisitionsPage() {
                 setFormDataLBB({
                   reportDate: new Date().toISOString().slice(0, 10),
                   variantType: "GSKN",
-                  fairtradeStatus: "Fairtrade",
+                  fairtradeStatus: "Non-Fairtrade",
                   productId: products[0]?.id || "",
                   materialCode: availableSbbLots[0]?.batchNo || "",
                   productName: availableSbbLots[0]?.productName || products[0]?.name || "Bahan Baku",

@@ -65,7 +65,7 @@ export function BatchOverviewTable({
   const [formLbmNo, setFormLbmNo] = useState("");
   const [formDeliveryNoteNo, setFormDeliveryNoteNo] = useState("");
   const [formCertification, setFormCertification] = useState("Organik Standar");
-  const [formFairtrade, setFormFairtrade] = useState("FAIRTRADE");
+  const [formFairtrade, setFormFairtrade] = useState("NON FAIRTRADE");
   const [formRawKg, setFormRawKg] = useState(20000);
 
   const handlePurchaseOrderSelect = (poId: string) => {

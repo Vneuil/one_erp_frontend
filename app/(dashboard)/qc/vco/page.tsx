@@ -16,6 +16,7 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
+import { MachineSelect, ProductSelect, ProductCodeSelect, MeshSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -47,10 +48,10 @@ export default function QCVcoPage() {
   const [mmvForm, setMmvForm] = React.useState<CreateFilterMeshInput>({
     documentCode: "QC-045-MMV",
     revisionCode: "00",
-    fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
+    fairtradeStatus: "NON FAIRTRADE",
     formType: "MMV",
     location: "Ruang VCO",
-    machineNo: "Saringan Mesh VCO 01",
+    machineNo: "",
     productName: "",
     productCode: "",
     checkDate: new Date().toISOString().slice(0, 10),
@@ -97,10 +98,10 @@ export default function QCVcoPage() {
     setMmvForm({
       documentCode: "QC-045-MMV",
       revisionCode: "00",
-      fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
+      fairtradeStatus: "NON FAIRTRADE",
       formType: "MMV",
       location: "Ruang VCO",
-      machineNo: "Saringan Mesh VCO 01",
+      machineNo: "",
       productName: "",
       productCode: "",
       checkDate: new Date().toISOString().slice(0, 10),
@@ -408,52 +409,23 @@ export default function QCVcoPage() {
             </div>
             <div>
               <label className="font-semibold">Saringan / Mesin VCO *</label>
-              <Input
-                value={mmvForm.machineNo}
-                onChange={(e) => setMmvForm({ ...mmvForm, machineNo: e.target.value })}
-                className="mt-1"
-              />
+              <MachineSelect value={mmvForm.machineNo || ""} onChange={(v) => setMmvForm((f) => ({ ...f, machineNo: v }))} />
             </div>
             <div>
               <label className="font-semibold">Produk (Opsional)</label>
-              <Input
-                placeholder="Nama produk..."
-                value={mmvForm.productName || ""}
-                onChange={(e) => setMmvForm({ ...mmvForm, productName: e.target.value })}
-                className="mt-1"
-              />
+              <ProductSelect value={mmvForm.productName || ""} onChange={(v, p) => setMmvForm((f) => ({ ...f, productName: v, productCode: p?.sku || f.productCode }))} />
             </div>
             <div>
               <label className="font-semibold">Kode Produk (Opsional)</label>
-              <Input
-                placeholder="Kode produk..."
-                value={mmvForm.productCode || ""}
-                onChange={(e) => setMmvForm({ ...mmvForm, productCode: e.target.value })}
-                className="mt-1"
-              />
+              <ProductCodeSelect value={mmvForm.productCode || ""} onChange={(v) => setMmvForm((f) => ({ ...f, productCode: v }))} />
             </div>
             <div>
               <label className="font-semibold">Ukuran Mesh Saringan *</label>
-              <Input
-                value={mmvForm.meshSize}
-                onChange={(e) => setMmvForm({ ...mmvForm, meshSize: e.target.value })}
-                className="mt-1"
-              />
+              <MeshSelect value={mmvForm.meshSize || ""} onChange={(v) => setMmvForm((f) => ({ ...f, meshSize: v }))} required />
             </div>
             <div>
               <label className="font-semibold">Penanggung Jawab (PIC)</label>
-              <Input
-                value={mmvForm.picResponsible}
-                onChange={(e) =>
-                  setMmvForm({
-                    ...mmvForm,
-                    picResponsible: e.target.value,
-                    initialPicName: e.target.value,
-                    finalPicName: e.target.value,
-                  })
-                }
-                className="mt-1"
-              />
+              <EmployeeSelect value={mmvForm.picResponsible || ""} onChange={(v) => setMmvForm((f) => ({ ...f, picResponsible: v, initialPicName: v, finalPicName: v }))} />
             </div>
 
             <div className="col-span-2 border-t pt-2 font-semibold text-primary">
@@ -496,11 +468,7 @@ export default function QCVcoPage() {
             </div>
             <div>
               <label className="font-semibold">Verifikasi QA</label>
-              <Input
-                value={mmvForm.qaVerifiedBy}
-                onChange={(e) => setMmvForm({ ...mmvForm, qaVerifiedBy: e.target.value })}
-                className="mt-1"
-              />
+              <EmployeeSelect value={mmvForm.qaVerifiedBy || ""} onChange={(v) => setMmvForm((f) => ({ ...f, qaVerifiedBy: v }))} />
             </div>
           </div>
           {editMmv && (

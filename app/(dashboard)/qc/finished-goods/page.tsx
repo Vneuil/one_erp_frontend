@@ -23,6 +23,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
+import { ProductSelect, ProductCodeSelect, BatchSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -54,12 +55,12 @@ export default function QCFinishedGoodsPage() {
   // Form state
   const [formData, setFormData] = React.useState<CreateFinishedGoodsInput>({
     revisionCode: "04",
-    fairtradeStatus: "FAIRTRADE",
+    fairtradeStatus: "NON FAIRTRADE",
     certifications: "",
     checkDate: new Date().toISOString().slice(0, 10),
-    productName: "Gula Semut Kelapa Organik (Organic Coconut Sugar)",
+    productName: "",
     batchNo: "",
-    rawMaterialCode: "RM-BRL-01",
+    rawMaterialCode: "",
     primaryPackaging: "Baik",
     secondaryPackaging: "Baik",
     netWeight: 25.0,
@@ -109,12 +110,12 @@ export default function QCFinishedGoodsPage() {
     setEditTarget(null);
     setFormData({
       revisionCode: "04",
-      fairtradeStatus: "FAIRTRADE",
+      fairtradeStatus: "NON FAIRTRADE",
       certifications: "",
       checkDate: new Date().toISOString().slice(0, 10),
-      productName: "Gula Semut Kelapa Organik (Organic Coconut Sugar)",
+      productName: "",
       batchNo: "",
-      rawMaterialCode: "RM-BRL-01",
+      rawMaterialCode: "",
       primaryPackaging: "Baik",
       secondaryPackaging: "Baik",
       netWeight: 25.0,
@@ -139,7 +140,7 @@ export default function QCFinishedGoodsPage() {
     setEditTarget(log);
     setFormData({
       revisionCode: log.revisionCode || "04",
-      fairtradeStatus: log.fairtradeStatus || "FAIRTRADE",
+      fairtradeStatus: log.fairtradeStatus || "NON FAIRTRADE",
       certifications: log.certifications || "",
       checkDate: log.checkDate,
       productName: log.productName,
@@ -471,16 +472,12 @@ export default function QCFinishedGoodsPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Nama Produk Jadi</label>
-              <Input
-                value={formData.productName}
-                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <ProductSelect value={formData.productName || ""} onChange={(v) => setFormData((f) => ({ ...f, productName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Status Fairtrade</label>
               <select
-                value={formData.fairtradeStatus || "FAIRTRADE"}
+                value={formData.fairtradeStatus || "NON FAIRTRADE"}
                 onChange={(e) => setFormData({ ...formData, fairtradeStatus: e.target.value })}
                 className="w-full text-xs h-8 border rounded-md px-2 bg-background"
               >
@@ -500,21 +497,11 @@ export default function QCFinishedGoodsPage() {
 
             <div>
               <label className="font-semibold block mb-1">Kode Barang / Produk</label>
-              <Input
-                value={formData.batchNo}
-                onChange={(e) => setFormData({ ...formData, batchNo: e.target.value })}
-                placeholder="BATCH-2026-XXXX"
-                className="text-xs h-8"
-              />
+              <ProductCodeSelect value={formData.batchNo || ""} onChange={(v) => setFormData((f) => ({ ...f, batchNo: v }))} required />
             </div>
             <div>
               <label className="font-semibold block mb-1">Kode Bahan Baku</label>
-              <Input
-                value={formData.rawMaterialCode || ""}
-                onChange={(e) => setFormData({ ...formData, rawMaterialCode: e.target.value })}
-                placeholder="RM-BRL-01"
-                className="text-xs h-8"
-              />
+              <BatchSelect value={formData.rawMaterialCode || ""} onChange={(v) => setFormData((f) => ({ ...f, rawMaterialCode: v }))} placeholder="-- Pilih Kode Bahan Baku --" />
             </div>
 
             {/* Kemasan & Berat */}
@@ -659,19 +646,11 @@ export default function QCFinishedGoodsPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Nama Petugas QC</label>
-              <Input
-                value={formData.qcPersonnelName}
-                onChange={(e) => setFormData({ ...formData, qcPersonnelName: e.target.value })}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={formData.qcPersonnelName || ""} onChange={(v) => setFormData((f) => ({ ...f, qcPersonnelName: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Verifikasi QA</label>
-              <Input
-                value={formData.qaVerifiedBy || ""}
-                onChange={(e) => setFormData({ ...formData, qaVerifiedBy: e.target.value })}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={formData.qaVerifiedBy || ""} onChange={(v) => setFormData((f) => ({ ...f, qaVerifiedBy: v }))} />
             </div>
           </div>
 

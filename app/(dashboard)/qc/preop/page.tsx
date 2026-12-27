@@ -99,7 +99,7 @@ export default function PreOpSanitationPage() {
   const [formData, setFormData] = React.useState<CreatePreOpCheckInput>({
     documentCode: "PRO-006-SSO",
     revisionCode: "00",
-    fairtradeStatus: "FAIRTRADE",
+    fairtradeStatus: "NON FAIRTRADE",
     checkDate: new Date().toISOString().slice(0, 10),
     checkTime: "07:30",
     shift: "Shift 1 (Pagi)",
@@ -125,7 +125,7 @@ export default function PreOpSanitationPage() {
     setFormData({
       documentCode: "PRO-006-SSO",
       revisionCode: "00",
-      fairtradeStatus: "FAIRTRADE",
+      fairtradeStatus: "NON FAIRTRADE",
       checkDate: new Date().toISOString().slice(0, 10),
       checkTime: new Date().toTimeString().slice(0, 5),
       shift: "Shift 1 (Pagi)",
@@ -159,7 +159,7 @@ export default function PreOpSanitationPage() {
     setFormData({
       documentCode: item.documentCode || "PRO-006-SSO",
       revisionCode: item.revisionCode || "00",
-      fairtradeStatus: item.fairtradeStatus || "FAIRTRADE",
+      fairtradeStatus: item.fairtradeStatus || "NON FAIRTRADE",
       checkDate: item.checkDate,
       checkTime: item.checkTime,
       shift: item.shift,

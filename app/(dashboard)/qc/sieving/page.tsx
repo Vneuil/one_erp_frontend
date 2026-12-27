@@ -21,7 +21,7 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
-import { MachineSelect, EmployeeSelect, BatchSelect, ProductSelect } from "@/components/qc/master-pickers";
+import { MachineSelect, EmployeeSelect, BatchSelect, ProductSelect, MeshSelect, LocationSelect, isSievingProduct } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -141,7 +141,7 @@ export default function QCSievingPage() {
   const [mnmForm, setMnmForm] = React.useState<CreateMeshBoltInput>({
     documentCode: "QC-049-MNM",
     revisionCode: "01",
-    fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
+    fairtradeStatus: "NON FAIRTRADE",
     formType: "MNM",
     stageCategory: "mentah",
     machineNo: "",
@@ -523,7 +523,7 @@ export default function QCSievingPage() {
     setMnmForm({
       documentCode: "QC-049-MNM",
       revisionCode: "01",
-      fairtradeStatus: "FAIRTRADE / NON FAIRTRADE",
+      fairtradeStatus: "NON FAIRTRADE",
       formType: "MNM",
       stageCategory: stage,
       machineNo: "",
@@ -1390,6 +1390,7 @@ export default function QCSievingPage() {
               <label className="font-semibold">Nama Produk</label>
               <div className="mt-1">
                 <ProductSelect
+                  match={isSievingProduct}
                   value={mnaForm.productName}
                   onChange={(v) => setMnaForm({ ...mnaForm, productName: v })}
                   required
@@ -1409,11 +1410,7 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-semibold">Ukuran Mesh</label>
-              <Input
-                value={mnaForm.meshSize}
-                onChange={(e) => setMnaForm({ ...mnaForm, meshSize: e.target.value })}
-                className="mt-1"
-              />
+              <MeshSelect value={mnaForm.meshSize || ""} onChange={(v) => setMnaForm((f) => ({ ...f, meshSize: v }))} />
             </div>
             <div>
               <label className="font-semibold">Lini Ayak</label>
@@ -1539,19 +1536,11 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-semibold">Ruangan</label>
-              <Input
-                value={cmtForm.room}
-                onChange={(e) => setCmtForm({ ...cmtForm, room: e.target.value })}
-                className="mt-1"
-              />
+              <LocationSelect value={cmtForm.room || ""} onChange={(v) => setCmtForm((f) => ({ ...f, room: v }))} />
             </div>
             <div>
               <label className="font-semibold">Penanggung Jawab</label>
-              <Input
-                value={cmtForm.picResponsible}
-                onChange={(e) => setCmtForm({ ...cmtForm, picResponsible: e.target.value })}
-                className="mt-1"
-              />
+              <EmployeeSelect value={cmtForm.picResponsible || ""} onChange={(v) => setCmtForm((f) => ({ ...f, picResponsible: v }))} />
             </div>
 
             <div className="col-span-2 border-t pt-3 flex flex-wrap items-center justify-between gap-2">
@@ -1694,19 +1683,11 @@ export default function QCSievingPage() {
             </div>
             <div>
               <label className="font-semibold">Ukuran Mesh</label>
-              <Input
-                value={mnmForm.meshSize}
-                onChange={(e) => setMnmForm({ ...mnmForm, meshSize: e.target.value })}
-                className="mt-1"
-              />
+              <MeshSelect value={mnmForm.meshSize || ""} onChange={(v) => setMnmForm((f) => ({ ...f, meshSize: v }))} />
             </div>
             <div>
               <label className="font-semibold">Penanggung Jawab</label>
-              <Input
-                value={mnmForm.picResponsible}
-                onChange={(e) => setMnmForm({ ...mnmForm, picResponsible: e.target.value })}
-                className="mt-1"
-              />
+              <EmployeeSelect value={mnmForm.picResponsible || ""} onChange={(v) => setMnmForm((f) => ({ ...f, picResponsible: v }))} />
             </div>
 
             <div className="col-span-2 border-t pt-3 font-semibold text-primary">
