@@ -108,7 +108,7 @@ export default function QCOvenPage() {
       finalMoisture: 1.4,
       issues: "",
       actionTaken: "",
-      picName: creatorName,
+      picName: "",
       qcVerifierName: "",
       qcPassed: true,
       notes: "",
