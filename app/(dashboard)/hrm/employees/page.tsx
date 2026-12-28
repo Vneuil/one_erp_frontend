@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { BirthdayCard } from "@/components/hr/birthday-card";
 import {
   Users,
   Plus,
@@ -69,6 +70,43 @@ function statusColor(cs?: string) {
   }
 }
 
+const emptyEmployeeForm = () => ({
+  nip: "",
+  name: "",
+  email: "",
+  phone: "",
+  nik: "",
+  birthPlace: "",
+  birthDate: "",
+  gender: "Laki-laki",
+  maritalStatus: "Belum Menikah",
+  originCity: "",
+  address: "",
+  emergencyContactName: "",
+  emergencyContactPhone: "",
+  department: "Operasional",
+  role: "",
+  rbacRoleIds: [] as string[],
+  contractStatus: "PROBATION_3M",
+  payCycle: "MONTHLY",
+  contractStartDate: "",
+  contractEndDate: "",
+  joinDate: new Date().toISOString().slice(0, 10),
+  status: "Active",
+  ptkpStatus: "TK/0",
+  hasNpwp: true,
+  npwp: "",
+  baseSalary: 0,
+  weeklyDailyRate: 0,
+  lastEducation: "S1",
+  educationMajor: "",
+  educationInstitution: "",
+  facilities: [] as string[],
+  skillsText: "",
+  jobDescription: "",
+  isAttendanceDeductionExempt: false,
+});
+
 export default function EmployeesPage() {
   const confirmDelete = useConfirmDelete();
   const confirm = useConfirm();
@@ -89,42 +127,7 @@ export default function EmployeesPage() {
   const [isNewOpen, setIsNewOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [formTab, setFormTab] = React.useState<"biodata" | "edu" | "jobdesc">("biodata");
-  const [form, setForm] = React.useState({
-    nip: "",
-    name: "",
-    email: "",
-    phone: "",
-    nik: "",
-    birthPlace: "",
-    birthDate: "",
-    gender: "Laki-laki",
-    maritalStatus: "Belum Menikah",
-    originCity: "",
-    address: "",
-    emergencyContactName: "",
-    emergencyContactPhone: "",
-    department: "Operasional",
-    role: "",
-    rbacRoleIds: [] as string[],
-    contractStatus: "PROBATION_3M",
-    payCycle: "MONTHLY",
-    contractStartDate: "",
-    contractEndDate: "",
-    joinDate: new Date().toISOString().slice(0, 10),
-    status: "Active",
-    ptkpStatus: "TK/0",
-    hasNpwp: true,
-    npwp: "",
-    baseSalary: 0,
-    weeklyDailyRate: 0,
-    lastEducation: "S1",
-    educationMajor: "",
-    educationInstitution: "",
-    facilities: [] as string[],
-    skillsText: "",
-    jobDescription: "",
-    isAttendanceDeductionExempt: false,
-  });
+  const [form, setForm] = React.useState(emptyEmployeeForm);
 
   // Provisioned Credentials Modal
   const [credModal, setCredModal] = React.useState<ProvisionedAccount | null>(null);
@@ -182,6 +185,21 @@ export default function EmployeesPage() {
         // Ignore if caller lacks role-listing access
       });
   }, [loadEmployees]);
+
+  /** A blank form with the next free employee code, never the previous entry. */
+  const openNew = () => {
+    const last = Math.max(0, ...employees.map((e) => Number(/^EMP-(\d+)$/i.exec(e.nip)?.[1] ?? 0)));
+    const empRole = roles.find((r) => r.name.toUpperCase() === "EMPLOYEE");
+    setForm({
+      ...emptyEmployeeForm(),
+      nip: `EMP-${String(last + 1).padStart(3, "0")}`,
+      rbacRoleIds: empRole ? [empRole.id] : [],
+      jobDescription: empRole?.jobDescription || "",
+    });
+    setFormTab("biodata");
+    setNotice(null);
+    setIsNewOpen(true);
+  };
 
   const isRoleRestricted = React.useCallback(
     (r: RoleItem) => {
@@ -598,7 +616,7 @@ export default function EmployeesPage() {
             Biodata lengkap, status kontrak, fasilitas non-nominal, sertifikat kompetensi (PDF/JPG/PNG), auto-provisioning akun, & jejak audit Jobdesc.
           </p>
         </div>
-        <Button variant="gradient" size="sm" className="gap-1.5 font-bold" onClick={() => setIsNewOpen(true)}>
+        <Button variant="gradient" size="sm" className="gap-1.5 font-bold" onClick={openNew}>
           <Plus className="h-4 w-4" />
           Tambah Karyawan Baru
         </Button>
@@ -640,6 +658,8 @@ export default function EmployeesPage() {
           {notice.text}
         </div>
       )}
+
+      <BirthdayCard employees={employees} showEmpty />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -776,6 +796,14 @@ export default function EmployeesPage() {
                     onChange={(e) => setForm({ ...form, hasNpwp: e.target.checked })}
                   />
                   Memiliki NPWP (jika tidak, PPh 21 120%)
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Tempat Lahir
+                  <Input value={form.birthPlace} onChange={(e) => setForm({ ...form, birthPlace: e.target.value })} />
+                </label>
+                <label className="space-y-1 font-semibold">
+                  Tanggal Lahir
+                  <Input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
                 </label>
                 <label className="space-y-1 font-semibold">
                   Kota Asal (mis. Sukoharjo/Temanggung)
@@ -1181,6 +1209,14 @@ export default function EmployeesPage() {
                           onChange={(e) => setEdit({ ...edit, hasNpwp: e.target.checked })}
                         />
                         Memiliki NPWP (jika tidak, PPh 21 120%)
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Tempat Lahir
+                        <Input value={edit.birthPlace ?? ""} onChange={(e) => setEdit({ ...edit, birthPlace: e.target.value })} />
+                      </label>
+                      <label className="space-y-1 font-semibold">
+                        Tanggal Lahir
+                        <Input type="date" value={edit.birthDate ?? ""} onChange={(e) => setEdit({ ...edit, birthDate: e.target.value })} />
                       </label>
                       <label className="space-y-1 font-semibold">
                         Kota Asal

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ProductSelect, BatchSelect, ListSelect, MESH_SIZES, SupplierSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import {
   AlertTriangle,
   RotateCcw,
@@ -111,12 +112,12 @@ export default function BrontolAndReturnPage() {
   const [formData, setFormData] = React.useState<CreateBrontolReportInput>({
     reportDate: new Date().toISOString().slice(0, 10),
     sourceStage: "manual",
-    productName: "Gula Kelapa Semut (GSKN)",
-    productCode: "GSKN-01",
+    productName: "",
+    productCode: "",
     batchNo: "",
     materialType: "BM",
     machineNo: "Mesin Ayak 13",
-    meshSize: "16",
+    meshSize: "",
     quantity: 5.0,
     unit: "KG",
     defectReason: "",
@@ -254,12 +255,12 @@ export default function BrontolAndReturnPage() {
     setFormData({
       reportDate: new Date().toISOString().slice(0, 10),
       sourceStage: "manual",
-      productName: "Gula Kelapa Semut (GSKN)",
-      productCode: "GSKN-01",
+      productName: "",
+      productCode: "",
       batchNo: "",
       materialType: "BM",
       machineNo: "Mesin Ayak 13",
-      meshSize: "16",
+      meshSize: "",
       quantity: 5.0,
       unit: "KG",
       defectReason: "",
@@ -1618,22 +1619,12 @@ export default function BrontolAndReturnPage() {
 
             <div className="col-span-2">
               <label className="text-xs font-medium text-gray-700">Nama Produk / Bahan *</label>
-              <Input
-                value={formData.productName}
-                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-                placeholder="Contoh: Gula Kelapa Semut Natural"
-                className="mt-1"
-              />
+              <div className="mt-1"><ProductSelect value={formData.productName} onChange={(v, p) => setFormData((f) => ({ ...f, productName: v, productCode: p?.sku || f.productCode }))} /></div>
             </div>
 
             <div>
               <label className="text-xs font-medium text-gray-700">Kode Barang *</label>
-              <Input
-                value={formData.batchNo}
-                onChange={(e) => setFormData({ ...formData, batchNo: e.target.value })}
-                placeholder="Contoh: 25N67 PB3"
-                className="mt-1"
-              />
+              <div className="mt-1"><BatchSelect value={formData.batchNo} onChange={(v) => setFormData((f) => ({ ...f, batchNo: v }))} /></div>
             </div>
 
             <div>
@@ -1687,12 +1678,7 @@ export default function BrontolAndReturnPage() {
 
             <div>
               <label className="text-xs font-medium text-gray-700">Ukuran Mesh</label>
-              <Input
-                value={formData.meshSize || ""}
-                onChange={(e) => setFormData({ ...formData, meshSize: e.target.value })}
-                placeholder="Contoh: 16 atau 18"
-                className="mt-1"
-              />
+              <div className="mt-1"><ListSelect values={MESH_SIZES.map((m) => m.replace("Mesh ", ""))} value={formData.meshSize || ""} onChange={(v) => setFormData((f) => ({ ...f, meshSize: v }))} placeholder="-- Pilih Ukuran Mesh --" /></div>
             </div>
 
             <div className="col-span-2">
@@ -1713,12 +1699,7 @@ export default function BrontolAndReturnPage() {
             {formData.actionDisposition === "return_to_supplier" && (
               <div className="col-span-2 bg-rose-50 p-3 rounded-md border border-rose-200">
                 <label className="text-xs font-bold text-rose-900">Nama Supplier Tujuan Retur *</label>
-                <Input
-                  value={formData.supplierName || ""}
-                  onChange={(e) => setFormData({ ...formData, supplierName: e.target.value })}
-                  placeholder="Contoh: Kelompok Tani Mekar Sari"
-                  className="mt-1 bg-white"
-                />
+                <div className="mt-1"><SupplierSelect value={formData.supplierName || ""} onChange={(v) => setFormData((f) => ({ ...f, supplierName: v }))} /></div>
                 <p className="text-[11px] text-rose-700 mt-1">
                   * Sistem akan otomatis menerbitkan nomor Laporan Retur Barang Reject (RTR-...)
                 </p>
@@ -1738,21 +1719,12 @@ export default function BrontolAndReturnPage() {
 
             <div>
               <label className="text-xs font-medium text-gray-700">Nama Operator Mesin</label>
-              <Input
-                value={formData.operatorName || ""}
-                onChange={(e) => setFormData({ ...formData, operatorName: e.target.value })}
-                placeholder="Contoh: Gama"
-                className="mt-1"
-              />
+              <div className="mt-1"><EmployeeSelect value={formData.operatorName || ""} onChange={(v) => setFormData((f) => ({ ...f, operatorName: v }))} /></div>
             </div>
 
             <div>
               <label className="text-xs font-medium text-gray-700">Petugas QC</label>
-              <Input
-                value={formData.qcInspectorName || ""}
-                onChange={(e) => setFormData({ ...formData, qcInspectorName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1"><EmployeeSelect value={formData.qcInspectorName || ""} onChange={(v) => setFormData((f) => ({ ...f, qcInspectorName: v }))} /></div>
             </div>
           </div>
 

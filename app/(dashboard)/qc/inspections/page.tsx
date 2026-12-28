@@ -75,6 +75,9 @@ export default function QCInspectionsPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
+  // Goods receipt has no order id: the received code is only a label, never the target UUID.
+  const [receiptRef, setReceiptRef] = React.useState("");
+
   // Detail Modal state
   const [viewItem, setViewItem] = React.useState<QCInspectionItem | null>(null);
 
@@ -93,6 +96,7 @@ export default function QCInspectionsPage() {
     setSugarCondition("");
     setPackageCondition("");
     setFormError(null);
+    setReceiptRef("");
 
     // Default select all mandatory gate parameters
     const initialIds = parameters.map((p) => p.id);
@@ -129,7 +133,7 @@ export default function QCInspectionsPage() {
       return;
     }
 
-    const currentOrder = activeOrders.find((o) => o.id === selectedOrderId);
+    const currentOrder = targetType === "production_order" ? activeOrders.find((o) => o.id === selectedOrderId) : undefined;
     const productId = currentOrder?.productId || parameters[0]?.productId || "00000000-0000-0000-0000-000000000000";
 
     const itemsPayload = selectedParamIds.map((pId) => {
@@ -144,7 +148,7 @@ export default function QCInspectionsPage() {
 
     const payload: CreateQCInspectionInput = {
       targetType,
-      targetId: selectedOrderId || "00000000-0000-0000-0000-000000000000",
+      targetId: (targetType === "production_order" && selectedOrderId) || "00000000-0000-0000-0000-000000000000",
       productionOrderId: targetType === "production_order" ? (selectedOrderId || undefined) : undefined,
       batchNo: batchNo.trim(),
       productId,
@@ -164,7 +168,7 @@ export default function QCInspectionsPage() {
 
       // Auto-evaluate conditional routing in Manufacturing if moisture was tested
       const moistureParam = parameters.find((p) => p.processCode === "CEK_AIR");
-      if (moistureParam && selectedParamIds.includes(moistureParam.id) && selectedOrderId) {
+      if (moistureParam && selectedParamIds.includes(moistureParam.id) && targetType === "production_order" && selectedOrderId) {
         const moistureVal = itemValues[moistureParam.id]?.numericValue;
         if (moistureVal !== undefined) {
           try {
@@ -463,7 +467,7 @@ export default function QCInspectionsPage() {
               ) : (
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Kode Barang / Referensi Penerimaan</label>
-                  <BatchSelect value={selectedOrderId} onChange={(v) => setSelectedOrderId(v)} required />
+                  <BatchSelect value={receiptRef} onChange={(v) => { setReceiptRef(v); setBatchNo(v); }} required />
                 </div>
               )}
             </div>

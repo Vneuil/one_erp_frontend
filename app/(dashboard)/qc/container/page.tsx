@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SupplierSelect, ListSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import Link from "next/link";
 import {
   Truck,
@@ -105,6 +106,32 @@ const defaultContainerForm = (): CreateContainerChecklistInput => ({
   verifierQa: "",
   notes: "",
 });
+
+const DESTINATION_PORTS = [
+  "Rotterdam, Netherlands",
+  "Hamburg, Germany",
+  "Antwerp, Belgium",
+  "Felixstowe, United Kingdom",
+  "Los Angeles, USA",
+  "Long Beach, USA",
+  "New York, USA",
+  "Vancouver, Canada",
+  "Sydney, Australia",
+  "Melbourne, Australia",
+  "Tokyo, Japan",
+  "Yokohama, Japan",
+  "Busan, South Korea",
+  "Shanghai, China",
+  "Hong Kong",
+  "Singapore",
+  "Port Klang, Malaysia",
+  "Jebel Ali, UAE",
+  "Tanjung Priok, Jakarta, Indonesia",
+  "Tanjung Perak, Surabaya, Indonesia",
+];
+
+/** Old records may hold free text, which a date input would blank out. */
+const isDateValue = (v?: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export default function QCContainerPage() {
   const alert = useAlert();
@@ -635,16 +662,12 @@ export default function QCContainerPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-medium">Asal Perusahaan (Transporter)</label>
-                    <Input
-                      className="mt-1"
-                      value={formData.transporterCompany}
-                      onChange={(e) => handleChange("transporterCompany", e.target.value)}
-                      required
-                    />
+                    <div className="mt-1"><SupplierSelect value={formData.transporterCompany} onChange={(v) => handleChange("transporterCompany", v)} placeholder="-- Pilih Vendor (Master Vendor) --" required /></div>
                   </div>
                   <div>
                     <label className="text-xs font-medium">Masa Berlaku SIM / KTP</label>
                     <Input
+                      type={isDateValue(formData.cardValidity) ? "date" : "text"}
                       className="mt-1"
                       value={formData.cardValidity}
                       onChange={(e) => handleChange("cardValidity", e.target.value)}
@@ -724,13 +747,7 @@ export default function QCContainerPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-medium">Tujuan Pengiriman</label>
-                    <Input
-                      placeholder="Pelabuhan Rotterdam / Nama Buyer..."
-                      className="mt-1"
-                      value={formData.shipmentDestination}
-                      onChange={(e) => handleChange("shipmentDestination", e.target.value)}
-                      required
-                    />
+                    <div className="mt-1"><ListSelect values={DESTINATION_PORTS} value={formData.shipmentDestination} onChange={(v) => handleChange("shipmentDestination", v)} placeholder="-- Pilih Pelabuhan Tujuan --" required /></div>
                   </div>
                   <div>
                     <label className="text-xs font-medium">Rincian Pallet</label>
@@ -1028,22 +1045,12 @@ export default function QCContainerPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-medium">Pemeriksa QC (Dibuat Oleh)</label>
-                    <Input
-                      className="mt-1"
-                      value={formData.inspectorQc}
-                      onChange={(e) => handleChange("inspectorQc", e.target.value)}
-                      required
-                    />
+                    <div className="mt-1"><EmployeeSelect value={formData.inspectorQc} onChange={(v) => handleChange("inspectorQc", v)} required /></div>
                   </div>
 
                   <div>
                     <label className="text-xs font-medium">Verifikator QA (Diverifikasi Oleh)</label>
-                    <Input
-                      className="mt-1"
-                      value={formData.verifierQa}
-                      onChange={(e) => handleChange("verifierQa", e.target.value)}
-                      required
-                    />
+                    <div className="mt-1"><EmployeeSelect value={formData.verifierQa} onChange={(v) => handleChange("verifierQa", v)} required /></div>
                   </div>
                 </div>
 

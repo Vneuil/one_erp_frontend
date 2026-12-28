@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import {
   Flame,
   Plus,
@@ -48,7 +49,7 @@ export default function QCOvenPage() {
     checkDate: new Date().toISOString().slice(0, 10),
     ovenNo: "Oven 01",
     batchNo: "",
-    productName: "Gula Semut Kelapa Organik",
+    productName: "",
     initialTemperature: 60,
     initialTime: "08:00",
     initialMoisture: 2.8,
@@ -93,7 +94,7 @@ export default function QCOvenPage() {
       checkDate: new Date().toISOString().slice(0, 10),
       ovenNo: "Oven 01",
       batchNo: "",
-      productName: "Gula Semut Kelapa Organik",
+      productName: "",
       initialTemperature: 60,
       initialTime: "08:00",
       initialMoisture: 2.8,
@@ -453,11 +454,7 @@ export default function QCOvenPage() {
             </div>
             <div>
               <label className="font-semibold">Nama Produk</label>
-              <Input
-                value={formData.productName}
-                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1"><ProductSelect value={formData.productName} onChange={(v) => setFormData((f) => ({ ...f, productName: v }))} /></div>
             </div>
 
             {/* FASE 1: AWAL */}
@@ -613,21 +610,11 @@ export default function QCOvenPage() {
 
             <div>
               <label className="font-medium">Nama Operator (PIC)</label>
-              <Input
-                placeholder="Nama operator / pembuat"
-                value={formData.picName}
-                onChange={(e) => setFormData({ ...formData, picName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1"><EmployeeSelect value={formData.picName || ""} onChange={(v) => setFormData((f) => ({ ...f, picName: v }))} /></div>
             </div>
             <div>
               <label className="font-medium">Verifikasi QC Sampling</label>
-              <Input
-                placeholder="Nama verifikator QC (opsional)"
-                value={formData.qcVerifierName}
-                onChange={(e) => setFormData({ ...formData, qcVerifierName: e.target.value })}
-                className="mt-1"
-              />
+              <div className="mt-1"><EmployeeSelect value={formData.qcVerifierName || ""} onChange={(v) => setFormData((f) => ({ ...f, qcVerifierName: v }))} /></div>
             </div>
             <div className="col-span-2">
               <label className="font-medium">Permasalahan & Tindakan</label>

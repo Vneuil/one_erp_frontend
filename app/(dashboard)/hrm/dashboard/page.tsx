@@ -42,6 +42,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
+import { BirthdayCard } from "@/components/hr/birthday-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { useNavigationAccess } from "@/providers/navigation-access";
@@ -587,6 +588,8 @@ export default function HRDashboardPage() {
           Export CSV
         </Button>
       </PageHeader>
+
+      <BirthdayCard />
 
       {error && (
         <div role="alert" className="px-4 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-3">

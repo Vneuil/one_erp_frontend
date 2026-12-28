@@ -266,8 +266,8 @@ export default function COAPage() {
             <label className="space-y-1 font-semibold">Generic Name<Input value={form.genericName || ""} onChange={(e) => setForm({ ...form, genericName: e.target.value })} className="h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Producer<Input value={form.producer || ""} onChange={(e) => setForm({ ...form, producer: e.target.value })} className="h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Consignee<CustomerSelect value={form.consignee || ""} onChange={(v) => setForm((f) => ({ ...f, consignee: v }))} /></label>
-            <label className="space-y-1 font-semibold">Manufacturing Date<Input value={form.manufacturingDate || ""} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} placeholder="YYYY-MM-DD" className="h-9 text-xs" /></label>
-            <label className="space-y-1 font-semibold">Best Before Date<Input value={form.bestBeforeDate || ""} onChange={(e) => setForm({ ...form, bestBeforeDate: e.target.value })} placeholder="YYYY-MM-DD" className="h-9 text-xs" /></label>
+            <label className="space-y-1 font-semibold">Manufacturing Date<Input type={/^(\d{4}-\d{2}-\d{2})?$/.test(form.manufacturingDate || "") ? "date" : "text"} value={form.manufacturingDate || ""} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} className="h-9 text-xs" /></label>
+            <label className="space-y-1 font-semibold">Best Before Date<Input type={/^(\d{4}-\d{2}-\d{2})?$/.test(form.bestBeforeDate || "") ? "date" : "text"} value={form.bestBeforeDate || ""} onChange={(e) => setForm({ ...form, bestBeforeDate: e.target.value })} className="h-9 text-xs" /></label>
           </div>
 
           <div className="space-y-2">

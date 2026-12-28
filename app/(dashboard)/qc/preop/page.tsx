@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 import {
   ShieldCheck,
   Plus,
@@ -860,28 +861,15 @@ export default function PreOpSanitationPage() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Petugas QC (Inspector)</label>
-                <Input
-                  value={formData.inspectorName}
-                  onChange={(e) => setFormData({ ...formData, inspectorName: e.target.value })}
-                  className="mt-1 h-9 text-xs"
-                />
+                <div className="mt-1"><EmployeeSelect value={formData.inspectorName || ""} onChange={(v) => setFormData((f) => ({ ...f, inspectorName: v }))} /></div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Supervisor Produksi</label>
-                <Input
-                  value={formData.supervisorName || ""}
-                  onChange={(e) => setFormData({ ...formData, supervisorName: e.target.value })}
-                  className="mt-1 h-9 text-xs"
-                />
+                <div className="mt-1"><EmployeeSelect value={formData.supervisorName || ""} onChange={(v) => setFormData((f) => ({ ...f, supervisorName: v }))} /></div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Verifikator QA</label>
-                <Input
-                  value={formData.qaVerifiedBy || ""}
-                  onChange={(e) => setFormData({ ...formData, qaVerifiedBy: e.target.value })}
-                  placeholder="Nama QA"
-                  className="mt-1 h-9 text-xs"
-                />
+                <div className="mt-1"><EmployeeSelect value={formData.qaVerifiedBy || ""} onChange={(v) => setFormData((f) => ({ ...f, qaVerifiedBy: v }))} /></div>
               </div>
             </div>
 

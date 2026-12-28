@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { EmployeeSelect, BatchSelect, ProductSelect, LotSelect, CustomerSelect, ListSelect, distinctValues } from "@/components/qc/master-pickers";
 import {
   PackageCheck,
   Plus,
@@ -83,6 +84,16 @@ export default function ManufacturingLHPPage() {
       notes: "Kualitas baik, kadar air 1.8%",
     },
   ]);
+
+  // Standard packaging plus whatever earlier reports used.
+  const primaryPackagingOptions = distinctValues(
+    ["Plastik PE Food Grade", "Plastik PP", "Aluminium Foil", "Jerigen HDPE", "Botol Kaca", "Botol PET"],
+    reports.flatMap((r) => (r.items || []).map((i) => i.primaryPackagingType))
+  );
+  const secondaryPackagingOptions = distinctValues(
+    ["Sak Kertas Kraft", "Karton Box", "Karung Plastik", "Paper Bag", "Tanpa Kemasan Sekunder"],
+    reports.flatMap((r) => (r.items || []).map((i) => i.secondaryPackagingType))
+  );
 
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
@@ -672,10 +683,7 @@ export default function ManufacturingLHPPage() {
 
               <div className="space-y-1">
                 <label className="text-xs font-medium block">Admin Produksi</label>
-                <Input
-                  value={adminPic}
-                  onChange={(e) => setAdminPic(e.target.value)}
-                />
+                <EmployeeSelect everyone value={adminPic} onChange={(v) => setAdminPic(v)} />
               </div>
             </div>
 
@@ -695,7 +703,7 @@ export default function ManufacturingLHPPage() {
                           ...prev.filter((x) => x.productName || x.batchNo),
                           {
                             itemNo: prev.length + 1,
-                            rawMaterialCode: found.productName || "",
+                            rawMaterialCode: "",
                             productName: found.productName || "",
                             batchNo: found.batchNo || "",
                             unitPcs: 1,
@@ -746,57 +754,30 @@ export default function ManufacturingLHPPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                       <div className="space-y-1">
                         <label className="text-xs block">Kode Bahan Baku</label>
-                        <Input
-                          placeholder="RM-GSO-01"
-                          value={it.rawMaterialCode}
-                          onChange={(e) => handleItemChange(idx, "rawMaterialCode", e.target.value)}
-                          required
-                        />
+                        <BatchSelect value={it.rawMaterialCode} onChange={(v) => handleItemChange(idx, "rawMaterialCode", v)} required />
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs block">Nama Produk Jadi</label>
-                        <Input
-                          placeholder="Organic Coconut Sugar 25kg"
-                          value={it.productName}
-                          onChange={(e) => handleItemChange(idx, "productName", e.target.value)}
-                          required
-                        />
+                        <ProductSelect value={it.productName} onChange={(v) => handleItemChange(idx, "productName", v)} required />
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs block">Nomor Batch</label>
-                        <Input
-                          placeholder="BATCH-202611-001"
-                          value={it.batchNo}
-                          onChange={(e) => handleItemChange(idx, "batchNo", e.target.value)}
-                          required
-                        />
+                        <LotSelect value={it.batchNo} onChange={(v) => handleItemChange(idx, "batchNo", v)} required />
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs block">Nama Buyer</label>
-                        <Input
-                          placeholder="Eco Organic BV"
-                          value={it.buyerName}
-                          onChange={(e) => handleItemChange(idx, "buyerName", e.target.value)}
-                        />
+                        <CustomerSelect value={it.buyerName || ""} onChange={(v) => handleItemChange(idx, "buyerName", v)} placeholder="-- Pilih Buyer (Master Pelanggan) --" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                       <div className="space-y-1">
                         <label className="text-xs block">Kemasan Primer</label>
-                        <Input
-                          placeholder="Plastik PE 25kg"
-                          value={it.primaryPackagingType}
-                          onChange={(e) => handleItemChange(idx, "primaryPackagingType", e.target.value)}
-                        />
+                        <ListSelect values={primaryPackagingOptions} value={it.primaryPackagingType || ""} onChange={(v) => handleItemChange(idx, "primaryPackagingType", v)} />
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs block">Kemasan Sekunder</label>
-                        <Input
-                          placeholder="Sak Kertas Kraft"
-                          value={it.secondaryPackagingType}
-                          onChange={(e) => handleItemChange(idx, "secondaryPackagingType", e.target.value)}
-                        />
+                        <ListSelect values={secondaryPackagingOptions} value={it.secondaryPackagingType || ""} onChange={(v) => handleItemChange(idx, "secondaryPackagingType", v)} />
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs block">Unit (Pcs)</label>

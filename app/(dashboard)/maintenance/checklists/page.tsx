@@ -21,7 +21,11 @@ import {
 } from "@/lib/api/maintenance";
 import { ChecklistPrint } from "./_components/checklist-print";
 
-const emptyWeeks = (): ChecklistWeek[] => Array.from({ length: 4 }, () => ({ date: "", performer: "", cells: {} }));
+/** A month can span five calendar weeks. */
+const WEEKS = 5;
+const emptyWeeks = (): ChecklistWeek[] => Array.from({ length: WEEKS }, () => ({ date: "", performer: "", cells: {} }));
+/** Sheets saved with four columns get the missing fifth. */
+const padWeeks = (weeks: ChecklistWeek[]) => [...weeks, ...emptyWeeks()].slice(0, WEEKS);
 
 interface Editor {
   template: ChecklistTemplate;
@@ -84,7 +88,7 @@ export default function MaintenanceChecklistsPage() {
   }, [printing]);
 
   const open = (template: ChecklistTemplate, sheet: MaintenanceChecklist | null) => {
-    const weeks = sheet ? sheet.weeks : emptyWeeks();
+    const weeks = sheet ? padWeeks(sheet.weeks) : emptyWeeks();
     setEditor({
       // A saved sheet keeps the points it was created with.
       template: sheet ? { ...template, points: sheet.points, revision: sheet.revision } : template,
@@ -181,7 +185,7 @@ export default function MaintenanceChecklistsPage() {
                     </span>
                   </div>
                   <div className="text-muted-foreground">
-                    Terisi {filled}/4 minggu
+                    Terisi {filled}/{WEEKS} minggu
                     {issues > 0 && <span className="text-amber-700"> • {issues} temuan</span>}
                     {sheet?.supervisor && ` • ${sheet.supervisor}, ${sheet.checkedDate}`}
                   </div>
@@ -243,11 +247,11 @@ export default function MaintenanceChecklistsPage() {
             </div>
 
             {!locked && (
-              <Button size="sm" className="h-7 px-2 text-xs gap-1" variant="outline" onClick={() => setWeek((w) => ({
+              <Button size="sm" className="h-7 px-2 text-xs gap-1" onClick={() => setWeek((w) => ({
                 ...w,
                 cells: Object.fromEntries(editor.template.points.map((p) => [p.key, w.cells[p.key]?.note ? w.cells[p.key] : { ok: true }])),
               }))}>
-                Centang semua yang belum ada temuan
+                ✓ Centang Semua (yang belum ada temuan)
               </Button>
             )}
 

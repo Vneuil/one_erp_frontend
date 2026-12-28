@@ -1676,7 +1676,7 @@ export default function TradeInvoicesPage() {
           <>
             <GlobalModalHeader>
               <GlobalModalTitle>
-                {view.kind} {view.number}
+                {view.number}
               </GlobalModalTitle>
             </GlobalModalHeader>
             <div className="grid grid-cols-2 gap-3 text-xs">
@@ -1739,12 +1739,12 @@ export default function TradeInvoicesPage() {
                           (l.productId
                             ? productMap.get(l.productId)?.name
                             : undefined) ||
-                          l.productId?.slice(0, 8)}{" "}
-                        {l.unit && (
-                          <span className="text-muted-foreground">({l.unit})</span>
-                        )}
+                          l.productId?.slice(0, 8)}
                       </td>
-                      <td className="p-2 text-right">{l.quantity}</td>
+                      <td className="p-2 text-right whitespace-nowrap">
+                        {l.quantity}
+                        {l.unit && <span className="text-muted-foreground"> {l.unit}</span>}
+                      </td>
                       <td className="p-2 text-right">
                         {fmt(l.unitPrice, view.currency)}
                       </td>

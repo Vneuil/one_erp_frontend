@@ -27,7 +27,7 @@ export function ChecklistPrint({ sheet, company }: { sheet: MaintenanceChecklist
                 <th style={cell}>Poin Periksa</th>
                 <th style={cell}>Kondisi</th>
                 {sheet.weeks.map((_, i) => (
-                  <th key={i} style={{ ...cell, width: "14%" }}>Minggu {i + 1}</th>
+                  <th key={i} style={{ ...cell, width: "12%" }}>Minggu {i + 1}</th>
                 ))}
               </tr>
             </thead>
@@ -35,7 +35,7 @@ export function ChecklistPrint({ sheet, company }: { sheet: MaintenanceChecklist
               {sheet.points.map((p, i) => (
                 <React.Fragment key={p.key}>
                   {p.group !== sheet.points[i - 1]?.group && (
-                    <tr><td style={{ ...cell, fontWeight: 700 }} colSpan={6}>{p.group}</td></tr>
+                    <tr><td style={{ ...cell, fontWeight: 700 }} colSpan={2 + sheet.weeks.length}>{p.group}</td></tr>
                   )}
                   <tr>
                     <td style={cell}>{p.name}</td>

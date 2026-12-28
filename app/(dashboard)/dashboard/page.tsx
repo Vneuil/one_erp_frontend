@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
+import { BirthdayCard } from "@/components/hr/birthday-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { formatNumber, formatCurrency } from "@/lib/utils";
@@ -666,6 +667,8 @@ export default function DashboardPage() {
           </Link>
         </Button>}
       </PageHeader>
+
+      <BirthdayCard />
 
       <CertificationExpiryReminder scope="all" dismissible />
       <TopDueReminder dismissible />

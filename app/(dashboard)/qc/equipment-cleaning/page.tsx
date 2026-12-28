@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { MachineSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { Sparkles, Plus, Download, CheckCircle2, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
@@ -53,7 +54,7 @@ export default function QCEquipmentCleaningPage() {
     postCleanCondition: "Bersih, kering, bebas residu & kerak",
     isCleanVerified: true,
     operatorName: "",
-    qcVerifierName: "Tim QC",
+    qcVerifierName: "",
     qaVerifiedBy: "",
     notes: "",
   });
@@ -93,7 +94,7 @@ export default function QCEquipmentCleaningPage() {
       postCleanCondition: "Bersih, kering, bebas residu & kerak",
       isCleanVerified: true,
       operatorName: "",
-      qcVerifierName: "Tim QC",
+      qcVerifierName: "",
       qaVerifiedBy: "",
       notes: "",
     });
@@ -311,7 +312,7 @@ export default function QCEquipmentCleaningPage() {
           </div>
           <div>
             <label className="font-semibold block mb-1">Nama Alat / Mesin</label>
-            <Input value={formData.equipmentName} onChange={(e) => setFormData({ ...formData, equipmentName: e.target.value })} placeholder="Misal: Tangki Masak / Mesin Ayak" className="h-8 text-xs" />
+            <MachineSelect byName value={formData.equipmentName} onChange={(v, a) => setFormData((f) => ({ ...f, equipmentName: v, machineNo: a?.assetCode || f.machineNo }))} />
           </div>
           <div>
             <label className="font-semibold block mb-1">No. Mesin / Kode</label>
@@ -351,11 +352,11 @@ export default function QCEquipmentCleaningPage() {
           </div>
           <div>
             <label className="font-semibold block mb-1">Nama Operator</label>
-            <Input value={formData.operatorName} onChange={(e) => setFormData({ ...formData, operatorName: e.target.value })} className="h-8 text-xs" />
+            <EmployeeSelect value={formData.operatorName} onChange={(v) => setFormData((f) => ({ ...f, operatorName: v }))} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Verifikator QC</label>
-            <Input value={formData.qcVerifierName || ""} onChange={(e) => setFormData({ ...formData, qcVerifierName: e.target.value })} className="h-8 text-xs" />
+            <EmployeeSelect value={formData.qcVerifierName || ""} onChange={(v) => setFormData((f) => ({ ...f, qcVerifierName: v }))} />
           </div>
           <div className="col-span-2">
             <label className="flex items-center gap-2 cursor-pointer font-semibold">
