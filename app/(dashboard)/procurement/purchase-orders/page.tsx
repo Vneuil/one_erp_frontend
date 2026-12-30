@@ -1574,7 +1574,7 @@ export default function PurchaseOrdersPage() {
                   <span className="font-mono text-blue-700 block text-[10px]">SO: {selectedPo.salesOrderNo}</span>
                 )}
               </div>
-              <div>
+              <div className="col-span-2">
                 <span className="text-muted-foreground text-[11px] block">Ref. Invoice / SO Supplier</span>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <Input

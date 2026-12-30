@@ -39,34 +39,10 @@ import {
   QuotationItem,
   CustomerPOItem,
 } from "@/lib/api/sales";
+import { defaultNetWeightKg } from "@/lib/net-weight";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const DEFAULT_UNITS = ["kg", "MT", "pcs", "liter", "jerigen", "sak", "box"];
-
-const calcDefaultNetWeightKg = (qty: number, unit?: string): number => {
-  const q = Number(qty) || 0;
-  if (q <= 0) return 0;
-  switch ((unit || "").trim().toLowerCase()) {
-    case "kg":
-    case "kgs":
-    case "kilogram":
-    case "kilograms":
-      return Math.round(q * 100) / 100;
-    case "mt":
-    case "ton":
-    case "tons":
-    case "metric ton":
-    case "metric tons":
-      return Math.round(q * 1000 * 100) / 100;
-    case "g":
-    case "gr":
-    case "gram":
-    case "grams":
-      return Math.round((q / 1000) * 100) / 100;
-    default:
-      return 0;
-  }
-};
 
 const fmt = (n: number, cur = "IDR") =>
   `${cur} ${n.toLocaleString("id-ID", { maximumFractionDigits: 2 })}`;
@@ -291,7 +267,7 @@ export default function TradeInvoicesPage() {
                     itemCode: l.productId ? productMap.get(l.productId)?.sku || "" : "",
                     description: l.productName || "",
                     unit: l.unit || "",
-                    netWeightKg: calcDefaultNetWeightKg(l.quantity, l.unit || ""),
+                    netWeightKg: defaultNetWeightKg(l.quantity, l.unit || "", productMap.get(l.productId || "")),
                     quantity: l.quantity,
                     unitPrice: l.unitPrice,
                   }))
@@ -405,10 +381,10 @@ export default function TradeInvoicesPage() {
     const defShip = c?.shippingAddresses?.find((a) => a.isDefault) || c?.shippingAddresses?.[0];
 
     setPoCustomerId(c?.id || "");
-    setContactPerson((prev) => doc?.contactPerson || c?.contactPerson || prev);
-    setContactPhone((prev) => doc?.contactPhone || customerPhone(c) || prev);
-    setBillingAddress((prev) => doc?.billingAddress || (c ? formatOfficeAddress(c) : prev));
-    setShippingAddress((prev) => doc?.shippingAddress || (defShip ? formatShipTo(defShip) : prev));
+    setContactPerson(doc?.contactPerson || c?.contactPerson || "");
+    setContactPhone(doc?.contactPhone || customerPhone(c));
+    setBillingAddress(doc?.billingAddress || (c ? formatOfficeAddress(c) : ""));
+    setShippingAddress(doc?.shippingAddress || (defShip ? formatShipTo(defShip) : ""));
     if (doc?.paymentTermId || c?.paymentTermId) {
       setPaymentTermId(doc?.paymentTermId || c?.paymentTermId || "");
       setPaymentTerm(doc?.paymentTerm || c?.paymentTermName || "");
@@ -417,6 +393,9 @@ export default function TradeInvoicesPage() {
       setPaymentTerm(ptName);
       const matched = paymentTerms.find((p) => p.name === ptName);
       if (matched) setPaymentTermId(matched.id);
+    } else {
+      setPaymentTermId("");
+      setPaymentTerm("");
     }
     // PO Masuk sudah membawa mata uangnya sendiri.
     if (source !== "po") setTradeCurrency(currency);
@@ -619,7 +598,7 @@ export default function TradeInvoicesPage() {
       unit: nextUnit,
       hsCode: prod?.hsCode || "",
       countryOfOrigin: prod?.countryOfOrigin || "",
-      netWeightKg: calcDefaultNetWeightKg(currentQty, nextUnit),
+      netWeightKg: defaultNetWeightKg(currentQty, nextUnit, prod),
     });
     if (poCustomer) void applyLastPrice(i, poCustomer.name, productId);
   };
@@ -645,7 +624,7 @@ export default function TradeInvoicesPage() {
             itemCode: l.productId ? productMap.get(l.productId)?.sku || "" : "",
             description: l.productName || (l.productId ? productMap.get(l.productId)?.name || "" : ""),
             unit,
-            netWeightKg: calcDefaultNetWeightKg(l.quantity, unit),
+            netWeightKg: defaultNetWeightKg(l.quantity, unit, productMap.get(l.productId || "")),
             quantity: l.quantity,
             unitPrice: l.unitPrice,
           };
@@ -1394,10 +1373,10 @@ export default function TradeInvoicesPage() {
                           value={l.quantity}
                           onChange={(e) => {
                             const nextQty = Number(e.target.value);
-                            const prevAuto = calcDefaultNetWeightKg(l.quantity, l.unit);
+                            const prevAuto = defaultNetWeightKg(l.quantity, l.unit, productMap.get(l.productId));
                             const patch: Partial<DraftLine> = { quantity: nextQty };
                             if (!l.netWeightKg || l.netWeightKg === prevAuto) {
-                              patch.netWeightKg = calcDefaultNetWeightKg(nextQty, l.unit);
+                              patch.netWeightKg = defaultNetWeightKg(nextQty, l.unit, productMap.get(l.productId));
                             }
                             updatePoLine(i, patch);
                           }}
@@ -1408,10 +1387,10 @@ export default function TradeInvoicesPage() {
                           value={l.unit}
                           onChange={(e) => {
                             const nextUnit = e.target.value;
-                            const prevAuto = calcDefaultNetWeightKg(l.quantity, l.unit);
+                            const prevAuto = defaultNetWeightKg(l.quantity, l.unit, productMap.get(l.productId));
                             const patch: Partial<DraftLine> = { unit: nextUnit };
                             if (!l.netWeightKg || l.netWeightKg === prevAuto) {
-                              patch.netWeightKg = calcDefaultNetWeightKg(l.quantity, nextUnit);
+                              patch.netWeightKg = defaultNetWeightKg(l.quantity, nextUnit, productMap.get(l.productId));
                             }
                             updatePoLine(i, patch);
                           }}
@@ -1730,21 +1709,22 @@ export default function TradeInvoicesPage() {
             const totalNetWeightKg =
               source === "po" || editingId
                 ? poLines.reduce(
-                    (s, l) => s + (Number(l.netWeightKg) || calcDefaultNetWeightKg(l.quantity, l.unit)),
+                    (s, l) => s + (Number(l.netWeightKg) || defaultNetWeightKg(l.quantity, l.unit, productMap.get(l.productId || ""))),
                     0
                   )
                 : source === "pi"
                 ? (allPi.find((p) => p.id === sourceId)?.lines || []).reduce(
-                    (s, l) => s + (Number(l.netWeightKg) || calcDefaultNetWeightKg(l.quantity, l.unit)),
+                    (s, l) => s + (Number(l.netWeightKg) || defaultNetWeightKg(l.quantity, l.unit, productMap.get(l.productId || ""))),
                     0
                   )
                 : source === "order"
                 ? (orders.find((o) => o.id === sourceId)?.lines || []).reduce(
                     (s, l) =>
                       s +
-                      calcDefaultNetWeightKg(
+                      defaultNetWeightKg(
                         l.quantity,
-                        productMap.get(l.productId)?.unit || ""
+                        productMap.get(l.productId)?.unit || "",
+                        productMap.get(l.productId)
                       ),
                     0
                   )
