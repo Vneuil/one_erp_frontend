@@ -1032,7 +1032,7 @@ export default function BackupSettingsPage() {
                 <span className="font-mono">psql</span> tanpa ditampung di RAM server.
               </li>
               <li>
-                <strong>Transaksi Atomik &amp; Isolasi Tenant:</strong> Restore berjalan dalam satu
+                <strong>Transaksi Atomik &amp; Isolasi Perusahaan / Unit:</strong> Restore berjalan dalam satu
                 transaksi tunggal (<span className="font-mono">ON_ERROR_STOP=1</span>). Jika ada
                 error SQL, seluruh perubahan otomatis di-rollback. Saat restore berlangsung, hanya
                 akses database perusahaan ini yang dijeda sebentar; server backend tetap hidup.

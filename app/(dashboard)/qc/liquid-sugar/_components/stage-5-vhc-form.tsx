@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarWashVerificationItem, CreateLiquidSugarWashVerificationInput } from "@/lib/api/qc";
 import { exportVHCExcel } from "@/lib/utils/export-liquid-sugar-excel";
@@ -246,8 +247,8 @@ export function Stage5VhcForm({ month, batchNo, onDataChanged }: Stage5VhcFormPr
               </select>
             </div>
 
-            <div><label className="font-semibold">Verifikasi QC *</label><Input value={form.qcVerifierName} onChange={(e) => setForm({ ...form, qcVerifierName: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-medium">Diketahui QA</label><Input value={form.qaVerifiedBy} onChange={(e) => setForm({ ...form, qaVerifiedBy: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Verifikasi QC *</label><div className="mt-1"><EmployeeSelect value={form.qcVerifierName} onChange={(v) => setForm((f) => ({ ...f, qcVerifierName: v }))} placeholder="-- Pilih Petugas QC --" required /></div></div>
+            <div><label className="font-medium">Diketahui QA</label><div className="mt-1"><EmployeeSelect value={form.qaVerifiedBy || ""} onChange={(v) => setForm((f) => ({ ...f, qaVerifiedBy: v }))} placeholder="-- Pilih Verifikator QA --" /></div></div>
           </div>
           {editingItem && (
             <AuditTrailPanel

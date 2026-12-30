@@ -11,7 +11,7 @@ import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal
 import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { usePrompt } from "@/components/shared/confirm-modal";
+import { usePrompt, useConfirm } from "@/components/shared/confirm-modal";
 import { PartySelect, PartySelection } from "@/components/finance/party-select";
 import { PeriodLockBanner } from "@/components/finance/period-lock-banner";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
@@ -46,6 +46,7 @@ const defaultControlCode = (partyType: string) => {
 function NotesInner() {
   const searchParams = useSearchParams();
   const prompt = usePrompt();
+  const confirm = useConfirm();
 
   const [typeFilter, setTypeFilter] = React.useState<"" | "debit" | "credit">(
     searchParams.get("type") === "debit"
@@ -284,6 +285,23 @@ function NotesInner() {
     }
   };
 
+  const handleDeleteDraft = async (n: DebitCreditNoteItem) => {
+    const ok = await confirm({
+      title: "Hapus Draft Nota",
+      message: `Yakin ingin menghapus draft nota "${n.number}"? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await financeApi.deleteNote(n.id);
+      setNotice(`Draft nota ${n.number} berhasil dihapus.`);
+      await load();
+    } catch (e) {
+      setError(errText(e, "Gagal menghapus draft nota."));
+    }
+  };
+
   const handleVoid = async (n: DebitCreditNoteItem) => {
     const reason = await prompt({
       title: `Void ${n.number}`,
@@ -455,6 +473,16 @@ function NotesInner() {
                       <div className="flex justify-end gap-1">
                         {n.status === "draft" && (
                           <>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title="Hapus Draft Nota"
+                              className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                              onClick={() => handleDeleteDraft(n)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
                             <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => openEditDraft(n)}>
                               <Pencil className="h-3 w-3" /> Edit
                             </Button>

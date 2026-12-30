@@ -150,7 +150,7 @@ export function SuratJalanPrintDialog({ delivery, productMap, onClose }: SuratJa
               >
                 <Printer className="h-3.5 w-3.5" /> Cetak / PDF
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={onClose} className="hidden sm:inline-flex text-xs">
+              <Button type="button" variant="outline" size="sm" onClick={onClose} className="inline-flex text-xs">
                 <X className="h-3.5 w-3.5 mr-1" /> Tutup
               </Button>
             </div>

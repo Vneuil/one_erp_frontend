@@ -193,7 +193,7 @@ export default function PackagingQualityPage() {
   const handleOpenEdit = (item: PackagingCheckItem) => {
     setEditTarget(item);
     setFormData({
-      fairtradeStatus: item.fairtradeStatus || "",
+      fairtradeStatus: item.fairtradeStatus || "NON FAIRTRADE",
       checkMonth: item.checkMonth,
       goodsReceiptId: item.goodsReceiptId,
       checkDate: item.checkDate,
@@ -1069,12 +1069,11 @@ export default function PackagingQualityPage() {
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Status Fairtrade</label>
                 <select
                   className={selectCls}
-                  value={formData.fairtradeStatus || ""}
+                  value={formData.fairtradeStatus || "NON FAIRTRADE"}
                   onChange={(e) => setFormData((p) => ({ ...p, fairtradeStatus: e.target.value }))}
                 >
-                  <option value="">FAIRTRADE / NON FAIRTRADE</option>
-                  <option value="FAIRTRADE">FAIRTRADE</option>
                   <option value="NON FAIRTRADE">NON FAIRTRADE</option>
+                  <option value="FAIRTRADE">FAIRTRADE</option>
                 </select>
               </div>
             </div>

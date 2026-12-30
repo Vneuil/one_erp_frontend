@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { EmployeeSelect, ProductSelect, BatchSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarFinishedGoodsItem, CreateLiquidSugarFinishedGoodsInput } from "@/lib/api/qc";
 import { exportPJCExcel } from "@/lib/utils/export-liquid-sugar-excel";
@@ -228,8 +229,8 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Kode Barang *</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Nama Produk *</label><Input value={form.productName} onChange={(e) => setForm({ ...form, productName: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-medium">Kode Bahan</label><Input value={form.rawMaterialCode} onChange={(e) => setForm({ ...form, rawMaterialCode: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Nama Produk *</label><div className="mt-1"><ProductSelect value={form.productName} onChange={(v) => setForm((f) => ({ ...f, productName: v }))} placeholder="-- Pilih Produk --" required /></div></div>
+            <div><label className="font-medium">Kode Bahan</label><div className="mt-1"><BatchSelect value={form.rawMaterialCode || ""} onChange={(v) => setForm((f) => ({ ...f, rawMaterialCode: v }))} placeholder="-- Pilih Kode Bahan Baku --" /></div></div>
 
             <div className="col-span-2 border-t pt-2 font-bold text-primary">Ceklis Kondisi Baik (Pengecekan)</div>
             <div className="col-span-2 grid grid-cols-3 gap-2 bg-muted/30 p-2.5 rounded-lg">
@@ -277,8 +278,8 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
                 <option value="DITOLAK">DITOLAK</option>
               </select>
             </div>
-            <div><label className="font-semibold">Paraf QC *</label><Input value={form.qcPersonnelName} onChange={(e) => setForm({ ...form, qcPersonnelName: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-medium">Diverifikasi QA</label><Input value={form.qaVerifiedBy} onChange={(e) => setForm({ ...form, qaVerifiedBy: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Paraf QC *</label><div className="mt-1"><EmployeeSelect value={form.qcPersonnelName} onChange={(v) => setForm((f) => ({ ...f, qcPersonnelName: v }))} placeholder="-- Pilih Petugas QC --" required /></div></div>
+            <div><label className="font-medium">Diverifikasi QA</label><div className="mt-1"><EmployeeSelect value={form.qaVerifiedBy || ""} onChange={(v) => setForm((f) => ({ ...f, qaVerifiedBy: v }))} placeholder="-- Pilih Verifikator QA --" /></div></div>
             <div><label className="font-medium">Keterangan</label><Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1" /></div>
           </div>
           {editingItem && (

@@ -10,31 +10,44 @@ interface Props {
   /** ID pelanggan terpilih ("" bila belum ada). */
   value: string;
   onChange: (customer: CustomerItem | null) => void;
+  /** Opsional: bila diberikan, komponen tidak fetch ulang. */
+  customers?: CustomerItem[];
+  loading?: boolean;
   disabled?: boolean;
   placeholder?: string;
   className?: string;
 }
 
 /** Dropdown berpencarian dari Master Pelanggan (hanya pelanggan aktif). */
-export function SearchableCustomerSelect({ value, onChange, disabled, placeholder = "Pilih / cari pelanggan...", className }: Props) {
-  const [customers, setCustomers] = React.useState<CustomerItem[]>([]);
-  const [loading, setLoading] = React.useState(true);
+export function SearchableCustomerSelect({ value, onChange, customers: providedCustomers, loading: providedLoading, disabled, placeholder = "Pilih / cari pelanggan...", className }: Props) {
+  const [fetchedCustomers, setFetchedCustomers] = React.useState<CustomerItem[]>([]);
+  const [fetching, setFetching] = React.useState(!providedCustomers);
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const ref = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
+    if (providedCustomers) return;
     let cancelled = false;
+    setFetching(true);
     fetchAllPages((p) => customersApi.list(p))
       .then((all) => {
-        if (!cancelled) setCustomers(all.filter((c) => c.status?.toLowerCase() !== "inactive").sort((a, b) => a.name.localeCompare(b.name)));
+        if (!cancelled) setFetchedCustomers(all.filter((c) => c.status?.toLowerCase() !== "inactive").sort((a, b) => a.name.localeCompare(b.name)));
       })
       .catch(() => undefined)
-      .finally(() => !cancelled && setLoading(false));
+      .finally(() => !cancelled && setFetching(false));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [providedCustomers]);
+
+  const customers = React.useMemo(() => {
+    if (!providedCustomers) return fetchedCustomers;
+    return providedCustomers
+      .filter((c) => c.status?.toLowerCase() !== "inactive" || c.id === value)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [providedCustomers, fetchedCustomers, value]);
+  const loading = providedCustomers ? Boolean(providedLoading) : fetching;
 
   React.useEffect(() => {
     if (!open) return;

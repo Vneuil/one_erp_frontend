@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { EmployeeSelect, ProductCodeSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarProcessingItem, CreateLiquidSugarProcessingInput } from "@/lib/api/qc";
 import { exportMNCExcel } from "@/lib/utils/export-liquid-sugar-excel";
@@ -258,7 +259,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
       >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Kode Produk *</label><Input value={form.productCode} onChange={(e) => setForm({ ...form, productCode: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Produk *</label><div className="mt-1"><ProductCodeSelect value={form.productCode} onChange={(v, prod) => setForm((f) => ({ ...f, productCode: v, productName: prod?.name || f.productName }))} required /></div></div>
             <div><label className="font-semibold">Kode Barang / Produk</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
 
             <div className="sm:col-span-3 border-t pt-2 font-bold text-amber-800">Fase AWAL (Api Mulai Dinyalakan)</div>
@@ -287,8 +288,8 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
             <div><label className="font-medium">Permasalahan</label><Input value={form.issues} onChange={(e) => setForm({ ...form, issues: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Tindakan</label><Input value={form.actionTaken} onChange={(e) => setForm({ ...form, actionTaken: e.target.value })} className="mt-1" /></div>
             <div className="grid grid-cols-2 gap-2 items-end">
-              <div><label className="font-semibold">PIC *</label><Input value={form.picName} onChange={(e) => setForm({ ...form, picName: e.target.value })} className="mt-1" /></div>
-              <div><label className="font-medium">Paraf QC</label><Input value={form.qcName} onChange={(e) => setForm({ ...form, qcName: e.target.value })} className="mt-1" /></div>
+              <div><label className="font-semibold">PIC *</label><div className="mt-1"><EmployeeSelect value={form.picName} onChange={(v) => setForm((f) => ({ ...f, picName: v }))} placeholder="-- Pilih PIC --" required /></div></div>
+              <div><label className="font-medium">Paraf QC</label><div className="mt-1"><EmployeeSelect value={form.qcName || ""} onChange={(v) => setForm((f) => ({ ...f, qcName: v }))} placeholder="-- Pilih Petugas QC --" /></div></div>
             </div>
           </div>
           {editingItem && (

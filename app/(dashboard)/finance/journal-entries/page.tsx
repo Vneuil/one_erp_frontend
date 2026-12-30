@@ -213,6 +213,23 @@ function JournalEntriesInner() {
     }
   };
 
+  const handleDeleteDraft = async (je: JournalEntryItem) => {
+    const ok = await confirm({
+      title: "Hapus Draft Jurnal",
+      message: `Yakin ingin menghapus draft jurnal "${je.entryNumber}"? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await financeApi.deleteJournalEntry(je.id);
+      setNotice(`Draft jurnal ${je.entryNumber} berhasil dihapus.`);
+      await load();
+    } catch (e) {
+      setError(errText(e, "Gagal menghapus draft jurnal."));
+    }
+  };
+
   const handleReverse = async (je: JournalEntryItem) => {
     const ok = await confirm({
       title: `Balik (Reverse) Jurnal ${je.entryNumber}`,
@@ -464,9 +481,21 @@ function JournalEntriesInner() {
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
                           {je.status === "draft" && (
-                            <Button type="button" variant="gradient" size="sm" className="h-7 gap-1 text-xs" onClick={() => handlePost(je)}>
-                              <CheckCircle2 className="h-3 w-3" /> Post
-                            </Button>
+                            <div className="inline-flex items-center justify-end gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                title="Hapus Draft Jurnal"
+                                className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                onClick={() => handleDeleteDraft(je)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button type="button" variant="gradient" size="sm" className="h-7 gap-1 text-xs" onClick={() => handlePost(je)}>
+                                <CheckCircle2 className="h-3 w-3" /> Post
+                              </Button>
+                            </div>
                           )}
                           {je.status === "posted" && !je.reversedById && !je.reversalOfId && (
                             <Button

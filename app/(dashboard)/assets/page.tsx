@@ -442,9 +442,9 @@ export default function AssetsPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-foreground">Kode Aktiva (Opsional)</label>
+                    <label className="text-xs font-semibold text-foreground">Kode Aktiva (Otomatis jika dikosongkan)</label>
                     <Input
-                      placeholder="Contoh: AST-MCH-002"
+                      placeholder="Otomatis berurutan, mis. AST-MCH-002"
                       value={formData.assetCode}
                       onChange={(e) => setFormData({ ...formData, assetCode: e.target.value })}
                       className="mt-1"

@@ -3,6 +3,43 @@
 import * as React from "react";
 import { CheckCircle2, Clock, XCircle, FileText, Send, UserCheck, ShieldAlert } from "lucide-react";
 import { approvalApi, ApprovalRequest, ApprovalStep } from "@/lib/api/approval";
+import { usersApi, UserItem } from "@/lib/api/users";
+
+let cachedUsersPromise: Promise<UserItem[]> | null = null;
+function loadApproverUsers(): Promise<UserItem[]> {
+  if (!cachedUsersPromise) {
+    cachedUsersPromise = usersApi
+      .list({ page: 1, perPage: 200 })
+      .then((res) => (res.data || []).filter((u) => u.isActive !== false))
+      .catch(() => {
+        cachedUsersPromise = null;
+        return [];
+      });
+  }
+  return cachedUsersPromise;
+}
+
+function resolveApproverNames(step: ApprovalStep, users: UserItem[]): string[] {
+  const roleId = step.approverRoleId?.trim().toLowerCase();
+  const roleName = step.approverRole?.trim().toLowerCase();
+  if (!roleId && !roleName) return [];
+  return users
+    .filter((u) => {
+      if (roleId) {
+        if (u.roleId?.toLowerCase() === roleId) return true;
+        if ((u.roleIds || []).some((id) => id.toLowerCase() === roleId)) return true;
+      }
+      if (roleName) {
+        const names = [u.role, u.roleName, ...(u.roleNames || [])]
+          .filter((x): x is string => Boolean(x))
+          .map((x) => x.trim().toLowerCase());
+        if (names.includes(roleName)) return true;
+      }
+      return false;
+    })
+    .map((u) => u.name)
+    .filter(Boolean);
+}
 
 export interface ApprovalTimelineProps {
   documentType: string;
@@ -103,9 +140,20 @@ export function ApprovalTimeline({
 }: ApprovalTimelineProps) {
   const [request, setRequest] = React.useState<ApprovalRequest | null>(null);
   const [loadedKey, setLoadedKey] = React.useState<string>("");
+  const [approverUsers, setApproverUsers] = React.useState<UserItem[]>([]);
   const currentKey = documentId ? `${documentType}:${documentId}:${currentStatus}` : "";
   const isLoading = Boolean(currentKey) && loadedKey !== currentKey;
   const onRequestLoadedRef = React.useRef(onRequestLoaded);
+
+  React.useEffect(() => {
+    let alive = true;
+    loadApproverUsers().then((list) => {
+      if (alive) setApproverUsers(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     onRequestLoadedRef.current = onRequestLoaded;
@@ -262,6 +310,15 @@ export function ApprovalTimeline({
                     <p className={`text-[11px] ${isCurrent ? "font-semibold text-amber-800" : "text-muted-foreground"}`}>
                       {label}
                     </p>
+                    {!isDone && !isStepRejected && (() => {
+                      const names = resolveApproverNames(step, approverUsers);
+                      if (names.length === 0) return null;
+                      return (
+                        <p className="text-[11px] text-slate-700 mt-0.5">
+                          <span className="font-medium">Pemberi Approval:</span> {names.join(", ")}
+                        </p>
+                      );
+                    })()}
                     {step.comments && (
                       <div className="mt-1 rounded bg-white p-2 border border-border text-[11px] text-foreground">
                         <span className="font-semibold text-muted-foreground">Catatan: </span>

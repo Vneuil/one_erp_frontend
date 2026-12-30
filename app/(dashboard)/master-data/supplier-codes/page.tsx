@@ -18,6 +18,7 @@ import {
   VendorTypeOption,
 } from "@/lib/api/suppliers";
 import { downloadCsv } from "@/lib/utils/csv";
+import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 
 const FALLBACK_TYPES: VendorTypeOption[] = [
   { code: "PRD", label: "Produk / Bahan Baku" },
@@ -428,20 +429,13 @@ export default function SupplierCodesPage() {
 
             <div className="space-y-1">
               <label className="font-semibold text-foreground">Perusahaan Vendor *</label>
-              <select
+              <SearchableSupplierSelect
+                suppliers={suppliers}
                 value={formSupplierId}
-                onChange={(e) => setFormSupplierId(e.target.value)}
                 disabled={!!editingItem}
-                required
-                className="w-full h-9 px-2.5 rounded-lg border border-border bg-white text-xs disabled:bg-slate-100"
-              >
-                <option value="">— Pilih Perusahaan Vendor —</option>
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.category || "Vendor"})
-                  </option>
-                ))}
-              </select>
+                placeholder="— Pilih / cari Perusahaan Vendor —"
+                onChange={(sup) => setFormSupplierId(sup?.id || "")}
+              />
               {formSupplierId && (
                 <div className="rounded-md bg-slate-50 border border-border p-2 text-xs space-y-1 mt-1">
                   <span className="text-muted-foreground text-[10px] font-medium">

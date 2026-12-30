@@ -25,6 +25,7 @@ import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { NIL_UUID } from "@/lib/api/customers";
 import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
+import { SearchableProductSelect } from "@/components/procurement/searchable-product-select";
 import { approvalApi, ApprovalRequest } from "@/lib/api/approval";
 import { useAppStore } from "@/stores/app-store";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
@@ -1682,19 +1683,15 @@ export default function PurchaseRequestsPage() {
                 )}
 
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:flex">
-                    <select
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-1.5 sm:flex sm:items-center">
+                    <SearchableProductSelect
+                      products={products}
                       value={lineProductId}
-                      onChange={(e) => setLineProductId(e.target.value)}
-                      className="col-span-2 flex h-10 w-full flex-1 min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
-                    >
-                      <option value="">Pilih produk...</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.sku}){pricesAllowed && SHOW_PRICE_IN_PRODUCT_MASTER && p.costPrice ? ` — Rp ${(p.costPrice || 0).toLocaleString("id-ID")}` : ""}
-                        </option>
-                      ))}
-                    </select>
+                      showPrice={pricesAllowed && SHOW_PRICE_IN_PRODUCT_MASTER}
+                      onChange={(id) => setLineProductId(id)}
+                      placeholder="Pilih / cari produk..."
+                      className="col-span-3 sm:flex-1"
+                    />
                     <Input
                       type="number"
                       min={1}
@@ -1702,6 +1699,9 @@ export default function PurchaseRequestsPage() {
                       onChange={(e) => setLineQty(e.target.value)}
                       className="w-16 shrink-0 bg-white"
                     />
+                    <span className="flex h-10 items-center rounded-lg border border-border bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 shrink-0 min-w-[3.25rem] justify-center">
+                      {lineProductId ? productMap.get(lineProductId)?.unit || "-" : "UOM"}
+                    </span>
                     <Button type="button" variant="outline" size="sm" onClick={handleAddLine} className="h-10 text-xs shrink-0 bg-white">
                       Tambah
                     </Button>
@@ -1879,19 +1879,15 @@ export default function PurchaseRequestsPage() {
                 )}
 
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:flex">
-                    <select
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-1.5 sm:flex sm:items-center">
+                    <SearchableProductSelect
+                      products={products}
                       value={editLineProductId}
-                      onChange={(e) => setEditLineProductId(e.target.value)}
-                      className="col-span-2 flex h-10 w-full flex-1 min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
-                    >
-                      <option value="">Pilih produk...</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.sku}){pricesAllowed && SHOW_PRICE_IN_PRODUCT_MASTER && p.costPrice ? ` — Rp ${(p.costPrice || 0).toLocaleString("id-ID")}` : ""}
-                        </option>
-                      ))}
-                    </select>
+                      showPrice={pricesAllowed && SHOW_PRICE_IN_PRODUCT_MASTER}
+                      onChange={(id) => setEditLineProductId(id)}
+                      placeholder="Pilih / cari produk..."
+                      className="col-span-3 sm:flex-1"
+                    />
                     <Input
                       type="number"
                       min={1}
@@ -1899,6 +1895,9 @@ export default function PurchaseRequestsPage() {
                       onChange={(e) => setEditLineQty(e.target.value)}
                       className="w-16 shrink-0 bg-white"
                     />
+                    <span className="flex h-10 items-center rounded-lg border border-border bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 shrink-0 min-w-[3.25rem] justify-center">
+                      {editLineProductId ? productMap.get(editLineProductId)?.unit || "-" : "UOM"}
+                    </span>
                     <Button type="button" variant="outline" size="sm" onClick={handleEditAddLine} className="h-10 text-xs shrink-0 bg-white">
                       Tambah
                     </Button>

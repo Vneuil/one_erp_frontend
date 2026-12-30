@@ -14,6 +14,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
 import { salesApi, customerPosApi, CustomerPOItem, QuotationLine, QuotationLineInput } from "@/lib/api/sales";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
+import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem } from "@/lib/api/pricing";
@@ -842,12 +843,14 @@ export default function QuotationsPage() {
 
               {sourceType === "customer" && (
                 <div className="space-y-1.5">
-                  <select
-                    aria-label="Master Pelanggan"
+                  <SearchableCustomerSelect
+                    customers={customers}
+                    loading={referenceLoading}
+                    disabled={referenceLoading || isSubmitting}
                     value={customerId}
-                    onChange={(e) => {
-                      setCustomerId(e.target.value);
-                      const c = customers.find((item) => item.id === e.target.value);
+                    placeholder={referenceLoading ? "Memuat master pelanggan..." : "Pilih / cari dari Master Pelanggan..."}
+                    onChange={(c) => {
+                      setCustomerId(c?.id || "");
                       if (c) {
                         setManualCustomerName(c.name);
                         setCurrency(c.currencyCode || baseCurrencyCode);
@@ -863,17 +866,7 @@ export default function QuotationsPage() {
                         setCurrency(baseCurrencyCode);
                       }
                     }}
-                    required={sourceType === "customer"}
-                    disabled={referenceLoading || isSubmitting}
-                    className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
-                  >
-                    <option value="">{referenceLoading ? "Memuat master pelanggan..." : "-- Pilih dari Master Pelanggan --"}</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code ? `[${c.code}] ` : ""}{c.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   {!referenceLoading && !referenceError && !customers.length && (
                     <p className="text-xs text-muted-foreground">
                       Belum ada data di Master Pelanggan. Anda juga dapat memilih opsi &quot;Dari PO Masuk&quot; atau &quot;Input Manual&quot;.

@@ -82,7 +82,7 @@ export function SuratJalanPrintView({
         <table className="border-collapse">
           <tbody>
             {[
-              ["DATE", formatDocDateShort(delivery.deliveryDate)],
+              ["TANGGAL", formatDocDateShort(delivery.deliveryDate)],
               ["DO #", delivery.deliveryNumber],
               ["SO #", delivery.soNumber || "-"],
             ].map(([label, value]) => (
@@ -102,24 +102,24 @@ export function SuratJalanPrintView({
       <div className="border-[1.5px] border-black grid grid-cols-2 text-[10.5px]">
         <div className="border-r border-black p-2 space-y-2">
           <div>
-            <p className="font-bold underline">Deliver To :</p>
+            <p className="font-bold underline">Kirim Ke :</p>
             {!namesShipToParty(customer, deliverToAddress) && <p className="font-semibold">{delivery.customerName}</p>}
             {deliverToAddress && <p className="whitespace-pre-line">{deliverToAddress}</p>}
           </div>
-          {info("Contact Person", customer?.contactPerson)}
-          {info("Phone", customer?.contactPhone || customer?.phone)}
+          {info("Kontak", customer?.contactPerson)}
+          {info("Telepon", customer?.contactPhone || customer?.phone)}
         </div>
         <div className="p-2 space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            {info("Carrier", delivery.carrier)}
-            {info("Tracking #", delivery.trackingNumber)}
-            {info("Driver", delivery.driverName)}
-            {info("Vehicle No.", delivery.vehicleLicensePlate)}
-            {info("Container #", delivery.containerNumber)}
-            {info("Seal #", delivery.sealNumber)}
+            {info("Ekspedisi", delivery.carrier)}
+            {info("No. Resi", delivery.trackingNumber)}
+            {info("Pengemudi", delivery.driverName)}
+            {info("No. Polisi", delivery.vehicleLicensePlate)}
+            {info("No. Kontainer", delivery.containerNumber)}
+            {info("No. Segel", delivery.sealNumber)}
           </div>
           {info("Checklist Container (CCO)", delivery.ccoDocumentNo)}
-          {info("Customer PO #", salesOrder?.customerPoNumber)}
+          {info("No. PO Pelanggan", salesOrder?.customerPoNumber)}
         </div>
       </div>
 
@@ -135,7 +135,7 @@ export function SuratJalanPrintView({
           <tr className="border-b border-black text-center font-bold">
             <th className="px-1.5 py-1.5 border-r border-black w-[6%]">No</th>
             <th className="px-1.5 py-1.5 border-r border-black w-[16%]">Kode</th>
-            <th className="px-2 py-1.5 border-r border-black">Description</th>
+            <th className="px-2 py-1.5 border-r border-black">Nama Barang</th>
             <th className="px-1.5 py-1.5 border-r border-black w-[16%]">Batch</th>
             <th className="px-1.5 py-1.5 border-r border-black w-[11%]">Qty</th>
             <th className="px-1.5 py-1.5 w-[10%]">Satuan</th>

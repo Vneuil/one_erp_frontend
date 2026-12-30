@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { EmployeeSelect, ProductSelect } from "@/components/qc/master-pickers";
 import {
   qcApi,
   LiquidSugarCoolingItem,
@@ -26,6 +27,38 @@ interface Props {
   onDataChanged: () => void;
 }
 
+const defaultMpnForm = (batchNo: string): CreateCoolingInput => ({
+  checkDate: new Date().toISOString().slice(0, 10),
+  batchNo: batchNo || "",
+  productName: "Nectar Syrup / Gula Cair",
+  coolingStartTime: "10:00",
+  coolingEndTime: "11:30",
+  initialTemp: 88.0,
+  finalTemp: 32.0,
+  ambientTemp: 27.0,
+  targetTempMax: 35.0,
+  picName: "",
+  qcVerifierName: "",
+  notes: "",
+});
+
+const defaultDrumForm = (batchNo: string): CreateDrumClosureInput => ({
+  checkDate: new Date().toISOString().slice(0, 10),
+  batchNo: batchNo || "",
+  productName: "Gula Cair",
+  drumNo: "DRM-01",
+  packagingType: "Drum Food Grade",
+  closureTime: "12:00",
+  sealNo: "",
+  tempAtClosure: 32.0,
+  isSealIntact: true,
+  isCleanDry: true,
+  isLabelMatched: true,
+  picName: "",
+  qcVerifierName: "",
+  notes: "",
+});
+
 export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }: Props) {
   const alert = useAlert();
   const confirm = useConfirm();
@@ -36,39 +69,11 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
 
   const [isMpnOpen, setIsMpnOpen] = React.useState(false);
   const [editMpn, setEditMpn] = React.useState<LiquidSugarCoolingItem | null>(null);
-  const [mpnForm, setMpnForm] = React.useState<CreateCoolingInput>({
-    checkDate: new Date().toISOString().slice(0, 10),
-    batchNo: batchNo || "",
-    productName: "Nectar Syrup / Gula Cair",
-    coolingStartTime: "10:00",
-    coolingEndTime: "11:30",
-    initialTemp: 88.0,
-    finalTemp: 32.0,
-    ambientTemp: 27.0,
-    targetTempMax: 35.0,
-    picName: "",
-    qcVerifierName: "",
-    notes: "",
-  });
+  const [mpnForm, setMpnForm] = React.useState<CreateCoolingInput>(() => defaultMpnForm(batchNo));
 
   const [isDrumOpen, setIsDrumOpen] = React.useState(false);
   const [editDrum, setEditDrum] = React.useState<DrumClosureMonitoringItem | null>(null);
-  const [drumForm, setDrumForm] = React.useState<CreateDrumClosureInput>({
-    checkDate: new Date().toISOString().slice(0, 10),
-    batchNo: batchNo || "",
-    productName: "Gula Cair",
-    drumNo: "DRM-01",
-    packagingType: "Drum Food Grade",
-    closureTime: "12:00",
-    sealNo: "",
-    tempAtClosure: 32.0,
-    isSealIntact: true,
-    isCleanDry: true,
-    isLabelMatched: true,
-    picName: "",
-    qcVerifierName: "",
-    notes: "",
-  });
+  const [drumForm, setDrumForm] = React.useState<CreateDrumClosureInput>(() => defaultDrumForm(batchNo));
 
   React.useEffect(() => {
     if (batchNo) {
@@ -170,7 +175,7 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
               <Download className="h-3.5 w-3.5" />
               Export MPN Excel
             </Button>
-            <Button size="sm" className="text-xs gap-1.5 bg-sky-600 hover:bg-sky-700 text-white" onClick={() => { setEditMpn(null); setIsMpnOpen(true); }}>
+            <Button size="sm" className="text-xs gap-1.5 bg-sky-600 hover:bg-sky-700 text-white" onClick={() => { setEditMpn(null); setMpnForm(defaultMpnForm(batchNo)); setIsMpnOpen(true); }}>
               <Plus className="h-3.5 w-3.5" />
               Catat MPN Baru
             </Button>
@@ -243,15 +248,15 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs py-2">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mpnForm.checkDate} onChange={(e) => setMpnForm({ ...mpnForm, checkDate: e.target.value })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Kode Barang *</label><Input value={mpnForm.batchNo} onChange={(e) => setMpnForm({ ...mpnForm, batchNo: e.target.value })} className="mt-1 h-8" /></div>
-            <div><label className="font-semibold">Produk</label><Input value={mpnForm.productName || ""} onChange={(e) => setMpnForm({ ...mpnForm, productName: e.target.value })} className="mt-1 h-8" /></div>
+            <div><label className="font-semibold">Produk</label><div className="mt-1"><ProductSelect value={mpnForm.productName || ""} onChange={(v) => setMpnForm((f) => ({ ...f, productName: v }))} placeholder="-- Pilih Produk --" /></div></div>
             <div><label className="font-semibold">Jam Mulai *</label><Input type="time" value={mpnForm.coolingStartTime} onChange={(e) => setMpnForm({ ...mpnForm, coolingStartTime: e.target.value })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Jam Selesai *</label><Input type="time" value={mpnForm.coolingEndTime} onChange={(e) => setMpnForm({ ...mpnForm, coolingEndTime: e.target.value })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Suhu Ruang (°C)</label><Input type="number" step="0.1" value={mpnForm.ambientTemp} onChange={(e) => setMpnForm({ ...mpnForm, ambientTemp: parseFloat(e.target.value) || 0 })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Suhu Awal (°C)</label><Input type="number" step="0.1" value={mpnForm.initialTemp} onChange={(e) => setMpnForm({ ...mpnForm, initialTemp: parseFloat(e.target.value) || 0 })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Suhu Akhir (°C)</label><Input type="number" step="0.1" value={mpnForm.finalTemp} onChange={(e) => setMpnForm({ ...mpnForm, finalTemp: parseFloat(e.target.value) || 0 })} className="mt-1 h-8" /></div>
             <div><label className="font-semibold">Target Maks (°C)</label><Input type="number" step="0.1" value={mpnForm.targetTempMax ?? 35} onChange={(e) => setMpnForm({ ...mpnForm, targetTempMax: parseFloat(e.target.value) || 35 })} className="mt-1 h-8" /></div>
-            <div><label className="font-semibold">Nama PIC *</label><Input value={mpnForm.picName} onChange={(e) => setMpnForm({ ...mpnForm, picName: e.target.value })} className="mt-1 h-8" /></div>
-            <div><label className="font-semibold">Verifikator QC</label><Input value={mpnForm.qcVerifierName || ""} onChange={(e) => setMpnForm({ ...mpnForm, qcVerifierName: e.target.value })} className="mt-1 h-8" /></div>
+            <div><label className="font-semibold">Nama PIC *</label><div className="mt-1"><EmployeeSelect value={mpnForm.picName} onChange={(v) => setMpnForm((f) => ({ ...f, picName: v }))} placeholder="-- Pilih PIC --" required /></div></div>
+            <div><label className="font-semibold">Verifikator QC</label><div className="mt-1"><EmployeeSelect value={mpnForm.qcVerifierName || ""} onChange={(v) => setMpnForm((f) => ({ ...f, qcVerifierName: v }))} placeholder="-- Pilih Verifikator QC --" /></div></div>
             <div><label className="font-semibold">Catatan</label><Input value={mpnForm.notes || ""} onChange={(e) => setMpnForm({ ...mpnForm, notes: e.target.value })} className="mt-1 h-8" /></div>
           </div>
           {editMpn && <AuditTrailPanel createdAt={editMpn.createdAt} createdBy={editMpn.createdBy} updatedAt={editMpn.updatedAt} updatedBy={editMpn.updatedBy} documentStatus={editMpn.documentStatus} postedAt={editMpn.postedAt} postedBy={editMpn.postedBy} isOverrideMode={isDocumentFinal(editMpn.documentStatus)} />}
@@ -276,7 +281,7 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
             <Download className="h-3.5 w-3.5" />
             Export MPD Excel
           </Button>
-          <Button size="sm" className="text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => { setEditDrum(null); setIsDrumOpen(true); }}>
+          <Button size="sm" className="text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => { setEditDrum(null); setDrumForm(defaultDrumForm(batchNo)); setIsDrumOpen(true); }}>
             <Plus className="h-3.5 w-3.5" />
             Catat Penutupan Drum
           </Button>
@@ -352,8 +357,8 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
           <div><label className="font-semibold">Jam Penutupan *</label><Input type="time" value={drumForm.closureTime} onChange={(e) => setDrumForm({ ...drumForm, closureTime: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">No. Segel</label><Input value={drumForm.sealNo || ""} onChange={(e) => setDrumForm({ ...drumForm, sealNo: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">Suhu Tutup (°C)</label><Input type="number" step="0.1" value={drumForm.tempAtClosure} onChange={(e) => setDrumForm({ ...drumForm, tempAtClosure: parseFloat(e.target.value) || 0 })} className="mt-1 h-8" /></div>
-          <div><label className="font-semibold">PIC *</label><Input value={drumForm.picName} onChange={(e) => setDrumForm({ ...drumForm, picName: e.target.value })} className="mt-1 h-8" /></div>
-          <div><label className="font-semibold">Verifikator QC</label><Input value={drumForm.qcVerifierName || ""} onChange={(e) => setDrumForm({ ...drumForm, qcVerifierName: e.target.value })} className="mt-1 h-8" /></div>
+          <div><label className="font-semibold">PIC *</label><div className="mt-1"><EmployeeSelect value={drumForm.picName} onChange={(v) => setDrumForm((f) => ({ ...f, picName: v }))} placeholder="-- Pilih PIC --" required /></div></div>
+          <div><label className="font-semibold">Verifikator QC</label><div className="mt-1"><EmployeeSelect value={drumForm.qcVerifierName || ""} onChange={(v) => setDrumForm((f) => ({ ...f, qcVerifierName: v }))} placeholder="-- Pilih Verifikator QC --" /></div></div>
           <div className="col-span-2 sm:col-span-3 flex flex-wrap gap-4 pt-1">
             <label className="flex items-center gap-2"><input type="checkbox" checked={drumForm.isSealIntact ?? true} onChange={(e) => setDrumForm({ ...drumForm, isSealIntact: e.target.checked })} /> Segel Utuh & Rapat</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={drumForm.isCleanDry ?? true} onChange={(e) => setDrumForm({ ...drumForm, isCleanDry: e.target.checked })} /> Tutup Drum Bersih & Kering</label>

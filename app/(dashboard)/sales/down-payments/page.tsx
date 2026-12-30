@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Plus, Wallet2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export default function SalesDownPaymentsPage() {
 
   const loadData = React.useCallback(() => {
     setIsLoading(true);
-    Promise.all([salesApi.listDownPayments(), salesApi.listOrders(), salesApi.listInvoices()])
+    Promise.all([salesApi.listDownPayments(), salesApi.listOrders({ perPage: 500 }), salesApi.listInvoices({ perPage: 500 })])
       .then(([dpRes, soRes, invRes]) => {
         setDownPayments(dpRes.data || []);
         setSalesOrders(soRes.data || []);
@@ -271,30 +272,62 @@ export default function SalesDownPaymentsPage() {
                 <span className="text-muted-foreground">Sisa Belum Terpakai</span>
                 <MoneyDisplay amount={applyTarget.remainingAmount} className="font-bold text-amber-600" />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Invoice Tujuan</label>
-                <select
-                  value={applyInvoiceId}
-                  onChange={(e) => setApplyInvoiceId(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
-                  required
-                >
-                  <option value="">Pilih Invoice...</option>
-                  {invoices
-                    .filter((inv) => inv.customerName === applyTarget.customerName && inv.outstanding > 0)
-                    .map((inv) => (
-                      <option key={inv.id} value={inv.id}>
-                        {inv.invoiceNumber} · Sisa {inv.outstanding.toLocaleString("id-ID")}
-                      </option>
-                    ))}
-                </select>
-              </div>
-              {applyError && <p className="text-xs text-rose-600 font-semibold">{applyError}</p>}
-              <GlobalModalFooter>
-                <Button type="submit" variant="gradient" disabled={isApplying} className="text-xs font-semibold">
-                  {isApplying ? "Memproses..." : "Terapkan"}
-                </Button>
-              </GlobalModalFooter>
+              {(() => {
+                const eligibleInvoices = invoices
+                  .filter((inv) => {
+                    const st = (inv.status || "").toLowerCase();
+                    return (
+                      inv.outstanding > 0 &&
+                      st !== "cancelled" &&
+                      st !== "rejected" &&
+                      inv.customerName.trim().toLowerCase() === applyTarget.customerName.trim().toLowerCase()
+                    );
+                  })
+                  .sort((a, b) => {
+                    const aMatch = a.salesOrderId && a.salesOrderId === applyTarget.salesOrderId ? 0 : 1;
+                    const bMatch = b.salesOrderId && b.salesOrderId === applyTarget.salesOrderId ? 0 : 1;
+                    return aMatch - bMatch;
+                  });
+                return (
+                  <>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-foreground">Invoice Tujuan</label>
+                      {eligibleInvoices.length === 0 ? (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+                          <p>
+                            Belum ada Nota / Invoice dengan sisa tagihan untuk pelanggan <strong>{applyTarget.customerName}</strong>. Pastikan Invoice sudah dibuat &amp; disetujui di menu Penjualan → Nota / Invoice.
+                          </p>
+                          <Button asChild size="sm" variant="outline" className="h-7 text-[11px] bg-white border-amber-300 text-amber-900 hover:bg-amber-100">
+                            <Link href="/sales/invoices">Buka Nota / Invoice</Link>
+                          </Button>
+                        </div>
+                      ) : (
+                        <select
+                          value={applyInvoiceId}
+                          onChange={(e) => setApplyInvoiceId(e.target.value)}
+                          className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+                          required
+                        >
+                          <option value="">Pilih Invoice...</option>
+                          {eligibleInvoices.map((inv) => (
+                            <option key={inv.id} value={inv.id}>
+                              {inv.invoiceNumber}
+                              {inv.salesOrderId && inv.salesOrderId === applyTarget.salesOrderId ? " [SO cocok]" : ""}
+                              {" · "}Sisa {inv.outstanding.toLocaleString("id-ID")} ({inv.currency || "IDR"})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                    {applyError && <p className="text-xs text-rose-600 font-semibold">{applyError}</p>}
+                    <GlobalModalFooter>
+                      <Button type="submit" variant="gradient" disabled={isApplying || eligibleInvoices.length === 0} className="text-xs font-semibold">
+                        {isApplying ? "Memproses..." : "Terapkan"}
+                      </Button>
+                    </GlobalModalFooter>
+                  </>
+                );
+              })()}
             </form>
           )}
         </GlobalModal>

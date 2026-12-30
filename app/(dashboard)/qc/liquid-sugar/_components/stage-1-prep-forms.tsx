@@ -20,6 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
+import { EmployeeSelect, CustomerSelect, ProductSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import {
   qcApi,
@@ -913,11 +914,15 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Paraf QC</label>
-              <Input value={mssForm.qcName} onChange={(e) => setMssForm({ ...mssForm, qcName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={mssForm.qcName || ""} onChange={(v) => setMssForm({ ...mssForm, qcName: v })} placeholder="-- Pilih Petugas QC --" />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Verifikasi QA</label>
-              <Input value={mssForm.qaVerifiedBy} onChange={(e) => setMssForm({ ...mssForm, qaVerifiedBy: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={mssForm.qaVerifiedBy || ""} onChange={(v) => setMssForm({ ...mssForm, qaVerifiedBy: v })} placeholder="-- Pilih Verifikator QA --" />
+              </div>
             </div>
           </div>
           {editingMssItem && (
@@ -968,7 +973,9 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-medium">Nama Buyer</label>
-              <Input value={pvkForm.buyerName} onChange={(e) => setPvkForm({ ...pvkForm, buyerName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <CustomerSelect value={pvkForm.buyerName || ""} onChange={(v) => setPvkForm({ ...pvkForm, buyerName: v })} placeholder="-- Pilih Buyer (Master Pelanggan) --" />
+              </div>
             </div>
             <div>
               <label className="font-medium">Sterilisasi</label>
@@ -987,7 +994,9 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Nama / Paraf PIC *</label>
-              <Input value={pvkForm.picName} onChange={(e) => setPvkForm({ ...pvkForm, picName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={pvkForm.picName} onChange={(v) => setPvkForm({ ...pvkForm, picName: v })} placeholder="-- Pilih PIC --" required />
+              </div>
             </div>
             <div>
               <label className="font-medium">Temuan</label>
@@ -999,11 +1008,15 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-medium">Paraf QC</label>
-              <Input value={pvkForm.qcName} onChange={(e) => setPvkForm({ ...pvkForm, qcName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={pvkForm.qcName || ""} onChange={(v) => setPvkForm({ ...pvkForm, qcName: v })} placeholder="-- Pilih Petugas QC --" />
+              </div>
             </div>
             <div>
               <label className="font-medium">Diverifikasi Oleh QA</label>
-              <Input value={pvkForm.qaVerifiedBy} onChange={(e) => setPvkForm({ ...pvkForm, qaVerifiedBy: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={pvkForm.qaVerifiedBy || ""} onChange={(v) => setPvkForm({ ...pvkForm, qaVerifiedBy: v })} placeholder="-- Pilih Verifikator QA --" />
+              </div>
             </div>
           </div>
           {editingPvkItem && (
@@ -1096,11 +1109,15 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Nama PIC *</label>
-              <Input value={vmdForm.picName} onChange={(e) => setVmdForm({ ...vmdForm, picName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={vmdForm.picName} onChange={(v) => setVmdForm({ ...vmdForm, picName: v })} placeholder="-- Pilih PIC --" required />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Verifikator QC</label>
-              <Input value={vmdForm.qcVerifierName} onChange={(e) => setVmdForm({ ...vmdForm, qcVerifierName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={vmdForm.qcVerifierName || ""} onChange={(v) => setVmdForm({ ...vmdForm, qcVerifierName: v })} placeholder="-- Pilih Verifikator QC --" />
+              </div>
             </div>
           </div>
           {editingVmdItem && (
@@ -1139,7 +1156,9 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Nama Produk</label>
-              <Input value={cppForm.productName} onChange={(e) => setCppForm({ ...cppForm, productName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <ProductSelect value={cppForm.productName || ""} onChange={(v) => setCppForm({ ...cppForm, productName: v })} placeholder="-- Pilih Produk --" />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Kode Barang</label>
@@ -1147,7 +1166,9 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-medium">Customer</label>
-              <Input value={cppForm.customerName} onChange={(e) => setCppForm({ ...cppForm, customerName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <CustomerSelect value={cppForm.customerName || ""} onChange={(v) => setCppForm({ ...cppForm, customerName: v })} placeholder="-- Pilih Customer --" />
+              </div>
             </div>
             <div>
               <label className="font-medium">Jumlah</label>
@@ -1155,7 +1176,9 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">PIC *</label>
-              <Input value={cppForm.operatorName} onChange={(e) => setCppForm({ ...cppForm, operatorName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={cppForm.operatorName} onChange={(v) => setCppForm({ ...cppForm, operatorName: v })} placeholder="-- Pilih PIC --" required />
+              </div>
             </div>
             <div>
               <label className="font-semibold">Pemakaian Mulai (WIB)</label>
@@ -1167,7 +1190,9 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-medium">Diketahui QA</label>
-              <Input value={cppForm.qcInspectorName} onChange={(e) => setCppForm({ ...cppForm, qcInspectorName: e.target.value })} className="mt-1" />
+              <div className="mt-1">
+                <EmployeeSelect value={cppForm.qcInspectorName || ""} onChange={(v) => setCppForm({ ...cppForm, qcInspectorName: v })} placeholder="-- Pilih QA --" />
+              </div>
             </div>
             <div>
               <label className="font-medium">Pembersihan Mulai (WIB)</label>

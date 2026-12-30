@@ -972,6 +972,9 @@ export const financeApi = {
   reverseJournalEntry: async (id: string): Promise<ApiResponse<JournalEntryItem>> => {
     return apiClient<JournalEntryItem>(`/finance/journal-entries/${id}/reverse`, { method: "POST" });
   },
+  deleteJournalEntry: async (id: string): Promise<ApiResponse<null>> => {
+    return apiClient<null>(`/finance/journal-entries/${id}`, { method: "DELETE" });
+  },
 
   // Payables
   listPayables: async (params?: { page?: number; perPage?: number; search?: string }): Promise<ApiResponse<PayableItem[]>> => {
@@ -1175,6 +1178,8 @@ export const financeApi = {
     apiClient<DebitCreditNoteItem>(`/finance/notes/${id}/post`, { method: "POST" }),
   voidNote: async (id: string, reason: string): Promise<ApiResponse<DebitCreditNoteItem>> =>
     apiClient<DebitCreditNoteItem>(`/finance/notes/${id}/void`, { method: "POST", body: JSON.stringify({ reason }) }),
+  deleteNote: async (id: string): Promise<ApiResponse<null>> =>
+    apiClient<null>(`/finance/notes/${id}`, { method: "DELETE" }),
 
   // Tutup Buku (Accounting Periods)
   listPeriods: async (year?: number): Promise<ApiResponse<AccountingPeriodItem[]>> =>

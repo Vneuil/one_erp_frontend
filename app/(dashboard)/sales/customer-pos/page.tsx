@@ -13,6 +13,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle } from "@/components/shared/global-modal";
 import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-modal";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
+import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { productsApi, unitsOfMeasureApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
@@ -699,12 +700,12 @@ export default function CustomerPOsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="font-semibold text-foreground">Pelanggan *</label>
-                <select
-                  className={selectClass}
+                <SearchableCustomerSelect
+                  customers={customers}
                   value={customerId}
-                  onChange={(e) => {
-                    setCustomerId(e.target.value);
-                    const c = customers.find((x) => x.id === e.target.value);
+                  placeholder="— Pilih / cari pelanggan —"
+                  onChange={(c) => {
+                    setCustomerId(c?.id || "");
                     setCurrency(c?.currencyCode || baseCurrencyCode);
                     if (c?.paymentTermId) {
                       setPaymentTermId(c.paymentTermId);
@@ -715,15 +716,7 @@ export default function CustomerPOsPage() {
                       if (matched) setPaymentTermId(matched.id);
                     }
                   }}
-                  required
-                >
-                  <option value="">— Pilih Pelanggan —</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} — {c.name}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="space-y-1">

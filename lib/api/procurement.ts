@@ -407,6 +407,7 @@ export interface CreateDownPaymentInput {
   supplierName?: string;
   notes?: string;
   amount: number;
+  cashBankAccountId?: string;
   paymentDate?: string;
   paymentMethod?: string;
 }
@@ -633,6 +634,9 @@ export const procurementApi = {
   },
   updatePurchaseInvoice: async (id: string, data: CreatePurchaseInvoiceInput): Promise<ApiResponse<PurchaseInvoiceItem>> => {
     return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+  deletePurchaseInvoice: async (id: string): Promise<ApiResponse<null>> => {
+    return apiClient<null>(`/procurement/invoices/${id}`, { method: "DELETE" });
   },
   submitPurchaseInvoice: async (id: string): Promise<ApiResponse<PurchaseInvoiceItem>> => {
     return apiClient<PurchaseInvoiceItem>(`/procurement/invoices/${id}/submit`, { method: "POST" });

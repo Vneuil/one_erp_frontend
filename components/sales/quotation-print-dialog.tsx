@@ -13,7 +13,7 @@ import { QuotationLine } from "@/lib/api/sales";
 import { CustomerItem } from "@/lib/api/customers";
 import { ProductItem } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
+import { terbilangCurrency, getCurrencyWord, numberToWordsCurrencyEnglish } from "@/lib/utils/terbilang";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
 import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { useAppStore } from "@/stores/app-store";
@@ -75,6 +75,14 @@ function formatTanggalIndonesia(dateStr?: string): string {
   return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+function formatTanggalInggris(dateStr?: string): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function QuotationPrintDialog({
   open,
   onOpenChange,
@@ -130,16 +138,31 @@ export function QuotationPrintDialog({
   const [customCurrency, setCustomCurrency] = React.useState("IDR");
   const [customNotes, setCustomNotes] = React.useState("");
   const [deliveryTerm, setDeliveryTerm] = React.useState("");
+  const [lang, setLang] = React.useState<"id" | "en">("id");
+  const isEn = lang === "en";
 
   // Sync default state when quotation changes
   React.useEffect(() => {
     if (quotation) {
+      const curr = quotation.currency || "IDR";
+      const enDefault = curr.toUpperCase() !== "IDR" || customer?.saleType === "export";
+      setLang(enDefault ? "en" : "id");
       setCustomUp(customer?.contactPerson || "");
-      setCustomRef(quotation.parentQuotationNumber ? `Rev dari ${quotation.parentQuotationNumber}` : "");
-      setCustomDate(formatTanggalIndonesia(quotation.createdAt || quotation.issueDate || new Date().toISOString()));
-      setCustomCurrency(quotation.currency || "IDR");
+      setCustomRef(
+        quotation.parentQuotationNumber
+          ? `${enDefault ? "Rev of" : "Rev dari"} ${quotation.parentQuotationNumber}`
+          : ""
+      );
+      setCustomDate(
+        (enDefault ? formatTanggalInggris : formatTanggalIndonesia)(
+          quotation.createdAt || quotation.issueDate || new Date().toISOString()
+        )
+      );
+      setCustomCurrency(curr);
       setCustomNotes(quotation.notes || "");
-      setDeliveryTerm(company?.city ? `Franco Gudang ${company.city}` : "");
+      setDeliveryTerm(
+        company?.city ? (enDefault ? `Ex-Warehouse ${company.city}` : `Franco Gudang ${company.city}`) : ""
+      );
       setShowCustomizer(false);
     }
   }, [quotation, customer, company?.city]);
@@ -170,7 +193,7 @@ export function QuotationPrintDialog({
       <div className="flex items-start justify-between mt-6">
         <div className="w-[340px]">
           <span className="text-[11px] font-medium text-black block mb-1">
-            Messrs :
+            {isEn ? "Messrs :" : "Kepada Yth :"}
           </span>
           <div className="border border-black p-2.5 min-h-[72px] flex flex-col justify-between">
             <div>
@@ -186,7 +209,7 @@ export function QuotationPrintDialog({
             </div>
             {(customUp || customer?.contactPerson) && (
               <span className="text-[11px] font-bold text-black mt-2 block">
-                UP : {customUp || customer?.contactPerson}
+                {isEn ? "Attn" : "UP"} : {customUp || customer?.contactPerson}
               </span>
             )}
           </div>
@@ -194,16 +217,22 @@ export function QuotationPrintDialog({
 
         <div className="text-left text-xs space-y-1.5 pt-3">
           <p className="flex items-center gap-2">
-            <span className="font-semibold text-black min-w-[45px]">Ref # :</span>
+            <span className="font-semibold text-black min-w-[55px]">{isEn ? "Ref # :" : "No. Ref :"}</span>
             <span className="text-black font-mono">
-              {customRef || (quotation.parentQuotationNumber ? `Rev dari ${quotation.parentQuotationNumber}` : "-")}
+              {customRef ||
+                (quotation.parentQuotationNumber
+                  ? `${isEn ? "Rev of" : "Rev dari"} ${quotation.parentQuotationNumber}`
+                  : "-")}
             </span>
           </p>
           <p className="flex items-center gap-2">
-            <span className="font-semibold text-black min-w-[45px]">Date :</span>
+            <span className="font-semibold text-black min-w-[55px]">{isEn ? "Date :" : "Tanggal :"}</span>
             <span className="text-black">
               {company?.city ? `${company.city}, ` : ""}
-              {customDate || formatTanggalIndonesia(quotation.createdAt || quotation.issueDate)}
+              {customDate ||
+                (isEn ? formatTanggalInggris : formatTanggalIndonesia)(
+                  quotation.createdAt || quotation.issueDate
+                )}
             </span>
           </p>
         </div>
@@ -212,7 +241,7 @@ export function QuotationPrintDialog({
       {/* Document Title */}
       <div className="text-center my-6">
         <h1 className="text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
-          QUOTATION
+          {isEn ? "QUOTATION" : "PENAWARAN HARGA"}
         </h1>
         <h2 className="text-base font-bold text-black mt-1">
           {quotation.quotationNumber}
@@ -225,18 +254,18 @@ export function QuotationPrintDialog({
           <thead>
             <tr className="border-b border-black font-bold">
               <th className="border border-black p-2 text-left w-[48%] align-bottom">
-                Description of Content
+                {isEn ? "Description of Content" : "Deskripsi Barang"}
               </th>
               <th className="border border-black p-2 text-center w-[14%] align-bottom">
-                <div>Qty</div>
+                <div>{isEn ? "Qty" : "Jumlah"}</div>
                 <div className="text-[10px] font-normal lowercase">({primaryUnit})</div>
               </th>
               <th className="border border-black p-2 text-right w-[18%] align-bottom">
-                <div>Unit Price</div>
+                <div>{isEn ? "Unit Price" : "Harga Satuan"}</div>
                 <div className="text-[10px] font-normal">{currencyLabel}</div>
               </th>
               <th className="border border-black p-2 text-right w-[20%] align-bottom">
-                <div>Total Amount</div>
+                <div>{isEn ? "Total Amount" : "Total Harga"}</div>
                 <div className="text-[10px] font-normal">{currencyLabel}</div>
               </th>
             </tr>
@@ -245,7 +274,7 @@ export function QuotationPrintDialog({
             {lines.length > 0 ? (
               lines.map((l, idx) => {
                 const product = products.find((p) => p.id === l.productId);
-                const desc = l.description || product?.name || "Item Penawaran";
+                const desc = l.description || product?.name || (isEn ? "Item Description" : "Item Penawaran");
                 const subtotal = l.subtotal || l.quantity * l.unitPrice;
                 return (
                   <tr key={idx} className="border-b border-black">
@@ -267,7 +296,7 @@ export function QuotationPrintDialog({
             ) : (
               <tr>
                 <td colSpan={4} className="border border-black p-4 text-center text-slate-500">
-                  Tidak ada rincian item.
+                  {isEn ? "No line items." : "Tidak ada rincian item."}
                 </td>
               </tr>
             )}
@@ -275,7 +304,7 @@ export function QuotationPrintDialog({
           <tfoot>
             <tr className="border-t-2 border-black font-bold">
               <td colSpan={3} className="border border-black p-2 text-left font-bold">
-                Total : amount in {currencyLabel}
+                {isEn ? `Total : amount in ${currencyLabel}` : `Total : dalam ${currencyLabel}`}
               </td>
               <td className="border border-black p-2 text-right font-mono font-bold">
                 {totalAmount.toLocaleString("en-US")}
@@ -287,29 +316,43 @@ export function QuotationPrintDialog({
 
       {/* Terbilang */}
       <div className="mt-3 text-xs text-black">
-        <span className="font-semibold">Terbilang : </span>
-        <span className="italic">{terbilangCurrency(totalAmount, customCurrency, currencyObj?.name)}</span>
+        <span className="font-semibold">{isEn ? "Amount in Words : " : "Terbilang : "}</span>
+        <span className="italic">
+          {isEn
+            ? numberToWordsCurrencyEnglish(totalAmount, customCurrency)
+            : terbilangCurrency(totalAmount, customCurrency, currencyObj?.name)}
+        </span>
       </div>
 
       {/* Notes / NB */}
       <div className="mt-6 text-xs text-black space-y-1">
-        <p className="font-bold underline">NB :</p>
+        <p className="font-bold underline">{isEn ? "Terms & Notes :" : "NB :"}</p>
         <ol className="list-decimal list-inside space-y-0.5 text-black">
           {(quotation.validUntil || quotation.expiryDate) && (
             <li>
-              Masa Berlaku Penawaran : s/d {formatTanggalIndonesia(quotation.validUntil || quotation.expiryDate)}
+              {isEn
+                ? `Quotation Validity : until ${formatTanggalInggris(quotation.validUntil || quotation.expiryDate)}`
+                : `Masa Berlaku Penawaran : s/d ${formatTanggalIndonesia(quotation.validUntil || quotation.expiryDate)}`}
             </li>
           )}
-          {quotation.paymentTerm && <li>Syarat Pembayaran (TOP) : {quotation.paymentTerm}</li>}
-          {deliveryTerm && <li>{deliveryTerm}</li>}
+          {quotation.paymentTerm && (
+            <li>{isEn ? `Payment Terms (TOP) : ${quotation.paymentTerm}` : `Syarat Pembayaran (TOP) : ${quotation.paymentTerm}`}</li>
+          )}
+          {deliveryTerm && <li>{isEn ? `Delivery Term : ${deliveryTerm}` : deliveryTerm}</li>}
           {customNotes && <li>{customNotes}</li>}
         </ol>
       </div>
 
       {/* Closing & Signature */}
       <div className="mt-8 text-xs text-black">
-        <p>Terima kasih.</p>
-        <p className="mt-4">Hormat kami,</p>
+        {isEn ? (
+          <p>Thank you and best regards,</p>
+        ) : (
+          <>
+            <p>Terima kasih.</p>
+            <p className="mt-4">Hormat kami,</p>
+          </>
+        )}
         {company?.name && <p className="font-semibold">{company.name}</p>}
 
         {/* Signature image */}
@@ -361,6 +404,22 @@ export function QuotationPrintDialog({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-md border border-slate-300 overflow-hidden text-[11px] font-semibold mr-1">
+              <button
+                type="button"
+                onClick={() => setLang("id")}
+                className={`px-2 py-1 ${!isEn ? "bg-slate-800 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`px-2 py-1 ${isEn ? "bg-slate-800 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+              >
+                EN
+              </button>
+            </div>
             <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none mr-1">
               <input
                 type="checkbox"

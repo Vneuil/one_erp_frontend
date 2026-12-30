@@ -639,6 +639,9 @@ export const salesApi = {
       body: JSON.stringify(data),
     });
   },
+  deleteOrder: async (id: string): Promise<ApiResponse<null>> => {
+    return apiClient<null>(`/sales/orders/${id}`, { method: "DELETE" });
+  },
 
   listOrderRevisions: async (id: string): Promise<ApiResponse<SalesOrderRevision[]>> =>
     apiClient<SalesOrderRevision[]>(`/sales/orders/${id}/revisions`),

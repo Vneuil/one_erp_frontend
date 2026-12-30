@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { CashBankAccountSelect } from "@/components/finance/cash-bank-account-select";
 import { procurementApi, PurchaseDownPaymentItem, PurchaseOrderItem } from "@/lib/api/procurement";
 
 const DP_ELIGIBLE_PO_STATUSES = new Set(["approved", "partially_received", "completed"]);
@@ -23,6 +24,7 @@ export default function DownPaymentsPage() {
   const [selectedPoId, setSelectedPoId] = React.useState("");
   const [amount, setAmount] = React.useState(0);
   const [paymentMethod, setPaymentMethod] = React.useState("Transfer Bank");
+  const [cashBankAccountId, setCashBankAccountId] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -100,12 +102,14 @@ export default function DownPaymentsPage() {
         supplierName: selectedPo.supplierName,
         amount,
         paymentMethod,
+        cashBankAccountId: paymentMethod === "Transfer Bank" && cashBankAccountId ? cashBankAccountId : undefined,
         notes,
       });
       loadData();
       setIsNewOpen(false);
       setSelectedPoId("");
       setAmount(0);
+      setCashBankAccountId("");
       setNotes("");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal mencatat uang muka.");
@@ -265,7 +269,10 @@ export default function DownPaymentsPage() {
                 <label className="text-xs font-semibold text-foreground">Metode Pembayaran</label>
                 <select
                   value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  onChange={(e) => {
+                    setPaymentMethod(e.target.value);
+                    if (e.target.value !== "Transfer Bank") setCashBankAccountId("");
+                  }}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
                 >
                   <option>Transfer Bank</option>
@@ -274,6 +281,18 @@ export default function DownPaymentsPage() {
                 </select>
               </div>
             </div>
+            {paymentMethod === "Transfer Bank" && (
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Rekening Bank Pengirim</label>
+                <CashBankAccountSelect
+                  filterType="bank"
+                  filterCurrency={selectedPo?.currency || ""}
+                  value={cashBankAccountId}
+                  onChange={(id) => setCashBankAccountId(id)}
+                  placeholder="-- Pilih Rekening Bank --"
+                />
+              </div>
+            )}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Catatan (opsional)</label>
               <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Referensi bukti transfer, dll." />

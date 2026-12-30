@@ -34,7 +34,7 @@ import {
 } from "@/lib/api/qc";
 import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
 import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
-import { SupplierSelect, ProductSelect } from "@/components/qc/master-pickers";
+import { SupplierSelect, ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { exportPBDExcel } from "@/lib/utils/export-qc-excel";
 import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
 
@@ -1267,19 +1267,19 @@ export default function IncomingGoodsQualityPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Paraf Pemeriksa (QC)</label>
-                  <Input
+                  <EmployeeSelect
                     value={formData.qcName || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, qcName: e.target.value }))}
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormData((p) => ({ ...p, qcName: v }))}
+                    placeholder="-- Pilih Pemeriksa QC --"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Diverifikasi Oleh (QA)</label>
-                  <Input
+                  <EmployeeSelect
                     value={formData.qaName || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, qaName: e.target.value }))}
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormData((p) => ({ ...p, qaName: v }))}
+                    placeholder="-- Pilih Verifikator QA --"
                   />
                 </div>
 

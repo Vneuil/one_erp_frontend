@@ -283,7 +283,7 @@ export function CommercialInvoicePrintView({
             <tr className="border-b border-black">
               <td colSpan={6} className="px-2 py-0.5 border-r border-black">
                 <div className="flex gap-16">
-                  <span>PPn</span>
+                  <span>VAT</span>
                   <span>{invoice.vatRate}%</span>
                 </div>
               </td>

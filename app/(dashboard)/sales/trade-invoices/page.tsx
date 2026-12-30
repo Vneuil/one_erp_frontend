@@ -17,12 +17,13 @@ import { Input } from "@/components/ui/input";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { customersApi, CustomerItem, formatShipTo, formatOfficeAddress } from "@/lib/api/customers";
-import { productsApi, ProductItem, isProductActive } from "@/lib/api/products";
+import { productsApi, unitsOfMeasureApi, ProductItem, isProductActive } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { pickDefaultTaxRate, pricingApi, PaymentTermItem, TaxRateItem, DeliveryTermItem } from "@/lib/api/pricing";
 import { bankingApi, BankAccountItem } from "@/lib/api/banking";
 import { TradeInvoicePrintDialog } from "@/components/sales/print/trade-invoice-print-dialog";
 import { DeliveryTermSelect } from "@/components/sales/delivery-term-select";
+import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { PortOfLoadingSelect } from "@/components/sales/port-of-loading-select";
 import { CountrySelect } from "@/components/shared/country-select";
 import { fetchAllPages } from "@/lib/api/pagination";
@@ -36,7 +37,36 @@ import {
   isContractKind,
   SalesOrderItem,
   QuotationItem,
+  CustomerPOItem,
 } from "@/lib/api/sales";
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const DEFAULT_UNITS = ["kg", "MT", "pcs", "liter", "jerigen", "sak", "box"];
+
+const calcDefaultNetWeightKg = (qty: number, unit?: string): number => {
+  const q = Number(qty) || 0;
+  if (q <= 0) return 0;
+  switch ((unit || "").trim().toLowerCase()) {
+    case "kg":
+    case "kgs":
+    case "kilogram":
+    case "kilograms":
+      return Math.round(q * 100) / 100;
+    case "mt":
+    case "ton":
+    case "tons":
+    case "metric ton":
+    case "metric tons":
+      return Math.round(q * 1000 * 100) / 100;
+    case "g":
+    case "gr":
+    case "gram":
+    case "grams":
+      return Math.round((q / 1000) * 100) / 100;
+    default:
+      return 0;
+  }
+};
 
 const fmt = (n: number, cur = "IDR") =>
   `${cur} ${n.toLocaleString("id-ID", { maximumFractionDigits: 2 })}`;
@@ -125,7 +155,10 @@ export default function TradeInvoicesPage() {
   const [paymentTermId, setPaymentTermId] = React.useState("");
   const [paymentTerm, setPaymentTerm] = React.useState("");
   const [taxRateId, setTaxRateId] = React.useState("");
-  const [issueDate, setIssueDate] = React.useState("");
+  const [issueDate, setIssueDate] = React.useState(todayISO);
+  const [unitOptions, setUnitOptions] = React.useState<string[]>(DEFAULT_UNITS);
+  const [customerPOs, setCustomerPOs] = React.useState<CustomerPOItem[]>([]);
+  const [expandedLineLabels, setExpandedLineLabels] = React.useState<Record<number, boolean>>({});
   const [deliveryTermId, setDeliveryTermId] = React.useState("");
   const [incoterm, setIncoterm] = React.useState("");
   const [shipmentSchedule, setShipmentSchedule] = React.useState("");
@@ -215,6 +248,7 @@ export default function TradeInvoicesPage() {
         setSource("quotation");
         setSourceId(fromQuoId);
         setDpPercent("50");
+        setIssueDate(todayISO());
         setCreateOpen(true);
         if (fromCustomerPoId) setLinkedCustomerPoId(fromCustomerPoId);
         salesApi
@@ -236,6 +270,7 @@ export default function TradeInvoicesPage() {
         setSourceId(fromCustomerPoId);
         setLinkedCustomerPoId(fromCustomerPoId);
         setDpPercent("50");
+        setIssueDate(todayISO());
         setCreateOpen(true);
         customerPosApi
           .get(fromCustomerPoId)
@@ -253,8 +288,10 @@ export default function TradeInvoicesPage() {
                   po.lines.map((l) => ({
                     ...emptyLine(),
                     productId: l.productId || "",
+                    itemCode: l.productId ? productMap.get(l.productId)?.sku || "" : "",
                     description: l.productName || "",
                     unit: l.unit || "",
+                    netWeightKg: calcDefaultNetWeightKg(l.quantity, l.unit || ""),
                     quantity: l.quantity,
                     unitPrice: l.unitPrice,
                   }))
@@ -307,6 +344,27 @@ export default function TradeInvoicesPage() {
       .listDeliveryTerms()
       .then((r) => setDeliveryTerms(r.data || []))
       .catch(() => undefined);
+    customerPosApi
+      .list({ perPage: 100 })
+      .then((r) => setCustomerPOs(r.data || []))
+      .catch(() => undefined);
+    unitsOfMeasureApi
+      .list()
+      .then((r) => {
+        const fromMaster = (r.data || [])
+          .map((u) => (u.symbol || u.name || "").trim())
+          .filter(Boolean);
+        const seen = new Set<string>();
+        setUnitOptions(
+          [...fromMaster, ...DEFAULT_UNITS].filter((u) => {
+            const k = u.toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          })
+        );
+      })
+      .catch(() => undefined);
   }, [createOpen]);
 
   /** Sumber dokumen yang data pelanggannya sudah diisikan, supaya editan user tidak tertimpa. */
@@ -316,11 +374,9 @@ export default function TradeInvoicesPage() {
   // alamat, mata uang dan tujuan dari dokumen sumber, lalu dari Master Pelanggan.
   React.useEffect(() => {
     if (!createOpen || editingId || !sourceId || customers.length === 0) return;
-    const key = `${source}:${sourceId}`;
-    if (appliedSource.current === key) return;
 
     const doc:
-      | (Partial<Pick<TradeInvoice, "contactPerson" | "contactPhone" | "billingAddress" | "shippingAddress" | "currency" | "saleType" | "vatExempt" | "destination">> &
+      | (Partial<Pick<TradeInvoice, "contactPerson" | "contactPhone" | "billingAddress" | "shippingAddress" | "currency" | "saleType" | "vatExempt" | "destination" | "paymentTermId" | "paymentTerm">> &
           Pick<TradeInvoice, "customerName"> & { customerId?: string })
       | undefined =
       source === "order"
@@ -333,11 +389,14 @@ export default function TradeInvoicesPage() {
     if (source !== "po" && !doc) return;
 
     const customerId = source === "po" ? poCustomerId : doc?.customerId;
-    const name = (doc?.customerName || "").trim().toLowerCase();
+    const name = (source === "po" ? customerNameInput : doc?.customerName || "").trim().toLowerCase();
     const c =
       customers.find((x) => x.id === customerId) ??
       customers.find((x) => !!name && x.name.trim().toLowerCase() === name);
     if (source === "po" && !c) return;
+
+    const key = `${source}:${sourceId}:${c?.id || ""}`;
+    if (appliedSource.current === key) return;
     appliedSource.current = key;
 
     const currency = doc?.currency || c?.currencyCode || baseCurrencyCode;
@@ -346,16 +405,25 @@ export default function TradeInvoicesPage() {
     const defShip = c?.shippingAddresses?.find((a) => a.isDefault) || c?.shippingAddresses?.[0];
 
     setPoCustomerId(c?.id || "");
-    setContactPerson(doc?.contactPerson || c?.contactPerson || "");
-    setContactPhone(doc?.contactPhone || customerPhone(c));
-    setBillingAddress(doc?.billingAddress || (c ? formatOfficeAddress(c) : ""));
-    setShippingAddress(doc?.shippingAddress || (defShip ? formatShipTo(defShip) : ""));
+    setContactPerson((prev) => doc?.contactPerson || c?.contactPerson || prev);
+    setContactPhone((prev) => doc?.contactPhone || customerPhone(c) || prev);
+    setBillingAddress((prev) => doc?.billingAddress || (c ? formatOfficeAddress(c) : prev));
+    setShippingAddress((prev) => doc?.shippingAddress || (defShip ? formatShipTo(defShip) : prev));
+    if (doc?.paymentTermId || c?.paymentTermId) {
+      setPaymentTermId(doc?.paymentTermId || c?.paymentTermId || "");
+      setPaymentTerm(doc?.paymentTerm || c?.paymentTermName || "");
+    } else if (doc?.paymentTerm || c?.paymentTermName) {
+      const ptName = doc?.paymentTerm || c?.paymentTermName || "";
+      setPaymentTerm(ptName);
+      const matched = paymentTerms.find((p) => p.name === ptName);
+      if (matched) setPaymentTermId(matched.id);
+    }
     // PO Masuk sudah membawa mata uangnya sendiri.
     if (source !== "po") setTradeCurrency(currency);
     setSaleType(nextSaleType);
     setVatExempt(doc?.vatExempt || nextSaleType === "export" ? true : null);
     setDestination(doc?.destination || c?.countryName || "");
-  }, [createOpen, editingId, source, sourceId, poCustomerId, customers, orders, quotes, allPi, baseCurrencyCode]);
+  }, [createOpen, editingId, source, sourceId, poCustomerId, customerNameInput, customers, orders, quotes, allPi, paymentTerms, baseCurrencyCode]);
 
   const resetForm = (kind: TradeKind, fromPi?: TradeInvoice) => {
     appliedSource.current = "";
@@ -375,7 +443,8 @@ export default function TradeInvoicesPage() {
     setPoFileName("");
     setDpPercent(fromPi?.dpPercent !== undefined ? String(fromPi.dpPercent) : "50");
     setTradeCurrency(fromPi?.currency || "IDR");
-    setIssueDate("");
+    setIssueDate(todayISO());
+    setExpandedLineLabels({});
     setPoLines([emptyLine()]);
     setSourceId(fromPi?.id ?? "");
     setPaymentTermId(fromPi?.paymentTermId || "");
@@ -437,6 +506,7 @@ export default function TradeInvoicesPage() {
     setGrossWeightKg(String(doc.grossWeightKg ?? 0));
     setNotes(doc.notes || "");
     setVatExempt(doc.vatExempt ? true : null);
+    setExpandedLineLabels({});
     setPoLines(
       (doc.lines || []).length > 0
         ? doc.lines.map((l) => ({
@@ -540,15 +610,48 @@ export default function TradeInvoicesPage() {
 
   const onPickProduct = (i: number, productId: string) => {
     const prod = productMap.get(productId);
+    const currentQty = poLines[i]?.quantity || 1;
+    const nextUnit = prod?.unit || "";
     updatePoLine(i, {
       productId,
       itemCode: prod?.sku || "",
       description: prod?.name || "",
-      unit: prod?.unit || "",
+      unit: nextUnit,
       hsCode: prod?.hsCode || "",
       countryOfOrigin: prod?.countryOfOrigin || "",
+      netWeightKg: calcDefaultNetWeightKg(currentQty, nextUnit),
     });
     if (poCustomer) void applyLastPrice(i, poCustomer.name, productId);
+  };
+
+  const applyCustomerPO = (poId: string) => {
+    const po = customerPOs.find((p) => p.id === poId);
+    if (!po) {
+      setLinkedCustomerPoId(undefined);
+      return;
+    }
+    setLinkedCustomerPoId(po.id);
+    if (po.poNumber) setPoNumber(po.poNumber);
+    if (po.attachment) setPoFileKey(po.attachment);
+    if (po.notes) setNotes(po.notes);
+    if (po.currency) setTradeCurrency(po.currency);
+    if (po.lines && po.lines.length > 0) {
+      setPoLines(
+        po.lines.map((l) => {
+          const unit = l.unit || (l.productId ? productMap.get(l.productId)?.unit || "" : "");
+          return {
+            ...emptyLine(),
+            productId: l.productId || "",
+            itemCode: l.productId ? productMap.get(l.productId)?.sku || "" : "",
+            description: l.productName || (l.productId ? productMap.get(l.productId)?.name || "" : ""),
+            unit,
+            netWeightKg: calcDefaultNetWeightKg(l.quantity, unit),
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+          };
+        })
+      );
+    }
   };
 
   const onPickCustomer = (id: string) => {
@@ -569,6 +672,14 @@ export default function TradeInvoicesPage() {
         c.shippingAddresses?.find((a) => a.isDefault) || c.shippingAddresses?.[0];
       setShippingAddress(defShip ? formatShipTo(defShip) : "");
       setDestination(c.countryName || "");
+      if (c.paymentTermId) {
+        setPaymentTermId(c.paymentTermId);
+        setPaymentTerm(c.paymentTermName || "");
+      } else if (c.paymentTermName) {
+        setPaymentTerm(c.paymentTermName);
+        const matched = paymentTerms.find((p) => p.name === c.paymentTermName);
+        if (matched) setPaymentTermId(matched.id);
+      }
       poLines.forEach(
         (l, i) => l.productId && void applyLastPrice(i, c.name, l.productId)
       );
@@ -1177,19 +1288,12 @@ export default function TradeInvoicesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-semibold">Customer *</label>
-                  <select
-                    className={selectClass}
+                  <SearchableCustomerSelect
+                    customers={customers}
                     value={poCustomerId}
-                    onChange={(e) => onPickCustomer(e.target.value)}
-                    required={!editingId}
-                  >
-                    <option value="">— Select customer —</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code} — {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="— Select / search customer —"
+                    onChange={(c) => onPickCustomer(c?.id || "")}
+                  />
                 </div>
                 <div className="space-y-1">
                   <label className="font-semibold">Customer Name on Document</label>
@@ -1200,6 +1304,35 @@ export default function TradeInvoicesPage() {
                   />
                 </div>
               </div>
+
+              {!editingId && poCustomer && (() => {
+                const matchingPOs = customerPOs.filter(
+                  (po) =>
+                    !["cancelled", "rejected"].includes((po.status || "").toLowerCase()) &&
+                    (po.customerId === poCustomer.id ||
+                      po.customerName.trim().toLowerCase() === poCustomer.name.trim().toLowerCase())
+                );
+                if (matchingPOs.length === 0) return null;
+                return (
+                  <div className="space-y-1 rounded-lg border border-sky-200 bg-sky-50/60 p-2.5">
+                    <label className="font-semibold text-sky-900">
+                      Ambil dari PO Masuk Pelanggan (Opsional)
+                    </label>
+                    <select
+                      className={selectClass}
+                      value={linkedCustomerPoId || ""}
+                      onChange={(e) => applyCustomerPO(e.target.value)}
+                    >
+                      <option value="">— Pilih PO Masuk untuk mengisi No. PO &amp; Produk otomatis —</option>
+                      {matchingPOs.map((po) => (
+                        <option key={po.id} value={po.id}>
+                          {po.poNumber} ({po.lines?.length || 0} item • {po.currency || "IDR"})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
@@ -1230,113 +1363,158 @@ export default function TradeInvoicesPage() {
 
               <div className="space-y-2">
                 <label className="font-semibold">Items &amp; prices *</label>
-                {poLines.map((l, i) => (
-                  <div
-                    key={i}
-                    className="p-2 rounded border border-slate-200 bg-slate-50/50 space-y-2"
-                  >
-                    <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_7.5rem_auto] gap-2 items-center">
-                      <select
-                        className={selectClass}
-                        value={l.productId}
-                        onChange={(e) => onPickProduct(i, e.target.value)}
-                      >
-                        <option value="">— Product —</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.sku} — {p.name}
-                          </option>
-                        ))}
-                      </select>
-                      <Input
-                        type="number"
-                        min={0}
-                        step="0.001"
-                        aria-label="Quantity"
-                        placeholder="Qty"
-                        value={l.quantity}
-                        onChange={(e) =>
-                          updatePoLine(i, { quantity: Number(e.target.value) })
-                        }
-                      />
-                      <Input
-                        type="number"
-                        min={0}
-                        step="any"
-                        aria-label="Unit price"
-                        placeholder="Price"
-                        value={l.unitPrice}
-                        onChange={(e) =>
-                          updatePoLine(i, { unitPrice: Number(e.target.value) })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={poLines.length === 1}
-                        onClick={() =>
-                          setPoLines((ls) => ls.filter((_, idx) => idx !== i))
-                        }
-                      >
-                        ×
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                      <Input
-                        placeholder="Item Code / SKU"
-                        value={l.itemCode}
-                        onChange={(e) => updatePoLine(i, { itemCode: e.target.value })}
-                        className="h-8 text-xs bg-white"
-                      />
-                      <Input
-                        placeholder="Printed description"
-                        value={l.description}
-                        onChange={(e) =>
-                          updatePoLine(i, { description: e.target.value })
-                        }
-                        className="h-8 text-xs bg-white sm:col-span-2"
-                      />
-                      <Input
-                        placeholder="Unit (MT/Kg)"
-                        value={l.unit}
-                        onChange={(e) => updatePoLine(i, { unit: e.target.value })}
-                        className="h-8 text-xs bg-white"
-                      />
-                      {tab === "CI" && (
+                {poLines.map((l, i) => {
+                  const showLabelOverrides = !l.productId || Boolean(expandedLineLabels[i]);
+                  const hasCustomUnit =
+                    !!l.unit && !unitOptions.some((u) => u.toLowerCase() === l.unit.toLowerCase());
+                  return (
+                    <div
+                      key={i}
+                      className="p-2 rounded border border-slate-200 bg-slate-50/50 space-y-2"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_5rem_6.5rem_7rem_auto] gap-2 items-center">
+                        <select
+                          className={selectClass}
+                          value={l.productId}
+                          onChange={(e) => onPickProduct(i, e.target.value)}
+                        >
+                          <option value="">— Product —</option>
+                          {products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.sku} — {p.name}
+                            </option>
+                          ))}
+                        </select>
                         <Input
                           type="number"
                           min={0}
-                          step="0.1"
-                          placeholder="Net Weight (Kg)"
-                          value={l.netWeightKg || ""}
-                          onChange={(e) =>
-                            updatePoLine(i, { netWeightKg: Number(e.target.value) })
-                          }
-                          className="h-8 text-xs bg-white"
+                          step="0.001"
+                          aria-label="Quantity"
+                          placeholder="Qty"
+                          value={l.quantity}
+                          onChange={(e) => {
+                            const nextQty = Number(e.target.value);
+                            const prevAuto = calcDefaultNetWeightKg(l.quantity, l.unit);
+                            const patch: Partial<DraftLine> = { quantity: nextQty };
+                            if (!l.netWeightKg || l.netWeightKg === prevAuto) {
+                              patch.netWeightKg = calcDefaultNetWeightKg(nextQty, l.unit);
+                            }
+                            updatePoLine(i, patch);
+                          }}
                         />
+                        <select
+                          aria-label="Unit / UOM"
+                          className="flex h-10 w-full rounded-lg border border-border bg-white px-2 py-2 text-xs shadow-xs"
+                          value={l.unit}
+                          onChange={(e) => {
+                            const nextUnit = e.target.value;
+                            const prevAuto = calcDefaultNetWeightKg(l.quantity, l.unit);
+                            const patch: Partial<DraftLine> = { unit: nextUnit };
+                            if (!l.netWeightKg || l.netWeightKg === prevAuto) {
+                              patch.netWeightKg = calcDefaultNetWeightKg(l.quantity, nextUnit);
+                            }
+                            updatePoLine(i, patch);
+                          }}
+                        >
+                          <option value="">— UOM —</option>
+                          {hasCustomUnit && <option value={l.unit}>{l.unit}</option>}
+                          {unitOptions.map((u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          ))}
+                        </select>
+                        <Input
+                          type="number"
+                          min={0}
+                          step="any"
+                          aria-label="Unit price"
+                          placeholder="Price"
+                          value={l.unitPrice}
+                          onChange={(e) =>
+                            updatePoLine(i, { unitPrice: Number(e.target.value) })
+                          }
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={poLines.length === 1}
+                          onClick={() =>
+                            setPoLines((ls) => ls.filter((_, idx) => idx !== i))
+                          }
+                        >
+                          ×
+                        </Button>
+                      </div>
+
+                      {l.productId && (
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedLineLabels((prev) => ({ ...prev, [i]: !prev[i] }))
+                            }
+                            className="text-[10px] font-medium text-brand-primary hover:underline"
+                          >
+                            {showLabelOverrides
+                              ? "Sembunyikan override kode / deskripsi cetak"
+                              : "Ubah kode / deskripsi cetak"}
+                          </button>
+                        </div>
+                      )}
+
+                      {showLabelOverrides && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <Input
+                            placeholder="Item Code / SKU"
+                            value={l.itemCode}
+                            onChange={(e) => updatePoLine(i, { itemCode: e.target.value })}
+                            className="h-8 text-xs bg-white"
+                          />
+                          <Input
+                            placeholder="Printed description"
+                            value={l.description}
+                            onChange={(e) =>
+                              updatePoLine(i, { description: e.target.value })
+                            }
+                            className="h-8 text-xs bg-white sm:col-span-2"
+                          />
+                        </div>
+                      )}
+
+                      {tab === "CI" && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            step="0.1"
+                            placeholder="Net Weight (Kg)"
+                            value={l.netWeightKg || ""}
+                            onChange={(e) =>
+                              updatePoLine(i, { netWeightKg: Number(e.target.value) })
+                            }
+                            className="h-8 text-xs bg-white"
+                          />
+                          <Input
+                            placeholder="Country of Origin (e.g. Indonesia)"
+                            value={l.countryOfOrigin}
+                            onChange={(e) =>
+                              updatePoLine(i, { countryOfOrigin: e.target.value })
+                            }
+                            className="h-8 text-xs bg-white"
+                          />
+                          <Input
+                            placeholder="HS Code (e.g. 1702.90.00)"
+                            value={l.hsCode}
+                            onChange={(e) => updatePoLine(i, { hsCode: e.target.value })}
+                            className="h-8 text-xs bg-white"
+                          />
+                        </div>
                       )}
                     </div>
-                    {tab === "CI" && (
-                      <div className="grid grid-cols-2 gap-2">
-                        <Input
-                          placeholder="Country of Origin (e.g. Indonesia)"
-                          value={l.countryOfOrigin}
-                          onChange={(e) =>
-                            updatePoLine(i, { countryOfOrigin: e.target.value })
-                          }
-                          className="h-8 text-xs bg-white"
-                        />
-                        <Input
-                          placeholder="HS Code (e.g. 1702.90.00)"
-                          value={l.hsCode}
-                          onChange={(e) => updatePoLine(i, { hsCode: e.target.value })}
-                          className="h-8 text-xs bg-white"
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
                 <Button
                   type="button"
                   size="sm"
@@ -1548,38 +1726,68 @@ export default function TradeInvoicesPage() {
             )}
           </div>
 
-          {tab === "CI" && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label className="font-semibold">Additional Cost Label</label>
-                <Input
-                  value={additionalCostLabel}
-                  onChange={(e) => setAdditionalCostLabel(e.target.value)}
-                  placeholder="Trucking Cost"
-                />
+          {tab === "CI" && (() => {
+            const totalNetWeightKg =
+              source === "po" || editingId
+                ? poLines.reduce(
+                    (s, l) => s + (Number(l.netWeightKg) || calcDefaultNetWeightKg(l.quantity, l.unit)),
+                    0
+                  )
+                : source === "pi"
+                ? (allPi.find((p) => p.id === sourceId)?.lines || []).reduce(
+                    (s, l) => s + (Number(l.netWeightKg) || calcDefaultNetWeightKg(l.quantity, l.unit)),
+                    0
+                  )
+                : source === "order"
+                ? (orders.find((o) => o.id === sourceId)?.lines || []).reduce(
+                    (s, l) =>
+                      s +
+                      calcDefaultNetWeightKg(
+                        l.quantity,
+                        productMap.get(l.productId)?.unit || ""
+                      ),
+                    0
+                  )
+                : 0;
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <label className="font-semibold">Additional Cost Label</label>
+                  <Input
+                    value={additionalCostLabel}
+                    onChange={(e) => setAdditionalCostLabel(e.target.value)}
+                    placeholder="Trucking Cost"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold">Additional Cost Amount</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={additionalCost}
+                    onChange={(e) => setAdditionalCost(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold">Total Net Weight (kg)</label>
+                  <div className="flex h-10 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">
+                    {totalNetWeightKg.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold">Gross Weight Total (kg)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={grossWeightKg}
+                    onChange={(e) => setGrossWeightKg(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="font-semibold">Additional Cost Amount</label>
-                <Input
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={additionalCost}
-                  onChange={(e) => setAdditionalCost(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="font-semibold">Gross Weight Total (kg)</label>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={grossWeightKg}
-                  onChange={(e) => setGrossWeightKg(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-border/80 bg-slate-50/50 p-3">
             <div className="space-y-1">

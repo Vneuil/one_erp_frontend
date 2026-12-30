@@ -33,6 +33,8 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { SupplierSelect, EmployeeSelect, ListSelect } from "@/components/qc/master-pickers";
+import { CitySelect } from "@/components/shared/city-select";
 import {
   qcApi,
   ArmadaCheckItem,
@@ -42,6 +44,9 @@ import {
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
+
+const RELIGIONS = ["Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"] as const;
+const isDateValue = (v?: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 const CAS_ROWS = [
   { key: "cabin", label: "Ruang Kemudi", def: "Bebas dari bahan kimia / komoditas asing" },
@@ -856,11 +861,10 @@ export default function SupplierArmadaPage() {
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Tempat Lahir</label>
-                  <Input
-                    placeholder="Kota lahir..."
+                  <CitySelect
+                    country="Indonesia"
                     value={formData.birthPlace || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, birthPlace: e.target.value }))}
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormData((p) => ({ ...p, birthPlace: v }))}
                   />
                 </div>
 
@@ -876,11 +880,11 @@ export default function SupplierArmadaPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Agama</label>
-                  <Input
-                    placeholder="Islam / Kristen / etc"
+                  <ListSelect
+                    values={RELIGIONS}
                     value={formData.religion || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, religion: e.target.value }))}
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormData((p) => ({ ...p, religion: v }))}
+                    placeholder="-- Pilih Agama --"
                   />
                 </div>
 
@@ -911,7 +915,7 @@ export default function SupplierArmadaPage() {
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Masa Berlaku KTP/SIM</label>
                   <Input
-                    placeholder="Seumur Hidup / YYYY-MM-DD"
+                    type={isDateValue(formData.idExpiry) ? "date" : "text"}
                     value={formData.idExpiry || ""}
                     onChange={(e) => setFormData((p) => ({ ...p, idExpiry: e.target.value }))}
                     className="h-9 text-xs"
@@ -957,11 +961,10 @@ export default function SupplierArmadaPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Asal Perusahaan</label>
-                  <Input
-                    placeholder="Supplier / Ekspedisi..."
+                  <SupplierSelect
                     value={formData.companyOrigin || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, companyOrigin: e.target.value }))}
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormData((p) => ({ ...p, companyOrigin: v }))}
+                    placeholder="-- Pilih Vendor (Master Vendor) --"
                   />
                 </div>
 
@@ -1149,19 +1152,19 @@ export default function SupplierArmadaPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Dibuat Oleh (QC Inspector)</label>
-                <Input
+                <EmployeeSelect
                   value={formData.qcName || ""}
-                  onChange={(e) => setFormData((p) => ({ ...p, qcName: e.target.value }))}
-                  className="h-9 text-xs"
+                  onChange={(v) => setFormData((p) => ({ ...p, qcName: v }))}
+                  placeholder="-- Pilih QC Inspector --"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Diverifikasi Oleh (QA)</label>
-                <Input
+                <EmployeeSelect
                   value={formData.qaName || ""}
-                  onChange={(e) => setFormData((p) => ({ ...p, qaName: e.target.value }))}
-                  className="h-9 text-xs"
+                  onChange={(v) => setFormData((p) => ({ ...p, qaName: v }))}
+                  placeholder="-- Pilih Verifikator QA --"
                 />
               </div>
             </div>

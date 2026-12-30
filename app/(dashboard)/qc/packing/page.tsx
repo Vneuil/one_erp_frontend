@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MachineSelect, ListSelect } from "@/components/qc/master-pickers";
+import { MachineSelect, ListSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 
 const SCISSOR_LOCATIONS = [
   "Ruang Packing",
@@ -687,18 +687,18 @@ export default function QCPackingPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Nama PIC Pemeriksa</label>
-              <Input
+              <EmployeeSelect
                 value={needleForm.picName}
-                onChange={(e) => setNeedleForm({ ...needleForm, picName: e.target.value })}
-                className="text-xs h-8"
+                onChange={(v) => setNeedleForm({ ...needleForm, picName: v })}
+                placeholder="-- Pilih PIC Pemeriksa --"
               />
             </div>
             <div>
               <label className="font-semibold block mb-1">Penanggung Jawab</label>
-              <Input
+              <EmployeeSelect
                 value={needleForm.picResponsible}
-                onChange={(e) => setNeedleForm({ ...needleForm, picResponsible: e.target.value })}
-                className="text-xs h-8"
+                onChange={(v) => setNeedleForm({ ...needleForm, picResponsible: v })}
+                placeholder="-- Pilih Penanggung Jawab --"
               />
             </div>
           </div>
@@ -847,18 +847,18 @@ export default function QCPackingPage() {
             </div>
             <div>
               <label className="font-semibold block mb-1">Nama PIC</label>
-              <Input
+              <EmployeeSelect
                 value={scissorForm.picName}
-                onChange={(e) => setScissorForm({ ...scissorForm, picName: e.target.value })}
-                className="text-xs h-8"
+                onChange={(v) => setScissorForm({ ...scissorForm, picName: v })}
+                placeholder="-- Pilih PIC --"
               />
             </div>
             <div>
               <label className="font-semibold block mb-1">Penanggung Jawab</label>
-              <Input
+              <EmployeeSelect
                 value={scissorForm.picResponsible}
-                onChange={(e) => setScissorForm({ ...scissorForm, picResponsible: e.target.value })}
-                className="text-xs h-8"
+                onChange={(v) => setScissorForm({ ...scissorForm, picResponsible: v })}
+                placeholder="-- Pilih Penanggung Jawab --"
               />
             </div>
           </div>

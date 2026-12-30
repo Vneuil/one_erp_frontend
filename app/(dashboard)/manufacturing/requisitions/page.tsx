@@ -33,6 +33,15 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
+import {
+  DepartmentSelect,
+  EmployeeSelect,
+  ProductSelect,
+  MachineSelect,
+  MeshSelect,
+  SupplierSelect,
+  CustomerSelect,
+} from "@/components/qc/master-pickers";
 import { errText, useReport } from "@/components/reports/report-ui";
 import {
   manufacturingApi,
@@ -1330,11 +1339,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Departemen Peminta
                 </label>
-                <Input
-                  value={formDataBPB.department}
-                  onChange={(e) => setFormDataBPB({ ...formDataBPB, department: e.target.value })}
-                  placeholder="mis. Produksi Ayak"
-                  className="h-9 text-xs"
+                <DepartmentSelect
+                  value={formDataBPB.department || ""}
+                  onChange={(v) => setFormDataBPB({ ...formDataBPB, department: v })}
+                  placeholder="-- Pilih Departemen --"
                   required
                 />
               </div>
@@ -1343,11 +1351,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Dibuat Oleh (PIC Produksi)
                 </label>
-                <Input
-                  value={formDataBPB.requestedBy}
-                  onChange={(e) => setFormDataBPB({ ...formDataBPB, requestedBy: e.target.value })}
-                  placeholder="mis. Mandor Produksi"
-                  className="h-9 text-xs"
+                <EmployeeSelect
+                  value={formDataBPB.requestedBy || ""}
+                  onChange={(v) => setFormDataBPB({ ...formDataBPB, requestedBy: v })}
+                  placeholder="-- Pilih PIC Produksi --"
                   required
                 />
               </div>
@@ -1616,10 +1623,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Nama Barang
                 </label>
-                <Input
-                  value={formDataLBB.productName}
-                  onChange={(e) => setFormDataLBB({ ...formDataLBB, productName: e.target.value })}
-                  className="h-9 text-xs"
+                <ProductSelect
+                  value={formDataLBB.productName || ""}
+                  onChange={(v) => setFormDataLBB({ ...formDataLBB, productName: v })}
+                  placeholder="-- Pilih Nama Barang --"
                   required
                 />
               </div>
@@ -1628,18 +1635,16 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   No. Mesin & Mesh
                 </label>
-                <div className="flex gap-1.5">
-                  <Input
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <MachineSelect
                     value={formDataLBB.machineNo || ""}
-                    onChange={(e) => setFormDataLBB({ ...formDataLBB, machineNo: e.target.value })}
-                    placeholder="Mesin 1"
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormDataLBB({ ...formDataLBB, machineNo: v })}
+                    placeholder="-- Pilih Mesin --"
                   />
-                  <Input
+                  <MeshSelect
                     value={formDataLBB.meshSize || ""}
-                    onChange={(e) => setFormDataLBB({ ...formDataLBB, meshSize: e.target.value })}
-                    placeholder="Mesh 16"
-                    className="h-9 text-xs"
+                    onChange={(v) => setFormDataLBB({ ...formDataLBB, meshSize: v })}
+                    placeholder="-- Pilih Mesh --"
                   />
                 </div>
               </div>
@@ -1648,11 +1653,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Suplier / Kelompok Tani
                 </label>
-                <Input
+                <SupplierSelect
                   value={formDataLBB.supplierName || ""}
-                  onChange={(e) => setFormDataLBB({ ...formDataLBB, supplierName: e.target.value })}
-                  placeholder="Kelompok Tani..."
-                  className="h-9 text-xs"
+                  onChange={(v) => setFormDataLBB({ ...formDataLBB, supplierName: v })}
+                  placeholder="-- Pilih Supplier --"
                 />
               </div>
 
@@ -1660,11 +1664,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Customer
                 </label>
-                <Input
+                <CustomerSelect
                   value={formDataLBB.customerName || ""}
-                  onChange={(e) => setFormDataLBB({ ...formDataLBB, customerName: e.target.value })}
-                  placeholder="Ekspor / Lokal..."
-                  className="h-9 text-xs"
+                  onChange={(v) => setFormDataLBB({ ...formDataLBB, customerName: v })}
+                  placeholder="-- Pilih Customer --"
                 />
               </div>
 
@@ -1845,11 +1848,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Dibuat Oleh ({formDataLBB.operatorRole || "Operator Ayak"})
                 </label>
-                <Input
+                <EmployeeSelect
                   value={formDataLBB.preparedBy || ""}
-                  onChange={(e) => setFormDataLBB({ ...formDataLBB, preparedBy: e.target.value })}
-                  placeholder="Nama Operator..."
-                  className="h-8 text-xs"
+                  onChange={(v) => setFormDataLBB({ ...formDataLBB, preparedBy: v })}
+                  placeholder="-- Pilih Operator --"
                 />
               </div>
 
@@ -1857,11 +1859,10 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Diketahui Oleh (Admin Produksi)
                 </label>
-                <Input
+                <EmployeeSelect
                   value={formDataLBB.acknowledgedBy || ""}
-                  onChange={(e) => setFormDataLBB({ ...formDataLBB, acknowledgedBy: e.target.value })}
-                  placeholder="Nama Admin Produksi..."
-                  className="h-8 text-xs"
+                  onChange={(v) => setFormDataLBB({ ...formDataLBB, acknowledgedBy: v })}
+                  placeholder="-- Pilih Admin Produksi --"
                 />
               </div>
             </div>

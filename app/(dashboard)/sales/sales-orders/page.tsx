@@ -31,8 +31,10 @@ import {
   FileCheck,
   AlertTriangle,
   Scale,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
@@ -1054,6 +1056,32 @@ export default function SalesOrdersPage() {
     }
   };
 
+  const handleDeleteOrder = async (so: SalesOrder) => {
+    const ok = await confirm({
+      title: "Hapus Sales Order",
+      message: `Yakin ingin menghapus Sales Order "${so.orderNumber}"? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+
+    setActingId(so.id);
+    try {
+      await salesApi.deleteOrder(so.id);
+      setSelectedOrder(null);
+      fetchOrders();
+      fetchApprovals();
+    } catch (err) {
+      await alert({
+        title: "Gagal Menghapus Sales Order",
+        message: err instanceof Error ? err.message : "Terjadi kesalahan saat menghapus Sales Order.",
+        variant: "destructive",
+      });
+    } finally {
+      setActingId(null);
+    }
+  };
+
   // Sales Orders routed through an admin-configured approval workflow (see
   // Approval Workflow settings) land in "pending_approval" - approving or
   // rejecting here mirrors Purchase Orders' same flow.
@@ -1692,6 +1720,19 @@ export default function SalesOrdersPage() {
                 onClick={() => handleOpenEditOrder(so)}
               >
                 <Edit className="h-4 w-4" />
+              </Button>
+            )}
+
+            {(normStatus === "draft" || normStatus === "rejected") && (
+              <Button
+                size="icon"
+                variant="ghost"
+                title="Hapus Sales Order"
+                disabled={actingId === so.id}
+                onClick={() => handleDeleteOrder(so)}
+                className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
               </Button>
             )}
 
@@ -2581,6 +2622,18 @@ export default function SalesOrdersPage() {
                       </>
                     )}
 
+                  {["draft", "rejected"].includes((selectedOrder.status || "").toLowerCase()) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={actingId === selectedOrder.id}
+                      className="border-rose-200 text-rose-700 hover:bg-rose-50 gap-1"
+                      onClick={() => handleDeleteOrder(selectedOrder)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Hapus
+                    </Button>
+                  )}
                   {["approved", "confirmed"].includes((selectedOrder.status || "").toLowerCase()) && selectedOrder.editable && (
                     <Button
                       type="button"
@@ -2682,12 +2735,14 @@ export default function SalesOrdersPage() {
           <form onSubmit={handleCreateOrder} className="min-w-0 space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="sales-order-customer" className="text-xs font-medium text-foreground">Customer</label>
-              <select
-                id="sales-order-customer"
+              <SearchableCustomerSelect
+                customers={customers}
+                loading={customersLoading}
+                disabled={customersLoading || customersError || customers.length === 0}
                 value={newCustomerId}
-                onChange={(e) => {
-                  setNewCustomerId(e.target.value);
-                  const c = customers.find((x) => x.id === e.target.value);
+                placeholder={customersLoading ? "Memuat customer..." : "Pilih / cari customer dari master data..."}
+                onChange={(c) => {
+                  setNewCustomerId(c?.id || "");
                   const curr = c?.currencyCode || baseCurrencyCode;
                   setOrderCurrency(curr);
                   if (c) {
@@ -2711,17 +2766,7 @@ export default function SalesOrdersPage() {
                   setShippingAddress(text);
                   setSelectedShipAddrId("");
                 }}
-                required
-                disabled={customersLoading || customersError || customers.length === 0}
-                className="flex h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 disabled:opacity-50"
-              >
-                <option value="">{customersLoading ? "Memuat customer..." : "Pilih customer dari master data..."}</option>
-                {customers
-                  .filter((customer) => customer.status?.toLowerCase() !== "inactive")
-                  .map((customer) => (
-                    <option key={customer.id} value={customer.id}>{customer.code} — {customer.name}</option>
-                  ))}
-              </select>
+              />
               {customersError ? (
                 <p role="alert" className="text-xs text-rose-600">
                   Gagal memuat master customer. <button type="button" className="underline" onClick={() => { resetCustomerOptions(); setCustomerReload((value) => value + 1); }}>Coba lagi</button>

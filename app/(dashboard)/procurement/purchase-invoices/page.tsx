@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Wallet, History, Ban, Eye, Edit, Send, Check, X } from "lucide-react";
+import { Plus, Wallet, History, Ban, Eye, Edit, Send, Check, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -29,6 +29,7 @@ import {
 } from "@/lib/utils/invoice-amounts";
 import { procurementApi, PurchaseInvoiceItem, PurchaseInvoicePaymentItem, PurchaseOrderItem } from "@/lib/api/procurement";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
+import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 
 function parseDaysFromTerm(term: string): number {
@@ -260,6 +261,31 @@ export default function PurchaseInvoicesPage() {
       resetInvoiceForm();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menyimpan invoice.");
+    }
+  };
+
+  const handleDeleteInvoice = async (inv: PurchaseInvoiceItem) => {
+    const ok = await confirm({
+      title: "Hapus Faktur Pembelian",
+      message: `Yakin ingin menghapus Faktur Pembelian "${inv.invoiceNumber}"? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    setActingId(inv.id);
+    try {
+      await procurementApi.deletePurchaseInvoice(inv.id);
+      setSelectedInv(null);
+      loadInvoices();
+      setNotice(`Faktur Pembelian "${inv.invoiceNumber}" telah dihapus.`);
+    } catch (err) {
+      await alert({
+        title: "Gagal Menghapus Faktur",
+        message: err instanceof Error ? err.message : "Kesalahan server",
+        variant: "destructive",
+      });
+    } finally {
+      setActingId(null);
     }
   };
 
@@ -524,6 +550,18 @@ export default function PurchaseInvoicesPage() {
                 <Edit className="h-3.5 w-3.5" />
               </Button>
             )}
+            {(isDraft || isRejected) && (
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={actingId === vi.id}
+                onClick={() => handleDeleteInvoice(vi)}
+                className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                title="Hapus Faktur"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
             {(isDraft || isRevised) && (
               <Button
                 size="sm"
@@ -642,19 +680,12 @@ export default function PurchaseInvoicesPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Vendor</label>
-                <select
+                <SearchableSupplierSelect
+                  suppliers={suppliers.filter((s) => s.status?.toLowerCase() !== "inactive" || s.id === supplierId)}
                   value={supplierId}
-                  onChange={(e) => handleSelectSupplier(e.target.value)}
-                  required
-                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
-                >
-                  <option value="">Pilih supplier...</option>
-                  {suppliers
-                    .filter((s) => s.status?.toLowerCase() !== "inactive" || s.id === supplierId)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                </select>
+                  placeholder="Pilih / cari supplier..."
+                  onChange={(sup) => handleSelectSupplier(sup?.id || "")}
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Term of Payment (TOP)</label>
@@ -813,6 +844,17 @@ export default function PurchaseInvoicesPage() {
                 >
                   <Edit className="h-3.5 w-3.5" />
                   {(selectedInv.status || "").toLowerCase() === "rejected" ? "Revisi Faktur" : "Edit"}
+                </Button>
+              )}
+              {["draft", "rejected"].includes((selectedInv.status || "").toLowerCase()) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={actingId === selectedInv.id}
+                  className="gap-1 border-rose-200 text-rose-700 hover:bg-rose-50"
+                  onClick={() => handleDeleteInvoice(selectedInv)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Hapus
                 </Button>
               )}
               {["draft", "revised"].includes((selectedInv.status || "").toLowerCase()) && (

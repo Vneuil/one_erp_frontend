@@ -314,6 +314,9 @@ export const inventoryApi = {
   getOpname: async (id: string): Promise<ApiResponse<OpnameItem>> => {
     return apiClient<OpnameItem>(`/inventory/opname/${id}`);
   },
+  deleteOpname: async (id: string): Promise<ApiResponse<null>> => {
+    return apiClient<null>(`/inventory/opname/${id}`, { method: "DELETE" });
+  },
   createOpname: async (data: CreateOpnameInput): Promise<ApiResponse<OpnameItem>> => {
     return apiClient<OpnameItem>("/inventory/opname", { method: "POST", body: JSON.stringify(data) });
   },

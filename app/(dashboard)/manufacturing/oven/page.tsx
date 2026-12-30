@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
+import { EmployeeSelect, BatchSelect } from "@/components/qc/master-pickers";
 import { errText, useReport } from "@/components/reports/report-ui";
 import {
   manufacturingApi,
@@ -653,21 +654,24 @@ export default function OvenProductionPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Nama Operator</label>
-                <Input
-                  value={formData.operatorName}
-                  onChange={(e) => setFormData({ ...formData, operatorName: e.target.value })}
-                  className="mt-1 h-9 text-xs"
-                  required
-                />
+                <div className="mt-1">
+                  <EmployeeSelect
+                    value={formData.operatorName || ""}
+                    onChange={(v) => setFormData({ ...formData, operatorName: v })}
+                    placeholder="-- Pilih Operator --"
+                    required
+                  />
+                </div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Kode Barang</label>
-                <Input
-                  placeholder="Misal: GS-SJ-20261221-00001"
-                  value={formData.productCode || formData.orderNumber || ""}
-                  onChange={(e) => setFormData({ ...formData, productCode: e.target.value })}
-                  className="mt-1 h-9 text-xs font-mono"
-                />
+                <div className="mt-1">
+                  <BatchSelect
+                    value={formData.productCode || formData.orderNumber || ""}
+                    onChange={(v) => setFormData({ ...formData, productCode: v })}
+                    placeholder="-- Pilih Kode Barang / Batch --"
+                  />
+                </div>
               </div>
             </div>
 

@@ -9,7 +9,7 @@ import { salesApi, QuotationItem, QuotationLine } from "@/lib/api/sales";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { productsApi, ProductItem } from "@/lib/api/products";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { terbilangCurrency, getCurrencyWord } from "@/lib/utils/terbilang";
+import { terbilangCurrency, getCurrencyWord, numberToWordsCurrencyEnglish } from "@/lib/utils/terbilang";
 import { useCompanyPrintAssets } from "@/hooks/use-company-print-assets";
 import { useDocumentSignatures } from "@/hooks/use-document-signatures";
 import { useAppStore } from "@/stores/app-store";
@@ -37,6 +37,14 @@ function formatTanggalIndonesia(dateStr?: string): string {
   return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+function formatTanggalInggris(dateStr?: string): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export default function QuotationPrintPage() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
@@ -52,6 +60,8 @@ export default function QuotationPrintPage() {
   const { company, logoUrl } = useCompanyPrintAssets();
   const currentUser = useAppStore((s) => s.currentUser);
   const [showSignature, setShowSignature] = React.useState(true);
+  const [lang, setLang] = React.useState<"id" | "en">("id");
+  const isEn = lang === "en";
   const fallbackSigner = React.useMemo(() => {
     if (!quotation) return null;
     if (quotation.createdById || quotation.createdByName) {
@@ -93,6 +103,8 @@ export default function QuotationPrintPage() {
             (q.customerName && c.name.toLowerCase().includes(q.customerName.toLowerCase()))
         );
         setCustomer(matchedCustomer || null);
+        const qCurr = (q.currency || "IDR").toUpperCase();
+        setLang(qCurr !== "IDR" || matchedCustomer?.saleType === "export" ? "en" : "id");
 
         if (autoPrint) {
           setTimeout(() => {
@@ -176,6 +188,22 @@ export default function QuotationPrintPage() {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-md border border-slate-300 overflow-hidden text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setLang("id")}
+              className={`px-2 py-1 ${!isEn ? "bg-slate-800 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+            >
+              ID
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              className={`px-2 py-1 ${isEn ? "bg-slate-800 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+            >
+              EN
+            </button>
+          </div>
           <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-700 select-none">
             <input
               type="checkbox"
@@ -216,7 +244,7 @@ export default function QuotationPrintPage() {
             <div className="flex items-start justify-between mt-6">
               <div className="w-full max-w-[300px] sm:w-[340px]">
                 <span className="text-[11px] font-medium text-black block mb-1">
-                  Messrs :
+                  {isEn ? "Messrs :" : "Kepada Yth :"}
                 </span>
                 <div className="border border-black p-2.5 min-h-[72px] flex flex-col justify-between">
                   <div>
@@ -232,7 +260,7 @@ export default function QuotationPrintPage() {
                   </div>
                   {customer?.contactPerson && (
                     <span className="text-[11px] font-bold text-black mt-2 block">
-                      UP : {customer.contactPerson}
+                      {isEn ? "Attn" : "UP"} : {customer.contactPerson}
                     </span>
                   )}
                 </div>
@@ -240,16 +268,18 @@ export default function QuotationPrintPage() {
 
               <div className="text-left text-xs space-y-1.5 pt-3">
                 <p className="flex items-center gap-2">
-                  <span className="font-semibold text-black min-w-[45px]">Ref # :</span>
+                  <span className="font-semibold text-black min-w-[55px]">{isEn ? "Ref # :" : "No. Ref :"}</span>
                   <span className="text-black font-mono">
-                    {quotation.parentQuotationNumber ? `Rev dari ${quotation.parentQuotationNumber}` : "-"}
+                    {quotation.parentQuotationNumber
+                      ? `${isEn ? "Rev of" : "Rev dari"} ${quotation.parentQuotationNumber}`
+                      : "-"}
                   </span>
                 </p>
                 <p className="flex items-center gap-2">
-                  <span className="font-semibold text-black min-w-[45px]">Date :</span>
+                  <span className="font-semibold text-black min-w-[55px]">{isEn ? "Date :" : "Tanggal :"}</span>
                   <span className="text-black">
                     {company?.city ? `${company.city}, ` : ""}
-                    {formatTanggalIndonesia(quotation.createdAt)}
+                    {(isEn ? formatTanggalInggris : formatTanggalIndonesia)(quotation.createdAt)}
                   </span>
                 </p>
               </div>
@@ -258,7 +288,7 @@ export default function QuotationPrintPage() {
             {/* Document Title */}
             <div className="text-center my-6">
               <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider underline underline-offset-4 text-black">
-                QUOTATION
+                {isEn ? "QUOTATION" : "PENAWARAN HARGA"}
               </h1>
               <h2 className="text-sm sm:text-base font-bold text-black mt-1">
                 {quotation.quotationNumber}
@@ -271,18 +301,18 @@ export default function QuotationPrintPage() {
                 <thead>
                   <tr className="border-b border-black font-bold">
                     <th className="border border-black p-2 text-left w-[48%] align-bottom">
-                      Description of Content
+                      {isEn ? "Description of Content" : "Deskripsi Barang"}
                     </th>
                     <th className="border border-black p-2 text-center w-[14%] align-bottom">
-                      <div>Qty</div>
+                      <div>{isEn ? "Qty" : "Jumlah"}</div>
                       <div className="text-[10px] font-normal lowercase">({primaryUnit})</div>
                     </th>
                     <th className="border border-black p-2 text-right w-[18%] align-bottom">
-                      <div>Unit Price</div>
+                      <div>{isEn ? "Unit Price" : "Harga Satuan"}</div>
                       <div className="text-[10px] font-normal">{currencyLabel}</div>
                     </th>
                     <th className="border border-black p-2 text-right w-[20%] align-bottom">
-                      <div>Total Amount</div>
+                      <div>{isEn ? "Total Amount" : "Total Harga"}</div>
                       <div className="text-[10px] font-normal">{currencyLabel}</div>
                     </th>
                   </tr>
@@ -291,7 +321,7 @@ export default function QuotationPrintPage() {
                   {lines.length > 0 ? (
                     lines.map((l, idx) => {
                       const product = products.find((p) => p.id === l.productId);
-                      const desc = l.description || product?.name || "Item Penawaran";
+                      const desc = l.description || product?.name || (isEn ? "Item Description" : "Item Penawaran");
                       const subtotal = l.subtotal || l.quantity * l.unitPrice;
                       return (
                         <tr key={idx} className="border-b border-black">
@@ -313,7 +343,7 @@ export default function QuotationPrintPage() {
                   ) : (
                     <tr>
                       <td colSpan={4} className="border border-black p-4 text-center text-slate-500">
-                        Tidak ada rincian item.
+                        {isEn ? "No line items." : "Tidak ada rincian item."}
                       </td>
                     </tr>
                   )}
@@ -321,7 +351,7 @@ export default function QuotationPrintPage() {
                 <tfoot>
                   <tr className="border-t-2 border-black font-bold">
                     <td colSpan={3} className="border border-black p-2 text-left font-bold">
-                      Total : amount in {currencyLabel}
+                      {isEn ? `Total : amount in ${currencyLabel}` : `Total : dalam ${currencyLabel}`}
                     </td>
                     <td className="border border-black p-2 text-right font-mono font-bold">
                       {totalAmount.toLocaleString("en-US")}
@@ -333,21 +363,29 @@ export default function QuotationPrintPage() {
 
             {/* Terbilang */}
             <div className="mt-3 text-xs text-black">
-              <span className="font-semibold">Terbilang : </span>
-              <span className="italic">{terbilangCurrency(totalAmount, currencyCode, currencyObj?.name)}</span>
+              <span className="font-semibold">{isEn ? "Amount in Words : " : "Terbilang : "}</span>
+              <span className="italic">
+                {isEn
+                  ? numberToWordsCurrencyEnglish(totalAmount, currencyCode)
+                  : terbilangCurrency(totalAmount, currencyCode, currencyObj?.name)}
+              </span>
             </div>
 
             {/* Notes / NB */}
             {(quotation.validUntil || quotation.notes || company?.city) && (
               <div className="mt-6 text-xs text-black space-y-1">
-                <p className="font-bold underline">NB :</p>
+                <p className="font-bold underline">{isEn ? "Terms & Notes :" : "NB :"}</p>
                 <ol className="list-decimal list-inside space-y-0.5 text-black">
                   {quotation.validUntil && (
                     <li>
-                      Masa Berlaku Penawaran : s/d {formatTanggalIndonesia(quotation.validUntil)}
+                      {isEn
+                        ? `Quotation Validity : until ${formatTanggalInggris(quotation.validUntil)}`
+                        : `Masa Berlaku Penawaran : s/d ${formatTanggalIndonesia(quotation.validUntil)}`}
                     </li>
                   )}
-                  {company?.city && <li>Franco Gudang {company.city}</li>}
+                  {company?.city && (
+                    <li>{isEn ? `Delivery Term : Ex-Warehouse ${company.city}` : `Franco Gudang ${company.city}`}</li>
+                  )}
                   {quotation.notes && <li>{quotation.notes}</li>}
                 </ol>
               </div>
@@ -355,8 +393,14 @@ export default function QuotationPrintPage() {
 
             {/* Closing & Signature */}
             <div className="mt-8 text-xs text-black">
-              <p>Terima kasih.</p>
-              <p className="mt-4">Hormat kami,</p>
+              {isEn ? (
+                <p>Thank you and best regards,</p>
+              ) : (
+                <>
+                  <p>Terima kasih.</p>
+                  <p className="mt-4">Hormat kami,</p>
+                </>
+              )}
               {company?.name && <p className="font-semibold">{company.name}</p>}
 
               {/* Signature image */}

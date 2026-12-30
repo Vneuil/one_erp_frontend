@@ -93,7 +93,7 @@ export default function PurchaseOrdersPage() {
   const [freightScheme, setFreightScheme] = React.useState("franco");
   const [freightCost, setFreightCost] = React.useState("0");
   const [additionalCost, setAdditionalCost] = React.useState("0");
-  const [qualityNotes, setQualityNotes] = React.useState("Kering oven, kadar air standar pabrik Manna.");
+  const [qualityNotes, setQualityNotes] = React.useState("");
   const [supplierSoNumber, setSupplierSoNumber] = React.useState("");
   const [supplierInvoiceNumber, setSupplierInvoiceNumber] = React.useState("");
   const [supplierRefNo, setSupplierRefNo] = React.useState("");
@@ -102,6 +102,14 @@ export default function PurchaseOrdersPage() {
 
   // Detail Modal state (All statuses with Timeline)
   const [selectedPo, setSelectedPo] = React.useState<PurchaseOrderItem | null>(null);
+  const [detailSupplierRef, setDetailSupplierRef] = React.useState("");
+  const [savingSupplierRef, setSavingSupplierRef] = React.useState(false);
+  const [supplierRefSaved, setSupplierRefSaved] = React.useState(false);
+
+  React.useEffect(() => {
+    setDetailSupplierRef(selectedPo?.supplierRefNo || "");
+    setSupplierRefSaved(false);
+  }, [selectedPo?.id, selectedPo?.supplierRefNo]);
 
   // Print Modal state (Approved PO only)
   const [printPo, setPrintPo] = React.useState<PurchaseOrderItem | null>(null);
@@ -622,17 +630,22 @@ export default function PurchaseOrdersPage() {
     }
   };
 
-  const saveSupplierRef = async (po: PurchaseOrderItem, input: HTMLInputElement) => {
-    const value = input.value.trim();
+  const saveSupplierRef = async (po: PurchaseOrderItem) => {
+    const value = detailSupplierRef.trim();
     if (value === (po.supplierRefNo || "")) return;
+    setSavingSupplierRef(true);
+    setSupplierRefSaved(false);
     try {
       await procurementApi.setPurchaseOrderSupplierRef(po.id, value);
       setSelectedPo((prev) => (prev && prev.id === po.id ? { ...prev, supplierRefNo: value } : prev));
       setNotice(`Referensi supplier untuk "${po.orderNo}" disimpan.`);
+      setSupplierRefSaved(true);
       fetchPOs();
     } catch (err) {
-      input.value = po.supplierRefNo || "";
+      setDetailSupplierRef(po.supplierRefNo || "");
       setNotice(err instanceof Error ? `Gagal menyimpan referensi supplier: ${err.message}` : "Gagal menyimpan referensi supplier.");
+    } finally {
+      setSavingSupplierRef(false);
     }
   };
 
@@ -1030,11 +1043,20 @@ export default function PurchaseOrdersPage() {
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
               >
                 <option value="">-- Tanpa PR (Pembelian Langsung ke Vendor) --</option>
-                {visiblePRs.map((pr) => (
-                  <option key={pr.id} value={pr.id}>
-                    {pr.requestNo} — {pr.department}{pr.supplierName ? ` — ${pr.supplierName}` : ""} ({pr.lines?.length || 0} items) {pr.salesOrderNo ? `[SO: ${pr.salesOrderNo}]` : ""}
-                  </option>
-                ))}
+                {visiblePRs.map((pr) => {
+                  const prodNames = (pr.lines || [])
+                    .map((l) => productMap.get(l.productId)?.name)
+                    .filter((n): n is string => Boolean(n));
+                  const prodSummary =
+                    prodNames.length > 0
+                      ? prodNames.slice(0, 2).join(", ") + (prodNames.length > 2 ? ` +${prodNames.length - 2}` : "")
+                      : `${pr.lines?.length || 0} item`;
+                  return (
+                    <option key={pr.id} value={pr.id}>
+                      {pr.requestNo} — {prodSummary} — {pr.department}{pr.supplierName ? ` (${pr.supplierName})` : ""} {pr.salesOrderNo ? `[SO: ${pr.salesOrderNo}]` : ""}
+                    </option>
+                  );
+                })}
               </select>
               {prId && approvedPRs.find((p) => p.id === prId)?.salesOrderNo && (
                 <p className="text-[11px] text-blue-700 font-medium">
@@ -1554,18 +1576,38 @@ export default function PurchaseOrdersPage() {
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Ref. Invoice / SO Supplier</span>
-                <Input
-                  key={`${selectedPo.id}:${selectedPo.supplierRefNo || ""}`}
-                  defaultValue={selectedPo.supplierRefNo || ""}
-                  maxLength={100}
-                  aria-label="Referensi invoice atau sales order supplier"
-                  placeholder="Isi referensi"
-                  className="h-8 text-xs"
-                  onBlur={(e) => saveSupplierRef(selectedPo, e.currentTarget)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                  }}
-                />
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <Input
+                    value={detailSupplierRef}
+                    onChange={(e) => {
+                      setDetailSupplierRef(e.target.value);
+                      setSupplierRefSaved(false);
+                    }}
+                    maxLength={100}
+                    aria-label="Referensi invoice atau sales order supplier"
+                    placeholder="Isi referensi"
+                    className="h-8 text-xs flex-1"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void saveSupplierRef(selectedPo);
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={savingSupplierRef || detailSupplierRef.trim() === (selectedPo.supplierRefNo || "")}
+                    onClick={() => void saveSupplierRef(selectedPo)}
+                    className="h-8 px-2.5 text-xs shrink-0"
+                  >
+                    {savingSupplierRef ? "..." : "Update"}
+                  </Button>
+                </div>
+                {supplierRefSaved && (
+                  <span className="text-[10px] font-semibold text-emerald-700">Tersimpan</span>
+                )}
               </div>
               <div>
                 <span className="text-muted-foreground text-[11px] block">Skema Ongkir</span>

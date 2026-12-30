@@ -17,6 +17,7 @@ import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/li
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 import { useRole } from "@/lib/hooks/use-role";
 import { usePermission } from "@/lib/hooks/use-permission";
+import { CitySelect } from "@/components/shared/city-select";
 
 const DEFAULT_CITY = "Semarang";
 const LEGACY_CITY = "__legacy";
@@ -804,7 +805,7 @@ export default function CustomersPage() {
                   <Input placeholder="Ship to party (nama penerima barang, bila bukan pelanggan ini)" aria-label="Ship to party" value={a.shipToParty ?? ""} onChange={(e) => setAddress(i, { shipToParty: e.target.value })} />
                   <Textarea placeholder="Ship to address (Enter untuk baris baru)" aria-label="Ship to address" rows={3} value={a.address} onChange={(e) => setAddress(i, { address: e.target.value })} />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <Input placeholder="Kota" value={a.city ?? ""} onChange={(e) => setAddress(i, { city: e.target.value })} />
+                    <CitySelect country={a.countryName || "Indonesia"} value={a.city ?? ""} onChange={(v) => setAddress(i, { city: v })} />
                     <Input placeholder="Provinsi (opsional)" value={a.province ?? ""} onChange={(e) => setAddress(i, { province: e.target.value })} />
                     <Input placeholder="Kode Pos" value={a.postalCode ?? ""} inputMode="numeric" maxLength={10} onChange={(e) => setAddress(i, { postalCode: e.target.value })} />
                   </div>

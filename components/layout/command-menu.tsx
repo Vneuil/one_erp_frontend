@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Search, CornerDownLeft } from "lucide-react";
+import { Search, CornerDownLeft, X } from "lucide-react";
 import { GlobalModal } from "@/components/shared/global-modal";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { translatedNavTitle } from "@/lib/i18n/navigation";
@@ -86,9 +86,17 @@ export function CommandMenu() {
             className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             autoFocus
           />
-          <kbd className="text-[10px] bg-muted px-2 py-0.5 rounded border border-border text-muted-foreground font-mono">
+          <kbd className="hidden sm:inline-block text-[10px] bg-muted px-2 py-0.5 rounded border border-border text-muted-foreground font-mono">
             ESC
           </kbd>
+          <button
+            type="button"
+            onClick={() => setCommandMenuOpen(false)}
+            aria-label={isIndonesian ? "Tutup pencarian menu" : "Close command menu"}
+            className="ml-2 h-8 w-8 sm:h-7 sm:w-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2">

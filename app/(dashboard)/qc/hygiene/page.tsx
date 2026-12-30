@@ -28,6 +28,7 @@ import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/componen
 import { qcApi, PersonalHygieneCheckItem, CreateHygieneCheckInput } from "@/lib/api/qc";
 import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { useResolvedSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 const selectCls = "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
 
@@ -632,13 +633,14 @@ export default function PersonalHygienePage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Nama Karyawan</label>
-                <Input
-                  placeholder="Misal: Budi Santoso / Siti"
-                  value={formData.employeeName}
-                  onChange={(e) => setFormData({ ...formData, employeeName: e.target.value })}
-                  className="mt-1 h-9 text-xs"
-                  required
-                />
+                <div className="mt-1">
+                  <EmployeeSelect
+                    value={formData.employeeName}
+                    onChange={(v) => setFormData({ ...formData, employeeName: v })}
+                    placeholder="-- Pilih Karyawan --"
+                    required
+                  />
+                </div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Lini / Area Produksi</label>
@@ -766,29 +768,33 @@ export default function PersonalHygienePage() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">Penanggung Jawab / Pelaksana</label>
-                <Input
-                  value={formData.picResponsible || ""}
-                  onChange={(e) => setFormData({ ...formData, picResponsible: e.target.value })}
-                  placeholder="Nama PJ Area"
-                  className="mt-1 h-9 text-xs"
-                />
+                <div className="mt-1">
+                  <EmployeeSelect
+                    value={formData.picResponsible || ""}
+                    onChange={(v) => setFormData({ ...formData, picResponsible: v })}
+                    placeholder="-- Pilih PJ Area --"
+                  />
+                </div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Petugas Monitoring (QC)</label>
-                <Input
-                  value={formData.inspectorName}
-                  onChange={(e) => setFormData({ ...formData, inspectorName: e.target.value, monitorName: e.target.value })}
-                  className="mt-1 h-9 text-xs"
-                />
+                <div className="mt-1">
+                  <EmployeeSelect
+                    value={formData.inspectorName || ""}
+                    onChange={(v) => setFormData({ ...formData, inspectorName: v, monitorName: v })}
+                    placeholder="-- Pilih Petugas QC --"
+                  />
+                </div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-foreground">Diverifikasi QA</label>
-                <Input
-                  value={formData.qaVerifiedBy || ""}
-                  onChange={(e) => setFormData({ ...formData, qaVerifiedBy: e.target.value })}
-                  placeholder="Nama QA (opsional)"
-                  className="mt-1 h-9 text-xs"
-                />
+                <div className="mt-1">
+                  <EmployeeSelect
+                    value={formData.qaVerifiedBy || ""}
+                    onChange={(v) => setFormData({ ...formData, qaVerifiedBy: v })}
+                    placeholder="-- Pilih QA (opsional) --"
+                  />
+                </div>
               </div>
             </div>
 

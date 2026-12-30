@@ -3,7 +3,7 @@
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import Link from "next/link";
-import { Plus, ClipboardCheck, CheckCircle2, Save, Upload, Download, Printer } from "lucide-react";
+import { Plus, ClipboardCheck, CheckCircle2, Save, Upload, Download, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/page-header";
@@ -189,6 +189,27 @@ export default function StockOpnamePage() {
     }
   };
 
+  const handleDeleteOpname = async (op: { id: string; opnameNumber: string }) => {
+    const ok = await confirm({
+      title: "Hapus Stock Opname",
+      message: `Yakin ingin menghapus Stock Opname "${op.opnameNumber}"? Data yang dihapus tidak bisa dikembalikan.`,
+      confirmText: "Hapus",
+      variant: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await inventoryApi.deleteOpname(op.id);
+      if (activeOpname?.id === op.id) setActiveOpname(null);
+      fetchAudits();
+    } catch (err) {
+      await alert({
+        title: "Gagal Menghapus Stock Opname",
+        message: err instanceof Error ? err.message : "Gagal menghapus stock opname",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleFinalize = async () => {
     if (!activeOpname) return;
     const uncounted = activeOpname.lines.filter((l) => !l.counted).length;
@@ -266,6 +287,26 @@ export default function StockOpnamePage() {
       key: "status",
       header: "Status",
       render: (op) => <StatusBadge status={op.status} />,
+    },
+    {
+      key: "actions",
+      header: "Aksi",
+      render: (op) =>
+        (op.status || "").toLowerCase() === "draft" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            title="Hapus Draft Stock Opname"
+            className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleDeleteOpname(op);
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        ) : null,
     },
   ];
 
@@ -534,6 +575,17 @@ export default function StockOpnamePage() {
               </div>
 
               <GlobalModalFooter className="pt-2">
+                {activeOpname.status.toLowerCase() === "draft" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDeleteOpname({ id: activeOpname.id, opnameNumber: activeOpname.opnameNo || activeOpname.id })}
+                    className="h-9 text-xs gap-1 border-rose-200 text-rose-700 hover:bg-rose-50 mr-auto"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Hapus Draft
+                  </Button>
+                )}
                 <Button type="button" variant="outline" size="sm" onClick={() => setActiveOpname(null)} className="h-9 text-xs">
                   Tutup
                 </Button>
