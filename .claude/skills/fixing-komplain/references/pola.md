@@ -1,0 +1,48 @@
+# Katalog pola bug Manna ERP
+
+Format: gejala yang dikeluhkan → penyebab → cara mencari yang mirip → perbaikan standar.
+ID sama dengan `scripts/scan_pola.py`; pola tanpa "(skrip)" harus dicari manual.
+
+## P01 Dropdown tidak bisa dicari (skrip)
+"perlu search by typing". `<select>` biasa yang isinya dari data. Ganti dengan `SearchSelect` (`components/ui/search-select.tsx`). Daftar tetap (status, enum) boleh tetap `<select>`.
+
+## P02 Tombol Simpan "tidak ada respon" (skrip)
+Error disimpan ke state tapi ditampilkan di halaman di belakang popup. Tampilkan error di dalam modal, dekat tombol.
+
+## P03 Semua penyimpanan gagal, error server (skrip, sebagian)
+Nama kolom ditulis tangan di SQL tidak sama dengan nama buatan GORM (`NIP` menjadi `n_ip`). Cari `.Where("...")`/`.Order("...")` berisi nama kolom; cocokkan dengan database. Tambah tes nama kolom.
+
+## P04 Default PPN salah (skrip)
+Angka tarif ditulis langsung. Pakai `pickDefaultTaxRate` (`lib/api/pricing.ts`). Faktur pajak memang mencetak 12%. Hati-hati: 12% dengan DPP nilai lain 11/12 = efektif 11% dan itu benar; jangan digabung dengan tarif 11%.
+
+## P05 Status approval tanpa nama orang (skrip)
+"menunggu siapa / disetujui siapa". Pakai `ApprovalBy` / `withApprovalBy` / `ApprovalTimeline`.
+
+## P06 Dokumen tanpa "Dibuat Oleh" (skrip)
+Pakai `createdByColumn()` / `<CreatedBy>`.
+
+## P07 Daftar/rekap tidak bisa dicetak (skrip)
+"apakah ada laporan ...". Pakai `TableReportDialog` (Excel + Cetak/PDF).
+
+## P08 Tanggal dokumen kosong, harusnya hari ini (skrip)
+
+## P09 Aksi gagal diam-diam (skrip)
+`catch` kosong pada simpan/ubah/hapus. Tampilkan pesannya.
+
+## P10 Data lama terbawa saat sumber diganti
+Ganti customer/PO/SO di form tetapi alamat, kontak, atau baris barang sebelumnya tertinggal. Cari handler "pilih sumber" (`setCustomerId`, `applySource`, `onChange` pemilih dokumen) dan pastikan semua field turunan diisi ulang, termasuk menjadi kosong.
+
+## P11 Data sudah ada tapi harus diketik ulang
+Kontak, alamat, No. PO, UOM, TOP yang bisa diambil dari master atau dokumen sumber. Bandingkan antar dokumen sejenis: PI, SC, CI, PL, SO, Invoice, Quotation.
+
+## P12 UOM / berat tidak muncul atau nol
+Satuan diketik bebas, atau berat dibaca dari nama produk tanpa "kg". Cek dropdown satuan, `lib/net-weight.ts`, dan data master.
+
+## P13 Popup dan navigasi
+Isian hilang saat pindah menu; Esc menutup popup padahal hanya ingin menutup daftar. Komponen bersama: `components/ui/dialog.tsx`, `components/layout/workspace-tabs.tsx`.
+
+## P14 Istilah tidak konsisten
+Dua menu/kolom bernama beda untuk hal yang sama. Cari label lama di `config/` dan seluruh halaman.
+
+## Cara berpikir untuk pola baru
+Tanyakan: (1) dokumen saudara mana yang punya form/kolom sama? (Penjualan ↔ Pembelian, PI ↔ SC ↔ CI, list ↔ detail ↔ print); (2) apakah penyebabnya di satu baris kode yang disalin ke banyak file?; (3) apakah muncul juga untuk role non-admin atau data lama?

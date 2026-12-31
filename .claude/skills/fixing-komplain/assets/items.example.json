@@ -1,0 +1,21 @@
+{
+  "date": "31 Desember 2026",
+  "url": "manna.divine.co.id",
+  "items": [
+    {
+      "no": "1",
+      "title": "PO Masuk: cari produk dengan mengetik",
+      "quote": "Catat PO Masuk -> dropdown daftar produk blm ada search by typing",
+      "was": "Dropdown biasa",
+      "now": "Produk bisa dicari dengan mengetik.",
+      "status": "Selesai",
+      "before": "before/01-produk.jpg",
+      "after": "after/01-produk.jpg",
+      "before_crop": [253, 100, 1021, 752],
+      "after_crop": [253, 100, 1021, 765]
+    }
+  ],
+  "suggestions": [
+    { "no": "S1", "area": "Retur Pembelian", "note": "dropdown barang belum bisa dicari", "status": "Saran" }
+  ]
+}
