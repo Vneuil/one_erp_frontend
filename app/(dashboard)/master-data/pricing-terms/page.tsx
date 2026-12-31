@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { customerTypeImport, deliveryTermImport, paymentTermImport, taxRateImport } from "@/lib/import/master-imports";
 import { Plus, Trash2, Pencil, Wallet, Users, Percent, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -407,7 +409,9 @@ export default function PricingTermsPage() {
       <PageHeader
         title="Master Harga & Ketentuan"
         description="Termin pembayaran, delivery term (incoterm), jenis pelanggan, dan tarif pajak yang dipakai di seluruh transaksi Penjualan & Pembelian."
-      />
+      >
+        <ExcelImportMenu specs={[...(ptPerm.canCreate ? [paymentTermImport] : []), ...(dtPerm.canCreate ? [deliveryTermImport] : []), ...(ctPerm.canCreate ? [customerTypeImport] : []), ...(trPerm.canCreate ? [taxRateImport] : [])]} onImported={() => loadData({ showLoading: false })} />
+      </PageHeader>
 
       {loadError && (
         <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">

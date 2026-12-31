@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { certificationBodyImport } from "@/lib/import/master-imports";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,6 +112,7 @@ export default function CertificationBodiesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Lembaga Sertifikasi" description="Daftar lembaga penerbit sertifikat (LPPOM, Control Union, Ecocert, dll.) yang dipilih saat mendaftarkan Sertifikat Vendor.">
+        {canEdit && <ExcelImportMenu specs={[certificationBodyImport]} onImported={load} />}
         {canEdit && <Button size="sm" className="h-9 gap-1.5 text-xs" onClick={openCreate}><Plus className="h-3.5 w-3.5" /> Tambah Lembaga</Button>}
       </PageHeader>
 

@@ -2,6 +2,8 @@
 
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { supplierImport } from "@/lib/import/master-imports";
 import Link from "next/link";
 import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, Building2, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -478,6 +480,7 @@ export default function SuppliersPage() {
         title="Master Vendor"
         description="Kelola profil vendor/pemasok, payment term, dan status aktif. Satu vendor dapat memiliki beberapa kode vendor (PRD/PCK/ATK)."
       >
+        {canCreateSupplier && <ExcelImportMenu specs={[supplierImport]} onImported={fetchSuppliers} />}
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExport}>
           <Download className="h-3.5 w-3.5" /> Ekspor
         </Button>

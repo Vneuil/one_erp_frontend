@@ -3,6 +3,8 @@
 import { SearchSelect } from "@/components/ui/search-select";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { productImport } from "@/lib/import/master-imports";
 import Link from "next/link";
 import { Plus, Download, Eye, Edit, Trash2, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -61,7 +63,7 @@ export default function ProductsPage() {
   const [statusFilter, setStatusFilter] = React.useState<"active" | "inactive" | "all">("active");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
 
-  React.useEffect(() => {
+  const loadProducts = React.useCallback(() => {
     Promise.all([
       fetchAllPages(productsApi.list),
       productCategoriesApi.list().catch(() => ({ data: [] })),
@@ -77,6 +79,10 @@ export default function ProductsPage() {
         setIsLoading(false);
       });
   }, []);
+
+  React.useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
 
   const activeCount = React.useMemo(() => products.filter(isProductActive).length, [products]);
   const inactiveCount = React.useMemo(() => products.filter((p) => !isProductActive(p)).length, [products]);
@@ -335,6 +341,7 @@ export default function ProductsPage() {
         title="Master Produk"
         description="Kelola katalog bahan baku, kemasan, rakitan, dan produk jadi beserta harga acuan standar dan status keaktifan."
       >
+        {canCreateProduct && <ExcelImportMenu specs={[productImport({ canEditPrices: canEditPricesProduct })]} onImported={loadProducts} />}
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExport}>
           <Download className="h-3.5 w-3.5" />
           Export Excel

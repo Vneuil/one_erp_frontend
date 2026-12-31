@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { attendanceLocationImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { MapPin, Trash2, LocateFixed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +14,7 @@ import { useConfirm } from "@/components/shared/confirm-modal";
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 export default function AttendanceLocationsPage() {
+  const { canCreate: canImport } = usePermission("hrm");
   const confirm = useConfirm();
   const [items, setItems] = React.useState<AttendanceLocationItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -68,11 +72,14 @@ export default function AttendanceLocationsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
         <h1 className="text-xl font-black text-brand-dark flex items-center gap-2"><MapPin className="h-5 w-5" /> Lokasi Absensi</h1>
         <p className="text-xs text-muted-foreground">
           Bila ada lokasi aktif, karyawan hanya bisa clock-in di dalam radius salah satu lokasi. Tanpa lokasi, clock-in bebas. Hanya admin yang dapat mengubah.
         </p>
+        </div>
+        {canImport && <ExcelImportMenu specs={[attendanceLocationImport]} onImported={() => void run(async () => {}, "Daftar lokasi diperbarui.")} />}
       </div>
       {error && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{error}</div>}
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}

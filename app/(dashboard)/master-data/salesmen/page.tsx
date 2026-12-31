@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { salesmanImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { Plus, Mail, Phone, MapPin, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +15,7 @@ import { salesmenApi, SalesmanItem } from "@/lib/api/salesmen";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 
 export default function SalesmenPage() {
+  const { canCreate: canImport } = usePermission("salesmen");
   const confirm = useConfirm();
   const alert = useAlert();
   const [salesmen, setSalesmen] = React.useState<SalesmanItem[]>([]);
@@ -198,6 +202,7 @@ export default function SalesmenPage() {
         title="Master Salesman"
         description="Master data tenaga penjual: wilayah, kontak, dan persentase komisi."
       >
+        {canImport && <ExcelImportMenu specs={[salesmanImport]} onImported={fetchSalesmen} />}
         <Button onClick={() => setIsAddOpen(true)} variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
           <Plus className="h-3.5 w-3.5" /> Tambah Salesman
         </Button>

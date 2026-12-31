@@ -2,6 +2,9 @@
 
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { supplierCodeImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import Link from "next/link";
 import { Plus, Trash2, Pencil, Power, Download, ArrowLeft, Building2, Tag, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +31,7 @@ const FALLBACK_TYPES: VendorTypeOption[] = [
 ];
 
 export default function SupplierCodesPage() {
+  const { canCreate: canImport } = usePermission("suppliers");
   const confirm = useConfirm();
   const alert = useAlert();
 
@@ -327,6 +331,7 @@ export default function SupplierCodesPage() {
         title="Master Kode Vendor"
         description="Kelola seluruh kode vendor (VD-PRD, VD-PCK, VD-ATK) dan kode traceability yang terhubung dengan perusahaan vendor. Satu vendor dapat memiliki beberapa kode."
       >
+        {canImport && <ExcelImportMenu specs={[supplierCodeImport]} onImported={loadData} />}
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExport}>
           <Download className="h-3.5 w-3.5" /> Ekspor Excel
         </Button>

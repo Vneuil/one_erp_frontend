@@ -179,7 +179,8 @@ export default function NewProductPage() {
         productType: formData.productType,
         subCategory: formData.subCategory,
         unit: formData.unit,
-        stock: isService ? 0 : Number(formData.minStock) || 0,
+        // Stok awal selalu 0; stok bertambah lewat transaksi atau stock opname.
+        stock: 0,
         costPrice: canShowPrices ? Number(formData.costPrice) || 0 : 0,
         sellingPrice: canShowPrices ? Number(formData.sellingPrice) || 0 : 0,
         currency: formData.currency,

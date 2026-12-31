@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { bankImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import Link from "next/link";
 import { Building2, Plus, Pencil, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +18,7 @@ import { bankingApi, BankItem, CreateBankInput } from "@/lib/api/banking";
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 export default function MasterBanksPage() {
+  const { canCreate: canImport } = usePermission("finance");
   const [banks, setBanks] = React.useState<BankItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -182,6 +186,7 @@ export default function MasterBanksPage() {
         title="Master Data Bank"
         description="Daftar institusi bank milik perusahaan (BCA, Mandiri, CIMB Niaga, BRI, dll) yang terhubung ke Master Rekening dan rekap pemasukan/pengeluaran per bank."
       >
+        {canImport && <ExcelImportMenu specs={[bankImport]} onImported={load} />}
         <Link href="/finance/cash-bank-accounts">
           <Button variant="outline" size="sm" className="h-9 text-xs">
             Master Rekening

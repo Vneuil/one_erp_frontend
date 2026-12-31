@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { otherPartyImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import Link from "next/link";
 import { Users, Plus, Pencil, Trash2, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +26,7 @@ const CATEGORY_LABELS: Record<OtherPartyCategory, string> = {
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 export default function OtherPartiesPage() {
+  const { canCreate: canImport } = usePermission("finance");
   const confirm = useConfirm();
   const [items, setItems] = React.useState<OtherPartyItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -195,6 +199,7 @@ export default function OtherPartiesPage() {
         title="Master Pihak Lain (Non Customer / Supplier)"
         description="Catat pihak internal, pemegang saham, dana talangan (mis. Bu Ela), atau vendor jasa lapangan (mis. Kuli Bongkar Muat KBKP) agar riwayat saldonya mudah dilacak di Kartu Pihak."
       >
+        {canImport && <ExcelImportMenu specs={[otherPartyImport]} onImported={load} />}
         <Link href="/finance/party-ledger">
           <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs">
             <BookOpen className="h-3.5 w-3.5" /> Buka Kartu Pihak

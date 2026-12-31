@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { shippingMethodImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { Plus, Truck, Clock, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +16,7 @@ import { shippingMethodsApi, ShippingMethodItem } from "@/lib/api/shipping-metho
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 
 export default function ShippingMethodsPage() {
+  const { canCreate: canImport } = usePermission("shipping-methods");
   const confirm = useConfirm();
   const alert = useAlert();
   const [methods, setMethods] = React.useState<ShippingMethodItem[]>([]);
@@ -197,6 +201,7 @@ export default function ShippingMethodsPage() {
         title="Metode Pengiriman"
         description="Master data opsi pengiriman: kurir, estimasi waktu, dan biaya."
       >
+        {canImport && <ExcelImportMenu specs={[shippingMethodImport]} onImported={fetchMethods} />}
         <Button onClick={() => setIsAddOpen(true)} variant="gradient" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
           <Plus className="h-3.5 w-3.5" /> Tambah Metode
         </Button>

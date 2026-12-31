@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { certificationImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import {
   Plus,
   Trash2,
@@ -107,6 +110,7 @@ function StatusPill({ status }: { status: CertificationEffectiveStatus }) {
 }
 
 export default function CertificationsPage() {
+  const { canCreate: canImport } = usePermission("product");
   const confirm = useConfirm();
   const alert = useAlert();
   const [certifications, setCertifications] = React.useState<CertificationItem[]>([]);
@@ -396,7 +400,9 @@ export default function CertificationsPage() {
       <PageHeader
         title="Master Sertifikasi"
         description="Kelola standar sertifikasi produk (EU, USDA, COR, SNI, Fairtrade, Halal, Kosher, dll.) lengkap dengan status aktif/nonaktif, masa berlaku, dan dokumen buktinya."
-      />
+      >
+        {canImport && <ExcelImportMenu specs={[certificationImport]} onImported={loadData} />}
+      </PageHeader>
 
       <CertificationExpiryReminder scope="company" companyCerts={certifications} />
 

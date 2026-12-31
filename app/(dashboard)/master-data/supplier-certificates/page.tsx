@@ -2,6 +2,8 @@
 
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { supplierCertificateImport } from "@/lib/import/master-imports";
 import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban, Upload, Download, Paperclip, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -280,6 +282,7 @@ export default function SupplierCertificatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Sertifikat Vendor" description="Sertifikat yang dimiliki tiap vendor (Halal, Organik, FSSC, dll.) beserta masa berlakunya. Laporan sertifikat valid per vendor ada di Pusat Laporan.">
+        {canManageMasterData && <ExcelImportMenu specs={[supplierCertificateImport]} onImported={load} />}
         <Button size="sm" className="h-9 gap-1.5 text-xs" onClick={openCreate}><Plus className="h-3.5 w-3.5" /> Tambah Sertifikat</Button>
       </PageHeader>
 

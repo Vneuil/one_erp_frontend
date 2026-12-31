@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { categoryImport, unitImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { Plus, Trash2, Pencil, Tag, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +19,8 @@ import {
 } from "@/lib/api/products";
 
 export default function CategoriesUnitsPage() {
+  const { canCreate: canImportCategory } = usePermission("product-categories");
+  const { canCreate: canImportUnit } = usePermission("units-of-measure");
   const confirm = useConfirm();
   const alert = useAlert();
   const [categories, setCategories] = React.useState<ProductCategoryItem[]>([]);
@@ -211,7 +216,9 @@ export default function CategoriesUnitsPage() {
       <PageHeader
         title="Kategori Barang & Satuan Ukuran"
         description="Kelola daftar master kategori produk dan satuan ukuran (UoM) yang dipakai di seluruh katalog barang."
-      />
+      >
+        <ExcelImportMenu specs={[...(canImportCategory ? [categoryImport] : []), ...(canImportUnit ? [unitImport] : [])]} onImported={loadData} />
+      </PageHeader>
 
       {loadError && (
         <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">

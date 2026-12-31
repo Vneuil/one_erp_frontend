@@ -2,6 +2,8 @@
 
 import { TableReportDialog } from "@/components/reports/table-report-dialog";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { employeeImport } from "@/lib/import/master-imports";
 import { BirthdayCard } from "@/components/hr/birthday-card";
 import {
   Users,
@@ -115,6 +117,7 @@ export default function EmployeesPage() {
   const { canView: canViewPayroll } = usePermission("payroll");
   const { canEdit: canManageRBAC } = usePermission("rbac");
   const canViewSalary = canViewPayroll;
+  const { canCreate: canImportEmployee } = usePermission("hrm");
   const isAdminOrOwner = canManageRBAC || (currentUser?.role || "").toLowerCase() === "admin";
 
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
@@ -620,6 +623,7 @@ export default function EmployeesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canImportEmployee && <ExcelImportMenu specs={[employeeImport({ canViewSalary })]} onImported={loadEmployees} />}
           <Button variant="outline" size="sm" className="gap-1.5 font-bold" onClick={() => setReportOpen(true)}>
             <FileText className="h-4 w-4" />
             Laporan Data Karyawan

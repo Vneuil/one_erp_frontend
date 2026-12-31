@@ -2,6 +2,9 @@
 
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { bankAccountImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Wallet, Landmark, CreditCard, Plus, Pencil, BarChart3, BookOpen } from "lucide-react";
@@ -33,6 +36,7 @@ const TYPE_LABELS: Record<CashBankAccountType, string> = {
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 function MasterCashBankAccountsInner() {
+  const { canCreate: canImport } = usePermission("finance");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [accounts, setAccounts] = React.useState<BankAccountItem[]>([]);
@@ -343,6 +347,7 @@ function MasterCashBankAccountsInner() {
         title="Master Rekening Kas, Bank & Kartu Kredit"
         description="Kelola semua sumber dana (Kas Operasional/Kecil, Rekening Bank IDR & USD, dan Kartu Kredit). Setiap rekening terhubung otomatis ke sub-akun COA & penomoran bukti per rekening."
       >
+        {canImport && <ExcelImportMenu specs={[bankAccountImport]} onImported={load} />}
         <Link href="/finance/banks">
           <Button variant="outline" size="sm" className="h-9 text-xs">
             Master Bank

@@ -2,6 +2,9 @@
 
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { cityImport, countryImport, currencyImport, exchangeRateImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { Plus, Pencil, Trash2, Check, X, Coins, TrendingUp, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +15,7 @@ import { customersApi, CountryItem } from "@/lib/api/customers";
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 
 export default function CurrenciesPage() {
+  const { canCreate: canImport } = usePermission("finance");
   const confirm = useConfirm();
   const alert = useAlert();
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
@@ -183,7 +187,9 @@ export default function CurrenciesPage() {
       <PageHeader
         title="Mata Uang & Kurs Harian"
         description="Kelola mata uang yang dipakai perusahaan dan kurs harian terhadap mata uang dasar."
-      />
+      >
+        {canImport && <ExcelImportMenu specs={[currencyImport, exchangeRateImport, countryImport, cityImport]} onImported={loadData} />}
+      </PageHeader>
 
       {loadError && (
         <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">

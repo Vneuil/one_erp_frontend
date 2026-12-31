@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { warehouseImport } from "@/lib/import/master-imports";
+import { usePermission } from "@/lib/hooks/use-permission";
 import { Plus, MapPin, Pencil, Trash2, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +15,7 @@ import { inventoryApi, WarehouseItem, isWarehouseActive } from "@/lib/api/invent
 import { useConfirm, useAlert } from "@/components/shared/confirm-modal";
 
 export default function WarehousesPage() {
+  const { canCreate: canImport } = usePermission("warehouse");
   const confirm = useConfirm();
   const alert = useAlert();
   const [warehouses, setWarehouses] = React.useState<WarehouseItem[]>([]);
@@ -163,6 +167,7 @@ export default function WarehousesPage() {
         title="Master Gudang"
         description="Atur gudang dan lokasi penyimpanan. Kode gudang: GDG 01, GDG 02, ..."
       >
+        {canImport && <ExcelImportMenu specs={[warehouseImport]} onImported={fetchWarehouses} />}
         <Button
           variant="gradient"
           size="sm"

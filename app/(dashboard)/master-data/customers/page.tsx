@@ -3,6 +3,8 @@
 import { TableReportDialog } from "@/components/reports/table-report-dialog";
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
+import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
+import { customerImport } from "@/lib/import/master-imports";
 import { Printer, Plus, Download, Mail, Phone, Pencil, Trash2, Power, X, ChevronDown, ChevronRight, Globe, Check, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
@@ -496,6 +498,7 @@ export default function CustomersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Master Pelanggan" description="Kelola pelanggan B2B (perusahaan) dan B2C (perorangan), kontak, dan alamat pengiriman.">
+        {canCreateCustomer && <ExcelImportMenu specs={[customerImport]} onImported={fetchCustomers} />}
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => setPrintOpen(true)}>
           <Printer className="h-3.5 w-3.5" /> Cetak Daftar
         </Button>
