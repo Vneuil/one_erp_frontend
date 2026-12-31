@@ -1037,6 +1037,12 @@ export default function EmployeesPage() {
               </div>
             )}
 
+            {notice?.kind === "err" && (
+              <div role="alert" className="px-3 py-2 rounded-lg border text-xs font-medium bg-rose-50 border-rose-200 text-rose-700">
+                {notice.text}
+              </div>
+            )}
+
             <GlobalModalFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewOpen(false)}>
                 Batal
