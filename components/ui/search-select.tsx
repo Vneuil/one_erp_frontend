@@ -106,7 +106,7 @@ export function SearchSelect({ children, value, onChange, className, disabled, r
       </button>
       {required && <input tabIndex={-1} aria-hidden="true" required value={current} onChange={() => undefined} className="pointer-events-none absolute bottom-0 left-1/2 h-px w-px opacity-0" />}
       {open && pos && createPortal(
-        <div ref={panelRef} style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width }} className="fixed z-[70] rounded-lg border border-border bg-white text-xs text-foreground shadow-lg">
+        <div ref={panelRef} data-search-select style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width }} className="fixed z-[70] rounded-lg border border-border bg-white text-xs text-foreground shadow-lg">
           <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
             <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <input

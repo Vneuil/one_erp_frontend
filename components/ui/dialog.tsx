@@ -168,6 +168,7 @@ const DialogContent = React.forwardRef<
       defaultMaximized = false,
       persistSizeKey,
       style,
+      onEscapeKeyDown,
       ...props
     },
     ref
@@ -255,6 +256,11 @@ const DialogContent = React.forwardRef<
             outerClasses
           )}
           {...props}
+          onEscapeKeyDown={(e) => {
+            // Esc di daftar pencarian dropdown hanya menutup daftarnya, bukan seluruh popup.
+            if ((e.target as HTMLElement | null)?.closest?.("[data-search-select]")) e.preventDefault();
+            else onEscapeKeyDown?.(e);
+          }}
         >
           {/* Mobile bottom-sheet drag handle */}
           {resizable && (
