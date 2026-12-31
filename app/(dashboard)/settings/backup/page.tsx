@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   CloudUpload,
@@ -1057,7 +1058,7 @@ export default function BackupSettingsPage() {
               <CardContent className="space-y-4 text-xs">
                 <label className="space-y-1.5 font-semibold block">
                   Pilih Arsip Backup (Data Perusahaan)
-                  <select
+                  <SearchSelect
                     value={selectedR2JobId}
                     onChange={(e) => setSelectedR2JobId(e.target.value)}
                     className="w-full h-10 rounded-lg border border-border bg-white px-3 text-xs font-normal"
@@ -1068,7 +1069,7 @@ export default function BackupSettingsPage() {
                         {formatDateTimeWIB(j.startedAt)} · {j.fileName} ({formatBytes(j.sizeBytes)})
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </label>
 
                 {selectedR2JobId && (() => {

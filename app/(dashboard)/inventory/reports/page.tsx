@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,10 +71,10 @@ export default function StockReportsPage() {
 
   const warehouseSelect = (
     <label className="space-y-1 text-xs font-semibold">Gudang
-      <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={selectCls}>
+      <SearchSelect value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={selectCls}>
         <option value="">Semua gudang</option>
         {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-      </select>
+      </SearchSelect>
     </label>
   );
   const productSelect = (required: boolean) => (
@@ -81,11 +82,11 @@ export default function StockReportsPage() {
       <label className="block">Produk</label>
       <div className="flex gap-1.5">
         <Input value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder="Cari SKU / nama" className="w-36" aria-label="Cari produk" />
-        <select value={productId} onChange={(e) => setProductId(e.target.value)} className={selectCls} aria-label="Produk">
+        <SearchSelect value={productId} onChange={(e) => setProductId(e.target.value)} className={selectCls} aria-label="Produk">
           <option value="">{required ? "Pilih produk..." : "Semua produk"}</option>
           {productId && !products.some((p) => p.id === productId) && <option value={productId}>(produk terpilih)</option>}
           {products.map((p) => <option key={p.id} value={p.id}>{p.sku} - {p.name}</option>)}
-        </select>
+        </SearchSelect>
       </div>
     </div>
   );

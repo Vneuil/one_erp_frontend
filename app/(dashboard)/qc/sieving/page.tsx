@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -811,7 +812,7 @@ export default function QCSievingPage() {
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>Mesin:</span>
-            <select
+            <SearchSelect
               value={machineNo}
               onChange={(e) => setMachineNo(e.target.value)}
               className="h-8 rounded-md border border-input bg-background px-2 text-xs"
@@ -822,7 +823,7 @@ export default function QCSievingPage() {
                   {m}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />

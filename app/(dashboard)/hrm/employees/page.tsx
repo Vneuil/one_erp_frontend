@@ -1,5 +1,6 @@
 "use client";
 
+import { TableReportDialog } from "@/components/reports/table-report-dialog";
 import * as React from "react";
 import { BirthdayCard } from "@/components/hr/birthday-card";
 import {
@@ -120,6 +121,8 @@ export default function EmployeesPage() {
   const [roles, setRoles] = React.useState<RoleItem[]>([]);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [contractFilter, setContractFilter] = React.useState("");
+  const [reportOpen, setReportOpen] = React.useState(false);
+  const [reportStatus, setReportStatus] = React.useState<"all" | "active" | "inactive">("all");
   const [loading, setLoading] = React.useState(true);
   const [notice, setNotice] = React.useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -616,10 +619,16 @@ export default function EmployeesPage() {
             Biodata lengkap, status kontrak, fasilitas non-nominal, sertifikat kompetensi (PDF/JPG/PNG), auto-provisioning akun, & jejak audit Jobdesc.
           </p>
         </div>
-        <Button variant="gradient" size="sm" className="gap-1.5 font-bold" onClick={openNew}>
-          <Plus className="h-4 w-4" />
-          Tambah Karyawan Baru
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5 font-bold" onClick={() => setReportOpen(true)}>
+            <FileText className="h-4 w-4" />
+            Laporan Data Karyawan
+          </Button>
+          <Button variant="gradient" size="sm" className="gap-1.5 font-bold" onClick={openNew}>
+            <Plus className="h-4 w-4" />
+            Tambah Karyawan Baru
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -694,6 +703,37 @@ export default function EmployeesPage() {
           )}
         </CardContent>
       </Card>
+
+      <TableReportDialog<EmployeeItem>
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        title="Laporan Data Karyawan"
+        subtitle={`Status: ${reportStatus === "all" ? "Semua" : reportStatus === "active" ? "Aktif" : "Non-aktif"} · per ${new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" }).format(new Date())}`}
+        rows={employees
+          .filter((e) => reportStatus === "all" || (e.status?.toLowerCase() === "active") === (reportStatus === "active"))
+          .sort((a, b) => a.nip.localeCompare(b.nip))}
+        filters={
+          <label className="flex flex-col gap-1 text-xs font-semibold">
+            Status karyawan
+            <select value={reportStatus} onChange={(e) => setReportStatus(e.target.value as "all" | "active" | "inactive")} className="h-9 rounded-md border border-input bg-background px-3 text-xs">
+              <option value="all">Semua</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Non-aktif</option>
+            </select>
+          </label>
+        }
+        columns={[
+          { header: "No", value: (_, i) => i + 1 },
+          { header: "NIP", value: (e) => e.nip },
+          { header: "Nama", value: (e) => e.name },
+          { header: "Divisi", value: (e) => e.department || "-" },
+          { header: "Jabatan", value: (e) => e.role || "-" },
+          { header: "Status Kontrak", value: (e) => CONTRACT_STATUS_LABELS[e.contractStatus || ""] ?? e.contractStatus ?? "-" },
+          { header: "Tanggal Masuk", value: (e) => e.joinDate?.slice(0, 10) || "-" },
+          { header: "No. Telepon", value: (e) => e.phone || "-" },
+          { header: "Status", value: (e) => (e.status?.toLowerCase() === "active" ? "Aktif" : "Non-aktif") },
+        ]}
+      />
 
       {/* Modal Tambah Karyawan Baru */}
       <GlobalModal

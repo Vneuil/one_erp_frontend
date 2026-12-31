@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import {
@@ -361,7 +362,7 @@ export default function KpiReviewsPage() {
             )}
             <div className="space-y-1">
               <label className="font-bold text-foreground">Karyawan *</label>
-              <select
+              <SearchSelect
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -376,7 +377,7 @@ export default function KpiReviewsPage() {
                     {emp.name} — {emp.department}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

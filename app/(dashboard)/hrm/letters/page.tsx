@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -178,11 +179,11 @@ export default function HRLettersPage() {
       <label className="block">{label}{required ? " *" : ""}</label>
       <div className="flex gap-1.5">
         <Input value={employees.search} onChange={(e) => employees.setSearch(e.target.value)} placeholder="Cari nama / NIP" className="w-32" aria-label="Cari karyawan" />
-        <select value={value} onChange={(e) => onPick(e.target.value)} className={selectCls} aria-label={label}>
+        <SearchSelect value={value} onChange={(e) => onPick(e.target.value)} className={selectCls} aria-label={label}>
           <option value="">Pilih karyawan...</option>
           {value && !employees.options.some((o) => o.id === value) && <option value={value}>(karyawan terpilih)</option>}
           {employees.options.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.nip}) - {e.department}</option>)}
-        </select>
+        </SearchSelect>
       </div>
     </div>
   );
@@ -257,11 +258,11 @@ export default function HRLettersPage() {
               <label className={f}>Departemen baru<Input value={form.data.toDepartment ?? ""} onChange={(e) => setData({ toDepartment: e.target.value })} placeholder={selected?.department} /></label>
               <label className={f}>Jabatan baru<Input value={form.data.toRole ?? ""} onChange={(e) => setData({ toRole: e.target.value })} placeholder={selected?.role} /></label>
               <label className={f}>Atasan langsung baru
-                <select value={form.data.toManagerId ?? ""} onChange={(e) => { const m = employees.options.find((o) => o.id === e.target.value); if (m) employees.remember(m); setData({ toManagerId: e.target.value || undefined }); }} className={selectCls}>
+                <SearchSelect value={form.data.toManagerId ?? ""} onChange={(e) => { const m = employees.options.find((o) => o.id === e.target.value); if (m) employees.remember(m); setData({ toManagerId: e.target.value || undefined }); }} className={selectCls}>
                   <option value="">Tidak berubah</option>
                   {form.data.toManagerId && !employees.options.some((o) => o.id === form.data.toManagerId) && <option value={form.data.toManagerId}>(atasan terpilih)</option>}
                   {employees.options.filter((o) => o.id !== form.employeeId).map((e) => <option key={e.id} value={e.id}>{e.name} ({e.nip})</option>)}
-                </select>
+                </SearchSelect>
               </label>
             </div>
           )}

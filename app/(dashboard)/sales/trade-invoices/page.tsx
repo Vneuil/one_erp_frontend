@@ -1,5 +1,7 @@
 "use client";
 
+import { createdByColumn } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { Plus, Eye, Send, Ban, FilePlus2, Printer, Pencil, Trash2 } from "lucide-react";
@@ -1020,6 +1022,7 @@ export default function TradeInvoicesPage() {
         />
       ),
     },
+    createdByColumn<TradeInvoice>(),
     {
       key: "id",
       header: "Actions",
@@ -1196,7 +1199,7 @@ export default function TradeInvoicesPage() {
             <div className="space-y-2 rounded-lg border border-border p-3 bg-slate-50/40">
               <div className="space-y-1">
                 <label className="font-semibold">Source document *</label>
-                <select
+                <SearchSelect
                   className={selectClass}
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
@@ -1208,7 +1211,7 @@ export default function TradeInvoicesPage() {
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             </div>
           ) : (
@@ -1246,7 +1249,7 @@ export default function TradeInvoicesPage() {
                   <label className="font-semibold">
                     Copy from a previous PI (optional)
                   </label>
-                  <select
+                  <SearchSelect
                     className={selectClass}
                     value={copyPiId}
                     onChange={(e) => void copyFromPi(e.target.value)}
@@ -1257,7 +1260,7 @@ export default function TradeInvoicesPage() {
                         {p.number} — {p.customerName} ({fmt(p.total, p.currency)})
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <p className="text-[11px] text-sky-800">
                     Customer, items, prices and terms are copied from the selected PI. Fill in the customer PO number and document yourself; every field stays editable.
                   </p>
@@ -1297,7 +1300,7 @@ export default function TradeInvoicesPage() {
                     <label className="font-semibold text-sky-900">
                       Ambil dari PO Masuk Pelanggan (Opsional)
                     </label>
-                    <select
+                    <SearchSelect
                       className={selectClass}
                       value={linkedCustomerPoId || ""}
                       onChange={(e) => applyCustomerPO(e.target.value)}
@@ -1308,7 +1311,7 @@ export default function TradeInvoicesPage() {
                           {po.poNumber} ({po.lines?.length || 0} item • {po.currency || "IDR"})
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </div>
                 );
               })()}
@@ -1352,7 +1355,7 @@ export default function TradeInvoicesPage() {
                       className="p-2 rounded border border-slate-200 bg-slate-50/50 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_5rem_6.5rem_7rem_auto] gap-2 items-center">
-                        <select
+                        <SearchSelect
                           className={selectClass}
                           value={l.productId}
                           onChange={(e) => onPickProduct(i, e.target.value)}
@@ -1363,7 +1366,7 @@ export default function TradeInvoicesPage() {
                               {p.sku} — {p.name}
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                         <Input
                           type="number"
                           min={0}
@@ -1381,7 +1384,7 @@ export default function TradeInvoicesPage() {
                             updatePoLine(i, patch);
                           }}
                         />
-                        <select
+                        <SearchSelect
                           aria-label="Unit / UOM"
                           className="flex h-10 w-full rounded-lg border border-border bg-white px-2 py-2 text-xs shadow-xs"
                           value={l.unit}
@@ -1402,7 +1405,7 @@ export default function TradeInvoicesPage() {
                               {u}
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                         <Input
                           type="number"
                           min={0}
@@ -1519,7 +1522,7 @@ export default function TradeInvoicesPage() {
             <div className="space-y-1">
               <label className="font-semibold">Shipping Address (Deliver To)</label>
               {poCustomer && (
-                <select
+                <SearchSelect
                   aria-label="Pick a shipping address from Customer Master"
                   className={selectClass}
                   value={shipToOptions.find((o) => o.text === shippingAddress)?.key ?? ""}
@@ -1534,7 +1537,7 @@ export default function TradeInvoicesPage() {
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               )}
               <textarea
                 value={shippingAddress}
@@ -1586,7 +1589,7 @@ export default function TradeInvoicesPage() {
             </div>
             <div className="space-y-1">
               <label className="font-semibold">Payment Bank Account</label>
-              <select
+              <SearchSelect
                 className={selectClass}
                 value={bankAccountId}
                 onChange={(e) => setBankAccountId(e.target.value)}
@@ -1597,7 +1600,7 @@ export default function TradeInvoicesPage() {
                     {acc.bankName} — {acc.accountNumber} ({acc.currency})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1">
               <label className="font-semibold">DP / Deposit (%)</label>
@@ -1615,7 +1618,7 @@ export default function TradeInvoicesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="font-semibold">Term of Payment (TOP)</label>
-              <select
+              <SearchSelect
                 className={selectClass}
                 value={paymentTermId}
                 onChange={(e) => {
@@ -1630,19 +1633,19 @@ export default function TradeInvoicesPage() {
                     {pt.name} ({pt.days} hari)
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             {vatExempt !== true && (
               <div className="space-y-1">
                 <label className="font-semibold">Tax Rate (VAT)</label>
-                <select
+                <SearchSelect
                   className={selectClass}
                   value={taxRateId}
                   onChange={(e) => setTaxRateId(e.target.value)}
                 >
                   <option value="">
                     {(() => {
-                      const def = taxRates.find((t) => t.isDefault);
+                      const def = pickDefaultTaxRate(taxRates);
                       return def
                         ? `-- Default (${def.name} ${def.rate}%) --`
                         : "-- Select tax rate --";
@@ -1653,7 +1656,7 @@ export default function TradeInvoicesPage() {
                       {tr.name} ({tr.rate}%)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             )}
             <div className="space-y-1">

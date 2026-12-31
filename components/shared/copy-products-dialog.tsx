@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -39,10 +40,10 @@ export function CopyProductsDialog({ onCopied }: { onCopied: (products: ProductI
         <p className="text-sm text-muted-foreground">Pilih tenant sumber dalam company yang sama. Produk disalin ke tenant aktif dengan stok 0. SKU yang sudah ada dilewati; stok gudang dan riwayat tidak disalin.</p>
         <fieldset disabled={saving} className="space-y-3">
           <label className="text-sm">Tenant sumber
-            <select className="w-full h-10 border rounded-lg px-3" value={source} onChange={e => { setSource(e.target.value); setSelected([]); setSearch(""); setMessage(""); }}>
+            <SearchSelect className="w-full h-10 border rounded-lg px-3" value={source} onChange={e => { setSource(e.target.value); setSelected([]); setSearch(""); setMessage(""); }}>
               <option value="">Pilih tenant</option>
               {tenants.data?.map(item => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}
-            </select>
+            </SearchSelect>
           </label>
           {tenants.isPending && <p role="status">Memuat tenant...</p>}
           {tenants.isError && <p role="alert">{tenants.error.message} <Button variant="outline" onClick={() => tenants.refetch()}>Retry</Button></p>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
@@ -544,7 +545,7 @@ function DeliveriesContent() {
               </div>
             ) : (
               <>
-                <select
+                <SearchSelect
                   value={containerChecklistId}
                   onChange={(e) => applyCcoSelection(e.target.value, passedCcos)}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-xs"
@@ -557,7 +558,7 @@ function DeliveriesContent() {
                       {c.documentNo} · {c.containerNumber} · Seal {c.sealNumber || "-"} · {c.driverName}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
 
                 {selectedCco && (
                   <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 text-[11px] text-emerald-950 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
@@ -593,7 +594,7 @@ function DeliveriesContent() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-foreground">Sales Order Ref *</label>
-            <select
+            <SearchSelect
               value={salesOrderId}
               onChange={(e) => {
                 const so = salesOrders.find((s) => s.id === e.target.value);
@@ -610,7 +611,7 @@ function DeliveriesContent() {
                   {so.orderNumber} · {so.customerName}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
 
           {isMarketplaceOrder ? (
@@ -628,7 +629,7 @@ function DeliveriesContent() {
                   const product = products.find((p) => p.id === line.productId);
                   return (
                     <div key={index} className="grid grid-cols-[minmax(0,1fr)_90px_auto] gap-2 items-start">
-                      <select
+                      <SearchSelect
                         aria-label={`Delivery item ${index + 1}`}
                         value={line.productId}
                         required
@@ -644,7 +645,7 @@ function DeliveriesContent() {
                             </option>
                           );
                         })}
-                      </select>
+                      </SearchSelect>
                       <Input
                         aria-label={`Delivery quantity ${index + 1}`}
                         type="number"
@@ -693,7 +694,7 @@ function DeliveriesContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Carrier / Transporter</label>
-              <select
+              <SearchSelect
                 value={carrier}
                 onChange={(e) => setCarrier(e.target.value)}
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-xs"
@@ -704,7 +705,7 @@ function DeliveriesContent() {
                     {opt.label}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Tanggal Kirim</label>

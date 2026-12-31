@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
@@ -641,7 +642,7 @@ export default function CompanySettingsPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground">Rekening Bank Default untuk Invoice</label>
-                <select
+                <SearchSelect
                   value={form.defaultBankAccountId}
                   onChange={(e) => setForm({ ...form, defaultBankAccountId: e.target.value })}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
@@ -652,7 +653,7 @@ export default function CompanySettingsPage() {
                       {acc.bankName} — {acc.accountNumber} ({acc.currency}) a.n. {acc.accountHolder || acc.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div className="space-y-1.5">

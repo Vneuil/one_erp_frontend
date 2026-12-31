@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
@@ -58,7 +59,7 @@ export function MasterSelect({
 
   return (
     <div className="space-y-1">
-      <select
+      <SearchSelect
         className={className || selectCls}
         value={customMode ? CUSTOM : value}
         disabled={disabled}
@@ -82,7 +83,7 @@ export function MasterSelect({
           </option>
         ))}
         {allowCustom && <option value={CUSTOM}>Lainnya (ketik manual)…</option>}
-      </select>
+      </SearchSelect>
       {customMode && (
         <Input
           autoFocus={forceCustom && !value}

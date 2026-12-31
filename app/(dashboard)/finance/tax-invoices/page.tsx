@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -238,14 +239,14 @@ export default function TaxInvoicesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
             <label className="space-y-1 text-xs font-semibold sm:col-span-2">
               {direction === "output" && sourceKind === "pos" ? "Transaksi kasir" : "Invoice"}
-              <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className={sel}>
+              <SearchSelect value={sourceId} onChange={(e) => setSourceId(e.target.value)} className={sel}>
                 <option value="">{direction === "output" && sourceKind === "pos" ? (posSales.length === 0 ? "Tidak ada transaksi POS ber-PPN yang belum difakturkan" : "Pilih transaksi...") : (direction === "output" ? salesCandidates : purchaseCandidates).length === 0 ? "Tidak ada invoice ber-PPN yang belum difakturkan" : "Pilih invoice..."}</option>
                 {direction === "output" && sourceKind === "pos"
                   ? posSales.map((i) => <option key={i.id} value={i.id}>{i.number} - {i.date} - {i.customer} (PPN {i.vatAmount.toLocaleString("id-ID")})</option>)
                   : direction === "output"
                   ? salesCandidates.map((i) => <option key={i.id} value={i.id}>{i.invoiceNumber} - {i.customerName} (PPN {i.vatAmount?.toLocaleString("id-ID")})</option>)
                   : purchaseCandidates.map((i) => <option key={i.id} value={i.id}>{i.invoiceNumber} - {i.supplierName} (PPN {i.vatAmount?.toLocaleString("id-ID")})</option>)}
-              </select>
+              </SearchSelect>
             </label>
             {direction === "output" && sourceKind === "pos" && (
               <>

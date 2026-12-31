@@ -83,13 +83,13 @@ export function InvoiceAdjustmentsFields({ subtotal, value, onChange, additional
       <div className="space-y-1.5 rounded-md bg-slate-50 p-2.5">
         <label className="flex items-center gap-2 text-xs font-medium text-foreground">
           <input type="checkbox" checked={value.applyVat} onChange={(e) => set({ applyVat: e.target.checked })} />
-          {vatKind === "output" ? "Kenakan PPN" : "Invoice memuat PPN Masukan"} {value.vatRate || VAT_RATE}%
+          {vatKind === "output" ? "Kenakan PPN" : "Invoice memuat PPN Masukan"} {value.vatOtherValueBase && (value.vatRate || VAT_RATE) === VAT_RATE ? 11 : value.vatRate || VAT_RATE}%
         </label>
         {value.applyVat && (
           <>
             <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
               <input type="checkbox" checked={value.vatOtherValueBase} onChange={(e) => set({ vatOtherValueBase: e.target.checked })} />
-              DPP nilai lain (11/12 dari harga, PPN efektif 11%)
+              DPP nilai lain (tarif 12% × 11/12 dari harga = PPN efektif 11%)
             </label>
             {vatKind === "input" && (
               <label className="flex items-center gap-2 text-[11px] text-muted-foreground">

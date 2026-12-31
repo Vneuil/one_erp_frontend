@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Sliders, Plus, Trash2, Save, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -120,7 +121,7 @@ export default function EmployeeCompensationPage() {
           </p>
           <label className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
             Isi / ubah gaji pokok & exempt kehadiran:
-            <select
+            <SearchSelect
               value=""
               onChange={(e) => {
                 const emp = items.find((i) => i.employeeId === e.target.value);
@@ -133,7 +134,7 @@ export default function EmployeeCompensationPage() {
               {items.map((i) => (
                 <option key={i.employeeId} value={i.employeeId}>{i.name} ({i.nip})</option>
               ))}
-            </select>
+            </SearchSelect>
           </label>
         </div>
 

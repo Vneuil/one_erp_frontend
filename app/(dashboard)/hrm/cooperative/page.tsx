@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   PiggyBank,
@@ -301,7 +302,7 @@ export default function EmployeeCooperativePage() {
             )}
             <div className="space-y-1">
               <label className="font-bold text-foreground">Nama Anggota Karyawan *</label>
-              <select
+              <SearchSelect
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
                 required
@@ -313,7 +314,7 @@ export default function EmployeeCooperativePage() {
                     {emp.name} ({emp.department})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

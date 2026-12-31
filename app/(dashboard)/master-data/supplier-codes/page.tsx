@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { Plus, Trash2, Pencil, Power, Download, ArrowLeft, Building2, Tag, ShieldCheck } from "lucide-react";
@@ -383,7 +384,7 @@ export default function SupplierCodesPage() {
 
         <div className="flex items-center gap-2">
           <span className="font-semibold text-slate-700">Perusahaan:</span>
-          <select
+          <SearchSelect
             value={supplierFilter}
             onChange={(e) => setSupplierFilter(e.target.value)}
             className="h-8 px-2 rounded-md border border-border bg-white text-xs font-medium"
@@ -394,7 +395,7 @@ export default function SupplierCodesPage() {
                 {s.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
       </div>
 
@@ -470,7 +471,7 @@ export default function SupplierCodesPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="font-semibold text-foreground">Tipe Vendor *</label>
-                <select
+                <SearchSelect
                   value={formVendorType}
                   onChange={(e) => setFormVendorType(e.target.value)}
                   className="w-full h-9 px-2.5 rounded-lg border border-border bg-white text-xs"
@@ -480,7 +481,7 @@ export default function SupplierCodesPage() {
                       {t.code} — {t.label}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div className="space-y-1">

@@ -1,5 +1,7 @@
 "use client";
 
+import { CreatedBy, createdByColumn, withApprovalBy } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
@@ -803,11 +805,12 @@ export default function PurchaseOrdersPage() {
         );
       },
     },
-    {
+    withApprovalBy("purchase_order", {
       key: "status",
       header: "Status",
       render: (po) => <StatusBadge status={po.status} />,
-    },
+    }),
+    createdByColumn<PurchaseOrderItem>(),
     {
       key: "id",
       header: "Aksi",
@@ -1037,7 +1040,7 @@ export default function PurchaseOrdersPage() {
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Sumber Permintaan Pembelian (Opsional)</label>
-              <select
+              <SearchSelect
                 value={prId}
                 onChange={(e) => handleSelectPR(e.target.value)}
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
@@ -1057,7 +1060,7 @@ export default function PurchaseOrdersPage() {
                     </option>
                   );
                 })}
-              </select>
+              </SearchSelect>
               {prId && approvedPRs.find((p) => p.id === prId)?.salesOrderNo && (
                 <p className="text-[11px] text-blue-700 font-medium">
                   PR ini terhubung ke Sales Order: <span className="font-mono font-bold">{approvedPRs.find((p) => p.id === prId)?.salesOrderNo}</span>
@@ -1085,7 +1088,7 @@ export default function PurchaseOrdersPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Term of Payment (TOP)</label>
-                <select
+                <SearchSelect
                   value={paymentTermId}
                   onChange={(e) => {
                     const pt = paymentTerms.find((p) => p.id === e.target.value);
@@ -1100,11 +1103,11 @@ export default function PurchaseOrdersPage() {
                       {pt.name} ({pt.days} hari)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Tarif Pajak (PPN Masukan)</label>
-                <select
+                <SearchSelect
                   value={taxRateId}
                   onChange={(e) => setTaxRateId(e.target.value)}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30"
@@ -1115,7 +1118,7 @@ export default function PurchaseOrdersPage() {
                       {tr.name} ({tr.rate}%)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             </div>
 
@@ -1272,7 +1275,7 @@ export default function PurchaseOrdersPage() {
                 )}
 
                 <div className="flex gap-1.5">
-                  <select
+                  <SearchSelect
                     value={lineProductId}
                     onChange={(e) => setLineProductId(e.target.value)}
                     className="flex h-10 flex-1 min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
@@ -1281,7 +1284,7 @@ export default function PurchaseOrdersPage() {
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Input
                     type="number"
                     min={1}
@@ -1483,7 +1486,7 @@ export default function PurchaseOrdersPage() {
                 )}
 
                 <div className="flex gap-1.5">
-                  <select
+                  <SearchSelect
                     value={editLineProductId}
                     onChange={(e) => setEditLineProductId(e.target.value)}
                     className="flex h-10 flex-1 min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
@@ -1492,7 +1495,7 @@ export default function PurchaseOrdersPage() {
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Input
                     type="number"
                     min={1}
@@ -1535,7 +1538,7 @@ export default function PurchaseOrdersPage() {
                     <StatusBadge status={selectedPo.status} />
                   </GlobalModalTitle>
                   <p className="text-xs text-muted-foreground pt-0.5">
-                    Tanggal Order: {selectedPo.orderDate} • Dibuat oleh: {selectedPo.createdByEmail || "—"}
+                    Tanggal Order: {selectedPo.orderDate} • Dibuat oleh: <CreatedBy value={selectedPo.createdByEmail} />
                   </p>
                 </div>
                 <div className="text-right">

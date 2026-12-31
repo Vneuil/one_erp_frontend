@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -326,7 +327,7 @@ export default function BOMPage() {
               <label className="space-y-1 font-semibold sm:col-span-2">Output Product *
                 <div className="flex gap-1.5">
                   <Input value={productOptions.search} onChange={(e) => productOptions.setSearch(e.target.value)} placeholder="Cari SKU / nama" className="w-32 h-9 text-xs" aria-label="Cari produk" />
-                  <select
+                  <SearchSelect
                     value={productId}
                     onChange={(e) => {
                       const nextId = e.target.value;
@@ -345,7 +346,7 @@ export default function BOMPage() {
                       <option value={editingBom.productId}>{editingBom.productSku} — {editingBom.productName}</option>
                     )}
                     {options.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>)}
-                  </select>
+                  </SearchSelect>
                 </div>
               </label>
               <label className="space-y-1 font-semibold">Revision<Input value={version} onChange={(e) => setVersion(e.target.value)} /></label>
@@ -385,7 +386,7 @@ export default function BOMPage() {
                     : undefined;
                 return (
                   <div key={i} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-lg border sm:border-0 border-border/60 bg-slate-50/50 sm:bg-transparent">
-                    <select
+                    <SearchSelect
                       value={c.productId}
                       onChange={(e) => {
                         const nextId = e.target.value;
@@ -403,7 +404,7 @@ export default function BOMPage() {
                         </option>
                       )}
                       {options.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name} ({p.unit})</option>)}
-                    </select>
+                    </SearchSelect>
                     <div className="flex gap-2 sm:contents">
                       <Input type="number" min={0} step="any" value={c.quantity || ""} onChange={(e) => setComponent(i, { quantity: Number(e.target.value) })} className="flex-1 sm:col-span-3 h-9 text-xs" aria-label={`Jumlah komponen ${i + 1}`} />
                       <Button type="button" variant="outline" size="sm" className="h-9 sm:col-span-1 shrink-0" disabled={components.length === 1} onClick={() => setComponents((prev) => prev.filter((_, idx) => idx !== i))} aria-label={`Hapus komponen ${i + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>

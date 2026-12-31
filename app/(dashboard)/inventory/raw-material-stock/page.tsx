@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -1077,7 +1078,7 @@ function RawMaterialStockContent() {
             onChange={(e) => setSearchText(e.target.value)}
             className="h-9 text-xs"
           />
-          <select
+          <SearchSelect
             value={filterWarehouse}
             onChange={(e) => setFilterWarehouse(e.target.value)}
             className={selectCls}
@@ -1088,7 +1089,7 @@ function RawMaterialStockContent() {
                 {w.code} — {w.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
           <select
             value={filterZone}
             onChange={(e) => setFilterZone(e.target.value)}
@@ -1224,7 +1225,7 @@ function RawMaterialStockContent() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <label className="space-y-1 text-xs font-semibold">
                     Pilih Laporan Barang Masuk (LBM)
-                    <select
+                    <SearchSelect
                       value={selectedGrId}
                       onChange={(e) => {
                         setSelectedGrId(e.target.value);
@@ -1238,13 +1239,13 @@ function RawMaterialStockContent() {
                           {r.receiptNo} ({r.receivedDate}) — Status: {r.status}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </label>
 
                   {lbmContext && lbmContext.lines.length > 1 && (
                     <label className="space-y-1 text-xs font-semibold">
                       Baris Komoditas LBM
-                      <select
+                      <SearchSelect
                         value={selectedLineIdx}
                         onChange={(e) => {
                           const idx = Number(e.target.value);
@@ -1258,7 +1259,7 @@ function RawMaterialStockContent() {
                             {l.productName} — Lot {l.lotNumber} ({l.weightNet} {l.uom})
                           </option>
                         ))}
-                      </select>
+                      </SearchSelect>
                     </label>
                   )}
                 </div>
@@ -1291,7 +1292,7 @@ function RawMaterialStockContent() {
 
                 <label className="space-y-1 text-xs font-semibold">
                   Komoditas Bahan Baku *
-                  <select
+                  <SearchSelect
                     disabled={isEditingPosted}
                     value={formData.productId}
                     onChange={(e) => {
@@ -1314,7 +1315,7 @@ function RawMaterialStockContent() {
                         {p.sku} — {p.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </label>
 
                 <label className="space-y-1 text-xs font-semibold">
@@ -1666,7 +1667,7 @@ function RawMaterialStockContent() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="space-y-1 text-xs font-semibold">
                   Gudang Tujuan *
-                  <select
+                  <SearchSelect
                     disabled={isEditingPosted}
                     value={formData.warehouseId}
                     onChange={(e) => setFormData((p) => ({ ...p, warehouseId: e.target.value }))}
@@ -1678,7 +1679,7 @@ function RawMaterialStockContent() {
                         {w.code} — {w.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </label>
                 <label className="space-y-1 text-xs font-semibold">
                   Zona Penyimpanan *

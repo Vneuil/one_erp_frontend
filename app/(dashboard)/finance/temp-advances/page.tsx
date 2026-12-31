@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Trash2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -183,10 +184,10 @@ export default function TempAdvancesPage() {
                 <label className="sm:col-span-3 space-y-1 text-xs font-semibold">Keperluan<Input value={purpose} onChange={(e) => setPurpose(e.target.value)} /></label>
                 <label className="space-y-1 text-xs font-semibold">
                   Dari Kas / Bank
-                  <select value={cashCode} onChange={(e) => setCashCode(e.target.value)} className={sel}>
+                  <SearchSelect value={cashCode} onChange={(e) => setCashCode(e.target.value)} className={sel}>
                     {!cashAccounts.some((a) => a.code === "1000") && <option value="1000">Kas (1000)</option>}
                     {cashAccounts.map((a) => <option key={a.id} value={a.code}>{a.name} ({a.code})</option>)}
-                  </select>
+                  </SearchSelect>
                 </label>
               </div>
               <div className="flex justify-end">
@@ -206,10 +207,10 @@ export default function TempAdvancesPage() {
                   <div key={i} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                     <label className="sm:col-span-5 space-y-1 text-[11px] font-semibold">
                       {i === 0 && "Akun biaya"}
-                      <select value={l.accountCode} onChange={(e) => setLines((p) => p.map((x, j) => (j === i ? { ...x, accountCode: e.target.value } : x)))} className={sel} aria-label={`Akun biaya baris ${i + 1}`}>
+                      <SearchSelect value={l.accountCode} onChange={(e) => setLines((p) => p.map((x, j) => (j === i ? { ...x, accountCode: e.target.value } : x)))} className={sel} aria-label={`Akun biaya baris ${i + 1}`}>
                         <option value="">Pilih akun...</option>
                         {expenseAccounts.map((a) => <option key={a.id} value={a.code}>{a.code} - {a.name}</option>)}
-                      </select>
+                      </SearchSelect>
                     </label>
                     <label className="sm:col-span-4 space-y-1 text-[11px] font-semibold">{i === 0 && "Keterangan / no. bukti"}<Input value={l.description} onChange={(e) => setLines((p) => p.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} /></label>
                     <label className="sm:col-span-2 space-y-1 text-[11px] font-semibold">{i === 0 && "Jumlah (Rp)"}<Input type="number" min={0} value={l.amount || ""} onChange={(e) => setLines((p) => p.map((x, j) => (j === i ? { ...x, amount: Number(e.target.value) } : x)))} /></label>

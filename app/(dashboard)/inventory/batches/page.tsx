@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -142,17 +143,17 @@ export default function StockBatchesPage() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">
             Produk
-            <select value={productId} onChange={(e) => setProductId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+            <SearchSelect value={productId} onChange={(e) => setProductId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
               <option value="">Pilih produk…</option>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}{p.variantLabel ? ` · ${p.variantLabel}` : ""} ({p.sku})</option>)}
-            </select>
+            </SearchSelect>
           </label>
           <label className="space-y-1 text-xs font-semibold">
             Gudang
-            <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+            <SearchSelect value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
               <option value="">Pilih…</option>
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-            </select>
+            </SearchSelect>
           </label>
           <label className="space-y-1 text-xs font-semibold">No. batch<Input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} /></label>
           <label className="space-y-1 text-xs font-semibold">Kedaluwarsa<Input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} /></label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,10 +83,10 @@ export default function CashBookPage() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">
             Akun kas / bank
-            <select value={accountCode} onChange={(e) => setAccountCode(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+            <SearchSelect value={accountCode} onChange={(e) => setAccountCode(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
               <option value="">Semua kas dan bank</option>
               {cashAccounts.map((a) => <option key={a.id} value={a.code}>{a.code} - {a.name}</option>)}
-            </select>
+            </SearchSelect>
           </label>
           <label className="space-y-1 text-xs font-semibold">Dari<Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
           <label className="space-y-1 text-xs font-semibold">Sampai<Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>

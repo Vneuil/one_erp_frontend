@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -83,10 +84,10 @@ export default function EmployeeDocumentsPage() {
       {error && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{error}</div>}
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}
 
-      <select value={employeeId} onChange={(e) => pick(e.target.value)} disabled={loading} className="h-9 rounded-md border border-input bg-background px-2 text-xs">
+      <SearchSelect value={employeeId} onChange={(e) => pick(e.target.value)} disabled={loading} className="h-9 rounded-md border border-input bg-background px-2 text-xs">
         <option value="">Pilih karyawan…</option>
         {employees.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.nip})</option>)}
-      </select>
+      </SearchSelect>
 
       {employeeId && (
         <>

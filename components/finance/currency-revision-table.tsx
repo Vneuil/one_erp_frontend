@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Lock } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -177,7 +178,7 @@ export function CurrencyRevisionTable({
                   </td>
 
                   <td className="px-3 py-2.5 align-top">
-                    <select
+                    <SearchSelect
                       value={action}
                       onChange={(e) => {
                         const nextAction = e.target.value as CurrencyRevisionAction;
@@ -210,7 +211,7 @@ export function CurrencyRevisionTable({
                           {act === "convert" ? `Konversi ke ${targetCurrency}` : ACTION_LABELS[act]}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </td>
 
                   <td className="px-3 py-2.5 align-top">
@@ -263,7 +264,7 @@ export function CurrencyRevisionTable({
                     )}
 
                     {action === "reassign" && (
-                      <select
+                      <SearchSelect
                         value={rev?.targetBankAccountId || ""}
                         onChange={(e) =>
                           onChangeRevision(key, {
@@ -282,7 +283,7 @@ export function CurrencyRevisionTable({
                             [{acc.currency}] {acc.name} {acc.accountNumber ? `(${acc.accountNumber})` : ""}
                           </option>
                         ))}
-                      </select>
+                      </SearchSelect>
                     )}
 
                     {action === "void" && (

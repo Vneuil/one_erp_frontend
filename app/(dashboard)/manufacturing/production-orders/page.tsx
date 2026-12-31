@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import { Plus } from "lucide-react";
@@ -212,10 +213,10 @@ export default function ProductionOrdersPage() {
             {formError && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">{formError}</div>}
             {masters.error && <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">{masters.error}</div>}
             <label className="space-y-1 font-semibold block">BOM *
-              <select value={bomId} onChange={(e) => setBomId(e.target.value)} className={select} required>
+              <SearchSelect value={bomId} onChange={(e) => setBomId(e.target.value)} className={select} required>
                 <option value="">Pilih BOM...</option>
                 {masters.data?.boms.map((b) => <option key={b.id} value={b.id}>{b.productName || b.name} ({b.version})</option>)}
-              </select>
+              </SearchSelect>
             </label>
             {bom && <p className="text-[11px] text-muted-foreground">Rute: {bom.processes?.length ? bom.processes.map((p) => p.name).join(" → ") : "tanpa proses (produksi dicatat langsung selesai)"}</p>}
             <div className="grid grid-cols-2 gap-3">
@@ -223,10 +224,10 @@ export default function ProductionOrdersPage() {
               <label className="space-y-1 font-semibold">Tanggal rencana<Input type="date" value={plannedDate} onChange={(e) => setPlannedDate(e.target.value)} /></label>
             </div>
             <label className="space-y-1 font-semibold block">Gudang *
-              <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={select} required>
+              <SearchSelect value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={select} required>
                 <option value="">Pilih gudang...</option>
                 {masters.data?.warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
+              </SearchSelect>
             </label>
             <label className="space-y-1 font-semibold block">Pengambilan material
               <select value={mode} onChange={(e) => setMode(e.target.value as "backflush" | "issued")} className={select}>

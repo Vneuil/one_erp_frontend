@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { Plus, Wallet2 } from "lucide-react";
@@ -204,7 +205,7 @@ export default function SalesDownPaymentsPage() {
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Sales Order</label>
-              <select
+              <SearchSelect
                 value={selectedSoId}
                 onChange={(e) => setSelectedSoId(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
@@ -216,7 +217,7 @@ export default function SalesDownPaymentsPage() {
                     {so.orderNumber} · {so.customerName}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             {selectedSo && (
               <div className="flex justify-between text-xs px-3 py-2 rounded-lg bg-slate-50 border border-border">
@@ -302,7 +303,7 @@ export default function SalesDownPaymentsPage() {
                           </Button>
                         </div>
                       ) : (
-                        <select
+                        <SearchSelect
                           value={applyInvoiceId}
                           onChange={(e) => setApplyInvoiceId(e.target.value)}
                           className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
@@ -316,7 +317,7 @@ export default function SalesDownPaymentsPage() {
                               {" · "}Sisa {inv.outstanding.toLocaleString("id-ID")} ({inv.currency || "IDR"})
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                       )}
                     </div>
                     {applyError && <p className="text-xs text-rose-600 font-semibold">{applyError}</p>}

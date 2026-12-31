@@ -1,5 +1,7 @@
 "use client";
 
+import { TableReportDialog } from "@/components/reports/table-report-dialog";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import {
@@ -121,6 +123,7 @@ export default function PayrollPage() {
   const [taxMethod, setTaxMethod] = React.useState<"auto" | "manual">("auto");
   const [selectedSlip, setSelectedSlip] = React.useState<PayrollEntry | null>(null);
   const [isNewOpen, setIsNewOpen] = React.useState(false);
+  const [reportOpen, setReportOpen] = React.useState(false);
   const [isCalculating, setIsCalculating] = React.useState(false);
   const [policy, setPolicy] = React.useState<PayrollPolicy | null>(null);
   const [showPolicy, setShowPolicy] = React.useState(false);
@@ -452,6 +455,11 @@ export default function PayrollPage() {
             <span>Tambah Entri Payroll</span>
           </Button>
 
+          <Button variant="outline" size="sm" onClick={() => setReportOpen(true)} className="h-9 gap-1.5 text-xs font-bold border-border">
+            <Printer className="h-3.5 w-3.5" />
+            <span>Laporan Gaji Bulanan</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -474,6 +482,33 @@ export default function PayrollPage() {
           </Button>}
         </div>
       </div>
+
+      <TableReportDialog<PayrollEntry>
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        title="Laporan Gaji Karyawan"
+        subtitle={`Periode ${new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date(`${period}-01T00:00:00`))}`}
+        rows={[...payrollData].sort((a, b) => a.nip.localeCompare(b.nip))}
+        filters={
+          <label className="flex flex-col gap-1 text-xs font-semibold">
+            Bulan
+            <Input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="h-9 w-44 text-xs" />
+          </label>
+        }
+        columns={[
+          { header: "No", value: (_, i) => i + 1 },
+          { header: "NIP", value: (p) => p.nip },
+          { header: "Nama", value: (p) => p.name },
+          { header: "Divisi", value: (p) => p.department },
+          { header: "Gaji Pokok", value: (p) => p.baseSalary, numeric: true, total: true },
+          { header: "Tunjangan", value: (p) => p.allowance, numeric: true, total: true },
+          { header: "Lembur", value: (p) => p.overtimePay, numeric: true, total: true },
+          { header: "PPh 21", value: (p) => p.deductionTax, numeric: true, total: true },
+          { header: "Potongan Lain", value: (p) => p.deductionAbsence + p.deductionCanteen + p.deductionAdvance + p.deductionLate + p.deductionCoop, numeric: true, total: true },
+          { header: "Take Home Pay", value: (p) => p.takeHomePay, numeric: true, total: true },
+          { header: "Status", value: (p) => p.status },
+        ]}
+      />
 
       {showPolicy && policy && (
         <Card className="border-border shadow-2xs">
@@ -580,7 +615,7 @@ export default function PayrollPage() {
             )}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Karyawan</label>
-              <select
+              <SearchSelect
                 value={employeeId}
                 onChange={(e) => {
                   // Auto-fill base salary from the HRM record (still editable below).
@@ -596,7 +631,7 @@ export default function PayrollPage() {
                     {emp.name} ({emp.nip}) — {emp.department}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               {selectedEmployee && (
                 <p className="text-[11px] text-muted-foreground">
                   Gaji pokok &amp; potongan koperasi diisi otomatis dari data HRM/Koperasi karyawan ini (dapat diubah manual).

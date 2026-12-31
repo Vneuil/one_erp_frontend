@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Pencil, Trash2, PauseCircle, PlayCircle, Ban, Upload, Download, Paperclip, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -408,7 +409,7 @@ export default function SupplierCertificatesPage() {
             <SearchableSupplierSelect suppliers={suppliers} value={form.supplierId} onChange={(s) => setForm({ ...form, supplierId: s?.id ?? "" })} disabled={!!editingId} />
           </div>
           <label className="block space-y-1 text-xs font-semibold">Lembaga Sertifikasi
-            <select
+            <SearchSelect
               className={selectCls}
               value={form.issuerId}
               onChange={(e) => {
@@ -418,7 +419,7 @@ export default function SupplierCertificatesPage() {
             >
               <option value="">{editingId && form.issuer && !form.issuerId ? `${form.issuer} (teks lama)` : "Pilih lembaga..."}</option>
               {bodies.filter((b) => b.isActive || b.id === form.issuerId).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
+            </SearchSelect>
             <span className="block text-[10px] font-normal text-muted-foreground">Kelola daftar di Master Data › Lembaga Sertifikasi.</span>
           </label>
 

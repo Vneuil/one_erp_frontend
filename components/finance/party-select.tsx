@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -114,7 +115,7 @@ export function PartySelect({
 
         <div className="sm:col-span-2 flex gap-2">
           {partyType === "customer" && (
-            <select
+            <SearchSelect
               value={partyId}
               disabled={disabled}
               onChange={(e) => {
@@ -136,11 +137,11 @@ export function PartySelect({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           )}
 
           {partyType === "supplier" && (
-            <select
+            <SearchSelect
               value={partyId}
               disabled={disabled}
               onChange={(e) => {
@@ -157,11 +158,11 @@ export function PartySelect({
                   {s.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           )}
 
           {partyType === "employee" && (
-            <select
+            <SearchSelect
               value={partyId}
               disabled={disabled}
               onChange={(e) => {
@@ -179,12 +180,12 @@ export function PartySelect({
                   {em.department ? ` (${em.department})` : ""}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           )}
 
           {partyType === "other" && (
             <>
-              <select
+              <SearchSelect
                 value={partyId}
                 disabled={disabled}
                 onChange={(e) => {
@@ -204,7 +205,7 @@ export function PartySelect({
                     [{op.code}] {op.name} ({op.category})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <Button
                 type="button"
                 variant="outline"

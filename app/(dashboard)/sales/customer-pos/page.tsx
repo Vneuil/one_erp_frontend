@@ -1,5 +1,7 @@
 "use client";
 
+import { ApprovalBy, createdByColumn, withApprovalBy } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -578,11 +580,12 @@ export default function CustomerPOsPage() {
       sortable: true,
       render: (i) => <MoneyDisplay amount={i.totalAmount} currency={i.currency} className="text-xs font-bold" />,
     },
-    {
+    withApprovalBy("customer_po", {
       key: "status",
       header: "Status Alur",
       render: (i) => getStatusBadge(i),
-    },
+    }),
+    createdByColumn<CustomerPOItem>(),
     {
       key: "id",
       header: "Aksi",
@@ -721,7 +724,7 @@ export default function CustomerPOsPage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-foreground">Term of Payment (TOP)</label>
-                <select
+                <SearchSelect
                   className={selectClass}
                   value={paymentTermId}
                   onChange={(e) => {
@@ -736,7 +739,7 @@ export default function CustomerPOsPage() {
                       {pt.name} ({pt.days} hari)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div className="space-y-1">
@@ -778,7 +781,7 @@ export default function CustomerPOsPage() {
               {lines.map((l, i) => (
                 <div key={i} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center rounded border p-2 bg-slate-50">
                   <div className="md:col-span-3">
-                    <select
+                    <SearchSelect
                       className={selectClass}
                       value={l.productId || ""}
                       onChange={(e) => onPickProduct(i, e.target.value)}
@@ -789,7 +792,7 @@ export default function CustomerPOsPage() {
                           {p.sku} — {p.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </div>
                   <div className="md:col-span-2">
                     <Input
@@ -1007,6 +1010,7 @@ export default function CustomerPOsPage() {
                     PO Masuk ini <strong>menunggu approval</strong> atasan. Keputusan Agree / Tidak Setuju baru bisa diambil setelah disetujui.
                     {!canActOnApproval(selectedPo) && " Pantau di Pusat Persetujuan."}
                   </p>
+                  <div className="font-semibold"><ApprovalBy documentType="customer_po" documentId={selectedPo.id} status={selectedPo.status} /></div>
                   {canActOnApproval(selectedPo) && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Button

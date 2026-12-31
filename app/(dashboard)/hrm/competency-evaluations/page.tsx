@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { ClipboardCheck, Plus, Settings2, CheckCircle2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -400,7 +401,7 @@ export default function CompetencyEvaluationsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1 font-semibold">
                 Karyawan yang Dinilai *
-                <select
+                <SearchSelect
                   value={selectedEmpId}
                   disabled={Boolean(editingId)}
                   onChange={(e) => setSelectedEmpId(e.target.value)}
@@ -413,7 +414,7 @@ export default function CompetencyEvaluationsPage() {
                       {emp.name} ({emp.nip} - {emp.department})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
               <label className="space-y-1 font-semibold">
                 Tanggal Evaluasi

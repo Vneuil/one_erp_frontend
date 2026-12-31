@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -397,7 +398,7 @@ export default function EmployeeRequestsPage() {
                   </label>
                   <label className="space-y-1 text-xs font-semibold">
                     Pindah ke shift
-                    <select
+                    <SearchSelect
                       value={sShift}
                       onChange={(e) => setSShift(e.target.value)}
                       className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
@@ -408,7 +409,7 @@ export default function EmployeeRequestsPage() {
                           {s.name} ({s.startTime}–{s.endTime})
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </label>
                   <label className="space-y-1 text-xs font-semibold sm:col-span-2">
                     Alasan

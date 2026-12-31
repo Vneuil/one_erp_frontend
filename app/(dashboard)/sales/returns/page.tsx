@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -170,7 +171,7 @@ export default function SalesReturnsPage() {
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Delivery</label>
-              <select
+              <SearchSelect
                 value={selectedDeliveryId}
                 onChange={(e) => setSelectedDeliveryId(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
@@ -182,11 +183,11 @@ export default function SalesReturnsPage() {
                     {d.deliveryNumber} · {d.customerName}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Barang</label>
-              <select
+              <SearchSelect
                 value={selectedProductId}
                 onChange={(e) => {
                   const product = products.find((p) => p.id === e.target.value);
@@ -202,7 +203,7 @@ export default function SalesReturnsPage() {
                     {p.sku} · {p.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">

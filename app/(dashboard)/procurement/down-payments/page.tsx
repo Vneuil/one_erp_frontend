@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Wallet2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -205,7 +206,7 @@ export default function DownPaymentsPage() {
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Pesanan Pembelian</label>
-              <select
+              <SearchSelect
                 value={selectedPoId}
                 onChange={(e) => {
                   setSelectedPoId(e.target.value);
@@ -227,7 +228,7 @@ export default function DownPaymentsPage() {
                     ))}
                   </>
                 )}
-              </select>
+              </SearchSelect>
             </div>
             {selectedPo && (
               <div className="text-xs px-3 py-2 rounded-lg bg-slate-50 border border-border space-y-1">

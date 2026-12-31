@@ -1,7 +1,9 @@
 "use client";
 
+import { TableReportDialog } from "@/components/reports/table-report-dialog";
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
-import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, X, ChevronDown, ChevronRight, Globe, Check, Building2 } from "lucide-react";
+import { Printer, Plus, Download, Mail, Phone, Pencil, Trash2, Power, X, ChevronDown, ChevronRight, Globe, Check, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
@@ -341,6 +343,7 @@ export default function CustomersPage() {
     }
   };
 
+  const [printOpen, setPrintOpen] = React.useState(false);
   const createdYears = Array.from(new Set(customers.map((c) => yearOf(c.createdAt)).filter(Boolean))).sort().reverse();
   const visibleCustomers = createdYear ? customers.filter((c) => yearOf(c.createdAt) === createdYear) : customers;
 
@@ -493,6 +496,9 @@ export default function CustomersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Master Pelanggan" description="Kelola pelanggan B2B (perusahaan) dan B2C (perorangan), kontak, dan alamat pengiriman.">
+        <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => setPrintOpen(true)}>
+          <Printer className="h-3.5 w-3.5" /> Cetak Daftar
+        </Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={handleExport}>
           <Download className="h-3.5 w-3.5" /> Ekspor
         </Button>
@@ -502,6 +508,26 @@ export default function CustomersPage() {
           </Button>
         )}
       </PageHeader>
+
+      <TableReportDialog<CustomerItem>
+        open={printOpen}
+        onOpenChange={setPrintOpen}
+        title="Daftar Pelanggan"
+        subtitle={createdYear ? `Buyer baru tahun ${createdYear}` : "Semua pelanggan"}
+        rows={[...visibleCustomers].sort((a, b) => a.name.localeCompare(b.name))}
+        columns={[
+          { header: "No", value: (_, i) => i + 1 },
+          { header: "Kode", value: (c) => c.code },
+          { header: "Nama Pelanggan", value: (c) => c.name },
+          { header: "Contact Person", value: (c) => c.contactPerson || "-" },
+          { header: "Telepon / HP", value: (c) => c.contactPhone || c.contactMobile || c.phone || "-" },
+          { header: "Email", value: (c) => c.email || "-" },
+          { header: "Kota", value: (c) => c.city || "-" },
+          { header: "Negara", value: (c) => c.countryName || "-" },
+          { header: "TOP", value: (c) => c.paymentTermName || "-" },
+          { header: "Status", value: (c) => c.status || "-" },
+        ]}
+      />
 
       {loadError && (
         <div role="alert" className="m-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
@@ -514,12 +540,12 @@ export default function CustomersPage() {
         <>
         <div className="flex items-center gap-2 px-3 pt-3 text-xs">
           <label className="font-semibold text-foreground" htmlFor="customer-year">Buyer baru tahun</label>
-          <select id="customer-year" value={createdYear} onChange={(e) => setCreatedYear(e.target.value)} className="h-8 rounded-lg border border-border bg-white px-2">
+          <SearchSelect id="customer-year" value={createdYear} onChange={(e) => setCreatedYear(e.target.value)} className="h-8 rounded-lg border border-border bg-white px-2">
             <option value="">Semua tahun</option>
             {createdYears.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
-          </select>
+          </SearchSelect>
           <span className="text-muted-foreground">{visibleCustomers.length} pelanggan</span>
         </div>
         <DataTable columns={columns} data={visibleCustomers} isLoading={isLoading} searchKey="name" searchPlaceholder="Cari pelanggan berdasarkan nama atau kode..." />
@@ -558,7 +584,7 @@ export default function CustomersPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Jenis Pelanggan" hint="Master Jenis Pelanggan">
-                <select
+                <SearchSelect
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
                   value={form.customerTypeId}
                   onChange={(e) => {
@@ -575,10 +601,10 @@ export default function CustomersPage() {
                       {ct.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Field>
               <Field label="Default Termin Pembayaran (TOP)" hint="Master TOP">
-                <select
+                <SearchSelect
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
                   value={form.paymentTermId}
                   onChange={(e) => {
@@ -595,7 +621,7 @@ export default function CustomersPage() {
                       {pt.name} ({pt.days} hari)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Field>
             </div>
             <Field label={isB2B ? "Nama Perusahaan *" : "Nama Lengkap *"}>
@@ -637,7 +663,7 @@ export default function CustomersPage() {
             <div className="grid grid-cols-2 gap-3">
               <Field label="Negara" hint="Master Negara">
                 <div className="flex gap-2">
-                  <select
+                  <SearchSelect
                     className="flex h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
                     value={form.countryId}
                     onChange={(e) => {
@@ -664,7 +690,7 @@ export default function CustomersPage() {
                         {co.name}{co.currencyCode ? ` (${co.currencyCode})` : ""}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Button
                     type="button"
                     variant="outline"
@@ -679,7 +705,7 @@ export default function CustomersPage() {
               </Field>
               <Field label="Kota" hint="sesuai negara">
                 <div className="flex gap-2">
-                  <select
+                  <SearchSelect
                     className="flex h-10 w-full min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
                     value={form.cityId || (form.city ? LEGACY_CITY : "")}
                     disabled={!form.countryId && !form.city}
@@ -694,7 +720,7 @@ export default function CustomersPage() {
                     {cities.filter((ci) => ci.countryId === form.countryId).map((ci) => (
                       <option key={ci.id} value={ci.id}>{ci.name}</option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Button
                     type="button"
                     variant="outline"
@@ -809,7 +835,7 @@ export default function CustomersPage() {
                     <Input placeholder="Provinsi (opsional)" value={a.province ?? ""} onChange={(e) => setAddress(i, { province: e.target.value })} />
                     <Input placeholder="Kode Pos" value={a.postalCode ?? ""} inputMode="numeric" maxLength={10} onChange={(e) => setAddress(i, { postalCode: e.target.value })} />
                   </div>
-                  <select
+                  <SearchSelect
                     aria-label="Negara alamat kirim"
                     required={Boolean(a.address.trim())}
                     value={a.countryId || (a.countryName ? LEGACY_COUNTRY : "")}
@@ -825,7 +851,7 @@ export default function CustomersPage() {
                     {countries.map((co) => (
                       <option key={co.id} value={co.id}>{co.name}</option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <div className="grid grid-cols-2 gap-2">
                     <Input placeholder="Penerima" value={a.recipientName ?? ""} onChange={(e) => setAddress(i, { recipientName: e.target.value })} />
                     <Input placeholder="Telepon penerima" value={a.phone ?? ""} onChange={(e) => setAddress(i, { phone: e.target.value })} />
@@ -1016,7 +1042,7 @@ function CountryManagerDialog({
         <div className="space-y-3 text-xs">
           <form onSubmit={add} className="flex flex-col sm:flex-row gap-2">
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nama negara baru" aria-label="Nama negara baru" className="flex-1" />
-            <select
+            <SearchSelect
               value={newCurrencyId}
               onChange={(e) => setNewCurrencyId(e.target.value)}
               aria-label="Mata uang default negara"
@@ -1028,7 +1054,7 @@ function CountryManagerDialog({
                   {cur.code} — {cur.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <Button type="submit" size="sm" variant="gradient" className="h-10 gap-1 shrink-0" disabled={busy || !newName.trim()}>
               <Plus className="h-3.5 w-3.5" /> Tambah
             </Button>
@@ -1049,7 +1075,7 @@ function CountryManagerDialog({
                       }}
                       className="h-8 flex-1"
                     />
-                    <select
+                    <SearchSelect
                       value={editCurrencyId}
                       onChange={(e) => setEditCurrencyId(e.target.value)}
                       aria-label="Mata uang negara"
@@ -1061,7 +1087,7 @@ function CountryManagerDialog({
                           {cur.code} — {cur.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                     <Button type="button" size="sm" variant="outline" className="h-8 px-2" aria-label="Simpan" disabled={busy || !editName.trim()} onClick={saveEdit}>
                       <Check className="h-3.5 w-3.5" />
                     </Button>

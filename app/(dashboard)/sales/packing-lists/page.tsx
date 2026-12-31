@@ -1,5 +1,6 @@
 "use client";
 
+import { createdByColumn } from "@/components/shared/people";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -635,6 +636,7 @@ function PackingListsContent() {
         />
       ),
     },
+    createdByColumn<PackingList>(),
     {
       key: "id",
       header: "Aksi",

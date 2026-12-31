@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +53,7 @@ export function CitySelect({ country, value, onChange }: { country: string; valu
 
   return (
     <div className="space-y-1.5">
-      <select
+      <SearchSelect
         value={value}
         onChange={(e) => (e.target.value === ADD ? setAdding(true) : onChange(e.target.value))}
         className={SELECT_CLASS}
@@ -63,7 +64,7 @@ export function CitySelect({ country, value, onChange }: { country: string; valu
           <option key={c.id} value={c.name}>{c.name}</option>
         ))}
         {country && <option value={ADD}>+ Tambah kota baru…</option>}
-      </select>
+      </SearchSelect>
       {adding && (
         <div className="flex gap-2">
           <Input

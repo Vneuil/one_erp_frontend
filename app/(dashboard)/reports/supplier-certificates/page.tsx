@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,10 +50,10 @@ export default function SupplierCertificateReportPage() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
           <label className="space-y-1 text-xs font-semibold">Cari<Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Vendor, jenis, atau nomor..." /></label>
           <label className="space-y-1 text-xs font-semibold">Jenis sertifikat
-            <select className={selectCls} value={scheme} onChange={(e) => setScheme(e.target.value)}>
+            <SearchSelect className={selectCls} value={scheme} onChange={(e) => setScheme(e.target.value)}>
               <option value="">Semua jenis</option>
               {schemes.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </SearchSelect>
           </label>
         </CardContent>
       </Card>

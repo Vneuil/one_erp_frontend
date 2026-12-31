@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Button } from "@/components/ui/button";
@@ -50,12 +51,12 @@ export function TodoForm({ todo, assignees, onClose, onSaved }: Props) {
         {!todo && assignees.length > 0 && (
           <label className={label}>
             Untuk
-            <select className={`${selectClass} w-full`} value={form.assigneeId} onChange={(e) => set("assigneeId", e.target.value)}>
+            <SearchSelect className={`${selectClass} w-full`} value={form.assigneeId} onChange={(e) => set("assigneeId", e.target.value)}>
               <option value="">Diri sendiri</option>
               {assignees.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
-            </select>
+            </SearchSelect>
           </label>
         )}
         <label className={label}>

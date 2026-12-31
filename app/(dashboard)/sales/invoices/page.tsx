@@ -1,5 +1,7 @@
 "use client";
 
+import { createdByColumn, withApprovalBy } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import Link from "next/link";
@@ -562,11 +564,12 @@ export default function InvoicesPage() {
         />
       ),
     },
-    {
+    withApprovalBy("sales_invoice", {
       key: "status",
       header: "Payment Status",
       render: (inv) => <StatusBadge status={inv.status} />,
-    },
+    }),
+    createdByColumn<InvoiceItem>(),
     {
       key: "id",
       header: "Actions",
@@ -742,7 +745,7 @@ export default function InvoicesPage() {
             )}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Sales Order (optional)</label>
-              <select
+              <SearchSelect
                 value={salesOrderId}
                 onChange={(e) => {
                   const so = salesOrders.find((s) => s.id === e.target.value);
@@ -788,7 +791,7 @@ export default function InvoicesPage() {
                     {so.orderNumber} · {so.customerName} {so.paymentTerm ? `(${so.paymentTerm})` : ""}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Customer</label>
@@ -823,7 +826,7 @@ export default function InvoicesPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Term of Payment (TOP)</label>
-              <select
+              <SearchSelect
                 value={paymentTermId}
                 onChange={(e) => {
                   const term = paymentTerms.find((t) => t.id === e.target.value);
@@ -843,7 +846,7 @@ export default function InvoicesPage() {
                     {t.name} ({t.days} hari)
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -937,7 +940,7 @@ export default function InvoicesPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Courier / Forwarder (optional)</label>
               {shippingMethods.length > 0 && (
-                <select
+                <SearchSelect
                   value={
                     customCourierMode
                       ? "__custom__"
@@ -963,7 +966,7 @@ export default function InvoicesPage() {
                     </option>
                   ))}
                   <option value="__custom__">Other (type manually)...</option>
-                </select>
+                </SearchSelect>
               )}
               {(customCourierMode || shippingMethods.length === 0) && (
                 <Input
@@ -975,7 +978,7 @@ export default function InvoicesPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Payment Bank Account (optional)</label>
-              <select
+              <SearchSelect
                 value={invoiceBankAccountId}
                 onChange={(e) => setInvoiceBankAccountId(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
@@ -986,7 +989,7 @@ export default function InvoicesPage() {
                     {acc.bankName} — {acc.accountNumber} ({acc.currency})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Invoice Note (optional)</label>

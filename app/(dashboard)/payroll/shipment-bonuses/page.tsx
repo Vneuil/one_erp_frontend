@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Ship, Plus, CheckCircle2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -119,7 +120,7 @@ export default function ShipmentBonusesPage() {
             <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs items-end">
               <label className="space-y-1 font-semibold sm:col-span-2">
                 Sales / Karyawan *
-                <select
+                <SearchSelect
                   value={form.employeeId}
                   onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
                   className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
@@ -130,7 +131,7 @@ export default function ShipmentBonusesPage() {
                       {emp.name} ({emp.department})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
               <label className="space-y-1 font-semibold sm:col-span-2">
                 Nama Buyer / Klien *

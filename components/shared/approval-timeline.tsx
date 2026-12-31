@@ -3,42 +3,12 @@
 import * as React from "react";
 import { CheckCircle2, Clock, XCircle, FileText, Send, UserCheck, ShieldAlert } from "lucide-react";
 import { approvalApi, ApprovalRequest, ApprovalStep } from "@/lib/api/approval";
-import { usersApi, UserItem } from "@/lib/api/users";
+import { approverNames, personName, usePeople } from "@/components/shared/people";
 
-let cachedUsersPromise: Promise<UserItem[]> | null = null;
-function loadApproverUsers(): Promise<UserItem[]> {
-  if (!cachedUsersPromise) {
-    cachedUsersPromise = usersApi
-      .list({ page: 1, perPage: 200 })
-      .then((res) => (res.data || []).filter((u) => u.isActive !== false))
-      .catch(() => {
-        cachedUsersPromise = null;
-        return [];
-      });
-  }
-  return cachedUsersPromise;
-}
-
-function resolveApproverNames(step: ApprovalStep, users: UserItem[]): string[] {
-  const roleId = step.approverRoleId?.trim().toLowerCase();
-  const roleName = step.approverRole?.trim().toLowerCase();
-  if (!roleId && !roleName) return [];
-  return users
-    .filter((u) => {
-      if (roleId) {
-        if (u.roleId?.toLowerCase() === roleId) return true;
-        if ((u.roleIds || []).some((id) => id.toLowerCase() === roleId)) return true;
-      }
-      if (roleName) {
-        const names = [u.role, u.roleName, ...(u.roleNames || [])]
-          .filter((x): x is string => Boolean(x))
-          .map((x) => x.trim().toLowerCase());
-        if (names.includes(roleName)) return true;
-      }
-      return false;
-    })
-    .map((u) => u.name)
-    .filter(Boolean);
+/** Tanggal saja dibiarkan; cap waktu ISO ditampilkan sebagai waktu Jakarta. */
+function formatWhen(value: string): string {
+  if (!value.includes("T")) return value;
+  return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(value));
 }
 
 export interface ApprovalTimelineProps {
@@ -140,20 +110,10 @@ export function ApprovalTimeline({
 }: ApprovalTimelineProps) {
   const [request, setRequest] = React.useState<ApprovalRequest | null>(null);
   const [loadedKey, setLoadedKey] = React.useState<string>("");
-  const [approverUsers, setApproverUsers] = React.useState<UserItem[]>([]);
+  const people = usePeople();
   const currentKey = documentId ? `${documentType}:${documentId}:${currentStatus}` : "";
   const isLoading = Boolean(currentKey) && loadedKey !== currentKey;
   const onRequestLoadedRef = React.useRef(onRequestLoaded);
-
-  React.useEffect(() => {
-    let alive = true;
-    loadApproverUsers().then((list) => {
-      if (alive) setApproverUsers(list);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   React.useEffect(() => {
     onRequestLoadedRef.current = onRequestLoaded;
@@ -230,10 +190,10 @@ export function ApprovalTimeline({
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-foreground">1. Dokumen Dibuat (Draft)</p>
-                {createdAt && <span className="text-[10px] text-muted-foreground">{createdAt}</span>}
+                {createdAt && <span className="text-[10px] text-muted-foreground">{formatWhen(createdAt)}</span>}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Dibuat oleh <span className="font-medium text-foreground">{creatorName || "Pengguna"}</span>
+                Dibuat oleh <span className="font-medium text-foreground">{personName(creatorName, people) || "Pengguna"}</span>
               </p>
             </div>
           </div>
@@ -277,13 +237,13 @@ export function ApprovalTimeline({
               if (isDone) {
                 iconBg = "bg-emerald-100 text-emerald-700";
                 Icon = CheckCircle2;
-                label = `Disetujui oleh ${step.actedByName || "Approver"}${
+                label = `Disetujui oleh ${personName(step.actedByName, people) || "Approver"}${
                   step.actedAt ? ` pada ${step.actedAt.slice(0, 10)}` : ""
                 }`;
               } else if (isStepRejected) {
                 iconBg = "bg-rose-100 text-rose-700";
                 Icon = XCircle;
-                label = `Ditolak oleh ${step.actedByName || "Approver"}${
+                label = `Ditolak oleh ${personName(step.actedByName, people) || "Approver"}${
                   step.actedAt ? ` pada ${step.actedAt.slice(0, 10)}` : ""
                 }`;
               } else if (isCurrent) {
@@ -311,7 +271,7 @@ export function ApprovalTimeline({
                       {label}
                     </p>
                     {!isDone && !isStepRejected && (() => {
-                      const names = resolveApproverNames(step, approverUsers);
+                      const names = approverNames(step, people, request?.requesterEmail);
                       if (names.length === 0) return null;
                       return (
                         <p className="text-[11px] text-slate-700 mt-0.5">

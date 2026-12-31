@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   Wallet,
@@ -1308,7 +1309,7 @@ export default function CashAdvancesPage() {
                         }}
                         className="w-36 text-xs text-right"
                       />
-                      <select
+                      <SearchSelect
                         value={line.targetAccountCode}
                         onChange={(e) => {
                           const copy = [...planLines];
@@ -1323,7 +1324,7 @@ export default function CashAdvancesPage() {
                             {a.code} - {a.name}
                           </option>
                         ))}
-                      </select>
+                      </SearchSelect>
                       {planLines.length > 1 && (
                         <Button
                           type="button"
@@ -1454,7 +1455,7 @@ export default function CashAdvancesPage() {
 
               <div>
                 <label className="text-xs font-medium text-foreground">Akun Sumber Kas / Bank *</label>
-                <select
+                <SearchSelect
                   value={disburseCashCode}
                   onChange={(e) => setDisburseCashCode(e.target.value)}
                   className="w-full mt-1 h-9 px-3 rounded-md border border-input bg-background text-sm"
@@ -1464,7 +1465,7 @@ export default function CashAdvancesPage() {
                       {a.code} - {a.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1549,7 +1550,7 @@ export default function CashAdvancesPage() {
                 </div>
                 <div>
                   <label className="text-xs font-medium text-foreground">Akun Kas/Bank Penyelesaian Selisih</label>
-                  <select
+                  <SearchSelect
                     value={pjSettleCode}
                     onChange={(e) => setPjSettleCode(e.target.value)}
                     className="w-full mt-1 h-9 px-3 rounded-md border border-input bg-background text-sm"
@@ -1559,7 +1560,7 @@ export default function CashAdvancesPage() {
                         {a.code} - {a.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
               </div>
 
@@ -1609,7 +1610,7 @@ export default function CashAdvancesPage() {
                           />
                         </div>
                         <div className="sm:col-span-3">
-                          <select
+                          <SearchSelect
                             value={line.accountCode}
                             onChange={(e) => {
                               const copy = [...settleLines];
@@ -1624,7 +1625,7 @@ export default function CashAdvancesPage() {
                                 {a.code} - {a.name}
                               </option>
                             ))}
-                          </select>
+                          </SearchSelect>
                         </div>
                         <div className="flex items-center gap-2 sm:contents">
                           <div className="flex-1 sm:col-span-2">

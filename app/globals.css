@@ -693,17 +693,17 @@ body {
 
   /* Reserve space on the right side of non-centered dialog headers for resize/maximize/close controls */
   [data-dialog-has-resize-actions="true"] [data-dialog-header]:not(.items-center) {
-    padding-right: 4.5rem;
+    padding-right: 6.5rem;
   }
   [data-dialog-has-resize-actions="true"][data-dialog-custom-sized="true"] [data-dialog-header]:not(.items-center) {
-    padding-right: 6.5rem;
+    padding-right: 8.5rem;
   }
   @media (min-width: 640px) {
     [data-dialog-has-resize-actions="true"] [data-dialog-header]:not(.items-center) {
-      padding-right: 4.25rem;
+      padding-right: 6rem;
     }
     [data-dialog-has-resize-actions="true"][data-dialog-custom-sized="true"] [data-dialog-header]:not(.items-center) {
-      padding-right: 6.25rem;
+      padding-right: 8rem;
     }
   }
 }

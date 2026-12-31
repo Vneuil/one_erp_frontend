@@ -1,5 +1,7 @@
 "use client";
 
+import { createdByColumn } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import * as React from "react";
 import { Plus, Download, Trash2, Pencil, XCircle, Copy, FilePlus2, X, CheckCircle2, History, Layers, AlertCircle, Printer } from "lucide-react";
@@ -622,6 +624,7 @@ export default function QuotationsPage() {
       header: "Status",
       render: (q) => <QuotationStatusBadge status={q.status} />,
     },
+    createdByColumn<Quotation>(),
     {
       key: "actions",
       header: "Tindak Lanjut Internal Manna",
@@ -877,7 +880,7 @@ export default function QuotationsPage() {
 
               {sourceType === "po" && (
                 <div className="space-y-1.5">
-                  <select
+                  <SearchSelect
                     aria-label="PO Masuk"
                     value={selectedPoId}
                     onChange={(e) => {
@@ -923,7 +926,7 @@ export default function QuotationsPage() {
                         {po.poNumber ? `PO #${po.poNumber}` : `PO tanpa nomor (${po.poDate || "-"})`} — {po.customerName} ({po.status})
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <p className="text-[11px] text-muted-foreground">
                     Memilih PO Masuk akan otomatis mengisi nama pelanggan, nomor referensi PO, dan memuat daftar item barang untuk dinegosiasikan.
                   </p>
@@ -969,13 +972,13 @@ export default function QuotationsPage() {
               {lines.map((line, index) => (
                 <div key={index} className="grid grid-cols-2 md:grid-cols-12 gap-2 rounded-lg border p-3">
                   <label className="col-span-2 md:col-span-4 text-xs">Item / Description
-                    <select aria-label={`Item ${index + 1}`} value={line.productId || ""} required disabled={referenceLoading} className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" onChange={e => {
+                    <SearchSelect aria-label={`Item ${index + 1}`} value={line.productId || ""} required disabled={referenceLoading} className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" onChange={e => {
                       const product = products.find(item => item.id === e.target.value);
                       updateLine(index, { productId: product?.id || "", description: product?.name || "", unit: product?.unit || "pcs", unitPrice: product?.sellingPrice || 0 });
                     }}>
                       <option value="">{referenceLoading ? "Memuat barang..." : "Pilih barang"}</option>
                       {products.map(product => <option key={product.id} value={product.id}>{product.sku} — {product.name}</option>)}
-                    </select>
+                    </SearchSelect>
                   </label>
                   <label className="md:col-span-2 text-xs">Quantity
                     <Input aria-label={`Quantity ${index + 1}`} type="number" min="0.01" max="9999999999999.99" step="0.01" value={line.quantity} onChange={e => updateLine(index, { quantity: e.target.valueAsNumber })} required />
@@ -1018,7 +1021,7 @@ export default function QuotationsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-foreground">Term of Payment (TOP)</label>
-                <select
+                <SearchSelect
                   value={paymentTermId}
                   onChange={(e) => {
                     const pt = paymentTerms.find((p) => p.id === e.target.value);
@@ -1033,11 +1036,11 @@ export default function QuotationsPage() {
                       {pt.name} ({pt.days} hari)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-foreground">Tarif Pajak (PPN)</label>
-                <select
+                <SearchSelect
                   value={taxRateId}
                   onChange={(e) => {
                     const tr = taxRates.find((t) => t.id === e.target.value);
@@ -1053,7 +1056,7 @@ export default function QuotationsPage() {
                       {tr.name} ({tr.rate}%)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             </div>
 
@@ -1434,13 +1437,13 @@ export default function QuotationsPage() {
               {editLines.map((line, index) => (
                 <div key={index} className="grid grid-cols-2 md:grid-cols-12 gap-2 rounded-lg border p-3">
                   <label className="col-span-2 md:col-span-4 text-xs">Item / Description
-                    <select aria-label={`Edit item ${index + 1}`} value={line.productId || ""} required disabled={referenceLoading} className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" onChange={e => {
+                    <SearchSelect aria-label={`Edit item ${index + 1}`} value={line.productId || ""} required disabled={referenceLoading} className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" onChange={e => {
                       const product = products.find(item => item.id === e.target.value);
                       updateEditLine(index, { productId: product?.id || "", description: product?.name || "", unit: product?.unit || "pcs", unitPrice: product?.sellingPrice ?? line.unitPrice });
                     }}>
                       <option value="">{referenceLoading ? "Memuat barang..." : "Pilih barang"}</option>
                       {products.map(product => <option key={product.id} value={product.id}>{product.sku} — {product.name}</option>)}
-                    </select>
+                    </SearchSelect>
                   </label>
                   <label className="md:col-span-2 text-xs">Quantity
                     <Input aria-label={`Edit quantity ${index + 1}`} type="number" min="0.01" max="9999999999999.99" step="0.01" value={line.quantity} onChange={e => updateEditLine(index, { quantity: e.target.valueAsNumber })} required />

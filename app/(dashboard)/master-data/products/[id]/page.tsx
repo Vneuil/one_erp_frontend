@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
 import * as React from "react";
@@ -953,7 +954,7 @@ function ProductDetail() {
             >
               <label className="text-xs font-medium">
                 Gudang
-                <select
+                <SearchSelect
                   className="h-10 w-full rounded-lg border px-3 bg-white"
                   value={bufferWarehouse}
                   onChange={(e) => {
@@ -970,7 +971,7 @@ function ProductDetail() {
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs font-medium">

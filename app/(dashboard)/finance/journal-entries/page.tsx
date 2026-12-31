@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { BookOpen, Plus, Trash2, CheckCircle2, RotateCcw, ChevronDown, ChevronRight, FileSpreadsheet } from "lucide-react";
@@ -613,7 +614,7 @@ function JournalEntriesInner() {
                   <div key={idx} className="rounded-md border border-border p-2 space-y-2">
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                       <div className="sm:col-span-5">
-                        <select
+                        <SearchSelect
                           value={l.accountId}
                           onChange={(e) => updateLine(idx, { accountId: e.target.value })}
                           className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
@@ -624,7 +625,7 @@ function JournalEntriesInner() {
                               {a.code} - {a.name} ({a.currency || "IDR"})
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                       </div>
                       <div className="sm:col-span-3">
                         <Input

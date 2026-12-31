@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Pencil, Trash2, Check, X, Coins, TrendingUp, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -275,7 +276,7 @@ export default function CurrenciesPage() {
               </div>
               <form onSubmit={handleSetRate} className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <select
+                  <SearchSelect
                     value={rateCurrency}
                     onChange={(e) => setRateCurrency(e.target.value)}
                     className="flex h-8 rounded-md border border-input bg-white px-2 text-xs"
@@ -286,7 +287,7 @@ export default function CurrenciesPage() {
                         {c.code}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Input type="date" value={rateDate} onChange={(e) => setRateDate(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="flex items-center gap-2">
@@ -335,7 +336,7 @@ export default function CurrenciesPage() {
                   placeholder="Tambah negara baru (mis. Vietnam)"
                   className="h-8 text-xs flex-1"
                 />
-                <select
+                <SearchSelect
                   value={newCountryCurrencyId}
                   onChange={(e) => setNewCountryCurrencyId(e.target.value)}
                   className="flex h-8 sm:w-56 rounded-md border border-input bg-white px-2 text-xs"
@@ -346,7 +347,7 @@ export default function CurrenciesPage() {
                       {cur.code} — {cur.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
                 <Button type="submit" size="sm" variant="gradient" className="h-8 gap-1 text-xs font-bold shrink-0" disabled={addingCountry || !newCountryName.trim()}>
                   <Plus className="h-3.5 w-3.5" /> Tambah
                 </Button>
@@ -358,7 +359,7 @@ export default function CurrenciesPage() {
                 {countries.map((co) => (
                   <div key={co.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs">
                     <span className="font-medium text-foreground truncate">{co.name}</span>
-                    <select
+                    <SearchSelect
                       value={co.currencyId || ""}
                       disabled={savingCountryId === co.id}
                       onChange={(e) => void handleUpdateCountryCurrency(co, e.target.value)}
@@ -371,7 +372,7 @@ export default function CurrenciesPage() {
                           {cur.code}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </div>
                 ))}
               </div>

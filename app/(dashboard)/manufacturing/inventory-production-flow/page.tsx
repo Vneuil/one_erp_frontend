@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import React, { useState, useEffect } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -565,7 +566,7 @@ export default function InventoryProductionFlowPage() {
                           Batch Produksi Aktif:
                         </span>
 
-                        <select
+                        <SearchSelect
                           value={selectedBatchId}
                           onChange={(e) => {
                             setSelectedBatchId(e.target.value);
@@ -580,7 +581,7 @@ export default function InventoryProductionFlowPage() {
                               {b.batchNo} — {b.productName} ({b.status.toUpperCase()})
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
 
                         <Badge variant="success" className="text-xs">
                           {activeBatch.certification}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download, PackagePlus, PackageMinus, AlertTriangle, Printer, Layers, FileSpreadsheet, CheckCircle2, ShieldCheck, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -540,7 +541,7 @@ export default function StockMovementsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700">Filter Kategori</label>
-            <select
+            <SearchSelect
               value={categoryFilter}
               onChange={(e) => handleCategoryFilterChange(e.target.value)}
               className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium"
@@ -554,12 +555,12 @@ export default function StockMovementsPage() {
                   </option>
                 );
               })}
-            </select>
+            </SearchSelect>
           </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700">Pilih Produk / Bahan</label>
-            <select
+            <SearchSelect
               value={selectedProductId}
               onChange={(e) => setSelectedProductId(e.target.value)}
               className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:ring-1 focus:ring-brand-primary"
@@ -573,12 +574,12 @@ export default function StockMovementsPage() {
                   </option>
                 ))
               )}
-            </select>
+            </SearchSelect>
           </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700">Gudang Penyimpanan</label>
-            <select
+            <SearchSelect
               value={selectedWarehouseId}
               onChange={(e) => setSelectedWarehouseId(e.target.value)}
               className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:ring-1 focus:ring-brand-primary"
@@ -588,7 +589,7 @@ export default function StockMovementsPage() {
                   {w.code} — {w.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
         </div>
 
@@ -658,7 +659,7 @@ export default function StockMovementsPage() {
 
             <div className="space-y-1">
               <label className="font-bold text-foreground">Produk / Barang *</label>
-              <select
+              <SearchSelect
                 value={formProductId}
                 onChange={(e) => setFormProductId(e.target.value)}
                 required
@@ -670,12 +671,12 @@ export default function StockMovementsPage() {
                     [{p.category}] {p.sku} — {p.name} ({p.unit})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
 
             <div className="space-y-1">
               <label className="font-bold text-foreground">Gudang Penyimpanan *</label>
-              <select
+              <SearchSelect
                 value={formWarehouseId}
                 onChange={(e) => setFormWarehouseId(e.target.value)}
                 required
@@ -687,7 +688,7 @@ export default function StockMovementsPage() {
                     {w.code} — {w.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
 
             <div className="grid grid-cols-2 gap-2">

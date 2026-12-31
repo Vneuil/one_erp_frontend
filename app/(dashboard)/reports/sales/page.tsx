@@ -8,10 +8,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { reportsApi } from "@/lib/api/reports";
 import { downloadCsv } from "@/lib/utils/csv";
+import { TableReportDialog } from "@/components/reports/table-report-dialog";
+import { productsApi } from "@/lib/api/products";
+import { fetchAllPages } from "@/lib/api/pagination";
+import { defaultNetWeightKg, lineLiters } from "@/lib/net-weight";
 import { Note, RangeFilter, ReportState, Stat, Tabs, monthStart, selectCls, td, tdr, th, thr, today, useReport } from "@/components/reports/report-ui";
 
-type Tab = "summary" | "product" | "daily" | "ranking" | "customer" | "margin";
-const TABS = [["summary", "Ringkasan & Rata-rata"], ["product", "Per Produk"], ["daily", "Produk Harian"], ["ranking", "Peringkat"], ["customer", "Per Customer"], ["margin", "Gross Profit Margin"]] as const;
+type Tab = "summary" | "weight" | "product" | "daily" | "ranking" | "customer" | "margin";
+const TABS = [["summary", "Ringkasan & Rata-rata"], ["weight", "Rekap Berat (Kg/Liter)"], ["product", "Per Produk"], ["daily", "Produk Harian"], ["ranking", "Peringkat"], ["customer", "Per Customer"], ["margin", "Gross Profit Margin"]] as const;
 const num = (n: number) => n.toLocaleString("id-ID");
 
 export default function SalesReportsPage() {
@@ -26,12 +30,28 @@ export default function SalesReportsPage() {
   const p = { from, to, saleType: saleType || undefined };
 
   const summary = useReport(`s|${range}`, () => reportsApi.salesSummary(p).then((r) => r.data), tab === "summary");
-  const products = useReport(`p|${range}`, () => reportsApi.salesByProduct(p).then((r) => r.data), tab === "product" || (tab === "ranking" && rankBy === "product"));
+  const products = useReport(`p|${range}`, () => reportsApi.salesByProduct(p).then((r) => r.data), tab === "product" || tab === "weight" || (tab === "ranking" && rankBy === "product"));
   const daily = useReport(`d|${range}`, () => reportsApi.dailyProductSales(p).then((r) => r.data), tab === "daily");
   const customers = useReport(`c|${range}`, () => reportsApi.salesByCustomer(p).then((r) => r.data), tab === "customer" || (tab === "ranking" && rankBy === "customer"));
   const margin = useReport(`m|${range}`, () => reportsApi.grossMargin(p).then((r) => r.data), tab === "margin");
 
-  const active = { summary, product: products, daily, ranking: rankBy === "product" ? products : customers, customer: customers, margin }[tab];
+  const active = { summary, weight: products, product: products, daily, ranking: rankBy === "product" ? products : customers, customer: customers, margin }[tab];
+
+  const master = useReport("products", () => fetchAllPages((q) => productsApi.list(q)), tab === "weight");
+  const [weightOpen, setWeightOpen] = React.useState(false);
+  const weightRows = React.useMemo(() => {
+    const byId = new Map((master.data ?? []).map((m) => [m.id, m]));
+    return (products.data?.rows ?? [])
+      .map((r) => {
+        const unit = byId.get(r.productId)?.unit ?? "";
+        return { ...r, unit, kg: defaultNetWeightKg(r.quantity, unit, r), liters: lineLiters(r.quantity, unit, r) };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products.data, master.data]);
+  const totalKg = weightRows.reduce((s, r) => s + r.kg, 0);
+  const totalLiters = weightRows.reduce((s, r) => s + r.liters, 0);
+  const unknownWeight = weightRows.filter((r) => !r.kg && !r.liters).length;
+  const weightNote = unknownWeight ? `${unknownWeight} produk tanpa ukuran kg/liter di satuan atau namanya, jadi tidak ikut dijumlahkan.` : undefined;
 
   // Product x day matrix for the daily report.
   const matrix = React.useMemo(() => {
@@ -50,7 +70,8 @@ export default function SalesReportsPage() {
 
   const exportCsv = () => {
     const name = (s: string) => `${s}-${from}-${to}.csv`;
-    if (tab === "summary" && summary.data) downloadCsv(name("penjualan-harian"), ["Tanggal", "Jumlah Order", "Omzet"], summary.data.daily.map((d) => [d.date, d.orders, d.revenue]));
+    if (tab === "weight") setWeightOpen(true);
+    else if (tab === "summary" && summary.data) downloadCsv(name("penjualan-harian"), ["Tanggal", "Jumlah Order", "Omzet"], summary.data.daily.map((d) => [d.date, d.orders, d.revenue]));
     else if (tab === "product" && products.data) downloadCsv(name("penjualan-per-produk"), ["Peringkat", "SKU", "Produk", "Kategori", "Qty", "Omzet", "Harga Rata-rata", "HPP", "Laba Kotor", "Margin %"], products.data.rows.map((r) => [r.rank, r.sku, r.name, r.category, r.quantity, r.revenue, r.avgPrice, r.cost, r.grossProfit, r.marginPct]));
     else if (tab === "daily" && daily.data) downloadCsv(name("produk-harian"), ["Tanggal", "SKU", "Produk", "Qty", "Omzet"], daily.data.rows.map((r) => [r.date, r.sku, r.name, r.quantity, r.revenue]));
     else if (tab === "customer" && customers.data) downloadCsv(name("penjualan-per-customer"), ["Peringkat", "Customer", "Order", "Omzet", "Rata-rata Order", "Order Pertama", "Order Terakhir", "Laba Kotor", "Margin %"], customers.data.rows.map((r) => [r.rank, r.customer, r.orders, r.revenue, r.avgOrder, r.firstDate, r.lastDate, r.grossProfit, r.marginPct]));
@@ -68,7 +89,7 @@ export default function SalesReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Laporan Penjualan" description="Omzet, rata-rata, per produk, produk harian, peringkat, per customer, dan analisa gross profit margin. Mencakup semua kanal termasuk POS; order batal, ditolak, dan menunggu persetujuan tidak dihitung.">
-        <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={exportCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
+        <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={exportCsv}><Download className="h-3.5 w-3.5" /> {tab === "weight" ? "Excel / PDF" : "Export CSV"}</Button>
         <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => window.print()}>Cetak</Button>
       </PageHeader>
 
@@ -115,6 +136,43 @@ export default function SalesReportsPage() {
           </CardContent></Card>
         </>
       )}
+
+      {tab === "weight" && products.data && master.data && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <Stat label="Total berat (Kg)">{num(Math.round(totalKg * 100) / 100)}</Stat>
+            <Stat label="Total volume (Liter)">{num(Math.round(totalLiters * 100) / 100)}</Stat>
+            <Stat label="Jumlah produk">{weightRows.length}</Stat>
+          </div>
+          {weightNote && <Note>{weightNote}</Note>}
+          <Card><CardContent className="p-0 erp-table-scroll">
+            <table className="erp-table"><thead><tr><th className={th}>SKU</th><th className={`${th} erp-col-sticky`}>Produk</th><th className={thr}>Qty</th><th className={th}>Satuan</th><th className={thr}>Total Kg</th><th className={thr}>Total Liter</th></tr></thead>
+              <tbody>
+                {weightRows.length === 0 && <tr><td className={td} colSpan={6}>Tidak ada penjualan barang pada periode ini.</td></tr>}
+                {weightRows.map((r) => (
+                  <tr key={r.productId} className="border-t border-border"><td className={`${td} font-mono`}>{r.sku}</td><td className={`${td} erp-col-sticky`}>{r.name}</td><td className={tdr}>{num(r.quantity)}</td><td className={td}>{r.unit || "-"}</td><td className={tdr}>{r.kg ? num(r.kg) : "-"}</td><td className={tdr}>{r.liters ? num(r.liters) : "-"}</td></tr>
+                ))}
+              </tbody></table>
+          </CardContent></Card>
+        </>
+      )}
+      <TableReportDialog<(typeof weightRows)[number]>
+        open={weightOpen}
+        onOpenChange={setWeightOpen}
+        title="Laporan Rekap Penjualan (Kg / Liter per Produk)"
+        subtitle={`Periode ${from} s/d ${to}${saleType ? ` · ${saleType === "local" ? "Lokal" : "Ekspor"}` : ""}`}
+        rows={weightRows}
+        note={weightNote}
+        columns={[
+          { header: "No", value: (_, i) => i + 1 },
+          { header: "SKU", value: (r) => r.sku },
+          { header: "Produk", value: (r) => r.name },
+          { header: "Qty", value: (r) => r.quantity, numeric: true },
+          { header: "Satuan", value: (r) => r.unit || "-" },
+          { header: "Total Kg", value: (r) => r.kg, numeric: true, total: true },
+          { header: "Total Liter", value: (r) => r.liters, numeric: true, total: true },
+        ]}
+      />
 
       {tab === "product" && products.data && (
         <>

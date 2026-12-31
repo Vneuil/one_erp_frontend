@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   Wallet,
@@ -321,10 +322,10 @@ export default function BudgetControlPage() {
 
             <div className="space-y-1">
               <label className="font-bold text-foreground">Akun biaya (untuk menghitung realisasi)</label>
-              <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+              <SearchSelect value={accountId} onChange={(e) => setAccountId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
                 <option value="">Tanpa akun — realisasi tidak dihitung</option>
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
-              </select>
+              </SearchSelect>
             </div>
 
             <div className="space-y-1">

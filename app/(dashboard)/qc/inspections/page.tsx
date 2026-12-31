@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   Plus,
@@ -451,7 +452,7 @@ export default function QCInspectionsPage() {
               {targetType === "production_order" ? (
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Order Produksi Aktif</label>
-                  <select
+                  <SearchSelect
                     value={selectedOrderId}
                     onChange={(e) => handleOrderChange(e.target.value)}
                     className={selectCls}
@@ -462,7 +463,7 @@ export default function QCInspectionsPage() {
                         {o.orderNumber || "Order"} — {o.productName} ({o.quantityToProduce} unit)
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
               ) : (
                 <div>

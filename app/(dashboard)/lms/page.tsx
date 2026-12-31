@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   GraduationCap,
@@ -250,7 +251,7 @@ export default function LmsPage() {
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <select
+                    <SearchSelect
                       value={enrollEmployeeId}
                       onChange={(e) => setEnrollEmployeeId(e.target.value)}
                       className="h-8 flex-1 px-2 rounded-lg border border-border bg-white text-xs"
@@ -261,7 +262,7 @@ export default function LmsPage() {
                           {emp.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                     <Button
                       size="sm"
                       variant="gradient"

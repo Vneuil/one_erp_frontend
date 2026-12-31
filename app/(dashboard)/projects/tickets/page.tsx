@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { projectsApi } from "@/lib/api/projects";
 import {
@@ -371,7 +372,7 @@ export default function ServiceTicketsPage() {
           <form onSubmit={handleCreateTicket} className="space-y-3.5 text-xs text-left">
             <div className="space-y-1">
               <label className="font-bold text-foreground">Proyek *</label>
-              <select
+              <SearchSelect
                 value={projectCode}
                 onChange={(e) => setProjectCode(e.target.value)}
                 required
@@ -383,7 +384,7 @@ export default function ServiceTicketsPage() {
                     {p.code} — {p.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             {formError && (
               <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">

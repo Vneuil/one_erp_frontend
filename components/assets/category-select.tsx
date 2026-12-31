@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { Settings2, Pencil, Trash2, Check, X, Plus } from "lucide-react";
@@ -100,14 +101,14 @@ export function CategorySelect({ value, onChange, categories, onCategoriesChange
   return (
     <>
       <div className="mt-1 flex gap-2">
-        <select className={selectClass} value={value} onChange={(e) => onChange(e.target.value)}>
+        <SearchSelect className={selectClass} value={value} onChange={(e) => onChange(e.target.value)}>
           {!categories.some((c) => c.value === value) && (
             <option value={value}>{value || "Pilih kategori"}</option>
           )}
           {categories.map((c) => (
             <option key={c.value} value={c.value}>{c.label}</option>
           ))}
-        </select>
+        </SearchSelect>
         <Button
           type="button"
           variant="outline"

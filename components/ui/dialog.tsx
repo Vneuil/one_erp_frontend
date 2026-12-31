@@ -2,14 +2,32 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Maximize2, Minimize2, RotateCcw, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { AppWindow, Maximize2, Minimize2, Minus, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   useResizableDialog,
   type ResizeDirection,
 } from "@/hooks/use-resizable-dialog";
 
-const Dialog = DialogPrimitive.Root;
+const DialogOpenContext = React.createContext<boolean | undefined>(undefined);
+const Dialog = (props: React.ComponentProps<typeof DialogPrimitive.Root>) => (
+  <DialogOpenContext.Provider value={props.open}>
+    <DialogPrimitive.Root {...props} />
+  </DialogOpenContext.Provider>
+);
+
+/** Deretan popup yang diperkecil, di pojok kanan bawah. */
+function dialogDock(): HTMLElement {
+  let dock = document.getElementById("erp-dialog-dock");
+  if (!dock) {
+    dock = document.createElement("div");
+    dock.id = "erp-dialog-dock";
+    dock.className = "fixed right-3 bottom-20 lg:bottom-3 z-[45] flex max-w-[90vw] flex-wrap justify-end gap-2 print:hidden";
+    document.body.appendChild(dock);
+  }
+  return dock;
+}
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
 const DialogClose = DialogPrimitive.Close;
@@ -186,6 +204,15 @@ const DialogContent = React.forwardRef<
     const effectiveShowMaximize =
       showMaximizeButton ?? (resizable && !hideCloseButton);
 
+    // Diperkecil: isi popup disembunyikan tapi tetap hidup, sehingga isian tidak hilang dan
+    // halaman di belakangnya bisa dipakai.
+    const open = React.useContext(DialogOpenContext);
+    const [minimizedTitle, setMinimizedTitle] = React.useState<string | null>(null);
+    if (open === false && minimizedTitle !== null) setMinimizedTitle(null);
+    const minimized = minimizedTitle !== null;
+    const minimize = () =>
+      setMinimizedTitle(contentRef.current?.querySelector("h2")?.textContent?.trim() || "Popup");
+
     const hasCustomMaxWidth =
       typeof className === "string" &&
       /\b(?:sm:|md:|lg:|xl:|2xl:)?max-w-/.test(className);
@@ -194,6 +221,20 @@ const DialogContent = React.forwardRef<
     const showActionButtons = !hideCloseButton || effectiveShowMaximize;
 
     return (
+      <>
+      {minimized && createPortal(
+        <button
+          type="button"
+          onClick={() => setMinimizedTitle(null)}
+          title="Tampilkan kembali"
+          className="pointer-events-auto flex max-w-64 cursor-pointer items-center gap-2 rounded-lg border border-brand-primary bg-white px-3 py-2 text-xs font-semibold text-foreground shadow-lg"
+        >
+          <AppWindow className="h-3.5 w-3.5 shrink-0 text-brand-primary" />
+          <span className="truncate">{minimizedTitle}</span>
+        </button>,
+        dialogDock()
+      )}
+      <React.Activity mode={minimized ? "hidden" : "visible"}>
       <DialogPortal>
         <DialogOverlay className={overlayClassName} />
         <DialogPrimitive.Content
@@ -268,6 +309,18 @@ const DialogContent = React.forwardRef<
                   className="h-8 w-8 sm:h-7 sm:w-7 flex items-center justify-center rounded-md bg-white/85 backdrop-blur-xs text-muted-foreground opacity-80 ring-offset-background transition-all hover:opacity-100 hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+              )}
+
+              {effectiveShowMaximize && (
+                <button
+                  type="button"
+                  onClick={minimize}
+                  aria-label="Perkecil popup"
+                  title="Perkecil (minimize)"
+                  className="h-8 w-8 sm:h-7 sm:w-7 flex items-center justify-center rounded-md bg-white/85 backdrop-blur-xs text-muted-foreground opacity-80 ring-offset-background transition-all hover:opacity-100 hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 cursor-pointer"
+                >
+                  <Minus className="h-3.5 w-3.5" />
                 </button>
               )}
 
@@ -353,6 +406,8 @@ const DialogContent = React.forwardRef<
           )}
         </DialogPrimitive.Content>
       </DialogPortal>
+      </React.Activity>
+      </>
     );
   }
 );

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
 import * as React from "react";
 import Link from "next/link";
@@ -392,7 +393,7 @@ export default function ProductsPage() {
 
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">Kategori:</span>
-            <select
+            <SearchSelect
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="h-8 px-2.5 rounded-md border border-border bg-white text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary"
@@ -406,7 +407,7 @@ export default function ProductsPage() {
                   </option>
                 );
               })}
-            </select>
+            </SearchSelect>
           </div>
         </div>
 

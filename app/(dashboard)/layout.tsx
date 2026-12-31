@@ -14,6 +14,7 @@ import { PriceHiddenNotice } from "@/components/layout/price-hidden-notice";
 import { ThemeSync } from "@/components/layout/theme-sync";
 import { ThemePersonalizerModal } from "@/components/layout/theme-personalizer";
 import { AppsLauncherModal } from "@/components/layout/apps-launcher";
+import { WorkspaceTabs } from "@/components/layout/workspace-tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
 import { QueryProvider } from "@/providers/query-provider";
@@ -30,6 +31,7 @@ export default function DashboardLayout({
   const { isCollapsed } = useSidebarStore();
   const hydrateFromStorage = useAppStore((s) => s.hydrateFromStorage);
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const companyId = useAppStore((s) => s.currentCompany?.id);
 
   // This whole route group has no server-side auth check (it's all
   // client-rendered), so without this guard any dashboard URL - including
@@ -100,7 +102,7 @@ export default function DashboardLayout({
           <Header />
           <main className="flex-1 w-full max-w-7xl mx-auto min-w-0 px-[var(--erp-page-px)] py-[var(--erp-page-py)] pb-[calc(var(--erp-bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] lg:pb-8">
             <PriceHiddenNotice />
-            {children}
+            <WorkspaceTabs key={companyId}>{children}</WorkspaceTabs>
           </main>
         </div>
 

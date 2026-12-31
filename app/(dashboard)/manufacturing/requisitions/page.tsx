@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -1314,7 +1315,7 @@ export default function RequisitionsPage() {
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                   Order Produksi / SPK
                 </label>
-                <select
+                <SearchSelect
                   value={formDataBPB.productionOrderId || ""}
                   onChange={(e) => {
                     const picked = productionOrders.find((o) => o.id === e.target.value);
@@ -1332,7 +1333,7 @@ export default function RequisitionsPage() {
                       {o.orderNumber} ({o.productName} • Qty: {o.quantityToProduce})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div>
@@ -1410,7 +1411,7 @@ export default function RequisitionsPage() {
                             <label className="text-[10px] font-semibold text-slate-600 block mb-1">
                               Pilih Lot SBB Tersedia (FEFO)
                             </label>
-                            <select
+                            <SearchSelect
                               value={line.rawMaterialStockId || ""}
                               onChange={(e) => handleLotSelect(idx, e.target.value)}
                               className={selectCls}
@@ -1425,7 +1426,7 @@ export default function RequisitionsPage() {
                                   </option>
                                 );
                               })}
-                            </select>
+                            </SearchSelect>
                             {pickedLot && (
                               <div className="text-[10px] text-emerald-700 mt-1">
                                 Saldo Tersedia: <strong>{avail.toFixed(2)} {pickedLot.uom}</strong> (Tersimpan di Rak: {pickedLot.rackLocation || "-"}/Pallet: {pickedLot.palletNo || "-"})

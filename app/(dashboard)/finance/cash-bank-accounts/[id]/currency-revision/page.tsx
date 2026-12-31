@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -464,7 +465,7 @@ function CurrencyRevisionInner() {
             {incompatCount > 0 && (
               <div className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1">
                 <span className="text-[11px] text-amber-800">{incompatCount} tidak kompatibel →</span>
-                <select
+                <SearchSelect
                   value={bulkIncompatAccountId}
                   onChange={(e) => setBulkIncompatAccountId(e.target.value)}
                   className="h-6 rounded border border-input bg-white px-1.5 text-[11px]"
@@ -475,7 +476,7 @@ function CurrencyRevisionInner() {
                       [{a.currency}] {a.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
                 <Button
                   type="button"
                   variant="outline"
@@ -501,7 +502,7 @@ function CurrencyRevisionInner() {
                   <option value="clear">Kosongkan</option>
                 </select>
                 {bulkRefAction === "reassign" && (
-                  <select
+                  <SearchSelect
                     value={bulkRefAccountId}
                     onChange={(e) => setBulkRefAccountId(e.target.value)}
                     className="h-6 rounded border border-input bg-white px-1.5 text-[11px]"
@@ -512,7 +513,7 @@ function CurrencyRevisionInner() {
                         [{a.currency}] {a.name}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 )}
                 <Button
                   type="button"

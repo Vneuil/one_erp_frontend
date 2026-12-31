@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -635,7 +636,7 @@ function ActivityLogInner() {
                 </div>
                 {isAdmin && unusedModules.length > 0 && (
                   <div className="flex items-center gap-2">
-                    <select
+                    <SearchSelect
                       value={newModule}
                       onChange={(e) => setNewModule(e.target.value)}
                       className="h-9 rounded-md border border-input bg-background px-2.5 text-xs"
@@ -646,7 +647,7 @@ function ActivityLogInner() {
                           {getModuleLabel(m)}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                     <Button size="sm" className="h-9 text-xs gap-1.5" disabled={!newModule} onClick={handleAddOverride}>
                       <Plus className="h-3.5 w-3.5" />
                       Tambah Aturan Modul

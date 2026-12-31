@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { ClipboardCheck, Download, Printer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -125,10 +126,10 @@ export default function GuestHygienePage() {
             <CardContent className="p-3 grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
               <label className="space-y-1 text-xs font-semibold sm:col-span-2">Cari<Input value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Nama atau perusahaan…" /></label>
               <label className="space-y-1 text-xs font-semibold">Lokasi
-                <select value={formId} onChange={(e) => { setPage(1); setFormId(e.target.value); }} className="flex h-9 w-full rounded-md border border-input bg-white px-3 text-xs">
+                <SearchSelect value={formId} onChange={(e) => { setPage(1); setFormId(e.target.value); }} className="flex h-9 w-full rounded-md border border-input bg-white px-3 text-xs">
                   <option value="">Semua</option>
                   {forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </select>
+                </SearchSelect>
               </label>
               <label className="space-y-1 text-xs font-semibold">Dari<Input type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} /></label>
               <label className="space-y-1 text-xs font-semibold">Sampai<Input type="date" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} /></label>

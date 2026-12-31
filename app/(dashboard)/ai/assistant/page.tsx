@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   Sparkles,
@@ -248,7 +249,7 @@ export default function AiAssistantPage() {
         {llmReady && (
           <div className="flex items-center gap-1.5 shrink-0">
             <ChannelLink />
-            <select
+            <SearchSelect
               value={conversationId ?? ""}
               onChange={(e) => (e.target.value ? openConversation(e.target.value) : startNewConversation())}
               className="h-8 max-w-[180px] rounded-md border border-border bg-white px-2 text-[11px]"
@@ -260,7 +261,7 @@ export default function AiAssistantPage() {
                   {c.title || "Tanpa judul"}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <Button type="button" variant="outline" size="sm" onClick={startNewConversation} className="h-8 px-2" title="Percakapan baru">
               <Plus className="h-3.5 w-3.5" />
             </Button>

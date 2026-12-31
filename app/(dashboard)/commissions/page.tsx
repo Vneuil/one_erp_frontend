@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import {
@@ -374,7 +375,7 @@ export default function CommissionsPage() {
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Sales Order</label>
-              <select
+              <SearchSelect
                 value={selectedSoId}
                 onChange={(e) => {
                   const so = salesOrders.find((s) => s.id === e.target.value);
@@ -390,7 +391,7 @@ export default function CommissionsPage() {
                     {so.orderNumber} · {so.customerName}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -404,7 +405,7 @@ export default function CommissionsPage() {
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Skema Komisi</label>
-              <select
+              <SearchSelect
                 value={ruleId}
                 onChange={(e) => setRuleId(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
@@ -416,7 +417,7 @@ export default function CommissionsPage() {
                     {r.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <GlobalModalFooter>
               <Button type="submit" variant="gradient" disabled={isSubmitting} className="text-xs font-semibold">

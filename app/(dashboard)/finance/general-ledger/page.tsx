@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { BookOpen, Download, FileSpreadsheet } from "lucide-react";
@@ -126,7 +127,7 @@ function GeneralLedgerInner() {
         <CardContent className="erp-card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">
             Akun COA
-            <select
+            <SearchSelect
               value={accountId}
               onChange={(e) => {
                 setAccountId(e.target.value);
@@ -140,7 +141,7 @@ function GeneralLedgerInner() {
                   {a.code} - {a.name} ({a.currency || "IDR"})
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </label>
           <div className="space-y-1 text-xs font-semibold sm:col-span-2">
             <span>Rekening Kas / Bank</span>

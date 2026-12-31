@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { EmployeeSelect, BatchSelect, ProductSelect, LotSelect, CustomerSelect, ListSelect, distinctValues } from "@/components/qc/master-pickers";
 import {
@@ -693,7 +694,7 @@ export default function ManufacturingLHPPage() {
                 <h4 className="text-sm font-semibold">Daftar Hasil Packing Barang Jadi</h4>
                 <div className="flex items-center gap-2">
                   {pjdLogs.length > 0 && (
-                    <select
+                    <SearchSelect
                       className="h-8 rounded-md border border-input bg-white px-2 text-xs"
                       defaultValue=""
                       onChange={(e) => {
@@ -725,7 +726,7 @@ export default function ManufacturingLHPPage() {
                           {p.documentNo} — {p.productName} ({p.batchNo}) [{p.inspectionDecision}]
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   )}
                   <Button type="button" variant="outline" size="sm" onClick={handleAddItem} className="gap-1 text-xs">
                     <Plus className="h-3.5 w-3.5" /> Tambah Baris

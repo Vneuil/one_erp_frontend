@@ -45,3 +45,19 @@ function packWeightKg(product?: { sku?: string; name?: string }): number {
   const size = Number(m[2].replace(",", ".")) * (m[1] ? Number(m[1]) : 1);
   return m[3].toLowerCase() === "kg" ? size : size / 1000;
 }
+
+/** Volume (liter) satu baris: dari satuan, atau isi kemasan di nama barang jadi ("... 5 L", "500 ml"). */
+export function lineLiters(qty: number, unit?: string, product?: { sku?: string; name?: string }): number {
+  const q = Number(qty) || 0;
+  if (q <= 0) return 0;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const u = (unit || "").trim().toLowerCase();
+  if (["l", "ltr", "liter", "litre"].includes(u)) return round(q);
+  if (u === "ml") return round(q / 1000);
+  if (!product?.sku?.toUpperCase().startsWith("FG-")) return 0;
+  const matches = [...(product.name || "").matchAll(/(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(liter|litre|ltr|ml|l)\b/gi)];
+  const m = matches[matches.length - 1];
+  if (!m) return 0;
+  const size = Number(m[2].replace(",", ".")) * (m[1] ? Number(m[1]) : 1);
+  return round(q * (m[3].toLowerCase() === "ml" ? size / 1000 : size));
+}

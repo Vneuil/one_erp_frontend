@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -263,7 +264,7 @@ export default function TransfersPage() {
             )}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Produk *</label>
-              <select
+              <SearchSelect
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
                 required
@@ -275,11 +276,11 @@ export default function TransfersPage() {
                     {p.sku} — {p.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Gudang Asal *</label>
-              <select
+              <SearchSelect
                 value={sourceWH}
                 onChange={(e) => setSourceWH(e.target.value)}
                 required
@@ -291,11 +292,11 @@ export default function TransfersPage() {
                     {w.code} — {w.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Gudang Tujuan *</label>
-              <select
+              <SearchSelect
                 value={destWH}
                 onChange={(e) => setDestWH(e.target.value)}
                 required
@@ -307,7 +308,7 @@ export default function TransfersPage() {
                     {w.code} — {w.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">

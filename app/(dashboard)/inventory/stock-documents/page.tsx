@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -179,15 +180,15 @@ export default function StockDocumentsPage() {
           <p className="text-[11px] text-muted-foreground">{cfg.hint} Mutasi antar gudang ada di menu Transfers, dan penghitungan fisik di Stock Opname.</p>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <label className="space-y-1 text-xs font-semibold">Gudang
-              <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={selectCls}>
+              <SearchSelect value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={selectCls}>
                 <option value="">Pilih gudang...</option>
                 {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
+              </SearchSelect>
             </label>
             <label className="space-y-1 text-xs font-semibold">Tanggal<Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
             {type === "material_issue" ? (
               <label className="space-y-1 text-xs font-semibold">Order produksi
-                <select value={orderId} onChange={(e) => {
+                <SearchSelect value={orderId} onChange={(e) => {
                   const o = runningOrders.data?.find((x) => x.id === e.target.value);
                   setOrderId(e.target.value);
                   if (o) {
@@ -197,7 +198,7 @@ export default function StockDocumentsPage() {
                 }} className={selectCls}>
                   <option value="">Tanpa order (umum)</option>
                   {runningOrders.data?.map((o) => <option key={o.id} value={o.id}>{o.orderNumber} - {o.productName || o.bomName}{o.materialMode === "issued" ? "" : " (otomatis)"}</option>)}
-                </select>
+                </SearchSelect>
               </label>
             ) : (
               <label className="space-y-1 text-xs font-semibold">{type === "finished_goods_receipt" ? "No. order produksi / SPK" : "Referensi"}<Input value={reference} onChange={(e) => setReference(e.target.value)} /></label>
@@ -215,10 +216,10 @@ export default function StockDocumentsPage() {
             {lines.map((l, i) => (
               <div key={i} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                 <label className="sm:col-span-5 space-y-1 text-[11px] font-semibold">{i === 0 && "Produk"}
-                  <select value={l.productId} onChange={(e) => pickProduct(i, e.target.value)} className={selectCls} aria-label={`Produk baris ${i + 1}`}>
+                  <SearchSelect value={l.productId} onChange={(e) => pickProduct(i, e.target.value)} className={selectCls} aria-label={`Produk baris ${i + 1}`}>
                     <option value="">Pilih produk...</option>
                     {options.map((p) => <option key={p.id} value={p.id}>{fmtUnit(p)}</option>)}
-                  </select>
+                  </SearchSelect>
                 </label>
                 <label className="sm:col-span-1 space-y-1 text-[11px] font-semibold">{i === 0 && "Qty"}<Input type="number" min={1} value={l.quantity || ""} onChange={(e) => setLine(i, { quantity: Math.floor(Number(e.target.value)) })} aria-label={`Qty baris ${i + 1}`} /></label>
                 {cfg.showCost && <label className="sm:col-span-2 space-y-1 text-[11px] font-semibold">{i === 0 && "Biaya/unit"}<Input type="number" min={0} value={l.unitCost} onChange={(e) => setLine(i, { unitCost: e.target.value })} placeholder={String(known[l.productId]?.costPrice ?? "")} aria-label={`Biaya baris ${i + 1}`} /></label>}

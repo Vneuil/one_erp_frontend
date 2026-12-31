@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, FileSpreadsheet, Scale, Info, CheckCircle2, Eye, ChevronDown } from "lucide-react";
@@ -785,7 +786,7 @@ export default function ReceiptsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Referensi Pesanan Pembelian (PO)</label>
-                <select
+                <SearchSelect
                   value={poId}
                   onChange={(e) => setPoId(e.target.value)}
                   required
@@ -797,7 +798,7 @@ export default function ReceiptsPage() {
                       {po.orderNo} — {po.supplierName}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
                 {receivablePOs.length === 0 && (
                   <p className="text-[11px] text-muted-foreground">Tidak ada PO yang memiliki sisa barang.</p>
                 )}
@@ -877,7 +878,7 @@ export default function ReceiptsPage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Gudang Tujuan Penerimaan</label>
-                <select
+                <SearchSelect
                   value={warehouseId}
                   onChange={(e) => setWarehouseId(e.target.value)}
                   required
@@ -887,7 +888,7 @@ export default function ReceiptsPage() {
                   {warehouses.map((w) => (
                     <option key={w.id} value={w.id}>{w.name}</option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div className="sm:col-span-2 text-[11px] text-muted-foreground bg-slate-50 border border-slate-200 rounded-md px-2.5 py-2">

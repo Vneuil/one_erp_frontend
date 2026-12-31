@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -101,10 +102,10 @@ export default function BillingTermsPage() {
       {error && <div role="alert" className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{error}</div>}
       {notice && <div role="status" className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">{notice}</div>}
 
-      <select value={orderId} onChange={(e) => pick(e.target.value)} disabled={loading} className="h-9 rounded-md border border-input bg-background px-2 text-xs min-w-72">
+      <SearchSelect value={orderId} onChange={(e) => pick(e.target.value)} disabled={loading} className="h-9 rounded-md border border-input bg-background px-2 text-xs min-w-72">
         <option value="">Pilih sales order…</option>
         {orders.map((o) => <option key={o.id} value={o.id}>{o.orderNumber} — {o.customerName}</option>)}
-      </select>
+      </SearchSelect>
 
       {order && (
         <>
@@ -165,7 +166,7 @@ export default function BillingTermsPage() {
                     <label className="space-y-1 text-xs font-semibold sm:col-span-2">Nama<Input value={t.label} onChange={(e) => setTerm(i, { label: e.target.value })} /></label>
                     <label className="space-y-1 text-xs font-semibold">Persen<Input type="number" min={0} max={100} step="0.001" value={t.percent} onChange={(e) => setTerm(i, { percent: Number(e.target.value) })} /></label>
                     <label className="space-y-1 text-xs font-semibold">Jatuh tempo (pilih dari Master TOP)
-                      <select
+                      <SearchSelect
                         className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
                         value={topList.find((p) => p.days === t.dueInDays)?.id ?? "__custom__"}
                         onChange={(e) => {
@@ -175,7 +176,7 @@ export default function BillingTermsPage() {
                       >
                         {topList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.days} hari)</option>)}
                         {!topList.some((p) => p.days === t.dueInDays) && <option value="__custom__">Kustom ({t.dueInDays} hari)</option>}
-                      </select>
+                      </SearchSelect>
                     </label>
                     <Button size="sm" variant="outline" disabled={draft.length <= 1} onClick={() => setDraft((d) => d.filter((_, idx) => idx !== i))} className="h-9 text-xs">Hapus</Button>
                   </div>

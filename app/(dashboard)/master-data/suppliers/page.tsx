@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { Plus, Download, Mail, Phone, Pencil, Trash2, Power, Building2, Tag } from "lucide-react";
@@ -550,7 +551,7 @@ export default function SuppliersPage() {
                 />
               </Field>
               <Field label="Kategori Pasokan">
-                <select
+                <SearchSelect
                   className={selectClass}
                   value={form.category}
                   onChange={(e) => set({ category: e.target.value })}
@@ -564,7 +565,7 @@ export default function SuppliersPage() {
                   {form.category && !categories.some((c) => c.name === form.category) && (
                     <option value={form.category}>{form.category}</option>
                   )}
-                </select>
+                </SearchSelect>
                 {categories.length === 0 && (
                   <p className="text-[10px] text-muted-foreground">
                     Belum ada Kategori. Tambahkan di Master Data › Kategori &amp; Satuan.
@@ -576,12 +577,12 @@ export default function SuppliersPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {!editingId && (
                 <Field label="Kategori Vendor (Kode)" hint={`kode otomatis: ${codePreview}`}>
-                  <select className={selectClass} value={form.vendorType} onChange={(e) => set({ vendorType: e.target.value })}>
+                  <SearchSelect className={selectClass} value={form.vendorType} onChange={(e) => set({ vendorType: e.target.value })}>
                     <option value="">Tanpa kode dulu</option>
                     {vendorTypes.map((t) => (
                       <option key={t.code} value={t.code}>{t.code} — {t.label}</option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </Field>
               )}
               <Field label="Grup Vendor" hint="diatur manual">
@@ -617,7 +618,7 @@ export default function SuppliersPage() {
             </div>
 
             <Field label="Payment Term">
-              <select className={selectClass} value={form.paymentTerm} onChange={(e) => set({ paymentTerm: e.target.value })}>
+              <SearchSelect className={selectClass} value={form.paymentTerm} onChange={(e) => set({ paymentTerm: e.target.value })}>
                 <option value="">— Pilih payment term —</option>
                 {paymentTerms.map((p) => (
                   <option key={p.id} value={p.name}>
@@ -627,7 +628,7 @@ export default function SuppliersPage() {
                 {form.paymentTerm && !paymentTerms.some((p) => p.name === form.paymentTerm) && (
                   <option value={form.paymentTerm}>{form.paymentTerm}</option>
                 )}
-              </select>
+              </SearchSelect>
               {paymentTerms.length === 0 && (
                 <p className="text-[10px] text-muted-foreground">Belum ada Payment Term. Tambahkan di Master Data › Term of Payment (TOP).</p>
               )}
@@ -836,7 +837,7 @@ export default function SuppliersPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Tipe Vendor *" hint="menentukan prefix">
-                  <select
+                  <SearchSelect
                     className={selectClass}
                     value={newCodeType}
                     onChange={(e) => setNewCodeType(e.target.value)}
@@ -847,7 +848,7 @@ export default function SuppliersPage() {
                         {t.code} — {t.label}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </Field>
                 <Field label="Kode Vendor" hint="otomatis">
                   <Input value="" readOnly disabled placeholder={`${newCodeType}-00001`} className="font-mono uppercase" />

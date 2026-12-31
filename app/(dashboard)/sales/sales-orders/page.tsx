@@ -1,5 +1,7 @@
 "use client";
 
+import { createdByColumn, withApprovalBy } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
@@ -1589,7 +1591,7 @@ export default function SalesOrdersPage() {
         <span className="text-xs text-foreground font-medium">{so.paymentTerms || "-"}</span>
       ),
     },
-    {
+    withApprovalBy("sales_order", {
       key: "status",
       header: "Status & DP",
       render: (so) => {
@@ -1629,7 +1631,8 @@ export default function SalesOrdersPage() {
           </div>
         );
       },
-    },
+    }),
+    createdByColumn<SalesOrder>(),
     {
       key: "id",
       header: "Aksi",
@@ -2779,7 +2782,7 @@ export default function SalesOrdersPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-foreground">Term of Payment (TOP)</label>
-                <select
+                <SearchSelect
                   value={selectedPaymentTermId}
                   onChange={(e) => {
                     const pt = paymentTerms.find((p) => p.id === e.target.value);
@@ -2794,11 +2797,11 @@ export default function SalesOrdersPage() {
                       {pt.name} ({pt.days} hari)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-foreground">Tarif Pajak (PPN)</label>
-                <select
+                <SearchSelect
                   value={selectedTaxRateId}
                   onChange={(e) => {
                     const tr = taxRates.find((t) => t.id === e.target.value);
@@ -2814,13 +2817,13 @@ export default function SalesOrdersPage() {
                       {tr.name} ({tr.rate}%)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="sales-order-warehouse" className="text-xs font-medium text-foreground">Warehouse (stok akan dipotong dari sini)</label>
-              <select
+              <SearchSelect
                 id="sales-order-warehouse"
                 value={newWarehouseId}
                 onChange={(e) => {
@@ -2836,7 +2839,7 @@ export default function SalesOrdersPage() {
                 {warehouses.map((w) => (
                   <option key={w.id} value={w.id}>{w.name}</option>
                 ))}
-              </select>
+              </SearchSelect>
               <p className="text-xs text-muted-foreground">Mengganti gudang akan mengosongkan item pesanan.</p>
             </div>
 
@@ -3110,7 +3113,7 @@ export default function SalesOrdersPage() {
 
               <div className="space-y-1.5">
                 <div className="space-y-2">
-                  <select
+                  <SearchSelect
                     aria-label="Produk gudang"
                     disabled={!newWarehouseId || stockLoading}
                     value={lineProductId}
@@ -3135,7 +3138,7 @@ export default function SalesOrdersPage() {
                         {p.name} (Stok: {p.stock}{p.stock === 0 ? " — Pengadaan PR/PO" : ""})
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Input
@@ -3414,7 +3417,7 @@ export default function SalesOrdersPage() {
                 return (
                   <div className="space-y-1">
                     <label className="text-[11px] font-semibold text-muted-foreground">Pilih dari alamat pelanggan</label>
-                    <select
+                    <SearchSelect
                       value={selectedShipAddrId}
                       onChange={(e) => {
                         setSelectedShipAddrId(e.target.value);
@@ -3425,7 +3428,7 @@ export default function SalesOrdersPage() {
                     >
                       <option value="">— Ketik manual / pilih alamat —</option>
                       {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                    </select>
+                    </SearchSelect>
                   </div>
                 );
               })()}
@@ -3578,7 +3581,7 @@ export default function SalesOrdersPage() {
                   return (
                     <div key={index} className="grid grid-cols-2 gap-2 rounded-lg border bg-white p-3">
                       <label className="col-span-2 text-xs font-medium">Produk
-                        <select
+                        <SearchSelect
                           aria-label={`Edit order item ${index + 1}`}
                           value={line.productId}
                           required
@@ -3593,7 +3596,7 @@ export default function SalesOrdersPage() {
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>
                           ))}
-                        </select>
+                        </SearchSelect>
                       </label>
                       <label className="text-xs font-medium">
                         Kuantitas ({product?.unit || "Unit"})

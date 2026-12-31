@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -450,7 +451,7 @@ export function Step1LBMInbound({
               </label>
 
               {purchaseOrders.length > 0 ? (
-                <select
+                <SearchSelect
                   value={batch.poId || ""}
                   onChange={(e) => handleSelectPO(e.target.value)}
                   className="w-full border border-blue-300 rounded-md px-3 py-2 text-xs bg-background text-foreground font-medium focus:ring-2 focus:ring-blue-500"
@@ -464,7 +465,7 @@ export function Step1LBMInbound({
                       </option>
                     );
                   })}
-                </select>
+                </SearchSelect>
               ) : (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800 flex items-start gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />

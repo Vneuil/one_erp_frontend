@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { customersApi, CountryItem } from "@/lib/api/customers";
 
@@ -35,7 +36,7 @@ export function CountrySelect({ value, onChange, placeholder = "-- Pilih negara 
 
   const known = countries.some((c) => c.name === value);
   return (
-    <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={className ?? SELECT_CLASS}>
+    <SearchSelect id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={className ?? SELECT_CLASS}>
       <option value="">{placeholder}</option>
       {value && !known && <option value={value}>{value}</option>}
       {countries.map((c) => (
@@ -43,6 +44,6 @@ export function CountrySelect({ value, onChange, placeholder = "-- Pilih negara 
           {c.name}
         </option>
       ))}
-    </select>
+    </SearchSelect>
   );
 }

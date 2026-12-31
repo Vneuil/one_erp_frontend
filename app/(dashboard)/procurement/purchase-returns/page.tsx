@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -280,7 +281,7 @@ export default function PurchaseReturnsPage() {
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Penerimaan Barang</label>
-              <select
+              <SearchSelect
                 value={selectedReceiptId}
                 onChange={(e) => handleReceiptChange(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm disabled:opacity-60"
@@ -299,12 +300,12 @@ export default function PurchaseReturnsPage() {
                     ))}
                   </>
                 )}
-              </select>
+              </SearchSelect>
             </div>
             {selectedReceipt && returnableLines.length > 1 && (
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Produk yang Diretur</label>
-                <select
+                <SearchSelect
                   value={selectedLineEntry?.line.productId || ""}
                   onChange={(e) => handleProductChange(e.target.value)}
                   className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
@@ -315,7 +316,7 @@ export default function PurchaseReturnsPage() {
                       {entry.line.productName || entry.line.productCode || entry.line.productId} (Sisa: {entry.returnable})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             )}
             {selectedLineEntry && (
@@ -392,7 +393,7 @@ export default function PurchaseReturnsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[11px] text-muted-foreground mb-1">Jenis PPh</label>
-                    <select
+                    <SearchSelect
                       value={pphType}
                       onChange={(e) => {
                         const next = e.target.value;
@@ -405,7 +406,7 @@ export default function PurchaseReturnsPage() {
                       {PPH_OPTIONS.filter((o) => o.value).map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </div>
                   <div>
                     <label className="block text-[11px] text-muted-foreground mb-1">Tarif (%)</label>

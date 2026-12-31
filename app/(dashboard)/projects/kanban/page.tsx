@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   FolderKanban,
@@ -404,7 +405,7 @@ export default function KanbanBoardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <label className="font-bold text-foreground">Pilih Proyek</label>
-                <select
+                <SearchSelect
                   value={newPrj}
                   onChange={(e) => setNewPrj(e.target.value)}
                   required
@@ -416,7 +417,7 @@ export default function KanbanBoardPage() {
                       {p.code} — {p.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
 
               <div className="space-y-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -627,7 +628,7 @@ function CashBankInner() {
                 {lines.map((l, idx) => (
                   <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-lg border sm:border-0 border-border/60 bg-slate-50/40 sm:bg-transparent">
                     <div className="sm:col-span-5">
-                      <select
+                      <SearchSelect
                         value={l.accountCode}
                         onChange={(e) => updateLine(idx, { accountCode: e.target.value })}
                         className="flex h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
@@ -638,7 +639,7 @@ function CashBankInner() {
                             {a.code} - {a.name}
                           </option>
                         ))}
-                      </select>
+                      </SearchSelect>
                     </div>
                     <div className="sm:col-span-4">
                       <Input

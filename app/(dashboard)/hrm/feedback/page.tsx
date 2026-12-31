@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -117,10 +118,10 @@ export default function Feedback360Page() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1 text-xs font-semibold">
               Karyawan yang dinilai
-              <select value={subject} onChange={(e) => setSubject(e.target.value)} disabled={loading} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+              <SearchSelect value={subject} onChange={(e) => setSubject(e.target.value)} disabled={loading} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
                 <option value="">Pilih karyawan…</option>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.nip})</option>)}
-              </select>
+              </SearchSelect>
             </label>
             <label className="space-y-1 text-xs font-semibold">
               Hubungan Anda
@@ -153,10 +154,10 @@ export default function Feedback360Page() {
           <CardContent className="p-4 space-y-3">
             <div className="text-xs font-bold">Ringkasan hasil (HR)</div>
             <div className="flex flex-wrap gap-3 items-end">
-              <select value={summarySubject} onChange={(e) => { setSummarySubject(e.target.value); setSummary(null); }} className="h-9 rounded-md border border-input bg-background px-2 text-xs">
+              <SearchSelect value={summarySubject} onChange={(e) => { setSummarySubject(e.target.value); setSummary(null); }} className="h-9 rounded-md border border-input bg-background px-2 text-xs">
                 <option value="">Pilih karyawan…</option>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-              </select>
+              </SearchSelect>
               <Button size="sm" variant="outline" disabled={busy || !summarySubject} onClick={loadSummary} className="h-9 text-xs font-bold">
                 Lihat Ringkasan (periode {period})
               </Button>

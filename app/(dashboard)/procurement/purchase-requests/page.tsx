@@ -1,5 +1,7 @@
 "use client";
 
+import { CreatedBy, withApprovalBy } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Eye, Edit, Trash2, Send, Check, X, Printer, Sparkles, AlertCircle, CheckCircle2, RotateCcw, Loader2 } from "lucide-react";
@@ -1118,7 +1120,7 @@ export default function PurchaseRequestsPage() {
       key: "requestedBy",
       header: "Requested By",
       hiddenBelow: "lg",
-      render: (pr) => <span className="text-xs text-muted-foreground">{pr.requestedBy}</span>,
+      render: (pr) => <CreatedBy value={pr.requestedBy} />,
     },
     {
       key: "requestDate",
@@ -1163,11 +1165,11 @@ export default function PurchaseRequestsPage() {
           },
         ]
       : []),
-    {
+    withApprovalBy("purchase_request", {
       key: "status",
       header: "Status",
       render: (pr) => <PRStatusBadge status={pr.status} />,
-    },
+    }),
     {
       key: "actions",
       header: "Actions",
@@ -1384,7 +1386,7 @@ export default function PurchaseRequestsPage() {
                   </span>
                 )}
               </label>
-              <select
+              <SearchSelect
                 value={selectedSalesOrderId}
                 onChange={(e) => void handleSelectSalesOrder(e.target.value)}
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
@@ -1410,7 +1412,7 @@ export default function PurchaseRequestsPage() {
                     </option>
                   );
                 })}
-              </select>
+              </SearchSelect>
               <p className="text-[11px] text-muted-foreground">
                 Pilih SO jika pengadaan ini dibuat untuk memenuhi pesanan pelanggan tertentu (sistem akan otomatis menghitung kekurangan stok), atau kosongkan jika untuk stok gudang.
               </p>
@@ -1599,7 +1601,7 @@ export default function PurchaseRequestsPage() {
                               <td className="py-2 px-3">
                                 <div className="font-medium text-foreground">{product?.name || l.productId}</div>
                                 {l.notes && <div className="text-[10px] text-muted-foreground">{l.notes}</div>}
-                                <select
+                                <SearchSelect
                                   value={l.supplierId || ""}
                                   onChange={(e) => setPrLines((prev) => prev.map((item) => (item.productId === l.productId ? { ...item, supplierId: e.target.value || undefined } : item)))}
                                   className="mt-1 h-6 max-w-[11rem] rounded border border-border bg-white px-1 text-[10px] text-muted-foreground"
@@ -1611,7 +1613,7 @@ export default function PurchaseRequestsPage() {
                                       {sp.name}
                                     </option>
                                   ))}
-                                </select>
+                                </SearchSelect>
                               </td>
                               <td className="py-2 px-3 text-center whitespace-nowrap">
                                 <div className="flex items-center justify-center gap-1">

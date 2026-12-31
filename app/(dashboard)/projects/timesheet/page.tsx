@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import {
   Clock,
@@ -265,7 +266,7 @@ export default function TimesheetPage() {
               placeholder="Deskripsi aktivitas yang sedang dikerjakan..."
               className="h-9 text-xs bg-white"
             />
-            <select
+            <SearchSelect
               value={currentProject}
               onChange={(e) => setCurrentProject(e.target.value)}
               className="h-9 px-2 rounded-lg border border-border bg-white text-xs"
@@ -276,7 +277,7 @@ export default function TimesheetPage() {
                   {p.code} — {p.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <Input
               type="number"
               min={0}

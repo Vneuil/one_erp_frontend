@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -479,7 +480,7 @@ export function BatchOverviewTable({
                   <span className="text-[10px] text-blue-700 font-semibold">{purchaseOrders.length} PO Terdaftar</span>
                 </div>
                 {purchaseOrders.length > 0 ? (
-                  <select
+                  <SearchSelect
                     value={formPoId}
                     onChange={(e) => handlePurchaseOrderSelect(e.target.value)}
                     className="w-full border-2 border-blue-300 focus:border-blue-600 rounded-md px-2.5 py-2 text-xs bg-white text-foreground font-semibold"
@@ -491,7 +492,7 @@ export function BatchOverviewTable({
                         {po.orderNo} — {po.supplierName} ({po.lines?.reduce((a, b) => a + (b.quantity || 0), 0).toLocaleString()} Kg) [{po.status.toUpperCase()}]
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 ) : (
                   <div className="text-[11px] text-amber-800 bg-amber-50 p-2 rounded border border-amber-200">
                     Belum ada Purchase Order aktif di modul Procurement. Silakan buat PO di menu Procurement atau pilih mode Manual.
@@ -510,7 +511,7 @@ export function BatchOverviewTable({
                   Pilih Dokumen LBM Inbound Gudang (GDG-001-LBM)
                 </label>
                 {goodsReceipts.length > 0 ? (
-                  <select
+                  <SearchSelect
                     value={formLbmId}
                     onChange={(e) => handleGoodsReceiptSelect(e.target.value)}
                     className="w-full border border-input rounded-md px-2.5 py-2 text-xs bg-white text-foreground"
@@ -521,7 +522,7 @@ export function BatchOverviewTable({
                         {gr.receiptNo} {gr.deliveryNoteNo ? `(SJ: ${gr.deliveryNoteNo})` : ""} - {gr.receivedDate?.slice(0, 10)}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 ) : (
                   <p className="text-[11px] text-muted-foreground">Belum ada penerimaan LBM di sistem.</p>
                 )}
@@ -583,7 +584,7 @@ export function BatchOverviewTable({
               <label className="font-medium text-foreground block mb-1">Pemasok Bahan Baku</label>
               {suppliers.length > 0 ? (
                 <div className="space-y-1.5">
-                  <select
+                  <SearchSelect
                     value={formSupplierId}
                     onChange={(e) => handleSupplierSelect(e.target.value)}
                     className="w-full border border-input rounded-md px-2.5 py-1.5 text-xs bg-background text-foreground"
@@ -594,7 +595,7 @@ export function BatchOverviewTable({
                         {s.name} ({s.batchCode || s.code})
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Input
                     value={formSupplier}
                     onChange={(e) => setFormSupplier(e.target.value)}
@@ -619,7 +620,7 @@ export function BatchOverviewTable({
                 <label className="font-medium text-foreground block mb-1">Produk Jadi (FG)</label>
                 {products.length > 0 ? (
                   <div className="space-y-1.5">
-                    <select
+                    <SearchSelect
                       value={formProductId}
                       onChange={(e) => handleProductSelect(e.target.value)}
                       className="w-full border border-input rounded-md px-2.5 py-1.5 text-xs bg-background text-foreground"
@@ -630,7 +631,7 @@ export function BatchOverviewTable({
                           {p.name} ({p.sku})
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                     <Input
                       value={formProductName}
                       onChange={(e) => setFormProductName(e.target.value)}
@@ -666,7 +667,7 @@ export function BatchOverviewTable({
               <label className="font-medium text-foreground block mb-1">Buyer / Pelanggan (Tujuan Ekspor / LST)</label>
               {customers.length > 0 ? (
                 <div className="space-y-1.5">
-                  <select
+                  <SearchSelect
                     value={formBuyerId}
                     onChange={(e) => handleCustomerSelect(e.target.value)}
                     className="w-full border border-input rounded-md px-2.5 py-1.5 text-xs bg-background text-foreground"
@@ -677,7 +678,7 @@ export function BatchOverviewTable({
                         {c.name} ({c.code} - {c.customerType})
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                   <Input
                     value={formBuyerName}
                     onChange={(e) => setFormBuyerName(e.target.value)}

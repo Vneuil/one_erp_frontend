@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -326,7 +327,7 @@ function PermissionsMatrixContent() {
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 bg-white border border-input rounded-md px-2 py-1 shadow-sm">
                   <span className="text-[11px] font-semibold text-muted-foreground">Role:</span>
-                  <select
+                  <SearchSelect
                     value={selectedRoleId}
                     onChange={(e) => setSelectedRoleId(e.target.value)}
                     className="bg-transparent text-xs font-semibold focus:outline-none"
@@ -336,7 +337,7 @@ function PermissionsMatrixContent() {
                         {r.name} {r.isSystem ? "(Bawaan)" : ""}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </div>
                 <Button
                   onClick={handleSave}

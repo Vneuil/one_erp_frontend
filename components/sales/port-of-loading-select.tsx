@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 
@@ -39,7 +40,7 @@ export function PortOfLoadingSelect({ value, onChange, used = [], className }: P
     );
   }
   return (
-    <select
+    <SearchSelect
       aria-label="Port of Loading"
       className={className}
       value={value}
@@ -58,6 +59,6 @@ export function PortOfLoadingSelect({ value, onChange, used = [], className }: P
         </option>
       ))}
       <option value={OTHER}>Lainnya (ketik manual)…</option>
-    </select>
+    </SearchSelect>
   );
 }

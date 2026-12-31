@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
 import Link from "next/link";
@@ -386,7 +387,7 @@ export default function StockOpnamePage() {
             )}
             <div className="space-y-1">
               <label className="font-bold text-foreground">Gudang *</label>
-              <select
+              <SearchSelect
                 value={newAuditWarehouseId}
                 onChange={(e) => setNewAuditWarehouseId(e.target.value)}
                 required
@@ -398,7 +399,7 @@ export default function StockOpnamePage() {
                     {w.code} — {w.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1">
               <label className="font-bold text-foreground">Jenis Barang (Filter Opname)</label>

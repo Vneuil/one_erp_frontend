@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,7 @@ export function DeliveryTermSelect({
   return (
     <div>
       <div className="flex items-center gap-1.5">
-        <select
+        <SearchSelect
           className={selectClass}
           value={selectValue}
           disabled={disabled}
@@ -119,7 +120,7 @@ export function DeliveryTermSelect({
             </option>
           ))}
           <option value={CREATE_NEW_VALUE}>+ Buat Delivery Term Baru...</option>
-        </select>
+        </SearchSelect>
         <Button
           type="button"
           variant="outline"

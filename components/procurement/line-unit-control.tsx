@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { LineUnit, UnitProduct, unitOptions, lineFactor } from "@/lib/unit-conversion";
 
@@ -24,7 +25,7 @@ export function LineUnitControl({ product, value, onChange, disabled }: Props) {
   const factor = lineFactor(value);
   return (
     <div className="flex flex-col gap-1">
-      <select
+      <SearchSelect
         className="h-8 rounded-md border bg-white px-2 text-xs"
         value={current.unit}
         disabled={disabled}
@@ -39,7 +40,7 @@ export function LineUnitControl({ product, value, onChange, disabled }: Props) {
             {o.unit}
           </option>
         ))}
-      </select>
+      </SearchSelect>
       {current.editable && (
         <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
           1 {current.unit} =

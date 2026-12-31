@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -149,9 +150,9 @@ export default function WorkOrdersPage() {
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">Judul pekerjaan<Input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="space-y-1 text-xs font-semibold">
             Proyek (opsional)
-            <select value={projectId} onChange={(e) => { setProjectId(e.target.value); const p = projectName(e.target.value); if (p && !customer) setCustomer(p.customer); }} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+            <SearchSelect value={projectId} onChange={(e) => { setProjectId(e.target.value); const p = projectName(e.target.value); if (p && !customer) setCustomer(p.customer); }} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
               <option value="">Tanpa proyek</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}
-            </select>
+            </SearchSelect>
           </label>
           <label className="space-y-1 text-xs font-semibold">Pelanggan<Input value={customer} onChange={(e) => setCustomer(e.target.value)} /></label>
           <label className="space-y-1 text-xs font-semibold">Nilai kontrak (Rp)<Input type="number" min={0} value={value || ""} onChange={(e) => setValue(Number(e.target.value))} /></label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { BarChart3, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,10 +48,10 @@ export default function MovementSummaryPage() {
           <label className="space-y-1 text-xs font-semibold">Dari<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label className="space-y-1 text-xs font-semibold">Sampai<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
           <label className="space-y-1 text-xs font-semibold">Gudang
-            <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+            <SearchSelect value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
               <option value="">Semua gudang</option>
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-            </select>
+            </SearchSelect>
           </label>
           <Button size="sm" onClick={load} disabled={loading || !from || !to} className="text-xs font-bold">{loading ? "Memuat…" : "Tampilkan"}</Button>
           {data && data.rows.length > 0 && (

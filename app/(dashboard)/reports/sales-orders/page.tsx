@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,7 @@ export default function SalesOrderListReportPage() {
             <label htmlFor="so-report-status" className="block text-xs font-semibold text-foreground">
               Status
             </label>
-            <select
+            <SearchSelect
               id="so-report-status"
               className="h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-base sm:text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
               value={status}
@@ -95,7 +96,7 @@ export default function SalesOrderListReportPage() {
                   {formatStatusLabel(s)}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div className="flex flex-col gap-1.5 min-w-0">
             <label htmlFor="so-report-saletype" className="block text-xs font-semibold text-foreground">

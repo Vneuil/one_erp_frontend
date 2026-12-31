@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { MessageSquareQuote, CheckCircle2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,7 @@ export default function TrainingEvaluationsPage() {
             <form onSubmit={handleSubmit} className="space-y-3">
               <label className="block space-y-1 font-semibold">
                 Jadwal Training *
-                <select
+                <SearchSelect
                   value={selectedScheduleId}
                   onChange={(e) => handleScheduleChange(e.target.value)}
                   className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
@@ -122,12 +123,12 @@ export default function TrainingEvaluationsPage() {
                       {s.title} ({s.startDate})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
 
               <label className="block space-y-1 font-semibold">
                 Nama Peserta *
-                <select
+                <SearchSelect
                   value={selectedEmployeeId}
                   onChange={(e) => setSelectedEmployeeId(e.target.value)}
                   className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
@@ -138,7 +139,7 @@ export default function TrainingEvaluationsPage() {
                       {p.employeeName} ({p.department}) {p.evaluationSubmitted ? "✓ Sudah Mengisi" : ""}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
 
               <div className="grid grid-cols-2 gap-3 pt-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import Link from "next/link";
 import { ProductCategoryItem, ProductType, rootCategories, subCategoriesOf } from "@/lib/api/products";
 
@@ -38,7 +39,7 @@ export function ClassificationFields({ categories, value, onChange, loading, req
             + Kelola Kategori
           </Link>
         </div>
-        <select
+        <SearchSelect
           aria-label="Kategori"
           value={value.category}
           onChange={(e) => onChange({ category: e.target.value, subCategory: "" })}
@@ -51,11 +52,11 @@ export function ClassificationFields({ categories, value, onChange, loading, req
           {roots.map((c) => (
             <option key={c.id} value={c.name}>{c.name}</option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <label className="space-y-2 text-xs font-semibold text-foreground">
         <span className="block">Sub-kategori{subs.length > 0 && " *"}</span>
-        <select
+        <SearchSelect
           value={value.subCategory}
           onChange={(e) => onChange({ subCategory: e.target.value })}
           className={SELECT_CLASS}
@@ -67,7 +68,7 @@ export function ClassificationFields({ categories, value, onChange, loading, req
           {subs.map((s) => (
             <option key={s.name} value={s.name}>{s.label}</option>
           ))}
-        </select>
+        </SearchSelect>
       </label>
     </div>
   );

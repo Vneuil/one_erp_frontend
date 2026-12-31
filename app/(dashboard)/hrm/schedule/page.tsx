@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -150,10 +151,10 @@ export default function ShiftSchedulePage() {
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
             <label className="space-y-1 text-xs font-semibold">
               Shift
-              <select value={shiftId} onChange={(e) => setShiftId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
+              <SearchSelect value={shiftId} onChange={(e) => setShiftId(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs">
                 <option value="">Pilih shift…</option>
                 {shifts.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </SearchSelect>
             </label>
             <label className="space-y-1 text-xs font-semibold">Dari<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
             <label className="space-y-1 text-xs font-semibold">Sampai<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>

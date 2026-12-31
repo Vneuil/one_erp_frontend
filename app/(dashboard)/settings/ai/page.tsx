@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Copy, KeyRound, Plug, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -204,7 +205,7 @@ export default function AiSettingsPage() {
           <form onSubmit={handleSave} className="space-y-4 max-w-xl text-xs">
             <div className="space-y-1.5">
               <label className="font-semibold">Penyedia LLM</label>
-              <select
+              <SearchSelect
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value)}
                 className="h-10 w-full rounded-md border border-border bg-white px-3 text-xs"
@@ -214,7 +215,7 @@ export default function AiSettingsPage() {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </div>
 
             <div className="space-y-1.5">

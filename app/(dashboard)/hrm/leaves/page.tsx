@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { useIsOwnDocument } from "@/lib/hooks/use-own-document";
 import { useNavigationAccess } from "@/providers/navigation-access";
 import * as React from "react";
@@ -372,7 +373,7 @@ export default function LeavesPage() {
             )}
             <div className="space-y-1">
               <label className="font-bold text-foreground">Karyawan *</label>
-              <select
+              <SearchSelect
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
                 required
@@ -384,7 +385,7 @@ export default function LeavesPage() {
                     {emp.name} — {emp.department}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               {selectedEmployee && (
                 <p className="text-[11px] text-muted-foreground">
                   Sisa kuota cuti: {(selectedEmployee.leaveQuotaDays ?? 12) - (selectedEmployee.leaveUsedDays ?? 0)} dari{" "}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,7 @@ export function Step9LHPSerials({
           </div>
           <div className="w-full sm:w-80 flex flex-col gap-1.5">
             {customers.length > 0 && (
-              <select
+              <SearchSelect
                 value={buyerName}
                 onChange={(e) => setBuyerName(e.target.value)}
                 className="w-full border border-input rounded-md px-2.5 py-1.5 text-xs bg-background text-foreground"
@@ -165,7 +166,7 @@ export function Step9LHPSerials({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             )}
             <Input
               value={buyerName}

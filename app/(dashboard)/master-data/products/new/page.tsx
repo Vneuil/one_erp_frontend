@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import { CurrencyOptions } from "@/components/shared/currency-options";
 import { SHOW_PRICE_IN_PRODUCT_MASTER } from "@/lib/roles";
 import * as React from "react";
@@ -256,7 +257,7 @@ export default function NewProductPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-foreground">Varian dari produk (opsional)</label>
-                <select
+                <SearchSelect
                   value={variantOf}
                   onChange={(e) => setVariantOf(e.target.value)}
                   className="h-10 w-full rounded-lg border px-3 text-sm bg-white"
@@ -267,7 +268,7 @@ export default function NewProductPage() {
                       {p.name} ({p.sku})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               {variantOf && (
                 <div className="space-y-2">
@@ -314,7 +315,7 @@ export default function NewProductPage() {
                     + Kelola Satuan
                   </Link>
                 </div>
-                <select
+                <SearchSelect
                   value={formData.unit}
                   onChange={(e) => setFormData((prev) => ({ ...prev, unit: e.target.value, ...packagingFromUnit(e.target.value, prev) }))}
                   className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
@@ -324,7 +325,7 @@ export default function NewProductPage() {
                       {u.symbol} ({u.name})
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             </div>
 

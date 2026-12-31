@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Trash2, Pencil, Workflow as WorkflowIcon, GitBranch, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -506,7 +507,7 @@ export default function ApprovalWorkflowsPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Jenis Dokumen</label>
-              <select
+              <SearchSelect
                 value={documentType}
                 onChange={(e) => {
                   setDocumentType(e.target.value);
@@ -524,7 +525,7 @@ export default function ApprovalWorkflowsPage() {
                 {documentType && !documentTypes.some((d) => d.code === documentType) && (
                   <option value={documentType}>{documentType}</option>
                 )}
-              </select>
+              </SearchSelect>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Nama Workflow</label>
@@ -666,7 +667,7 @@ export default function ApprovalWorkflowsPage() {
                   <div key={idx} className="space-y-1.5 p-2.5 rounded-lg border border-border bg-slate-50/40">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-muted-foreground w-14 shrink-0">Level {l.levelOrder}</span>
-                      <select
+                      <SearchSelect
                         value={selectVal}
                         onChange={(e) => updateLevelRoleById(idx, e.target.value)}
                         required
@@ -681,7 +682,7 @@ export default function ApprovalWorkflowsPage() {
                         {selectVal && !roles.some((r) => r.id === selectVal) && (
                           <option value={selectVal}>{l.approverRole}</option>
                         )}
-                      </select>
+                      </SearchSelect>
                       {levels.length > 1 && (
                         <button
                           type="button"

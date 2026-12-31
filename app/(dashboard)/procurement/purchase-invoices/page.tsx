@@ -1,5 +1,7 @@
 "use client";
 
+import { createdByColumn, withApprovalBy } from "@/components/shared/people";
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Plus, Wallet, History, Ban, Eye, Edit, Send, Check, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -514,11 +516,12 @@ export default function PurchaseInvoicesPage() {
         />
       ),
     },
-    {
+    withApprovalBy("purchase_invoice", {
       key: "status",
       header: "Status",
       render: (vi) => <StatusBadge status={vi.status} />,
-    },
+    }),
+    createdByColumn<PurchaseInvoiceItem>(),
     {
       key: "id",
       header: "Aksi",
@@ -659,7 +662,7 @@ export default function PurchaseInvoicesPage() {
           <form onSubmit={handleRecordInvoice} className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Pesanan Pembelian (opsional)</label>
-              <select
+              <SearchSelect
                 value={purchaseOrderId}
                 onChange={(e) => handleSelectPO(e.target.value)}
                 className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary"
@@ -670,7 +673,7 @@ export default function PurchaseInvoicesPage() {
                     {po.orderNo} — {po.supplierName} ({po.status})
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               {purchaseOrderId && (
                 <p className="text-[11px] text-muted-foreground">
                   Vendor dan jumlah tagihan otomatis terisi dari PO ini — sesuaikan bila perlu.
@@ -689,7 +692,7 @@ export default function PurchaseInvoicesPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-foreground">Term of Payment (TOP)</label>
-                <select
+                <SearchSelect
                   value={paymentTermId}
                   onChange={(e) => {
                     const pt = paymentTerms.find((p) => p.id === e.target.value);
@@ -711,7 +714,7 @@ export default function PurchaseInvoicesPage() {
                       {pt.name} ({pt.days} hari)
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

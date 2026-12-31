@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -80,10 +81,10 @@ export function PartyLedgerReport({ kind }: { kind: "ar" | "ap" }) {
       ) : (
         <RangeFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }}>
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">{L.party}
-            <select value={party} onChange={(e) => setParty(e.target.value)} className={selectCls}>
+            <SearchSelect value={party} onChange={(e) => setParty(e.target.value)} className={selectCls}>
               <option value="">Pilih {L.party.toLowerCase()}...</option>
               {parties.data?.rows.map((r) => <option key={r.party} value={r.party}>{r.party}</option>)}
-            </select>
+            </SearchSelect>
           </label>
         </RangeFilter>
       )}
