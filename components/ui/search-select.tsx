@@ -39,7 +39,7 @@ export function SearchSelect({ children, value, onChange, className, disabled, r
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);
-  const [pos, setPos] = React.useState<{ left: number; top?: number; bottom?: number; width: number; host: HTMLElement } | null>(null);
+  const [pos, setPos] = React.useState<{ left: number; top?: number; bottom?: number; width: number; listHeight: number; host: HTMLElement } | null>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
 
@@ -57,10 +57,18 @@ export function SearchSelect({ children, value, onChange, className, disabled, r
     const h = host();
     // Dialog memakai transform, jadi posisi fixed di dalamnya relatif ke dialog.
     const base = h === document.body ? { left: 0, top: 0, bottom: window.innerHeight } : h.getBoundingClientRect();
-    const width = Math.min(Math.max(r.width, 320), window.innerWidth - 16);
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) - base.left;
-    const below = window.innerHeight - r.bottom;
-    setPos(below < 300 && r.top > below ? { left, bottom: base.bottom - r.top + 4, width, host: h } : { left, top: r.bottom - base.top + 4, width, host: h });
+    // Daftar harus muat di dalam dialog: kalau lewat tepinya, memberi fokus ke kotak cari menggeser
+    // dialog, dan geseran itu menutup daftarnya lagi.
+    const inner = h === document.body ? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight } : base;
+    const minX = Math.max(inner.left, 0) + 8;
+    const maxX = Math.min("right" in inner ? inner.right : window.innerWidth, window.innerWidth) - 8;
+    const width = Math.min(Math.max(r.width, 320), maxX - minX);
+    const left = Math.max(minX, Math.min(r.left, maxX - width)) - base.left;
+    const below = Math.min(inner.bottom, window.innerHeight) - r.bottom;
+    const above = r.top - Math.max(inner.top, 0);
+    const up = below < 300 && above > below;
+    const listHeight = Math.max(96, Math.min(224, (up ? above : below) - 52));
+    setPos({ left, width, listHeight, host: h, ...(up ? { bottom: base.bottom - r.top + 4 } : { top: r.bottom - base.top + 4 }) });
     setQuery("");
     setActive(0);
     setOpen(true);
@@ -80,6 +88,9 @@ export function SearchSelect({ children, value, onChange, className, disabled, r
       setOpen(false);
     };
   }, [open]);
+
+  // Bukan autoFocus: fokus tidak boleh ikut menggeser halaman atau dialog.
+  const focusSearch = React.useCallback((el: HTMLInputElement | null) => el?.focus({ preventScroll: true }), []);
 
   const choose = (o: Option) => {
     if (o.disabled) return;
@@ -110,7 +121,7 @@ export function SearchSelect({ children, value, onChange, className, disabled, r
           <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
             <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <input
-              autoFocus
+              ref={focusSearch}
               value={query}
               placeholder="Ketik untuk mencari..."
               onChange={(e) => {
@@ -135,7 +146,7 @@ export function SearchSelect({ children, value, onChange, className, disabled, r
               className="w-full bg-transparent focus:outline-none"
             />
           </div>
-          <ul role="listbox" className="max-h-56 overflow-y-auto p-1" onWheel={(e) => e.stopPropagation()}>
+          <ul role="listbox" style={{ maxHeight: pos.listHeight }} className="overflow-y-auto p-1" onWheel={(e) => e.stopPropagation()}>
             {filtered.length === 0 && <li className="px-2.5 py-3 text-center text-muted-foreground">Tidak ditemukan.</li>}
             {filtered.map((o, i) => (
               <li

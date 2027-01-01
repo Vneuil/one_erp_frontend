@@ -58,3 +58,6 @@ Cari label (Operator, PIC, Petugas, Verifikator, Mesin, Lokasi, Divisi, Jabatan,
 
 ## P18 Backup gagal karena versi alat
 `postgresql<N>-client` di `one_erp_backend/Dockerfile` tidak boleh lebih lama dari server. Setelah upgrade database, cek halaman Backup: status terakhir harus "Berhasil".
+
+## P19 Daftar pilihan lebih lebar dari dialog
+Dropdown di kolom kanan dialog terbuka lalu langsung tertutup (terlihat seperti refresh terus). Daftar melewati tepi dialog, fokus menggeser dialog, dan geseran itu menutup daftar. Popover di dalam dialog harus dijepit ke tepi dialog, dan diberi fokus dengan `preventScroll` (`components/ui/search-select.tsx`).
