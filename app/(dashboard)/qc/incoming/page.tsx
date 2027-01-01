@@ -34,7 +34,7 @@ import {
 } from "@/lib/api/qc";
 import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
 import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
-import { SupplierSelect, ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { SupplierSelect, ProductSelect, EmployeeSelect, GoodsReceiptSelect } from "@/components/qc/master-pickers";
 import { exportPBDExcel } from "@/lib/utils/export-qc-excel";
 import { getDocumentCompanyHeader, formatHtmlHeaderLeft } from "@/lib/utils/document-company-header";
 
@@ -232,7 +232,60 @@ export default function IncomingGoodsQualityPage() {
     defaultFormData(initialLbmNo, initialGrId, null)
   );
 
+  // Baris barang dari LBM yang dipilih di form (satu LBM bisa berisi beberapa barang).
+  const [lbmLines, setLbmLines] = React.useState<LBMInboundContext["lines"]>([]);
+  const [lbmLineId, setLbmLineId] = React.useState("");
+  const pickedGrId = React.useRef<string | undefined>(undefined);
+
+  const resetLbmPick = () => {
+    pickedGrId.current = undefined;
+    setLbmLines([]);
+    setLbmLineId("");
+  };
+
+  const applyLbmLine = (line: LBMInboundContext["lines"][number]) => {
+    const certs = CERT_OPTIONS.filter((c) => (line.certifications || "").toUpperCase().includes(c));
+    const net = line.weightNet ?? 0;
+    setLbmLineId(line.lineId);
+    setFormData((p) => ({
+      ...p,
+      productName: line.productName,
+      itemCode: line.lotNumber || line.productSku || "",
+      batchNo: line.lotNumber || "",
+      certifications: certs.length ? certs.join(", ") : p.certifications,
+      totalBags: line.bagCount || 0,
+      grossWeight: line.weightGross ?? net,
+      netWeight: net,
+      acceptedWeight: net,
+      rejectedWeight: 0,
+    }));
+  };
+
+  const handlePickLbm = async (lbmNo: string, goodsReceiptId?: string) => {
+    resetLbmPick();
+    setFormError(null);
+    pickedGrId.current = goodsReceiptId;
+    setFormData((p) => ({ ...p, lbmNo, goodsReceiptId }));
+    if (!goodsReceiptId) return;
+    try {
+      const ctx = (await rawMaterialStockApi.getLbmContext(goodsReceiptId)).data;
+      if (!ctx || pickedGrId.current !== goodsReceiptId) return;
+      setFormData((p) => ({
+        ...p,
+        supplierId: ctx.supplierId || undefined,
+        supplierName: ctx.supplierName || "",
+        deliveryNoteNo: ctx.deliveryNoteNo || "",
+        poNo: ctx.poNo || "",
+      }));
+      setLbmLines(ctx.lines || []);
+      if (ctx.lines?.[0]) applyLbmLine(ctx.lines[0]);
+    } catch (err: unknown) {
+      setFormError(errText(err, "Data LBM tidak bisa diambil, isi manual"));
+    }
+  };
+
   const handleOpenCreate = () => {
+    resetLbmPick();
     setEditTarget(null);
     setFormData(defaultFormData(filterLbm || initialLbmNo, initialGrId, lbmContext));
     setFormError(null);
@@ -240,6 +293,7 @@ export default function IncomingGoodsQualityPage() {
   };
 
   const handleOpenEdit = (item: IncomingCheckItem) => {
+    resetLbmPick();
     setEditTarget(item);
     setFormData({
       fairtradeStatus: item.fairtradeStatus || "NON FAIRTRADE",
@@ -959,12 +1013,22 @@ export default function IncomingGoodsQualityPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 mb-1 block">Nomor LBM (Ref Gudang)</label>
-                  <Input
-                    placeholder="LBM-001-1126"
-                    value={formData.lbmNo || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, lbmNo: e.target.value }))}
-                    className="h-9 text-xs font-mono"
-                  />
+                  <GoodsReceiptSelect value={formData.lbmNo || ""} onChange={handlePickLbm} />
+                  {lbmLines.length > 1 && (
+                    <select
+                      aria-label="Barang di LBM"
+                      className={`${selectCls} mt-1`}
+                      value={lbmLineId}
+                      onChange={(e) => {
+                        const line = lbmLines.find((l) => l.lineId === e.target.value);
+                        if (line) applyLbmLine(line);
+                      }}
+                    >
+                      {lbmLines.map((l) => (
+                        <option key={l.lineId} value={l.lineId}>{`${l.productName} · ${l.lotNumber || l.productSku}`}</option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 <div>

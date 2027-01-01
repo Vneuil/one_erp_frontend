@@ -1,5 +1,6 @@
 "use client";
 
+import { procurementApi, GoodsReceiptItem } from "@/lib/api/procurement";
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
 import { Input } from "@/components/ui/input";
@@ -509,6 +510,37 @@ export function PositionSelect(props: Omit<MasterSelectProps, "options" | "loadi
     [items]
   );
   return <MasterSelect {...props} options={options} loading={loading} placeholder={props.placeholder || "-- Pilih Jabatan --"} />;
+}
+
+// ── No. LBM (Penerimaan Barang) ──────────────────────────────────────────────
+export function GoodsReceiptSelect({
+  onChange,
+  ...rest
+}: Omit<MasterSelectProps, "options" | "loading" | "onChange"> & { onChange: (lbmNo: string, goodsReceiptId?: string) => void }) {
+  const { items, loading } = useLoaded<GoodsReceiptItem>("goods-receipts", () =>
+    procurementApi.listGoodsReceipts({ perPage: 200 }).then((r) => r.data || [])
+  );
+  const options = React.useMemo(
+    () =>
+      items
+        .filter((g) => g.receiptType !== "lbk" && g.receiptNo)
+        .map<PickerOption>((g) => ({
+          value: g.receiptNo,
+          label: [g.receiptNo, g.receivedDate?.slice(0, 10), g.deliveryNoteNo && `SJ ${g.deliveryNoteNo}`].filter(Boolean).join(" · "),
+          data: g,
+        })),
+    [items]
+  );
+  return (
+    <MasterSelect
+      {...rest}
+      options={options}
+      loading={loading}
+      placeholder={rest.placeholder || "-- Pilih No. LBM --"}
+      emptyHint="Belum ada penerimaan barang. Pilih 'Lainnya' untuk mengetik."
+      onChange={(v, o) => onChange(v, (o?.data as GoodsReceiptItem | undefined)?.id)}
+    />
+  );
 }
 
 // ── Lokasi (ruang standar + lokasi di Daftar Inventaris) ─────────────────────
