@@ -40,6 +40,7 @@ const PTKP_OPTIONS = ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"
 import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAppStore } from "@/stores/app-store";
 import { MAX_UPLOAD_BYTES } from "@/lib/utils/download";
+import { DepartmentSelect, PositionSelect } from "@/components/qc/master-pickers";
 
 const CONTRACT_STATUS_LABELS: Record<string, string> = {
   PROBATION_3M: "Probation 3 Bulan",
@@ -855,11 +856,11 @@ export default function EmployeesPage() {
                 </label>
                 <label className="space-y-1 font-semibold">
                   Divisi / Departemen
-                  <Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} />
+                  <DepartmentSelect value={form.department || ""} onChange={(v) => setForm({ ...form, department: v })} />
                 </label>
                 <label className="space-y-1 font-semibold">
                   Jabatan / Posisi Organisasi
-                  <Input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder="Contoh: Staff Gudang WMS" />
+                  <PositionSelect value={form.role || ""} onChange={(v) => setForm({ ...form, role: v })} />
                 </label>
                 <div className="space-y-1 font-semibold">
                   <span>Role Akses Sistem (RBAC — Bisa Multi-Role)</span>
@@ -1164,11 +1165,11 @@ export default function EmployeesPage() {
                       </label>
                       <label className="space-y-1 font-semibold">
                         Divisi
-                        <Input value={edit.department ?? ""} onChange={(e) => setEdit({ ...edit, department: e.target.value })} />
+                        <DepartmentSelect value={edit.department ?? ""} onChange={(v) => setEdit({ ...edit, department: v })} />
                       </label>
                       <label className="space-y-1 font-semibold">
                         Jabatan / Posisi Organisasi
-                        <Input value={edit.role ?? ""} onChange={(e) => setEdit({ ...edit, role: e.target.value })} />
+                        <PositionSelect value={edit.role ?? ""} onChange={(v) => setEdit({ ...edit, role: v })} />
                       </label>
                       <div className="space-y-1 font-semibold">
                         <span>Role Akses Sistem (RBAC — Bisa Multi-Role)</span>

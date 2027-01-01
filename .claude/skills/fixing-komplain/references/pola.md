@@ -46,3 +46,15 @@ Dua menu/kolom bernama beda untuk hal yang sama. Cari label lama di `config/` da
 
 ## Cara berpikir untuk pola baru
 Tanyakan: (1) dokumen saudara mana yang punya form/kolom sama? (Penjualan ↔ Pembelian, PI ↔ SC ↔ CI, list ↔ detail ↔ print); (2) apakah penyebabnya di satu baris kode yang disalin ke banyak file?; (3) apakah muncul juga untuk role non-admin atau data lama?
+
+## P15 Enter di kotak cari mengirim form
+Pemilih buatan sendiri dengan `<input>` cari di dalam `<form>`. Pakai `SearchSelect`, atau pasang `onKeyDown={pickFirstOnEnter}` (`lib/picker-keys.ts`).
+
+## P16 Nama, mesin, lokasi, bagian masih diketik
+Cari label (Operator, PIC, Petugas, Verifikator, Mesin, Lokasi, Divisi, Jabatan, Kode Barang, Kemasan) yang diikuti `<Input>`. Pakai pemilih di `components/qc/master-pickers.tsx` (tetap ada "Lainnya (ketik manual)").
+
+## P17 ID internal tampil di cetakan
+`id.slice(0, 8)` sebagai nomor dokumen. Tampilkan nomor dokumen aslinya.
+
+## P18 Backup gagal karena versi alat
+`postgresql<N>-client` di `one_erp_backend/Dockerfile` tidak boleh lebih lama dari server. Setelah upgrade database, cek halaman Backup: status terakhir harus "Berhasil".

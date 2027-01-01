@@ -281,6 +281,7 @@ export default function QCEquipmentCleaningPage() {
                         posting={postingId === it.id}
                         onPost={() => handlePost(it.id)}
                         onEdit={() => handleOpenEdit(it)}
+                        onCopy={() => { handleOpenEdit(it); setEditTarget(null); setFormData((f) => ({ ...f, checkDate: new Date().toISOString().slice(0, 10) })); }}
                         onPrint={() => printQcRecord({ title: "Catatan Pembersihan Alat (PRO-008-CPA)", docCode: "PRO-008-CPA", revision: it.revisionCode || "00", record: it })}
                         onDelete={() => handleDelete(it.id)}
                       />

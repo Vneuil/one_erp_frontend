@@ -20,6 +20,7 @@ import {
   type MaintenanceChecklist,
 } from "@/lib/api/maintenance";
 import { ChecklistPrint } from "./_components/checklist-print";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 /** A month can span five calendar weeks. */
 const WEEKS = 5;
@@ -239,11 +240,11 @@ export default function MaintenanceChecklistsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block"><span className="font-semibold block mb-1">Penanggung Jawab</span>
-                <Input value={editor.form.pic} disabled={locked} onChange={(e) => setForm({ pic: e.target.value })} className="h-8 text-xs" /></label>
+                <EmployeeSelect everyone value={editor.form.pic || ""} disabled={locked} onChange={(v) => setForm({ pic: v })} /></label>
               <label className="block"><span className="font-semibold block mb-1">Tanggal Pelaksanaan</span>
                 <Input type="date" value={week.date} disabled={locked} onChange={(e) => setWeek((w) => ({ ...w, date: e.target.value }))} className="h-8 text-xs" /></label>
               <label className="block"><span className="font-semibold block mb-1">Pelaksana (paraf)</span>
-                <Input value={week.performer} disabled={locked} onChange={(e) => setWeek((w) => ({ ...w, performer: e.target.value }))} className="h-8 text-xs" /></label>
+                <EmployeeSelect everyone value={week.performer || ""} disabled={locked} onChange={(v) => setWeek((w) => ({ ...w, performer: v }))} /></label>
             </div>
 
             {!locked && (

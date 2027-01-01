@@ -20,6 +20,7 @@ import {
   ResidualValueBasis,
   UpdateAssetInput,
 } from "@/lib/api/assets";
+import { LocationSelect } from "@/components/qc/master-pickers";
 
 const selectClass =
   "mt-1 flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary disabled:opacity-60";
@@ -271,11 +272,7 @@ export function EditAssetModal({
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-foreground">Lokasi</label>
-                  <Input
-                    value={form.location}
-                    onChange={(e) => setForm({ ...form, location: e.target.value })}
-                    className="mt-1"
-                  />
+                  <LocationSelect value={form.location || ""} onChange={(v) => setForm({ ...form, location: v })} />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-foreground">Status</label>

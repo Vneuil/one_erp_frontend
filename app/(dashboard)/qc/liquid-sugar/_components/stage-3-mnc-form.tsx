@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
-import { EmployeeSelect, ProductCodeSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, ProductCodeSelect, BatchSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { qcApi, LiquidSugarProcessingItem, CreateLiquidSugarProcessingInput } from "@/lib/api/qc";
 import { exportMNCExcel } from "@/lib/utils/export-liquid-sugar-excel";
@@ -260,7 +260,7 @@ export function Stage3MncForm({ month, batchNo, onDataChanged }: Stage3MncFormPr
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Kode Produk *</label><div className="mt-1"><ProductCodeSelect value={form.productCode} onChange={(v, prod) => setForm((f) => ({ ...f, productCode: v, productName: prod?.name || f.productName }))} required /></div></div>
-            <div><label className="font-semibold">Kode Barang / Produk</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang / Produk</label><BatchSelect value={form.batchNo || ""} onChange={(v) => setForm({ ...form, batchNo: v })} /></div>
 
             <div className="sm:col-span-3 border-t pt-2 font-bold text-amber-800">Fase AWAL (Api Mulai Dinyalakan)</div>
             <div className="sm:col-span-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 items-end">

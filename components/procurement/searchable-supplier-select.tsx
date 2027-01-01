@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { SupplierItem } from "@/lib/api/suppliers";
 import { cn } from "@/lib/utils";
+import { pickFirstOnEnter } from "@/lib/picker-keys";
 
 interface SearchableSupplierSelectProps {
   suppliers: SupplierItem[];
@@ -139,6 +140,7 @@ export function SearchableSupplierSelect({
               ref={searchInputRef}
               type="text"
               value={query}
+              onKeyDown={pickFirstOnEnter}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari nama PT atau kode vendor..."
               className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"

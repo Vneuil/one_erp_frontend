@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { ProductItem } from "@/lib/api/products";
 import { cn } from "@/lib/utils";
+import { pickFirstOnEnter } from "@/lib/picker-keys";
 
 interface SearchableProductSelectProps {
   products: ProductItem[];
@@ -132,6 +133,7 @@ export function SearchableProductSelect({
               ref={searchInputRef}
               type="text"
               value={query}
+              onKeyDown={pickFirstOnEnter}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Ketik nama, kode SKU, atau satuan..."
               className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"

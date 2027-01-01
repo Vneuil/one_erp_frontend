@@ -20,7 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
-import { EmployeeSelect, CustomerSelect, ProductSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, CustomerSelect, ProductSelect, BatchSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import {
   qcApi,
@@ -870,11 +870,11 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Kode Barang / Produk</label>
-              <Input value={mssForm.batchNo} onChange={(e) => setMssForm({ ...mssForm, batchNo: e.target.value })} placeholder="Misal: GC-2611-001" className="mt-1" />
+              <BatchSelect value={mssForm.batchNo || ""} onChange={(v) => setMssForm({ ...mssForm, batchNo: v })} />
             </div>
             <div className="col-span-2">
               <label className="font-semibold">Kemasan *</label>
-              <Input value={mssForm.packagingType} onChange={(e) => setMssForm({ ...mssForm, packagingType: e.target.value })} className="mt-1" />
+              <ProductSelect categoryFilter={/packag|kemas/i} value={mssForm.packagingType || ""} onChange={(v) => setMssForm({ ...mssForm, packagingType: v })} />
             </div>
             <div>
               <label className="font-medium">Awal Waktu (WIB)</label>
@@ -961,11 +961,11 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Kode Barang / Produk</label>
-              <Input value={pvkForm.batchNo} onChange={(e) => setPvkForm({ ...pvkForm, batchNo: e.target.value })} className="mt-1" />
+              <BatchSelect value={pvkForm.batchNo || ""} onChange={(v) => setPvkForm({ ...pvkForm, batchNo: v })} />
             </div>
             <div>
               <label className="font-semibold">Jenis Kemasan *</label>
-              <Input value={pvkForm.packagingType} onChange={(e) => setPvkForm({ ...pvkForm, packagingType: e.target.value })} className="mt-1" />
+              <ProductSelect categoryFilter={/packag|kemas/i} value={pvkForm.packagingType || ""} onChange={(v) => setPvkForm({ ...pvkForm, packagingType: v })} />
             </div>
             <div>
               <label className="font-semibold">Jumlah *</label>
@@ -1062,7 +1062,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Kode Barang / Produk</label>
-              <Input value={vmdForm.batchNo} onChange={(e) => setVmdForm({ ...vmdForm, batchNo: e.target.value })} className="mt-1" />
+              <BatchSelect value={vmdForm.batchNo || ""} onChange={(v) => setVmdForm({ ...vmdForm, batchNo: v })} />
             </div>
             <div>
               <label className="font-semibold">Monitoring Ke</label>
@@ -1162,7 +1162,7 @@ export function Stage1PrepForms({ month, batchNo, flowStatus, onDataChanged }: S
             </div>
             <div>
               <label className="font-semibold">Kode Barang</label>
-              <Input value={cppForm.batchNo} onChange={(e) => setCppForm({ ...cppForm, batchNo: e.target.value })} className="mt-1" />
+              <BatchSelect value={cppForm.batchNo || ""} onChange={(v) => setCppForm({ ...cppForm, batchNo: v })} />
             </div>
             <div>
               <label className="font-medium">Customer</label>

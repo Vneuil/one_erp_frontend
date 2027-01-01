@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { ProductSelect, EmployeeSelect, BatchSelect } from "@/components/qc/master-pickers";
 import {
   Flame,
   Plus,
@@ -445,12 +445,7 @@ export default function QCOvenPage() {
             </div>
             <div>
               <label className="font-semibold">Kode Barang (dari Ayak Mentah)</label>
-              <Input
-                placeholder="e.g. 26O10PW001"
-                value={formData.batchNo}
-                onChange={(e) => setFormData({ ...formData, batchNo: e.target.value })}
-                className="mt-1"
-              />
+              <BatchSelect value={formData.batchNo || ""} onChange={(v) => setFormData({ ...formData, batchNo: v })} />
             </div>
             <div>
               <label className="font-semibold">Nama Produk</label>

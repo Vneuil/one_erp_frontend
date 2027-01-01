@@ -11,6 +11,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { downloadCsv } from "@/lib/utils/csv";
 import { useConfirm } from "@/components/shared/confirm-modal";
 import { financeApi, AccountItem, TempAdvanceItem, OutstandingTempAdvances } from "@/lib/api/finance";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 type Tab = "list" | "outstanding";
 interface DraftLine { accountCode: string; description: string; amount: number }
@@ -177,7 +178,7 @@ export default function TempAdvancesPage() {
             <CardContent className="p-4 space-y-3">
               <div className="text-xs font-bold">Cairkan KBS baru</div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <label className="space-y-1 text-xs font-semibold">Penerima *<Input value={recipient} onChange={(e) => setRecipient(e.target.value)} /></label>
+                <label className="space-y-1 text-xs font-semibold">Penerima *<EmployeeSelect everyone value={recipient || ""} onChange={(v) => setRecipient(v)} /></label>
                 <label className="space-y-1 text-xs font-semibold">Jumlah (Rp) *<Input type="number" min={0} value={amount || ""} onChange={(e) => setAmount(Number(e.target.value))} /></label>
                 <label className="space-y-1 text-xs font-semibold">Tanggal<Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
                 <label className="space-y-1 text-xs font-semibold">Batas pertanggungjawaban<Input type="date" min={date} value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>

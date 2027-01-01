@@ -3,7 +3,7 @@
 import * as React from "react";
 import { UserPlus, Plus, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DepartmentSelect, ListSelect } from "@/components/qc/master-pickers";
+import { DepartmentSelect, ListSelect, PositionSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -182,7 +182,7 @@ export default function EmployeeRequisitionsPage() {
               </div>
               <label className="space-y-1 font-semibold">
                 Jabatan yang Dibutuhkan *
-                <Input value={form.positionTitle} onChange={(e) => setForm({ ...form, positionTitle: e.target.value })} required />
+                <PositionSelect value={form.positionTitle || ""} onChange={(v) => setForm({ ...form, positionTitle: v })} />
               </label>
               <label className="space-y-1 font-semibold">
                 Jumlah Kebutuhan (Orang)

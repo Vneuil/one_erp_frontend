@@ -68,7 +68,7 @@ export default function SalesOrderListReportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Daftar Sales Order" description="Daftar pesanan penjualan per bulan dengan filter status. Bisa diekspor CSV atau dicetak / disimpan PDF.">
+      <PageHeader title="Laporan Pesanan Penjualan (SO)" description="Daftar pesanan penjualan per bulan dengan filter status. Bisa diekspor CSV atau dicetak / disimpan PDF.">
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={exportCsv}><Download className="h-3.5 w-3.5" /> Export CSV</Button>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" /> Cetak / PDF</Button>
       </PageHeader>

@@ -228,7 +228,7 @@ export function Stage4PjcForm({ month, batchNo, onDataChanged }: Stage4PjcFormPr
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={form.checkDate} onChange={(e) => setForm({ ...form, checkDate: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Kode Barang *</label><Input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang *</label><BatchSelect value={form.batchNo || ""} onChange={(v) => setForm({ ...form, batchNo: v })} /></div>
             <div><label className="font-semibold">Nama Produk *</label><div className="mt-1"><ProductSelect value={form.productName} onChange={(v) => setForm((f) => ({ ...f, productName: v }))} placeholder="-- Pilih Produk --" required /></div></div>
             <div><label className="font-medium">Kode Bahan</label><div className="mt-1"><BatchSelect value={form.rawMaterialCode || ""} onChange={(v) => setForm((f) => ({ ...f, rawMaterialCode: v }))} placeholder="-- Pilih Kode Bahan Baku --" /></div></div>
 

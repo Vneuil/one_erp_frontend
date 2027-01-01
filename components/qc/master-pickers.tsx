@@ -501,6 +501,16 @@ export function DepartmentSelect({ extra = [], ...rest }: Omit<MasterSelectProps
   return <MasterSelect {...rest} options={options} loading={loading} placeholder={rest.placeholder || "-- Pilih Bagian --"} />;
 }
 
+// ── Jabatan / Posisi (yang sudah dipakai di Master Karyawan) ─────────────────
+export function PositionSelect(props: Omit<MasterSelectProps, "options" | "loading">) {
+  const { items, loading } = useLoaded<EmployeeItem>("employees", loadEmployees);
+  const options = React.useMemo(
+    () => distinctValues(items.map((e) => e.role)).map<PickerOption>((v) => ({ value: v, label: v })),
+    [items]
+  );
+  return <MasterSelect {...props} options={options} loading={loading} placeholder={props.placeholder || "-- Pilih Jabatan --"} />;
+}
+
 // ── Lokasi (ruang standar + lokasi di Daftar Inventaris) ─────────────────────
 export const PLANT_ROOMS = [
   "R. Ayak Mentah",

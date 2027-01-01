@@ -32,6 +32,7 @@ import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
+import { DepartmentSelect, ProductCodeSelect, ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 
 export default function InventoryLSTPage() {
   const alert = useAlert();
@@ -607,22 +608,12 @@ export default function InventoryLSTPage() {
 
               <div>
                 <label className="text-xs font-medium">Dari Bagian</label>
-                <Input
-                  className="mt-1"
-                  value={fromDepartment}
-                  onChange={(e) => setFromDepartment(e.target.value)}
-                  required
-                />
+                <DepartmentSelect value={fromDepartment || ""} onChange={(v) => setFromDepartment(v)} />
               </div>
 
               <div>
                 <label className="text-xs font-medium">Kepada Bagian</label>
-                <Input
-                  className="mt-1"
-                  value={toDepartment}
-                  onChange={(e) => setToDepartment(e.target.value)}
-                  required
-                />
+                <DepartmentSelect value={toDepartment || ""} onChange={(v) => setToDepartment(v)} />
               </div>
 
               <div>
@@ -638,12 +629,7 @@ export default function InventoryLSTPage() {
 
               <div>
                 <label className="text-xs font-medium">Diserahkan Oleh (Produksi)</label>
-                <Input
-                  className="mt-1"
-                  value={handedOverBy}
-                  onChange={(e) => setHandedOverBy(e.target.value)}
-                  required
-                />
+                <EmployeeSelect value={handedOverBy || ""} onChange={(v) => setHandedOverBy(v)} />
               </div>
 
               <div>
@@ -687,21 +673,11 @@ export default function InventoryLSTPage() {
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                       <div>
                         <label className="text-xs">Nama Barang</label>
-                        <Input
-                          placeholder="Nama Barang..."
-                          value={it.itemName}
-                          onChange={(e) => handleItemChange(idx, "itemName", e.target.value)}
-                          required
-                        />
+                        <ProductSelect value={it.itemName || ""} onChange={(v, p) => { handleItemChange(idx, "itemName", v); if (p) handleItemChange(idx, "itemCode", p.sku); }} />
                       </div>
                       <div>
                         <label className="text-xs">Kode Barang</label>
-                        <Input
-                          placeholder="Kode Barang..."
-                          value={it.itemCode}
-                          onChange={(e) => handleItemChange(idx, "itemCode", e.target.value)}
-                          required
-                        />
+                        <ProductCodeSelect value={it.itemCode || ""} onChange={(v) => handleItemChange(idx, "itemCode", v)} />
                       </div>
                       <div>
                         <label className="text-xs">Nomor Batch</label>
@@ -725,12 +701,7 @@ export default function InventoryLSTPage() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                       <div>
                         <label className="text-xs">Kemasan</label>
-                        <Input
-                          placeholder="Sak Kertas Kraft 25kg..."
-                          value={it.packaging}
-                          onChange={(e) => handleItemChange(idx, "packaging", e.target.value)}
-                          required
-                        />
+                        <ProductSelect categoryFilter={/packag|kemas/i} value={it.packaging || ""} onChange={(v) => handleItemChange(idx, "packaging", v)} />
                       </div>
                       <div>
                         <label className="text-xs">Unit Total (Kg)</label>

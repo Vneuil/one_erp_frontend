@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
-import { EmployeeSelect, ProductSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, ProductSelect, BatchSelect } from "@/components/qc/master-pickers";
 import {
   qcApi,
   LiquidSugarCoolingItem,
@@ -351,9 +351,9 @@ export function Stage3MpnAndDrumSection({ mode, month, batchNo, onDataChanged }:
       <GlobalModal open={isDrumOpen} onOpenChange={setIsDrumOpen} size="xl" title={<span className="text-base">{editDrum ? `Edit Penutupan Drum (${editDrum.documentNo})` : "Catat Penutupan Drum (QC-052-MPD)"}</span>}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs py-2">
           <div><label className="font-semibold">Tanggal *</label><Input type="date" value={drumForm.checkDate} onChange={(e) => setDrumForm({ ...drumForm, checkDate: e.target.value })} className="mt-1 h-8" /></div>
-          <div><label className="font-semibold">Kode Barang *</label><Input value={drumForm.batchNo} onChange={(e) => setDrumForm({ ...drumForm, batchNo: e.target.value })} className="mt-1 h-8" /></div>
+          <div><label className="font-semibold">Kode Barang *</label><BatchSelect value={drumForm.batchNo || ""} onChange={(v) => setDrumForm({ ...drumForm, batchNo: v })} /></div>
           <div><label className="font-semibold">No. Drum *</label><Input value={drumForm.drumNo} onChange={(e) => setDrumForm({ ...drumForm, drumNo: e.target.value })} className="mt-1 h-8" /></div>
-          <div><label className="font-semibold">Jenis Kemasan</label><Input value={drumForm.packagingType || ""} onChange={(e) => setDrumForm({ ...drumForm, packagingType: e.target.value })} className="mt-1 h-8" /></div>
+          <div><label className="font-semibold">Jenis Kemasan</label><ProductSelect categoryFilter={/packag|kemas/i} value={drumForm.packagingType || ""} onChange={(v) => setDrumForm({ ...drumForm, packagingType: v })} /></div>
           <div><label className="font-semibold">Jam Penutupan *</label><Input type="time" value={drumForm.closureTime} onChange={(e) => setDrumForm({ ...drumForm, closureTime: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">No. Segel</label><Input value={drumForm.sealNo || ""} onChange={(e) => setDrumForm({ ...drumForm, sealNo: e.target.value })} className="mt-1 h-8" /></div>
           <div><label className="font-semibold">Suhu Tutup (°C)</label><Input type="number" step="0.1" value={drumForm.tempAtClosure} onChange={(e) => setDrumForm({ ...drumForm, tempAtClosure: parseFloat(e.target.value) || 0 })} className="mt-1 h-8" /></div>

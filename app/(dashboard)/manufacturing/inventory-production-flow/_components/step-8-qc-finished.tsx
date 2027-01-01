@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, ArrowRight, ArrowLeft, Lock } from "lucide-react";
 import { ProductionBatchRecord } from "../_lib/production-flow-types";
 import { qcApi } from "@/lib/api/qc";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 interface Step8QCFinishedProps {
   batch: ProductionBatchRecord;
@@ -181,11 +182,7 @@ export function Step8QCFinished({
 
             <div className="pt-3 border-t border-border">
               <label className="text-muted-foreground block mb-1">Petugas QC Release:</label>
-              <Input
-                value={qcOfficer}
-                onChange={(e) => setQcOfficer(e.target.value)}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={qcOfficer || ""} onChange={(v) => setQcOfficer(v)} />
             </div>
 
             <div className="pt-2 border-t border-border flex justify-between items-center">

@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/shared/page-header";
 
 const GROUPS: { title: string; items: { title: string; desc: string; href: string }[] }[] = [
   { title: "Penjualan", items: [
-    { title: "Daftar Sales Order", desc: "Daftar SO per bulan + filter status, CSV & PDF.", href: "/reports/sales-orders" },
+    { title: "Laporan Pesanan Penjualan (SO)", desc: "Daftar SO per bulan + filter status, CSV & PDF.", href: "/reports/sales-orders" },
     { title: "Laporan Penjualan", desc: "Omzet per bulan/hari, per produk, per customer, margin.", href: "/reports/sales" },
     { title: "Nota / Invoice (cetak PDF)", desc: "Tombol PDF di setiap baris invoice.", href: "/sales/invoices" },
   ] },

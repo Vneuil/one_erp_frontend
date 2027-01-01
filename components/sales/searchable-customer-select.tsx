@@ -5,6 +5,7 @@ import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { customersApi, CustomerItem } from "@/lib/api/customers";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { cn } from "@/lib/utils";
+import { pickFirstOnEnter } from "@/lib/picker-keys";
 
 interface Props {
   /** ID pelanggan terpilih ("" bila belum ada). */
@@ -98,6 +99,7 @@ export function SearchableCustomerSelect({ value, onChange, customers: providedC
             <input
               autoFocus
               value={query}
+              onKeyDown={pickFirstOnEnter}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari nama atau kode pelanggan..."
               className="w-full bg-transparent text-xs focus:outline-none"

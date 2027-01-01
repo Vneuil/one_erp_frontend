@@ -53,6 +53,7 @@ import {
 } from "@/lib/api/raw-material-stock";
 import { exportSBBToExcel } from "@/lib/utils/export-sbb-excel";
 import { printSBBForm, printPalletTag } from "@/lib/utils/print-sbb-document";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 const selectCls =
   "w-full h-9 px-3 rounded-lg border border-border bg-white text-xs text-foreground focus:ring-1 focus:ring-primary";
@@ -1795,23 +1796,11 @@ function RawMaterialStockContent() {
                 )}
                 <label className="space-y-1 text-xs font-semibold">
                   Diserahkan Oleh (QC / Inbound)
-                  <Input
-                    disabled={isEditingPosted}
-                    value={formData.handedOverBy || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, handedOverBy: e.target.value }))}
-                    placeholder="Nama petugas QC"
-                    className="h-9 text-xs"
-                  />
+                  <EmployeeSelect value={formData.handedOverBy || ""} disabled={isEditingPosted} onChange={(v) => setFormData((p) => ({ ...p, handedOverBy: v }))} />
                 </label>
                 <label className="space-y-1 text-xs font-semibold">
                   Diterima Oleh (Admin Gudang)
-                  <Input
-                    disabled={isEditingPosted}
-                    value={formData.receivedBy || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, receivedBy: e.target.value }))}
-                    placeholder="Nama admin gudang"
-                    className="h-9 text-xs"
-                  />
+                  <EmployeeSelect value={formData.receivedBy || ""} disabled={isEditingPosted} onChange={(v) => setFormData((p) => ({ ...p, receivedBy: v }))} />
                 </label>
               </div>
               <label className="space-y-1 text-xs font-semibold block">

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ProductSelect, BatchSelect, ListSelect, MESH_SIZES, SupplierSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { ProductSelect, BatchSelect, ListSelect, MESH_SIZES, SupplierSelect, EmployeeSelect, LocationSelect, MachineSelect, ProductCodeSelect } from "@/components/qc/master-pickers";
 import {
   AlertTriangle,
   RotateCcw,
@@ -1668,12 +1668,7 @@ export default function BrontolAndReturnPage() {
 
             <div>
               <label className="text-xs font-medium text-gray-700">Mesin / Line</label>
-              <Input
-                value={formData.machineNo || ""}
-                onChange={(e) => setFormData({ ...formData, machineNo: e.target.value })}
-                placeholder="Contoh: Mesin Ayak 13"
-                className="mt-1"
-              />
+              <MachineSelect byName value={formData.machineNo || ""} onChange={(v) => setFormData({ ...formData, machineNo: v })} />
             </div>
 
             <div>
@@ -1792,12 +1787,7 @@ export default function BrontolAndReturnPage() {
 
               <div>
                 <label className="text-xs font-medium text-gray-700">Nama Supplier Tujuan *</label>
-                <Input
-                  value={returnFormData.supplierName}
-                  onChange={(e) => setReturnFormData({ ...returnFormData, supplierName: e.target.value })}
-                  placeholder="Contoh: CV. Pemasok Mandiri"
-                  className="mt-1"
-                />
+                <SupplierSelect value={returnFormData.supplierName || ""} onChange={(v) => setReturnFormData({ ...returnFormData, supplierName: v })} />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -2182,11 +2172,7 @@ export default function BrontolAndReturnPage() {
             </div>
             <div>
               <label className="font-semibold">Nomor Mesin Brontol *</label>
-              <Input
-                value={mbbForm.machineNo}
-                onChange={(e) => setMbbForm({ ...mbbForm, machineNo: e.target.value })}
-                className="mt-1"
-              />
+              <MachineSelect byName value={mbbForm.machineNo || ""} onChange={(v) => setMbbForm({ ...mbbForm, machineNo: v })} />
             </div>
             <div className="col-span-2">
               <label className="font-semibold">Keterangan Lokasi Baut</label>
@@ -2199,26 +2185,16 @@ export default function BrontolAndReturnPage() {
             </div>
             <div>
               <label className="font-semibold">Penanggung Jawab (PIC)</label>
-              <Input
-                value={mbbForm.picResponsible}
-                onChange={(e) =>
-                  setMbbForm({
+              <EmployeeSelect value={mbbForm.picResponsible || ""} onChange={(v) => setMbbForm({
                     ...mbbForm,
-                    picResponsible: e.target.value,
-                    initialPicName: e.target.value,
-                    finalPicName: e.target.value,
-                  })
-                }
-                className="mt-1"
-              />
+                    picResponsible: v,
+                    initialPicName: v,
+                    finalPicName: v,
+                  })} />
             </div>
             <div>
               <label className="font-semibold">Verifikasi QA</label>
-              <Input
-                value={mbbForm.qaVerifiedBy}
-                onChange={(e) => setMbbForm({ ...mbbForm, qaVerifiedBy: e.target.value })}
-                className="mt-1"
-              />
+              <EmployeeSelect value={mbbForm.qaVerifiedBy || ""} onChange={(v) => setMbbForm({ ...mbbForm, qaVerifiedBy: v })} />
             </div>
 
             <div className="col-span-2 border-t pt-2 font-semibold text-primary">
@@ -2308,53 +2284,28 @@ export default function BrontolAndReturnPage() {
             </div>
             <div>
               <label className="font-semibold">Lokasi *</label>
-              <Input
-                value={mpbForm.location || ""}
-                onChange={(e) => setMpbForm({ ...mpbForm, location: e.target.value })}
-                placeholder="Ruang ayak matang"
-                className="mt-1"
-              />
+              <LocationSelect value={mpbForm.location || ""} onChange={(v) => setMpbForm({ ...mpbForm, location: v })} />
             </div>
             <div>
               <label className="font-semibold">Nama Produk *</label>
-              <Input
-                value={mpbForm.productName || ""}
-                onChange={(e) => setMpbForm({ ...mpbForm, productName: e.target.value })}
-                placeholder="Nama produk / barang"
-                className="mt-1"
-              />
+              <ProductSelect value={mpbForm.productName || ""} onChange={(v) => setMpbForm({ ...mpbForm, productName: v })} />
             </div>
             <div>
               <label className="font-semibold">Kode Produk</label>
-              <Input
-                value={mpbForm.productCode || ""}
-                onChange={(e) => setMpbForm({ ...mpbForm, productCode: e.target.value })}
-                placeholder="SKU / Kode produk"
-                className="mt-1"
-              />
+              <ProductCodeSelect value={mpbForm.productCode || ""} onChange={(v) => setMpbForm({ ...mpbForm, productCode: v })} />
             </div>
             <div>
               <label className="font-semibold">Penanggung Jawab (PIC)</label>
-              <Input
-                value={mpbForm.picResponsible}
-                onChange={(e) =>
-                  setMpbForm({
+              <EmployeeSelect value={mpbForm.picResponsible || ""} onChange={(v) => setMpbForm({
                     ...mpbForm,
-                    picResponsible: e.target.value,
-                    initialPicName: e.target.value,
-                    finalPicName: e.target.value,
-                  })
-                }
-                className="mt-1"
-              />
+                    picResponsible: v,
+                    initialPicName: v,
+                    finalPicName: v,
+                  })} />
             </div>
             <div>
               <label className="font-semibold">Verifikasi QA</label>
-              <Input
-                value={mpbForm.qaVerifiedBy || ""}
-                onChange={(e) => setMpbForm({ ...mpbForm, qaVerifiedBy: e.target.value })}
-                className="mt-1"
-              />
+              <EmployeeSelect value={mpbForm.qaVerifiedBy || ""} onChange={(v) => setMpbForm({ ...mpbForm, qaVerifiedBy: v })} />
             </div>
 
             <div className="col-span-2 border-t pt-2 font-semibold text-primary">

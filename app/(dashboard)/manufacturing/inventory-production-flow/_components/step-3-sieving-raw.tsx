@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, ArrowLeft, CheckCircle2, Filter, Lock } from "lucide-react";
 import { ProductionBatchRecord } from "../_lib/production-flow-types";
 import { qcApi, QCParameterItem } from "@/lib/api/qc";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 interface Step3SievingRawProps {
   batch: ProductionBatchRecord;
@@ -194,11 +195,7 @@ export function Step3SievingRaw({
             </div>
             <div className="pt-2">
               <label className="text-[11px] text-muted-foreground block mb-1">Operator Penanggung Jawab:</label>
-              <Input
-                value={operatorPic}
-                onChange={(e) => setOperatorPic(e.target.value)}
-                className="text-xs h-8"
-              />
+              <EmployeeSelect value={operatorPic || ""} onChange={(v) => setOperatorPic(v)} />
             </div>
           </CardContent>
         </Card>

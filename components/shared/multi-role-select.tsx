@@ -126,6 +126,7 @@ export function MultiRoleSelect({
               <input
                 type="text"
                 value={search}
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari role..."
                 className="w-full rounded border border-input bg-slate-50 py-1 pl-7 pr-2 text-[11px] focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-primary"

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus, Printer, Trash2, Lock, Edit, FileCheck2, Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { ProductSelect, CustomerSelect, ListSelect, distinctValues } from "@/components/qc/master-pickers";
+import { ProductSelect, CustomerSelect, ListSelect, distinctValues, EmployeeSelect, PositionSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { GlobalModal, GlobalModalFooter, useAlert, useConfirm } from "@/components/shared/global-modal";
@@ -318,8 +318,8 @@ export default function COAPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="space-y-1 font-semibold">Prepared By (Nama)<Input value={form.preparedByName || ""} onChange={(e) => setForm({ ...form, preparedByName: e.target.value })} className="h-9 text-xs" /></label>
-            <label className="space-y-1 font-semibold">Jabatan<Input value={form.preparedByTitle || ""} onChange={(e) => setForm({ ...form, preparedByTitle: e.target.value })} className="h-9 text-xs" /></label>
+            <label className="space-y-1 font-semibold">Prepared By (Nama)<EmployeeSelect everyone value={form.preparedByName || ""} onChange={(v, e) => setForm({ ...form, preparedByName: v, preparedByTitle: e?.role || form.preparedByTitle })} /></label>
+            <label className="space-y-1 font-semibold">Jabatan<PositionSelect value={form.preparedByTitle || ""} onChange={(v) => setForm({ ...form, preparedByTitle: v })} /></label>
             <label className="space-y-1 font-semibold">Catatan<Input value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="h-9 text-xs" /></label>
           </div>
 

@@ -13,6 +13,7 @@ import { useAppStore } from "@/stores/app-store";
 import { hrLettersApi, Letter, LetterData, LetterInput, LetterType } from "@/lib/api/hrletters";
 import { usePrompt } from "@/components/shared/confirm-modal";
 import { useNavigationAccess } from "@/providers/navigation-access";
+import { DepartmentSelect, EmployeeSelect, PositionSelect } from "@/components/qc/master-pickers";
 
 interface TypeConfig {
   label: string;
@@ -255,8 +256,8 @@ export default function HRLettersPage() {
           {type === "mutation" && (
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <label className={f}>Berlaku mulai *<Input type="date" value={form.effectiveDate} onChange={(e) => set({ effectiveDate: e.target.value })} /></label>
-              <label className={f}>Departemen baru<Input value={form.data.toDepartment ?? ""} onChange={(e) => setData({ toDepartment: e.target.value })} placeholder={selected?.department} /></label>
-              <label className={f}>Jabatan baru<Input value={form.data.toRole ?? ""} onChange={(e) => setData({ toRole: e.target.value })} placeholder={selected?.role} /></label>
+              <label className={f}>Departemen baru<DepartmentSelect value={form.data.toDepartment ?? ""} onChange={(v) => setData({ toDepartment: v })} /></label>
+              <label className={f}>Jabatan baru<PositionSelect value={form.data.toRole ?? ""} onChange={(v) => setData({ toRole: v })} /></label>
               <label className={f}>Atasan langsung baru
                 <SearchSelect value={form.data.toManagerId ?? ""} onChange={(e) => { const m = employees.options.find((o) => o.id === e.target.value); if (m) employees.remember(m); setData({ toManagerId: e.target.value || undefined }); }} className={selectCls}>
                   <option value="">Tidak berubah</option>
@@ -346,8 +347,8 @@ export default function HRLettersPage() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className={f}>Penandatangan *<Input value={form.signerName} onChange={(e) => set({ signerName: e.target.value })} /></label>
-            <label className={f}>Jabatan penandatangan<Input value={form.signerTitle} onChange={(e) => set({ signerTitle: e.target.value })} /></label>
+            <label className={f}>Penandatangan *<EmployeeSelect everyone value={form.signerName || ""} onChange={(v, e) => set({ signerName: v, ...(e?.role ? { signerTitle: e.role } : {}) })} /></label>
+            <label className={f}>Jabatan penandatangan<PositionSelect value={form.signerTitle || ""} onChange={(v) => set({ signerTitle: v })} /></label>
             <label className={f}>Perihal (kosong = otomatis)<Input value={form.subject} onChange={(e) => set({ subject: e.target.value })} /></label>
           </div>
 

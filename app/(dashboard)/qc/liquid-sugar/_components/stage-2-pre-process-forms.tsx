@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
-import { EmployeeSelect, ProductSelect, ProductCodeSelect, MeshSelect, MachineSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, ProductSelect, ProductCodeSelect, MeshSelect, MachineSelect, BatchSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import {
   qcApi,
@@ -692,8 +692,8 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mssForm.checkDate} onChange={(e) => setMssForm({ ...mssForm, checkDate: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Kode Barang / Produk</label><Input value={mssForm.batchNo} onChange={(e) => setMssForm({ ...mssForm, batchNo: e.target.value })} className="mt-1" /></div>
-            <div className="col-span-2"><label className="font-semibold">Kemasan *</label><Input value={mssForm.packagingType} onChange={(e) => setMssForm({ ...mssForm, packagingType: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang / Produk</label><BatchSelect value={mssForm.batchNo || ""} onChange={(v) => setMssForm({ ...mssForm, batchNo: v })} /></div>
+            <div className="col-span-2"><label className="font-semibold">Kemasan *</label><ProductSelect categoryFilter={/packag|kemas/i} value={mssForm.packagingType || ""} onChange={(v) => setMssForm({ ...mssForm, packagingType: v })} /></div>
             <div><label className="font-medium">Awal Waktu</label><Input type="time" value={mssForm.initialTime} onChange={(e) => setMssForm({ ...mssForm, initialTime: e.target.value })} className="mt-1" /></div>
             <div><label className="font-medium">Awal Suhu (°C)</label><Input type="number" step="0.1" value={mssForm.initialTemp} onChange={(e) => setMssForm({ ...mssForm, initialTemp: parseFloat(e.target.value) || 0 })} className="mt-1" /></div>
             <div><label className="font-medium">Heating Waktu</label><Input type="time" value={mssForm.heatingTime} onChange={(e) => setMssForm({ ...mssForm, heatingTime: e.target.value })} className="mt-1" /></div>
@@ -733,7 +733,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
       >
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mnpForm.checkDate} onChange={(e) => setMnpForm({ ...mnpForm, checkDate: e.target.value })} className="mt-1" /></div>
-            <div><label className="font-semibold">Kode Barang / Produk</label><Input value={mnpForm.batchNo} onChange={(e) => setMnpForm({ ...mnpForm, batchNo: e.target.value })} className="mt-1" /></div>
+            <div><label className="font-semibold">Kode Barang / Produk</label><BatchSelect value={mnpForm.batchNo || ""} onChange={(v) => setMnpForm({ ...mnpForm, batchNo: v })} /></div>
             <div><label className="font-semibold">Nama Produk *</label><div className="mt-1"><ProductSelect value={mnpForm.productName || ""} onChange={(name, prod) => setMnpForm((f) => ({ ...f, productName: name, productCode: prod?.sku || f.productCode }))} required /></div></div>
             <div><label className="font-semibold">Kode Produk</label><div className="mt-1"><ProductCodeSelect value={mnpForm.productCode || ""} onChange={(v) => setMnpForm((f) => ({ ...f, productCode: v }))} /></div></div>
             <div><label className="font-semibold">Ukuran Mesh *</label><div className="mt-1"><MeshSelect value={mnpForm.meshSize} onChange={(v) => setMnpForm((f) => ({ ...f, meshSize: v }))} required /></div></div>

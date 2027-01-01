@@ -20,6 +20,7 @@ import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { devicesApi, DeviceItem as ApiDeviceItem } from "@/lib/api/devices";
+import { LocationSelect } from "@/components/qc/master-pickers";
 
 interface BusinessTerminal {
   id: string;
@@ -273,7 +274,7 @@ export default function DeviceTerminalsPage() {
 
             <div className="space-y-1">
               <label className="font-bold text-foreground">Lokasi Pemasangan</label>
-              <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Gudang Utama Cikarang" className="h-9 text-xs" />
+              <LocationSelect value={location || ""} onChange={(v) => setLocation(v)} />
             </div>
 
             <div className="space-y-1">

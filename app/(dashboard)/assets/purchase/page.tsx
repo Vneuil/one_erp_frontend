@@ -21,6 +21,7 @@ import {
   RESIDUAL_VALUE_BASES,
   ResidualValueBasis,
 } from "@/lib/api/assets";
+import { LocationSelect } from "@/components/qc/master-pickers";
 
 const selectClass =
   "mt-1 flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary";
@@ -420,12 +421,7 @@ export default function AssetPurchasePage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-foreground">Lokasi</label>
-                  <Input
-                    placeholder="Contoh: Pabrik Utama"
-                    value={buyForm.location}
-                    onChange={(e) => setBuyForm({ ...buyForm, location: e.target.value })}
-                    className="mt-1"
-                  />
+                  <LocationSelect value={buyForm.location || ""} onChange={(v) => setBuyForm({ ...buyForm, location: v })} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">

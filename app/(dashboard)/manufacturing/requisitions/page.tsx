@@ -34,15 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import {
-  DepartmentSelect,
-  EmployeeSelect,
-  ProductSelect,
-  MachineSelect,
-  MeshSelect,
-  SupplierSelect,
-  CustomerSelect,
-} from "@/components/qc/master-pickers";
+import { DepartmentSelect, EmployeeSelect, ProductSelect, MachineSelect, MeshSelect, SupplierSelect, CustomerSelect } from "@/components/qc/master-pickers";
 import { errText, useReport } from "@/components/reports/report-ui";
 import {
   manufacturingApi,
@@ -2050,12 +2042,7 @@ export default function RequisitionsPage() {
                 <label className="font-semibold text-slate-700 block mb-1">
                   Diterima di Produksi Oleh (PIC Produksi)
                 </label>
-                <Input
-                  value={prodEnteredBy}
-                  onChange={(e) => setProdEnteredBy(e.target.value)}
-                  className="h-9 text-xs"
-                  required
-                />
+                <EmployeeSelect value={prodEnteredBy || ""} onChange={(v) => setProdEnteredBy(v)} />
               </div>
 
               <div>
@@ -2250,14 +2237,7 @@ export default function RequisitionsPage() {
                   <label className="text-[11px] font-semibold text-slate-700 block mb-1">
                     Dibuat Oleh (PIC Produksi)
                   </label>
-                  <Input
-                    value={editBpbForm.requestedBy || ""}
-                    onChange={(e) =>
-                      setEditBpbForm({ ...editBpbForm, requestedBy: e.target.value })
-                    }
-                    className="h-9 text-xs"
-                    required
-                  />
+                  <EmployeeSelect value={editBpbForm.requestedBy || ""} onChange={(v) => setEditBpbForm({ ...editBpbForm, requestedBy: v })} />
                 </div>
 
                 <div className="sm:col-span-2">

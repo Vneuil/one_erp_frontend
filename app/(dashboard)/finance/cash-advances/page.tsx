@@ -46,6 +46,7 @@ import {
   exportCashAdvancesDifferenceToExcel,
   exportCashAdvancesOutstandingToExcel,
 } from "@/lib/utils/export-finance-excel";
+import { DepartmentSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 
 const todayStr = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -1091,21 +1092,11 @@ export default function CashAdvancesPage() {
           <div className="space-y-4 py-2">
             <div>
               <label className="text-xs font-medium text-foreground">Nama Karyawan / Pemohon *</label>
-              <Input
-                placeholder="Contoh: Budi Santoso"
-                value={crEmployee}
-                onChange={(e) => setCrEmployee(e.target.value)}
-                className="mt-1"
-              />
+              <EmployeeSelect everyone value={crEmployee || ""} onChange={(v, e) => { setCrEmployee(v); if (e?.department) setCrDept(e.department); }} />
             </div>
             <div>
               <label className="text-xs font-medium text-foreground">Departemen / Divisi</label>
-              <Input
-                placeholder="Contoh: Operasional Lapangan"
-                value={crDept}
-                onChange={(e) => setCrDept(e.target.value)}
-                className="mt-1"
-              />
+              <DepartmentSelect value={crDept || ""} onChange={(v) => setCrDept(v)} />
             </div>
             <div>
               <label className="text-xs font-medium text-foreground">Keperluan Penggunaan Kas *</label>

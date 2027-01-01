@@ -22,6 +22,7 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { financeApi, AccountItem } from "@/lib/api/finance";
 import { currencyApi } from "@/lib/api/currency";
 import { useConfirm, usePrompt } from "@/components/shared/confirm-modal";
+import { DepartmentSelect } from "@/components/qc/master-pickers";
 
 interface BudgetItem {
   id: string;
@@ -307,7 +308,7 @@ export default function BudgetControlPage() {
             )}
             <div className="space-y-1">
               <label className="font-bold text-foreground">Divisi / Departemen *</label>
-              <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="e.g. Warehouse & Logistics" className="h-9 text-xs" required />
+              <DepartmentSelect value={department || ""} onChange={(v) => setDepartment(v)} />
             </div>
 
             <div className="space-y-1">

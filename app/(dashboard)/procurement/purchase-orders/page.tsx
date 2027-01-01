@@ -76,6 +76,8 @@ export default function PurchaseOrdersPage() {
   const productMap = React.useMemo(() => new Map(allProducts.map((p) => [p.id, p])), [allProducts]);
   const products = React.useMemo(() => allProducts.filter(isProductActive), [allProducts]);
   const [approvedPRs, setApprovedPRs] = React.useState<PurchaseRequestItem[]>([]);
+  // Nomor PR untuk cetakan PO, termasuk PR yang sudah dikonversi.
+  const [prNumbers, setPrNumbers] = React.useState<Record<string, string>>({});
   const [supplierId, setSupplierId] = React.useState("");
   // Ukuran standar satuan beli vendor terpilih (per produk), mis. Jerigen vendor A = 20 L.
   const [vendorSizes, setVendorSizes] = React.useState<Record<string, { unit: string; unitFactor: number }>>({});
@@ -238,6 +240,7 @@ export default function PurchaseOrdersPage() {
       .then((all) => {
         const approved = all.filter((pr) => pr.status === "approved");
         setApprovedPRs(approved);
+        setPrNumbers(Object.fromEntries(all.map((pr) => [pr.id, pr.requestNo])));
         if (typeof window !== "undefined") {
           const params = new URLSearchParams(window.location.search);
           const fromPrId = params.get("fromPrId");
@@ -1858,6 +1861,7 @@ export default function PurchaseOrdersPage() {
         open={isPrintOpen}
         onOpenChange={setIsPrintOpen}
         po={printPo}
+        prNo={printPo?.purchaseRequestId ? prNumbers[printPo.purchaseRequestId] : undefined}
         products={products}
         suppliers={suppliers}
       />

@@ -21,6 +21,8 @@ interface PoPrintDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   po: PurchaseOrderItem | null;
+  /** Nomor PR sumber; bila tidak diketahui, baris Ref dikosongkan. */
+  prNo?: string;
   products: ProductItem[];
   suppliers: SupplierItem[];
 }
@@ -84,7 +86,7 @@ function formatTanggalIndonesia(dateStr?: string): string {
   return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: PoPrintDialogProps) {
+export function PoPrintDialog({ open, onOpenChange, po, prNo, products, suppliers }: PoPrintDialogProps) {
   const { company, logoUrl } = useCompanyPrintAssets();
   const [showSignature, setShowSignature] = React.useState(true);
   const { signers } = useDocumentSignatures({
@@ -137,7 +139,7 @@ export function PoPrintDialog({ open, onOpenChange, po, products, suppliers }: P
           <p className="flex items-center gap-2">
             <span className="font-semibold text-black">Ref # :</span>
             <span className="text-black font-mono">
-              {po.salesOrderNo ? `SO: ${po.salesOrderNo}` : (po.purchaseRequestId ? `PR: ${po.purchaseRequestId.slice(0, 8)}` : "")}
+              {po.salesOrderNo ? `SO: ${po.salesOrderNo}` : (prNo ? `PR: ${prNo}` : "")}
             </span>
           </p>
           {po.supplierRefNo && (

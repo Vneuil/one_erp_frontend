@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { bankingApi, BankAccountOptionItem } from "@/lib/api/banking";
 import { formatCurrency, cn } from "@/lib/utils";
+import { pickFirstOnEnter } from "@/lib/picker-keys";
 
 interface CashBankAccountSelectProps {
   value: string;
@@ -269,6 +270,7 @@ export function CashBankAccountSelect({
             <input
               autoFocus
               value={query}
+              onKeyDown={pickFirstOnEnter}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari rekening, nomor, atau kode..."
               className="w-full bg-transparent text-xs focus:outline-none"

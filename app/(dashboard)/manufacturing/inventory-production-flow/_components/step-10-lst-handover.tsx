@@ -28,6 +28,7 @@ import { manufacturingApi, CreateLSTInput, HandoverReportItem } from "@/lib/api/
 import { exportLSTExcel } from "@/lib/utils/export-wip-excel";
 import { getDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 import { CustomerItem } from "@/lib/api/customers";
+import { EmployeeSelect } from "@/components/qc/master-pickers";
 
 interface Step10LSTHandoverProps {
   batch: ProductionBatchRecord;
@@ -391,21 +392,11 @@ export function Step10LSTHandover({
             </div>
             <div>
               <label className="text-muted-foreground font-medium">PIC Produksi:</label>
-              <Input
-                value={handedOverBy}
-                onChange={(e) => setHandedOverBy(e.target.value)}
-                className="text-xs mt-1"
-                disabled={isFinal}
-              />
+              <EmployeeSelect value={handedOverBy || ""} disabled={isFinal} onChange={(v) => setHandedOverBy(v)} />
             </div>
             <div>
               <label className="text-muted-foreground font-medium">PIC Gudang FG:</label>
-              <Input
-                value={receivedBy}
-                onChange={(e) => setReceivedBy(e.target.value)}
-                className="text-xs mt-1"
-                disabled={isFinal}
-              />
+              <EmployeeSelect value={receivedBy || ""} disabled={isFinal} onChange={(v) => setReceivedBy(v)} />
             </div>
           </div>
 
