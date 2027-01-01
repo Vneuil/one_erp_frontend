@@ -34,7 +34,7 @@ const routeModules: Record<string, string[]> = {
   "/qc/parameters": ["qa"], "/qc/coa": ["qa"], "/qc/lot-trace": ["qa"], "/qc/reports": ["qa"],
 };
 const routeAnyModules: Record<string, string[]> = {
-  "/master-data/pricing-terms": ["payment-terms", "delivery-terms", "customer-types", "tax-rates"],
+  "/master-data/pricing-terms": ["payment-terms", "delivery-terms", "tax-rates"],
 };
 const moduleParentFallback: Record<string, string> = {
   bom: "manufacturing",

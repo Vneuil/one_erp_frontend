@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
-import { customerTypeImport, deliveryTermImport, paymentTermImport, taxRateImport } from "@/lib/import/master-imports";
-import { Plus, Trash2, Pencil, Wallet, Users, Percent, Truck } from "lucide-react";
+import { deliveryTermImport, paymentTermImport, taxRateImport } from "@/lib/import/master-imports";
+import { Plus, Trash2, Pencil, Wallet, Percent, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +14,6 @@ import { usePermission } from "@/lib/hooks/use-permission";
 import {
   pricingApi,
   PaymentTermItem,
-  CustomerTypeItem,
   TaxRateItem,
   DeliveryTermItem,
 } from "@/lib/api/pricing";
@@ -24,11 +23,9 @@ export default function PricingTermsPage() {
   const alert = useAlert();
   const ptPerm = usePermission("payment-terms");
   const dtPerm = usePermission("delivery-terms");
-  const ctPerm = usePermission("customer-types");
   const trPerm = usePermission("tax-rates");
-  const hasAnyView = ptPerm.canView || dtPerm.canView || ctPerm.canView || trPerm.canView;
+  const hasAnyView = ptPerm.canView || dtPerm.canView || trPerm.canView;
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
-  const [customerTypes, setCustomerTypes] = React.useState<CustomerTypeItem[]>([]);
   const [taxRates, setTaxRates] = React.useState<TaxRateItem[]>([]);
   const [deliveryTerms, setDeliveryTerms] = React.useState<DeliveryTermItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -36,7 +33,6 @@ export default function PricingTermsPage() {
 
   const [ptName, setPtName] = React.useState("");
   const [ptDays, setPtDays] = React.useState(30);
-  const [ctName, setCtName] = React.useState("");
   const [trName, setTrName] = React.useState("");
   const [trRate, setTrRate] = React.useState(11);
   const [trIsDefault, setTrIsDefault] = React.useState(false);
@@ -49,10 +45,6 @@ export default function PricingTermsPage() {
   const [editPtError, setEditPtError] = React.useState<string | null>(null);
   const [isEditPtSubmitting, setIsEditPtSubmitting] = React.useState(false);
 
-  const [editingCustomerType, setEditingCustomerType] = React.useState<CustomerTypeItem | null>(null);
-  const [editCtName, setEditCtName] = React.useState("");
-  const [editCtError, setEditCtError] = React.useState<string | null>(null);
-  const [isEditCtSubmitting, setIsEditCtSubmitting] = React.useState(false);
 
   const [editingTaxRate, setEditingTaxRate] = React.useState<TaxRateItem | null>(null);
   const [editTrName, setEditTrName] = React.useState("");
@@ -71,9 +63,8 @@ export default function PricingTermsPage() {
     const showLoading = options?.showLoading ?? true;
     if (showLoading) {
       setLoadError(null);
-      if (!ptPerm.canView && !ctPerm.canView && !trPerm.canView && !dtPerm.canView) {
+      if (!ptPerm.canView && !trPerm.canView && !dtPerm.canView) {
         setPaymentTerms([]);
-        setCustomerTypes([]);
         setTaxRates([]);
         setDeliveryTerms([]);
         setIsLoading(false);
@@ -96,20 +87,6 @@ export default function PricingTermsPage() {
       );
     } else if (showLoading) {
       setPaymentTerms([]);
-    }
-
-    if (ctPerm.canView) {
-      tasks.push(
-        pricingApi
-          .listCustomerTypes()
-          .then((res) => setCustomerTypes(res.data || []))
-          .catch((err) => {
-            console.error("Failed to load customer types", err);
-            failedLabels.push("jenis pelanggan");
-          })
-      );
-    } else if (showLoading) {
-      setCustomerTypes([]);
     }
 
     if (trPerm.canView) {
@@ -148,7 +125,7 @@ export default function PricingTermsPage() {
       }
       setIsLoading(false);
     });
-  }, [ptPerm.canView, ctPerm.canView, trPerm.canView, dtPerm.canView]);
+  }, [ptPerm.canView, trPerm.canView, dtPerm.canView]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -223,59 +200,6 @@ export default function PricingTermsPage() {
       setEditPtError(err instanceof Error ? err.message : "Gagal memperbarui termin pembayaran.");
     } finally {
       setIsEditPtSubmitting(false);
-    }
-  };
-
-  const handleAddCustomerType = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ctName.trim()) return;
-    try {
-      await pricingApi.createCustomerType(ctName.trim());
-      setCtName("");
-      loadData();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal menambah jenis pelanggan.");
-    }
-  };
-
-  const handleDeleteCustomerType = async (id: string) => {
-    const ok = await confirm({
-      title: "Hapus Jenis Pelanggan",
-      message: "Yakin ingin menghapus jenis pelanggan ini?",
-      variant: "destructive",
-      confirmText: "Hapus",
-    });
-    if (!ok) return;
-    try {
-      await pricingApi.deleteCustomerType(id);
-      setCustomerTypes((prev) => prev.filter((c) => c.id !== id));
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal menghapus jenis pelanggan.");
-    }
-  };
-
-  const openEditCustomerType = (c: CustomerTypeItem) => {
-    if (!ctPerm.canEdit) return;
-    setEditingCustomerType(c);
-    setEditCtName(c.name);
-    setEditCtError(null);
-  };
-
-  const handleUpdateCustomerType = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ctPerm.canEdit || !editingCustomerType || !editCtName.trim()) return;
-    setIsEditCtSubmitting(true);
-    setEditCtError(null);
-    try {
-      await pricingApi.updateCustomerType(editingCustomerType.id, editCtName.trim());
-      setCustomerTypes((prev) =>
-        prev.map((c) => (c.id === editingCustomerType.id ? { ...c, name: editCtName.trim() } : c))
-      );
-      setEditingCustomerType(null);
-    } catch (err) {
-      setEditCtError(err instanceof Error ? err.message : "Gagal memperbarui jenis pelanggan.");
-    } finally {
-      setIsEditCtSubmitting(false);
     }
   };
 
@@ -408,9 +332,9 @@ export default function PricingTermsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Master Harga & Ketentuan"
-        description="Termin pembayaran, delivery term (incoterm), jenis pelanggan, dan tarif pajak yang dipakai di seluruh transaksi Penjualan & Pembelian."
+        description="Termin pembayaran, delivery term (incoterm), dan tarif pajak yang dipakai di seluruh transaksi Penjualan & Pembelian."
       >
-        <ExcelImportMenu specs={[...(ptPerm.canCreate ? [paymentTermImport] : []), ...(dtPerm.canCreate ? [deliveryTermImport] : []), ...(ctPerm.canCreate ? [customerTypeImport] : []), ...(trPerm.canCreate ? [taxRateImport] : [])]} onImported={() => loadData({ showLoading: false })} />
+        <ExcelImportMenu specs={[...(ptPerm.canCreate ? [paymentTermImport] : []), ...(dtPerm.canCreate ? [deliveryTermImport] : []), ...(trPerm.canCreate ? [taxRateImport] : [])]} onImported={() => loadData({ showLoading: false })} />
       </PageHeader>
 
       {loadError && (
@@ -549,45 +473,6 @@ export default function PricingTermsPage() {
           </Card>
           )}
 
-          {ctPerm.canView && (
-          <Card className="border-border shadow-2xs">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                <Users className="h-3.5 w-3.5 text-brand-primary" />
-                <span>Jenis Pelanggan</span>
-              </div>
-              {ctPerm.canCreate && (
-                <form onSubmit={handleAddCustomerType} className="flex items-center gap-2">
-                  <Input value={ctName} onChange={(e) => setCtName(e.target.value)} placeholder="Mis. Enterprise B2B" className="h-8 text-xs" />
-                  <Button type="submit" size="sm" variant="gradient" className="h-8 gap-1 text-xs font-bold shrink-0">
-                    <Plus className="h-3.5 w-3.5" /> Tambah
-                  </Button>
-                </form>
-              )}
-              <div className="space-y-1.5 max-h-72 overflow-y-auto">
-                {customerTypes.length === 0 && <p className="text-xs text-muted-foreground py-4 text-center">Belum ada jenis pelanggan.</p>}
-                {customerTypes.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between px-3 py-2 rounded-lg border border-border/70 bg-slate-50/40 text-xs">
-                    <span className="font-semibold text-foreground">{c.name}</span>
-                    <div className="flex items-center gap-2">
-                      {ctPerm.canEdit && (
-                        <button onClick={() => openEditCustomerType(c)} className="text-muted-foreground hover:text-brand-primary cursor-pointer" title="Edit">
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {ctPerm.canDelete && (
-                        <button onClick={() => handleDeleteCustomerType(c.id)} className="text-muted-foreground hover:text-rose-600 cursor-pointer" title="Hapus">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-          )}
-
           {trPerm.canView && (
           <Card className="border-border shadow-2xs">
             <CardContent className="p-4 space-y-3">
@@ -667,29 +552,6 @@ export default function PricingTermsPage() {
               </Button>
               <Button type="submit" variant="gradient" size="sm" disabled={isEditPtSubmitting}>
                 {isEditPtSubmitting ? "Menyimpan..." : "Simpan"}
-              </Button>
-            </GlobalModalFooter>
-          </form>
-        </GlobalModal>
-
-      <GlobalModal
-        open={Boolean(editingCustomerType)}
-        onOpenChange={(open) => !open && setEditingCustomerType(null)}
-        size="sm"
-        title="Edit Jenis Pelanggan"
-      >
-          <form onSubmit={handleUpdateCustomerType} className="space-y-4 text-xs">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Nama *</label>
-              <Input value={editCtName} onChange={(e) => setEditCtName(e.target.value)} required />
-            </div>
-            {editCtError && <p className="text-rose-600 font-semibold">{editCtError}</p>}
-            <GlobalModalFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingCustomerType(null)}>
-                Batal
-              </Button>
-              <Button type="submit" variant="gradient" size="sm" disabled={isEditCtSubmitting}>
-                {isEditCtSubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
             </GlobalModalFooter>
           </form>

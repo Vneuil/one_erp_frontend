@@ -315,12 +315,11 @@ export const customerImport: ImportSpec = {
   fileName: "master-pelanggan",
   hint: "Kode pelanggan dibuat otomatis. Alamat kirim tambahan diisi lewat tombol Edit.",
   load: async () => {
-    const [customers, countries, cities, currencies, types, terms] = await Promise.all([
+    const [customers, countries, cities, currencies, terms] = await Promise.all([
       fetchAllPages((p) => customersApi.list(p)),
       customersApi.listCountries().then((r) => r.data || []),
       customersApi.listCities().then((r) => r.data || []),
       currencyApi.list().then((r) => r.data || []),
-      pricingApi.listCustomerTypes().then((r) => r.data || []),
       pricingApi.listPaymentTerms().then((r) => r.data || []),
     ]);
     const b2bNote = "Wajib untuk tipe B2B dan B2B&B2C.";
@@ -334,7 +333,6 @@ export const customerImport: ImportSpec = {
         col("contactMobile", "HP", { note: phoneNote }),
         col("contactWhatsapp", "WhatsApp", { note: phoneNote }),
         col("email", "Email"),
-        col("customerTypeId", "Jenis Pelanggan", { choices: types.map((t) => ({ label: t.name, value: t.id })) }),
         col("paymentTermId", "Termin Pembayaran", { choices: terms.map((t) => ({ label: t.name, value: t.id })) }),
         col("saleType", "Jenis Penjualan", { choices: [{ label: "Lokal", value: "local" }, { label: "Ekspor", value: "export" }], note: "Kosong = Lokal." }),
         col("currencyId", "Mata Uang", { choices: currencies.map((c) => ({ label: c.code, value: c.id })) }),
@@ -359,12 +357,9 @@ export const customerImport: ImportSpec = {
         const countryId = str(r, "countryId");
         const currencyId = str(r, "currencyId");
         const city = cities.find((c) => c.name.toLowerCase() === str(r, "city").toLowerCase() && (!countryId || c.countryId === countryId));
-        const type = types.find((t) => t.id === str(r, "customerTypeId"));
         const term = terms.find((t) => t.id === str(r, "paymentTermId"));
         await customersApi.create({
           customerType: str(r, "customerType") as CustomerType,
-          customerTypeId: type?.id,
-          customerTypeName: type?.name,
           paymentTermId: term?.id,
           paymentTermName: term?.name,
           name: str(r, "name"),
@@ -619,23 +614,6 @@ export const deliveryTermImport: ImportSpec = {
       keyOf: (r) => str(r, "name"),
       create: async (r) => {
         await pricingApi.createDeliveryTerm(str(r, "name"), str(r, "description"));
-      },
-    };
-  },
-};
-
-export const customerTypeImport: ImportSpec = {
-  id: "customer-types",
-  label: "Jenis Pelanggan",
-  fileName: "master-jenis-pelanggan",
-  load: async () => {
-    const list = (await pricingApi.listCustomerTypes()).data || [];
-    return {
-      columns: [req("name", "Nama Jenis Pelanggan", { width: 34 })],
-      existing: list.map((t) => t.name),
-      keyOf: (r) => str(r, "name"),
-      create: async (r) => {
-        await pricingApi.createCustomerType(str(r, "name"));
       },
     };
   },

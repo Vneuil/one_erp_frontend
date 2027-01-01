@@ -42,7 +42,7 @@ Satuan diketik bebas, atau berat dibaca dari nama produk tanpa "kg". Cek dropdow
 Isian hilang saat pindah menu; Esc menutup popup padahal hanya ingin menutup daftar. Komponen bersama: `components/ui/dialog.tsx`, `components/layout/workspace-tabs.tsx`.
 
 ## P14 Istilah tidak konsisten
-Dua menu/kolom bernama beda untuk hal yang sama. Cari label lama di `config/` dan seluruh halaman.
+Dua menu/kolom bernama beda untuk hal yang sama. Cari label lama di `config/` dan seluruh halaman. Termasuk kebalikannya: dua isian berbeda yang artinya terasa sama bagi client ("Tipe Pelanggan" vs "Jenis Pelanggan"). Tanyakan mana yang dipakai, buang yang lain dari form, daftar, ekspor, import, master, dan izin; data lama jangan dihapus.
 
 ## Cara berpikir untuk pola baru
 Tanyakan: (1) dokumen saudara mana yang punya form/kolom sama? (Penjualan ↔ Pembelian, PI ↔ SC ↔ CI, list ↔ detail ↔ print); (2) apakah penyebabnya di satu baris kode yang disalin ke banyak file?; (3) apakah muncul juga untuk role non-admin atau data lama?

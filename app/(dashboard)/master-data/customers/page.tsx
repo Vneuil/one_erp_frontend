@@ -12,7 +12,7 @@ import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { customersApi, CustomerItem, CustomerAddress, CustomerType, CUSTOMER_TYPE_OPTIONS, CountryItem, CityItem, NIL_UUID } from "@/lib/api/customers";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
-import { pricingApi, PaymentTermItem, CustomerTypeItem } from "@/lib/api/pricing";
+import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,8 +38,6 @@ const CUSTOMER_TYPE_LABEL: Record<CustomerType, string> = { B2B: "Perusahaan (B2
 interface FormState {
   code: string;
   customerType: CustomerType;
-  customerTypeId: string;
-  customerTypeName: string;
   paymentTermId: string;
   paymentTermName: string;
   name: string;
@@ -71,8 +69,6 @@ const blankAddress = (countryId: string, countryName: string): CustomerAddress =
 const emptyForm = (): FormState => ({
   code: "",
   customerType: "B2B",
-  customerTypeId: "",
-  customerTypeName: "",
   paymentTermId: "",
   paymentTermName: "",
   name: "",
@@ -101,8 +97,6 @@ const emptyForm = (): FormState => ({
 const fromItem = (c: CustomerItem): FormState => ({
   code: c.code,
   customerType: c.customerType || extractCustomerTypeFromCode(c.code) || "B2B",
-  customerTypeId: c.customerTypeId || "",
-  customerTypeName: c.customerTypeName || "",
   paymentTermId: c.paymentTermId || "",
   paymentTermName: c.paymentTermName || "",
   name: c.name,
@@ -172,7 +166,6 @@ export default function CustomersPage() {
   // Filter tahun pendaftaran untuk melacak buyer baru per tahun.
   const [createdYear, setCreatedYear] = React.useState("");
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
-  const [customerTypes, setCustomerTypes] = React.useState<CustomerTypeItem[]>([]);
   const [countries, setCountries] = React.useState<CountryItem[]>([]);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [countryDialogOpen, setCountryDialogOpen] = React.useState(false);
@@ -208,7 +201,6 @@ export default function CustomersPage() {
     customersApi.listCities().then((res) => setCities(res.data || [])).catch(() => {});
     customersApi.listCountries().then((res) => setCountries(res.data || [])).catch(() => {});
     currencyApi.list().then((res) => setCurrencies(res.data || [])).catch(() => {});
-    pricingApi.listCustomerTypes().then((res) => setCustomerTypes(res.data || [])).catch(() => {});
   }, [fetchCustomers]);
 
   const openCreate = () => {
@@ -263,8 +255,6 @@ export default function CustomersPage() {
     setSaving(true);
     const payload = {
       customerType: form.customerType,
-      customerTypeId: form.customerTypeId || undefined,
-      customerTypeName: form.customerTypeName || undefined,
       paymentTermId: form.paymentTermId || undefined,
       paymentTermName: form.paymentTermName || undefined,
       name: form.name,
@@ -352,8 +342,8 @@ export default function CustomersPage() {
   const handleExport = () => {
     downloadCsv(
       "pelanggan.csv",
-      ["Kode", "Kategori", "Jenis Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Mata Uang", "Status", "Tanggal Dibuat"],
-      visibleCustomers.map((c) => [c.code, c.customerType, c.customerTypeName ?? "", c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.currencyCode ?? "", c.status, c.createdAt ? formatDate(c.createdAt) : ""])
+      ["Kode", "Tipe Pelanggan", "Termin Pembayaran (TOP)", "Nama", "NPWP", "NIK", "Contact Person", "Email", "Telepon", "HP", "WhatsApp", "Kota", "Negara", "Mata Uang", "Status", "Tanggal Dibuat"],
+      visibleCustomers.map((c) => [c.code, c.customerType, c.paymentTermName ?? "", c.name, c.npwp ?? "", c.nik ?? "", c.contactPerson ?? "", c.email, c.contactPhone ?? c.phone, c.contactMobile ?? "", c.contactWhatsapp ?? "", c.city ?? "", c.countryName ?? "", c.currencyCode ?? "", c.status, c.createdAt ? formatDate(c.createdAt) : ""])
     );
   };
 
@@ -372,11 +362,6 @@ export default function CustomersPage() {
         <div>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="font-semibold text-xs text-foreground">{c.name}</span>
-            {c.customerTypeName && (
-              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-blue-50 text-blue-700 border border-blue-200">
-                {c.customerTypeName}
-              </span>
-            )}
           </div>
           <span className="text-[11px] text-muted-foreground">
             {CUSTOMER_TYPE_LABEL[c.customerType] ?? c.customerType}
@@ -585,48 +570,26 @@ export default function CustomersPage() {
                 />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Jenis Pelanggan" hint="Master Jenis Pelanggan">
-                <SearchSelect
-                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
-                  value={form.customerTypeId}
-                  onChange={(e) => {
-                    const ct = customerTypes.find((x) => x.id === e.target.value);
-                    set({
-                      customerTypeId: e.target.value,
-                      customerTypeName: ct ? ct.name : "",
-                    });
-                  }}
-                >
-                  <option value="">-- Pilih Jenis Pelanggan --</option>
-                  {customerTypes.map((ct) => (
-                    <option key={ct.id} value={ct.id}>
-                      {ct.name}
-                    </option>
-                  ))}
-                </SearchSelect>
-              </Field>
-              <Field label="Default Termin Pembayaran (TOP)" hint="Master TOP">
-                <SearchSelect
-                  className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
-                  value={form.paymentTermId}
-                  onChange={(e) => {
-                    const pt = paymentTerms.find((x) => x.id === e.target.value);
-                    set({
-                      paymentTermId: e.target.value,
-                      paymentTermName: pt ? pt.name : "",
-                    });
-                  }}
-                >
-                  <option value="">-- Pilih TOP --</option>
-                  {paymentTerms.map((pt) => (
-                    <option key={pt.id} value={pt.id}>
-                      {pt.name} ({pt.days} hari)
-                    </option>
-                  ))}
-                </SearchSelect>
-              </Field>
-            </div>
+            <Field label="Default Termin Pembayaran (TOP)" hint="Master TOP">
+              <SearchSelect
+                className="flex h-10 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary shadow-xs"
+                value={form.paymentTermId}
+                onChange={(e) => {
+                  const pt = paymentTerms.find((x) => x.id === e.target.value);
+                  set({
+                    paymentTermId: e.target.value,
+                    paymentTermName: pt ? pt.name : "",
+                  });
+                }}
+              >
+                <option value="">-- Pilih TOP --</option>
+                {paymentTerms.map((pt) => (
+                  <option key={pt.id} value={pt.id}>
+                    {pt.name} ({pt.days} hari)
+                  </option>
+                ))}
+              </SearchSelect>
+            </Field>
             <Field label={isB2B ? "Nama Perusahaan *" : "Nama Lengkap *"}>
               <Input value={form.name} onChange={(e) => set({ name: e.target.value })} required />
             </Field>

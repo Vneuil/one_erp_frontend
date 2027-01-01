@@ -45,7 +45,6 @@ const CATEGORIES: Record<string, { label: string; modules: string[] }> = {
       "shipping-methods",
       "payment-terms",
       "delivery-terms",
-      "customer-types",
       "tax-rates",
       "warehouse",
     ],
@@ -92,7 +91,6 @@ const MODULE_LABELS: Record<string, string> = {
   "packing-lists": "Packing List (PL)",
   "payment-terms": "Master Term of Payment (TOP)",
   "delivery-terms": "Master Delivery Term (Incoterm)",
-  "customer-types": "Master Jenis Pelanggan",
   "tax-rates": "Master Tarif Pajak",
   payroll: "Payroll & Gaji",
   backup: "Backup & Restore (R2)",
@@ -140,7 +138,8 @@ function PermissionsMatrixContent() {
       .then(([rolesRes, modulesRes]) => {
         const rolesList = rolesRes.data || [];
         setRoles(rolesList);
-        setModules(modulesRes.data || []);
+        // "Jenis Pelanggan" sudah dihapus dari aplikasi, jadi izinnya tidak ditampilkan.
+        setModules((modulesRes.data || []).filter((m) => m !== "customer-types"));
         const initial =
           preselectedRoleId && rolesList.some((r) => r.id === preselectedRoleId)
             ? preselectedRoleId

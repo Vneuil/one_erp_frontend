@@ -6,11 +6,6 @@ export interface PaymentTermItem {
   days: number;
 }
 
-export interface CustomerTypeItem {
-  id: string;
-  name: string;
-}
-
 export interface TaxRateItem {
   id: string;
   name: string;
@@ -40,14 +35,6 @@ export const pricingApi = {
     apiClient<PaymentTermItem>(`/payment-terms/${id}`, { method: "PUT", body: JSON.stringify({ name, days }) }),
   deletePaymentTerm: async (id: string): Promise<ApiResponse<null>> =>
     apiClient<null>(`/payment-terms/${id}`, { method: "DELETE" }),
-
-  listCustomerTypes: async (): Promise<ApiResponse<CustomerTypeItem[]>> => apiClient<CustomerTypeItem[]>("/customer-types"),
-  createCustomerType: async (name: string): Promise<ApiResponse<CustomerTypeItem>> =>
-    apiClient<CustomerTypeItem>("/customer-types", { method: "POST", body: JSON.stringify({ name }) }),
-  updateCustomerType: async (id: string, name: string): Promise<ApiResponse<CustomerTypeItem>> =>
-    apiClient<CustomerTypeItem>(`/customer-types/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
-  deleteCustomerType: async (id: string): Promise<ApiResponse<null>> =>
-    apiClient<null>(`/customer-types/${id}`, { method: "DELETE" }),
 
   listTaxRates: async (): Promise<ApiResponse<TaxRateItem[]>> => apiClient<TaxRateItem[]>("/tax-rates"),
   createTaxRate: async (name: string, rate: number, isDefault: boolean): Promise<ApiResponse<TaxRateItem>> =>
