@@ -160,6 +160,7 @@ export const MENU_ICONS: Record<string, LucideIcon> = {
   "/procurement/purchase-orders": ShoppingBag,
   "/procurement/receipts": PackageCheck,
   "/procurement/invoice-receipts": ReceiptText,
+  "/procurement/purchase-invoices": FileSpreadsheet,
   "/procurement/purchase-returns": Undo2,
   "/procurement/down-payments": HandCoins,
   "/reports/purchases": ChartColumn,
