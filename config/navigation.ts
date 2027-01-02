@@ -109,7 +109,6 @@ export const navigationConfig: NavGroup[] = [
           { title: "Penerimaan Barang", href: "/procurement/receipts" },
           { title: "Tanda Terima Nota", href: "/procurement/invoice-receipts" },
           { title: "Faktur Pembelian", href: "/procurement/purchase-invoices" },
-          { title: "Faktur Pembelian (PI)", href: "/procurement/purchase-invoices" },
           { title: "Retur Pembelian", href: "/procurement/purchase-returns" },
           { title: "Uang Muka Pembelian (DP)", href: "/procurement/down-payments" },
           { title: "Laporan Pembelian", href: "/reports/purchases" },
