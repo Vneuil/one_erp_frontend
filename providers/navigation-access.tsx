@@ -18,12 +18,14 @@ import {
   canViewPricesModule,
   canEditPricesModule,
   buildMenuPicsIndex,
+  isAdminOrOwnerRole,
   type AccessAccount,
   type MenuPicItem,
 } from "@/lib/navigation-access";
 
 interface AccessContextType {
   navigation: NavGroup[];
+  isAdminOrOwner: boolean;
   canView: (href: string) => boolean;
   canViewModule: (module: string) => boolean;
   canCreate: (module: string) => boolean;
@@ -44,6 +46,7 @@ interface AccessContextType {
 
 const AccessContext = React.createContext<AccessContextType>({
   navigation: [],
+  isAdminOrOwner: false,
   canView: () => false,
   canViewModule: () => false,
   canCreate: () => false,
@@ -165,8 +168,9 @@ export function NavigationAccessProvider({ children }: { children: React.ReactNo
 
   const value = React.useMemo<AccessContextType>(
     () => ({
-      navigation: filterNavigation(navigationConfig, permissions),
-      canView: (href: string) => canViewRoute(href, permissions),
+      navigation: filterNavigation(navigationConfig, permissions, account, roleNames),
+      isAdminOrOwner: isAdminOrOwnerRole(account.role, roleNames),
+      canView: (href: string) => canViewRoute(href, permissions, account, roleNames),
       canViewModule: (module: string) => canViewModule(module, account, permissions),
       canCreate: (module: string) => canCreateModule(module, account, permissions),
       canEdit: (module: string) => canEditModule(module, account, permissions),

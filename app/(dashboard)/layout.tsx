@@ -15,6 +15,7 @@ import { ThemeSync } from "@/components/layout/theme-sync";
 import { ThemePersonalizerModal } from "@/components/layout/theme-personalizer";
 import { AppsLauncherModal } from "@/components/layout/apps-launcher";
 import { WorkspaceTabs } from "@/components/layout/workspace-tabs";
+import { ClientCrudTracker } from "@/components/activity-log/client-crud-tracker";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
 import { QueryProvider } from "@/providers/query-provider";
@@ -65,6 +66,7 @@ export default function DashboardLayout({
       <NavigationAccessProvider>
       <div data-app-shell className="isolate min-h-screen bg-[#fafafc] text-foreground flex">
         <ThemeSync />
+        <ClientCrudTracker />
         <AccountBackground />
         <ThemePersonalizerModal />
         <AppsLauncherModal />

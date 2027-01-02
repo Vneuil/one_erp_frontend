@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { MENU_ICONS } from "@/config/menu-icons";
 import { PageHeader } from "@/components/shared/page-header";
+import { useNavigationAccess } from "@/providers/navigation-access";
 
 const GROUPS: { title: string; items: { title: string; desc: string; href: string }[] }[] = [
   { title: "Penjualan", items: [
@@ -41,8 +42,8 @@ const GROUPS: { title: string; items: { title: string; desc: string; href: strin
     { title: "Laba / Rugi", desc: "Laba rugi periode.", href: "/finance/expense-reports" },
   ] },
   { title: "Audit & Perubahan Data", items: [
-    { title: "Laporan Perubahan Data", desc: "Rekap tambah, ubah, hapus beserta before/after diff, CSV, Excel & PDF.", href: "/reports/data-changes" },
-    { title: "Log Aktivitas & Notifikasi", desc: "Riwayat aktivitas pengguna dan aturan notifikasi perubahan per modul.", href: "/settings/activity-log" },
+    { title: "System Logs & Aktivitas CRUD", desc: "Seluruh aktivitas Create, Read, Update, Delete, Auth & Error server (Admin/Owner).", href: "/settings/system-logs" },
+    { title: "Analitik Perubahan Data", desc: "Rekap tambah, baca, ubah, hapus beserta tren harian, CSV, Excel & PDF.", href: "/settings/system-logs?tab=analytics" },
   ] },
 ];
 
@@ -120,7 +121,12 @@ function ReportItem({ it, mode }: { it: Item; mode: ViewMode }) {
 }
 
 export default function ReportCenterPage() {
+  const { isAdminOrOwner } = useNavigationAccess();
   const [mode, setMode] = React.useState<ViewMode>(readStoredMode);
+  const visibleGroups = React.useMemo(
+    () => (isAdminOrOwner ? GROUPS : GROUPS.filter((g) => g.title !== "Audit & Perubahan Data")),
+    [isAdminOrOwner]
+  );
   const changeMode = (m: ViewMode) => {
     setMode(m);
     try {
@@ -159,7 +165,7 @@ export default function ReportCenterPage() {
           </button>
         ))}
       </div>
-      {GROUPS.map((g) => (
+      {visibleGroups.map((g) => (
         <section key={g.title} data-bg-surface className="space-y-2">
           <h2 className="text-sm font-bold text-foreground">{g.title}</h2>
           <div className={containerClass[mode]}>

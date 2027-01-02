@@ -96,8 +96,32 @@ export function routePriceModule(pathname: string): string | null {
   return PRICE_MODULES.has(module) ? module : null;
 }
 
-export function canViewRoute(href: string, permissions: PermissionItem[] | null): boolean {
+const ADMIN_OR_OWNER_ROLES = new Set(["admin", "owner", "superadmin", "super_admin"]);
+
+export const ADMIN_OWNER_ONLY_ROUTES = new Set([
+  "/settings/system-logs",
+  "/settings/activity-log",
+  "/reports/data-changes",
+]);
+
+export function isAdminOrOwnerRole(role?: string | null, roleNames?: string[] | null): boolean {
+  if (role && ADMIN_OR_OWNER_ROLES.has(role.trim().toLowerCase())) return true;
+  if (Array.isArray(roleNames)) {
+    return roleNames.some((r) => Boolean(r && ADMIN_OR_OWNER_ROLES.has(r.trim().toLowerCase())));
+  }
+  return false;
+}
+
+export function canViewRoute(
+  href: string,
+  permissions: PermissionItem[] | null,
+  account?: AccessAccount,
+  roleNames?: string[],
+): boolean {
   const cleanHref = href.split("?")[0];
+  if (ADMIN_OWNER_ONLY_ROUTES.has(cleanHref)) {
+    return isAdminOrOwnerRole(account?.role, roleNames);
+  }
   if (permissions === null || exempt.includes(cleanHref)) return true;
   const anyModules = routeAnyModules[cleanHref];
   if (anyModules) {
@@ -109,6 +133,9 @@ export function canViewRoute(href: string, permissions: PermissionItem[] | null)
 
 export function userCanViewRoute(href: string, user: MenuAccessUser): boolean {
   const cleanHref = href.split("?")[0];
+  if (ADMIN_OWNER_ONLY_ROUTES.has(cleanHref)) {
+    return Boolean(user.isFullAccess);
+  }
   if (user.isFullAccess || exempt.includes(cleanHref)) return true;
   const viewable = new Set(user.viewableModules ?? []);
   const hasView = (mod: string) => {
@@ -174,13 +201,18 @@ export function buildMenuPicsIndex(
   return { byHref, byItemTitle };
 }
 
-export function filterNavigation(navigation: NavGroup[], permissions: PermissionItem[] | null): NavGroup[] {
+export function filterNavigation(
+  navigation: NavGroup[],
+  permissions: PermissionItem[] | null,
+  account?: AccessAccount,
+  roleNames?: string[],
+): NavGroup[] {
   return navigation.map((group) => ({ ...group, items: group.items.flatMap((item) => {
     if (item.items) {
-      const children = item.items.filter((sub) => canViewRoute(sub.href, permissions));
+      const children = item.items.filter((sub) => canViewRoute(sub.href, permissions, account, roleNames));
       return children.length ? [{ ...item, items: children }] : [];
     }
-    return item.href && canViewRoute(item.href, permissions) ? [item] : [];
+    return item.href && canViewRoute(item.href, permissions, account, roleNames) ? [item] : [];
   }) })).filter((group) => group.items.length > 0);
 }
 

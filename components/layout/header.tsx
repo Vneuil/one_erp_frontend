@@ -35,6 +35,7 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { useTranslation } from "@/lib/i18n/translations";
 import { tenantsApi, TenantItem } from "@/lib/api/tenants";
 import { hropsApi, NotificationItem } from "@/lib/api/hrops";
+import { useNavigationAccess } from "@/providers/navigation-access";
 import { useAlert } from "@/components/shared/global-modal";
 
 function getInitials(name: string): string {
@@ -72,6 +73,7 @@ export function Header() {
   const setPersonalizerOpen = useThemeStore((s) => s.setPersonalizerOpen);
   const setLauncherOpen = useThemeStore((s) => s.setLauncherOpen);
   const { t, isIndonesian } = useTranslation();
+  const { isAdminOrOwner } = useNavigationAccess();
 
   const [tenantsList, setTenantsList] = React.useState<TenantItem[]>([]);
   const [activeTenantId, setActiveTenantId] = React.useState<string | null>(null);
@@ -341,19 +343,18 @@ export function Header() {
                 ))
               )}
             </div>
-            <DropdownMenuSeparator />
-            <div className="flex flex-col">
-              <DropdownMenuItem asChild>
-                <Link href="/reports/data-changes" className="w-full text-center text-xs text-brand-primary font-semibold py-1.5 cursor-pointer block">
-                  {isIndonesian ? "Laporan Perubahan Data →" : "Data Change Report →"}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/settings/activity-log" className="w-full text-center text-[11px] text-muted-foreground hover:text-foreground py-1 cursor-pointer block">
-                  {isIndonesian ? "Lihat Log Aktivitas & Aturan" : "View Activity Log & Rules"}
-                </Link>
-              </DropdownMenuItem>
-            </div>
+            {isAdminOrOwner && (
+              <>
+                <DropdownMenuSeparator />
+                <div className="flex flex-col">
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings/system-logs" className="w-full text-center text-xs text-brand-primary font-semibold py-1.5 cursor-pointer block">
+                      {isIndonesian ? "Buka System Logs & Aktivitas CRUD →" : "Open System Logs & CRUD Activity →"}
+                    </Link>
+                  </DropdownMenuItem>
+                </div>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
