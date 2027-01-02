@@ -15,6 +15,7 @@ import { ThemeSync } from "@/components/layout/theme-sync";
 import { ThemePersonalizerModal } from "@/components/layout/theme-personalizer";
 import { AppsLauncherModal } from "@/components/layout/apps-launcher";
 import { WorkspaceTabs } from "@/components/layout/workspace-tabs";
+import { AccountPagesGuard } from "@/components/layout/account-pages-guard";
 import { ClientCrudTracker } from "@/components/activity-log/client-crud-tracker";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavigationAccessProvider } from "@/providers/navigation-access";
@@ -104,7 +105,9 @@ export default function DashboardLayout({
           <Header />
           <main className="flex-1 w-full max-w-7xl mx-auto min-w-0 px-[var(--erp-page-px)] py-[var(--erp-page-py)] pb-[calc(var(--erp-bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] lg:pb-8">
             <PriceHiddenNotice />
-            <WorkspaceTabs key={companyId}>{children}</WorkspaceTabs>
+            <WorkspaceTabs key={companyId}>
+              <AccountPagesGuard>{children}</AccountPagesGuard>
+            </WorkspaceTabs>
           </main>
         </div>
 

@@ -104,6 +104,12 @@ export const ADMIN_OWNER_ONLY_ROUTES = new Set([
   "/reports/data-changes",
 ]);
 
+export const ACCOUNT_MANAGEMENT_ROUTES = new Set([
+  "/settings/users",
+  "/settings/roles",
+  "/settings/permissions",
+]);
+
 export function isAdminOrOwnerRole(role?: string | null, roleNames?: string[] | null): boolean {
   if (role && ADMIN_OR_OWNER_ROLES.has(role.trim().toLowerCase())) return true;
   if (Array.isArray(roleNames)) {
@@ -121,6 +127,10 @@ export function canViewRoute(
   const cleanHref = href.split("?")[0];
   if (ADMIN_OWNER_ONLY_ROUTES.has(cleanHref)) {
     return isAdminOrOwnerRole(account?.role, roleNames);
+  }
+  // A staff account with no custom role is opt-in elsewhere, but never manages accounts.
+  if (ACCOUNT_MANAGEMENT_ROUTES.has(cleanHref) && account?.role.toLowerCase() === "staff" && !hasAssignedRoles(account)) {
+    return false;
   }
   if (permissions === null || exempt.includes(cleanHref)) return true;
   const anyModules = routeAnyModules[cleanHref];
