@@ -61,3 +61,10 @@ Cari label (Operator, PIC, Petugas, Verifikator, Mesin, Lokasi, Divisi, Jabatan,
 
 ## P19 Daftar pilihan lebih lebar dari dialog
 Dropdown di kolom kanan dialog terbuka lalu langsung tertutup (terlihat seperti refresh terus). Daftar melewati tepi dialog, fokus menggeser dialog, dan geseran itu menutup daftar. Popover di dalam dialog harus dijepit ke tepi dialog, dan diberi fokus dengan `preventScroll` (`components/ui/search-select.tsx`).
+
+## P20 Data tercatat tapi tidak tampil karena filter cabang
+Baris tanpa `tenant_id` (login, aksi tingkat perusahaan, data lama) disembunyikan `tenantctx.Scope` bagi akun bercabang. Sebelum menyimpulkan "tidak tercatat", cek databasenya. Log aktivitas memakai `logScope` (baris tanpa cabang ikut tampil). Database lokal tanpa cabang tidak memunculkan gejala ini.
+
+## P21 Cetak dari iframe/popup tidak tercatat
+`beforeprint` hanya terpicu di jendela yang dicetak. Tiap `iframeWin.print()` / `popup.print()` wajib didahului `notifyPrint()` (`lib/utils/print-tracking.ts`).
+Cari: `grep -rn "\.print()" app components lib | grep -v "window.print()"`

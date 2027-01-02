@@ -1,3 +1,5 @@
+import { notifyPrint } from "@/lib/utils/print-tracking";
+
 export interface PrintDocumentOptions {
   title?: string;
   padding?: string;
@@ -218,6 +220,7 @@ export async function printElementViaIframe(
   window.addEventListener("afterprint", cleanup, { once: true });
   window.setTimeout(cleanup, 60000);
 
+  notifyPrint(title);
   iframeWin.focus();
   iframeWin.print();
 }

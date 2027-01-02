@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { systemLogsApi } from "@/lib/api/system-logs";
+import { PRINT_EVENT } from "@/lib/utils/print-tracking";
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -69,7 +70,7 @@ export function ClientCrudTracker() {
     if (typeof window === "undefined") return;
 
     let lastPrintAt = 0;
-    const onBeforePrint = () => {
+    const onBeforePrint = (event: Event) => {
       const now = Date.now();
       if (now - lastPrintAt < 2000) return;
       lastPrintAt = now;
@@ -77,7 +78,8 @@ export function ClientCrudTracker() {
       const mod = inferModuleFromPathname(pathname);
       const idMatch = pathname.match(UUID_RE);
       const heading = document.querySelector("h1")?.textContent?.trim();
-      const label = heading || document.title || pathname;
+      const title = event instanceof CustomEvent ? (event.detail as string | undefined) : undefined;
+      const label = title || heading || document.title || pathname;
 
       systemLogsApi
         .recordClientEvent({
@@ -94,6 +96,7 @@ export function ClientCrudTracker() {
     };
 
     window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener(PRINT_EVENT, onBeforePrint);
 
     const originalClick = HTMLAnchorElement.prototype.click;
     let lastExportKey = "";
@@ -134,6 +137,7 @@ export function ClientCrudTracker() {
 
     return () => {
       window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener(PRINT_EVENT, onBeforePrint);
       HTMLAnchorElement.prototype.click = originalClick;
     };
   }, []);

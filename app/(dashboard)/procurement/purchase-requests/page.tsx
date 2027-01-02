@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyPrint } from "@/lib/utils/print-tracking";
 import { CreatedBy, withApprovalBy } from "@/components/shared/people";
 import { SearchSelect } from "@/components/ui/search-select";
 import * as React from "react";
@@ -1049,6 +1050,7 @@ export default function PurchaseRequestsPage() {
     doc.close();
 
     setTimeout(() => {
+      notifyPrint(`Permintaan Pembelian ${selectedPr.prNumber}`);
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
       setTimeout(() => {

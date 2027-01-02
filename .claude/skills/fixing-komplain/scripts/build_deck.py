@@ -36,7 +36,7 @@ def size(b):
     sys.exit("gambar harus PNG atau JPEG")
 
 slides, media = [], {}
-slides.append((texts(slide(1), ["Before & After Fixing", f"Tindak lanjut feedback client ({len(items)} poin)",
+slides.append((texts(slide(1), ["Before & After Fixing", data.get("subtitle") or f"Tindak lanjut feedback client ({len(items)} poin)",
                                 f"Dicek di {data['url']}, {data['date']}"]), rels(1)))
 
 def tables(title, header, rows):
@@ -59,14 +59,14 @@ def tables(title, header, rows):
         slides.append((x[: last.start()] + f"<a:t>{len(slides) + 1}</a:t>" + x[last.end() :], rels(2)))
 
 done = sum(i.get("status", "Selesai") == "Selesai" for i in items)
-tables(f"Ringkasan: {done} dari {len(items)} poin selesai", ["No", "Permintaan client", "Status"],
+tables(f"Ringkasan: {done} dari {len(items)} poin selesai", ["No", data.get("column", "Permintaan client"), "Status"],
        [(i["no"], i["title"], i.get("status", "Selesai")) for i in items])
 
 FRAME_Y, FRAME_H, IMG_W = 1179576, 2834640, 3931920
 for n, item in enumerate(items):
     status = item.get("status", "Selesai")
     labels = item.get("labels", ["BEFORE (KELUHAN)", "AFTER FIXING"])
-    x = texts(slide(3), [f"{item['no']}. {item['title']}", *labels, "Sebelum: " + item["was"], f"\"{item['quote']}\"",
+    x = texts(slide(3), [f"{item['no']}. {item['title']}", *labels, "Sebelum: " + item["was"], f"\"{item['quote']}\"" if item.get("quote") else item.get("note", ""),
                          status.upper(), item["now"], len(slides) + 1])
     r = rels(3)
     for kind, left in (("before", 502920), ("after", 4709160)):

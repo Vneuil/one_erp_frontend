@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyPrint } from "@/lib/utils/print-tracking";
 import * as React from "react";
 import { Receipt, Search, Download, Printer, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -141,6 +142,7 @@ export default function PosTransactionsPage() {
       w.document.write(html);
       w.document.close();
       w.focus();
+      notifyPrint("Struk POS");
       w.print();
     }
   };

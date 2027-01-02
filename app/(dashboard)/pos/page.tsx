@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyPrint } from "@/lib/utils/print-tracking";
 import * as React from "react";
 import Image from "next/image";
 import {
@@ -728,6 +729,7 @@ export default function PosCashierPage() {
                   printWindow.document.write(receiptHtml);
                   printWindow.document.close();
                   printWindow.focus();
+                  notifyPrint("Struk POS");
                   printWindow.print();
                 }
               }}
