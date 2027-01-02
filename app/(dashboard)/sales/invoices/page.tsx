@@ -27,7 +27,7 @@ import { SalesInvoicePrintDialog } from "@/components/sales/print/sales-invoice-
 import { InvoiceAdjustmentsFields } from "@/components/shared/invoice-adjustments";
 import { InvoiceAdjustments, noAdjustments, adjustmentPayload } from "@/lib/utils/invoice-amounts";
 import { orderTax } from "@/lib/utils/order-tax";
-import { salesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem } from "@/lib/api/sales";
+import { salesApi, tradeInvoicesApi, InvoiceItem, InvoicePaymentItem, SalesOrderItem, TradeInvoice } from "@/lib/api/sales";
 import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { pricingApi, PaymentTermItem } from "@/lib/api/pricing";
 import { shippingMethodsApi, ShippingMethodItem } from "@/lib/api/shipping-methods";
@@ -58,6 +58,9 @@ const calcDueDate = (days: number) => {
 export default function InvoicesPage() {
   const [invoices, setInvoices] = React.useState<InvoiceItem[]>([]);
   const [salesOrders, setSalesOrders] = React.useState<SalesOrderItem[]>([]);
+  const [commercialInvoices, setCommercialInvoices] = React.useState<TradeInvoice[]>([]);
+  const [selectedCiId, setSelectedCiId] = React.useState("");
+  const fromCiHandledRef = React.useRef(false);
   const [paymentTerms, setPaymentTerms] = React.useState<PaymentTermItem[]>([]);
   const [currencies, setCurrencies] = React.useState<CurrencyItem[]>([]);
   const [invoiceCurrency, setInvoiceCurrency] = React.useState("IDR");
@@ -160,6 +163,10 @@ export default function InvoicesPage() {
       .listOrders({ perPage: 100 })
       .then((res) => setSalesOrders(res.data || []))
       .catch((err) => console.warn("Failed to load sales orders for invoice form", err));
+    tradeInvoicesApi
+      .list({ kind: "CI", perPage: 100 })
+      .then((res) => setCommercialInvoices((res.data || []).filter((ci) => ci.status !== "cancelled")))
+      .catch(() => undefined);
     pricingApi
       .listPaymentTerms()
       .then((res) => setPaymentTerms(res.data || []))
@@ -212,6 +219,7 @@ export default function InvoicesPage() {
 
   const resetInvoiceForm = () => {
     setEditingInv(null);
+    setSelectedCiId("");
     setCustomerName("");
     setCustomerId("");
     setTotalAmount("");
@@ -232,6 +240,66 @@ export default function InvoicesPage() {
     setInvoiceNotes("");
     setFormError(null);
   };
+
+  const applyCommercialInvoice = React.useCallback(
+    (ci: TradeInvoice) => {
+      setSelectedCiId(ci.id);
+      if (ci.salesOrderId) setSalesOrderId(ci.salesOrderId);
+      setCustomerId(ci.customerId || "");
+      setCustomerName(ci.customerName || "");
+      setTotalAmount(String(ci.subtotal > 0 ? ci.subtotal : ci.total || 0));
+      const nextType: "local" | "export" =
+        ci.saleType === "export" || ci.vatExempt || (ci.currency && ci.currency !== "IDR")
+          ? "export"
+          : "local";
+      setSaleType(nextType);
+      setAdjust({
+        ...noAdjustments,
+        applyVat: !ci.vatExempt && nextType === "local",
+        additionalCost: ci.additionalCost || 0,
+      });
+      setEmklCost(ci.emklCost ? String(ci.emklCost) : "");
+      setFreightCost(ci.freightCost ? String(ci.freightCost) : "");
+      setTransportCost(ci.transportCost ? String(ci.transportCost) : "");
+      void applyInvoiceCurrency(ci.currency || baseCurrencyCode);
+      if (ci.bankAccountId) setInvoiceBankAccountId(ci.bankAccountId);
+      if (ci.paymentTermId || ci.paymentTerm) {
+        const matched = paymentTerms.find(
+          (t) => (ci.paymentTermId && t.id === ci.paymentTermId) || (ci.paymentTerm && t.name === ci.paymentTerm)
+        );
+        if (matched) {
+          setPaymentTermId(matched.id);
+          setPaymentTerm(matched.name);
+          setDueDate(calcDueDate(matched.days));
+        } else if (ci.paymentTerm) {
+          setPaymentTerm(ci.paymentTerm);
+          setDueDate(calcDueDate(parseDaysFromTerm(ci.paymentTerm)));
+        }
+      }
+      setInvoiceNotes(`Ref CI: ${ci.number}${ci.notes ? ` — ${ci.notes}` : ""}`);
+    },
+    [applyInvoiceCurrency, baseCurrencyCode, paymentTerms]
+  );
+
+  React.useEffect(() => {
+    if (fromCiHandledRef.current || typeof window === "undefined") return;
+    const fromCiId = new URLSearchParams(window.location.search).get("fromCiId");
+    if (!fromCiId) return;
+    fromCiHandledRef.current = true;
+    tradeInvoicesApi
+      .get(fromCiId)
+      .then((res) => {
+        if (!res.data || res.data.status === "cancelled") return;
+        resetInvoiceForm();
+        applyCommercialInvoice(res.data);
+        setIsIssueOpen(true);
+      })
+      .catch(() => undefined);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("fromCiId");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyCommercialInvoice]);
 
   const openEditInvoice = (inv: InvoiceItem) => {
     setEditingInv(inv);
@@ -789,6 +857,26 @@ export default function InvoicesPage() {
                 {salesOrders.map((so) => (
                   <option key={so.id} value={so.id}>
                     {so.orderNumber} · {so.customerName} {so.paymentTerm ? `(${so.paymentTerm})` : ""}
+                  </option>
+                ))}
+              </SearchSelect>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Commercial Invoice / CI (optional)</label>
+              <SearchSelect
+                value={selectedCiId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedCiId(id);
+                  const ci = commercialInvoices.find((x) => x.id === id);
+                  if (ci) applyCommercialInvoice(ci);
+                }}
+                className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-xs shadow-sm"
+              >
+                <option value="">No Commercial Invoice reference</option>
+                {commercialInvoices.map((ci) => (
+                  <option key={ci.id} value={ci.id}>
+                    {ci.number} · {ci.customerName} ({ci.currency} {(ci.total || 0).toLocaleString("id-ID")})
                   </option>
                 ))}
               </SearchSelect>

@@ -30,7 +30,8 @@ import {
   PackagingCheckItem,
   CreatePackagingCheckInput,
 } from "@/lib/api/qc";
-import { SupplierSelect, ProductSelect, ListSelect, ProductCodeSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { SupplierSelect, ProductSelect, ListSelect, EmployeeSelect, GoodsReceiptSelect } from "@/components/qc/master-pickers";
+import { rawMaterialStockApi, LBMInboundContext } from "@/lib/api/raw-material-stock";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 
 const MATERIAL_TYPES = [
@@ -162,7 +163,51 @@ export default function PackagingQualityPage() {
     notes: "",
   });
 
+  const [lbmLines, setLbmLines] = React.useState<LBMInboundContext["lines"]>([]);
+  const [lbmLineId, setLbmLineId] = React.useState("");
+  const pickedGrId = React.useRef<string | undefined>(undefined);
+
+  const resetLbmPick = () => {
+    pickedGrId.current = undefined;
+    setLbmLines([]);
+    setLbmLineId("");
+  };
+
+  const applyLbmLine = (line: LBMInboundContext["lines"][number]) => {
+    setLbmLineId(line.lineId);
+    const qty = line.bagCount || line.weightNet || 0;
+    setFormData((p) => ({
+      ...p,
+      itemName: line.productName || p.itemName,
+      itemCode: line.productSku || line.lotNumber || p.itemCode,
+      totalQty: qty > 0 ? qty : p.totalQty,
+      passedQty: qty > 0 ? qty : p.passedQty,
+    }));
+  };
+
+  const handlePickLbm = async (lbmNo: string, goodsReceiptId?: string) => {
+    resetLbmPick();
+    setFormError(null);
+    pickedGrId.current = goodsReceiptId;
+    setFormData((p) => ({ ...p, lbmNo, goodsReceiptId }));
+    if (!goodsReceiptId) return;
+    try {
+      const ctx = (await rawMaterialStockApi.getLbmContext(goodsReceiptId)).data;
+      if (!ctx || pickedGrId.current !== goodsReceiptId) return;
+      setFormData((p) => ({
+        ...p,
+        supplierId: ctx.supplierId || undefined,
+        supplierName: ctx.supplierName || p.supplierName,
+      }));
+      setLbmLines(ctx.lines || []);
+      if (ctx.lines?.[0]) applyLbmLine(ctx.lines[0]);
+    } catch (err: unknown) {
+      setFormError(errText(err, "Data LBM/LBK tidak bisa diambil, isi manual."));
+    }
+  };
+
   const handleOpenCreate = () => {
+    resetLbmPick();
     setEditTarget(null);
     setFormData({
       fairtradeStatus: "NON FAIRTRADE",
@@ -191,6 +236,7 @@ export default function PackagingQualityPage() {
   };
 
   const handleOpenEdit = (item: PackagingCheckItem) => {
+    resetLbmPick();
     setEditTarget(item);
     setFormData({
       fairtradeStatus: item.fairtradeStatus || "NON FAIRTRADE",
@@ -1036,6 +1082,34 @@ export default function PackagingQualityPage() {
               </div>
             )}
 
+            <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1.5">
+              <label className="text-xs font-semibold text-sky-900 block">No. LBM / LBK (Ref Gudang — Opsional)</label>
+              <GoodsReceiptSelect
+                receiptType="all"
+                value={formData.lbmNo || ""}
+                onChange={handlePickLbm}
+                placeholder="-- Pilih No. LBM / LBK untuk isi otomatis --"
+              />
+              {lbmLines.length > 1 && (
+                <select
+                  aria-label="Barang di LBM/LBK"
+                  className={`${selectCls} mt-1`}
+                  value={lbmLineId}
+                  onChange={(e) => {
+                    const line = lbmLines.find((l) => l.lineId === e.target.value);
+                    if (line) applyLbmLine(line);
+                  }}
+                >
+                  {lbmLines.map((l) => (
+                    <option key={l.lineId} value={l.lineId}>
+                      {`${l.productName} · ${l.productSku || l.lotNumber}`}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p className="text-[10px] text-sky-800">Otomatis mengisi supplier, nama/kode barang, dan jumlah.</p>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Bulan Form (YYYY-MM) *</label>
@@ -1093,14 +1167,19 @@ export default function PackagingQualityPage() {
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Nama Barang *</label>
                 <ProductSelect
                   value={formData.itemName}
-                  onChange={(name, prod) =>
+                  onChange={(name, prod) => {
+                    const hasDim = prod && (prod.dimensionLength || prod.dimensionWidth || prod.dimensionHeight);
+                    const autoDim = hasDim
+                      ? `${prod.dimensionLength || 0} x ${prod.dimensionWidth || 0} x ${prod.dimensionHeight || 0} cm`
+                      : "";
                     setFormData((p) => ({
                       ...p,
                       itemName: name,
                       itemCode: prod?.sku || p.itemCode,
                       materialType: prod ? prod.packagingType || p.materialType : p.materialType,
-                    }))
-                  }
+                      dimension: autoDim || p.dimension,
+                    }));
+                  }}
                   required
                 />
               </div>
@@ -1109,7 +1188,12 @@ export default function PackagingQualityPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block">Kode Bahan Kemas</label>
-                <ProductCodeSelect value={formData.itemCode || ""} onChange={(v) => setFormData((f) => ({ ...f, itemCode: v }))} />
+                <Input
+                  value={formData.itemCode || ""}
+                  onChange={(e) => setFormData((f) => ({ ...f, itemCode: e.target.value }))}
+                  placeholder="Otomatis dari produk"
+                  className="h-9 text-xs font-mono bg-slate-50"
+                />
               </div>
 
               <div>

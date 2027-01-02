@@ -27,6 +27,9 @@ import { PageHeader } from "@/components/shared/page-header";
 import { errText } from "@/components/reports/report-ui";
 import { manufacturingApi, BatchGenealogyItem } from "@/lib/api/manufacturing";
 import { qcApi, QCInspectionItem } from "@/lib/api/qc";
+import { rawMaterialStockApi, RawMaterialStockItem } from "@/lib/api/raw-material-stock";
+import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useDocumentCompanyHeader } from "@/lib/utils/document-company-header";
 
 // Lightweight authentic-looking 2D Matrix/QR SVG renderer
@@ -120,6 +123,44 @@ export default function TraceabilityPage() {
   const [genPackSize, setGenPackSize] = React.useState(25); // 25 KG per Karung
   const [genLossTolerance, setGenLossTolerance] = React.useState(0.5); // 0.5% Susut
   const [genProdDate, setGenProdDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [sbbLots, setSbbLots] = React.useState<RawMaterialStockItem[]>([]);
+  const [suppliersList, setSuppliersList] = React.useState<SupplierItem[]>([]);
+  const [selectedSbbId, setSelectedSbbId] = React.useState("");
+
+  React.useEffect(() => {
+    if (activeTab !== "generator" || sbbLots.length > 0) return;
+    Promise.all([
+      rawMaterialStockApi.list({}).catch(() => ({ data: [] as RawMaterialStockItem[] })),
+      suppliersApi.list({ perPage: 200 }).catch(() => ({ data: [] as SupplierItem[] })),
+    ]).then(([lotRes, supRes]) => {
+      setSbbLots(lotRes.data || []);
+      setSuppliersList(supRes.data || []);
+    });
+  }, [activeTab, sbbLots.length]);
+
+  const applySbbLot = (lotId: string) => {
+    setSelectedSbbId(lotId);
+    const lot = sbbLots.find((l) => l.id === lotId);
+    if (!lot) return;
+    if (lot.productName) setGenProduct(lot.productName);
+    const dStr = lot.productionDate || lot.entryDate;
+    if (dStr && dStr.length >= 4) {
+      const yy = Number(dStr.slice(2, 4));
+      if (Number.isFinite(yy) && yy > 0) setGenYear(yy);
+      setGenProdDate(dStr.slice(0, 10));
+    }
+    const isOrg = /organ/i.test(lot.organicStatus || lot.certifications || "");
+    setGenType(isOrg ? "O" : "N");
+    const sup = suppliersList.find(
+      (s) =>
+        (lot.supplierId && s.id === lot.supplierId) ||
+        (lot.supplierName && s.name.trim().toLowerCase() === lot.supplierName.trim().toLowerCase())
+    );
+    const code = sup?.batchCode || sup?.codes?.find((c) => c.batchCode)?.batchCode;
+    if (code) setGenSupplier(code.toUpperCase());
+    const net = lot.qtyRemaining > 0 ? lot.qtyRemaining : lot.qtyReceived;
+    if (net > 0) setGenNetWeight(net);
+  };
 
   // Calculated batch output count: Ceiling([Net Weight * (1 - Loss%)] / Pack Size)
   const calculatedBags = React.useMemo(() => {
@@ -434,6 +475,24 @@ export default function TraceabilityPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {sbbLots.length > 0 && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1 text-xs">
+                  <label className="font-semibold text-sky-900 block">Isi Otomatis dari Stok Bahan Baku (SBB) — Opsional</label>
+                  <SearchSelect
+                    value={selectedSbbId}
+                    onChange={(e) => applySbbLot(e.target.value)}
+                    className="w-full h-9 rounded-md border border-sky-300 bg-white px-3 text-xs"
+                  >
+                    <option value="">— Isi manual atau pilih lot SBB —</option>
+                    {sbbLots.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.batchNo || l.entryNo} · {l.productName} ({l.supplierName || "-"}) — {(l.qtyRemaining || l.qtyReceived || 0).toLocaleString("id-ID")} {l.uom || "KG"}
+                      </option>
+                    ))}
+                  </SearchSelect>
+                  <p className="text-[10px] text-sky-800">Otomatis mengisi produk, tahun, tipe N/O, kode 2-huruf supplier, dan berat netto.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                 <div>
                   <label className="font-semibold text-foreground">Produk Jadi</label>

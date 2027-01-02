@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ProductSelect, BatchSelect, ListSelect, MESH_SIZES, SupplierSelect, EmployeeSelect, LocationSelect, MachineSelect, ProductCodeSelect } from "@/components/qc/master-pickers";
+import { ProductSelect, BatchSelect, ListSelect, MESH_SIZES, SupplierSelect, EmployeeSelect, LocationSelect, MachineSelect } from "@/components/qc/master-pickers";
 import {
   AlertTriangle,
   RotateCcw,
@@ -2288,11 +2288,16 @@ export default function BrontolAndReturnPage() {
             </div>
             <div>
               <label className="font-semibold">Nama Produk *</label>
-              <ProductSelect value={mpbForm.productName || ""} onChange={(v) => setMpbForm({ ...mpbForm, productName: v })} />
+              <ProductSelect value={mpbForm.productName || ""} onChange={(v, p) => setMpbForm((f) => ({ ...f, productName: v, productCode: p?.sku || f.productCode }))} />
             </div>
             <div>
               <label className="font-semibold">Kode Produk</label>
-              <ProductCodeSelect value={mpbForm.productCode || ""} onChange={(v) => setMpbForm({ ...mpbForm, productCode: v })} />
+              <Input
+                value={mpbForm.productCode || ""}
+                onChange={(e) => setMpbForm({ ...mpbForm, productCode: e.target.value })}
+                placeholder="Otomatis dari produk"
+                className="mt-1 h-9 text-xs font-mono bg-slate-50"
+              />
             </div>
             <div>
               <label className="font-semibold">Penanggung Jawab (PIC)</label>

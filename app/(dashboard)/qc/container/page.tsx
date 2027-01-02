@@ -33,6 +33,8 @@ import {
   ContainerChecklistItem,
   CreateContainerChecklistInput,
 } from "@/lib/api/qc";
+import { packingListsApi, PackingList } from "@/lib/api/sales";
+import { SearchSelect } from "@/components/ui/search-select";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { exportCCOExcel } from "@/lib/utils/export-wip-excel";
 import { formatActionError } from "@/lib/utils/error-message";
@@ -150,6 +152,29 @@ export default function QCContainerPage() {
 
   // Form State
   const [formData, setFormData] = React.useState<CreateContainerChecklistInput>(defaultContainerForm());
+  const [packingLists, setPackingLists] = React.useState<PackingList[]>([]);
+  const [selectedPlId, setSelectedPlId] = React.useState("");
+
+  React.useEffect(() => {
+    if (!isOpen || editTarget) return;
+    packingListsApi
+      .list({ perPage: 100 })
+      .then((res) => setPackingLists((res.data || []).filter((pl) => pl.status !== "cancelled")))
+      .catch(() => undefined);
+  }, [isOpen, editTarget]);
+
+  const applyPackingList = (plId: string) => {
+    setSelectedPlId(plId);
+    const pl = packingLists.find((x) => x.id === plId);
+    if (!pl) return;
+    setFormData((f) => ({
+      ...f,
+      containerNumber: pl.containerNumber || f.containerNumber,
+      sealNumber: pl.sealNumber || f.sealNumber,
+      shipmentDestination: pl.destination || pl.unloadingPort || f.shipmentDestination,
+      checkDate: f.checkDate || pl.issueDate?.slice(0, 10) || f.checkDate,
+    }));
+  };
 
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
@@ -178,6 +203,7 @@ export default function QCContainerPage() {
 
   const handleOpenCreate = () => {
     setEditTarget(null);
+    setSelectedPlId("");
     setFormData(defaultContainerForm());
     setActiveTab("driver");
     setIsOpen(true);
@@ -536,6 +562,25 @@ export default function QCContainerPage() {
       >
 
           {/* Navigation Tabs */}
+          {!editTarget && packingLists.length > 0 && (
+            <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1 text-xs">
+              <label className="font-semibold text-sky-900 block">Tarik dari Packing List (PL) — Opsional</label>
+              <SearchSelect
+                value={selectedPlId}
+                onChange={(e) => applyPackingList(e.target.value)}
+                className="w-full h-9 rounded-md border border-sky-300 bg-white px-3 text-xs"
+              >
+                <option value="">— Isi manual atau pilih Packing List —</option>
+                {packingLists.map((pl) => (
+                  <option key={pl.id} value={pl.id}>
+                    {pl.number} · {pl.customerName} {pl.containerNumber ? `(${pl.containerNumber})` : ""}
+                  </option>
+                ))}
+              </SearchSelect>
+              <p className="text-[10px] text-sky-800">Otomatis mengisi nomor kontainer, nomor seal, dan tujuan pengiriman.</p>
+            </div>
+          )}
+
           <div className="flex border-b text-xs font-medium space-x-1 overflow-x-auto pb-1">
             <button
               type="button"

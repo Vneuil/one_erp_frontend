@@ -278,7 +278,14 @@ export default function SuppliersPage() {
         });
         setSuppliers((prev) => prev.map((s) => (s.id === editingId ? { ...s, ...res.data } : s)));
       } else {
-        await suppliersApi.create({ ...payload, vendorType: form.vendorType || undefined });
+        const typeLabel = vendorTypes.find((t) => t.code === form.vendorType)?.label;
+        const batchCode = form.batchCode.trim().toUpperCase();
+        await suppliersApi.create({
+          ...payload,
+          category: typeLabel || payload.category || "Raw Materials",
+          vendorType: form.vendorType || undefined,
+          batchCode: batchCode || undefined,
+        });
         fetchSuppliers();
       }
       setDialogOpen(false);
@@ -553,39 +560,28 @@ export default function SuppliersPage() {
                   placeholder="Nama PIC"
                 />
               </Field>
-              <Field label="Kategori Pasokan">
-                <SearchSelect
-                  className={selectClass}
-                  value={form.category}
-                  onChange={(e) => set({ category: e.target.value })}
-                >
-                  <option value="">— Pilih Kategori dari Master —</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                  {form.category && !categories.some((c) => c.name === form.category) && (
-                    <option value={form.category}>{form.category}</option>
-                  )}
-                </SearchSelect>
-                {categories.length === 0 && (
-                  <p className="text-[10px] text-muted-foreground">
-                    Belum ada Kategori. Tambahkan di Master Data › Kategori &amp; Satuan.
-                  </p>
-                )}
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {!editingId && (
-                <Field label="Kategori Vendor (Kode)" hint={`kode otomatis: ${codePreview}`}>
-                  <SearchSelect className={selectClass} value={form.vendorType} onChange={(e) => set({ vendorType: e.target.value })}>
-                    <option value="">Tanpa kode dulu</option>
-                    {vendorTypes.map((t) => (
-                      <option key={t.code} value={t.code}>{t.code} — {t.label}</option>
+              {editingId && (
+                <Field label="Kategori Pasokan">
+                  <SearchSelect
+                    className={selectClass}
+                    value={form.category}
+                    onChange={(e) => set({ category: e.target.value })}
+                  >
+                    <option value="">— Pilih Kategori dari Master —</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
                     ))}
+                    {form.category && !categories.some((c) => c.name === form.category) && (
+                      <option value={form.category}>{form.category}</option>
+                    )}
                   </SearchSelect>
+                  {categories.length === 0 && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Belum ada Kategori. Tambahkan di Master Data › Kategori &amp; Satuan.
+                    </p>
+                  )}
                 </Field>
               )}
               <Field label="Grup Vendor" hint="diatur manual">
@@ -594,6 +590,31 @@ export default function SuppliersPage() {
                   <option value="lama">Vendor Lama</option>
                 </select>
               </Field>
+            </div>
+
+            {!editingId && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="Kategori Vendor (Kode)" hint={`kode otomatis: ${codePreview}`}>
+                  <SearchSelect className={selectClass} value={form.vendorType} onChange={(e) => set({ vendorType: e.target.value })}>
+                    <option value="">Tanpa kode dulu</option>
+                    {vendorTypes.map((t) => (
+                      <option key={t.code} value={t.code}>{t.code} — {t.label}</option>
+                    ))}
+                  </SearchSelect>
+                </Field>
+                <Field label="Kode Traceability Supplier" hint="2-4 huruf, opsional">
+                  <Input
+                    value={form.batchCode}
+                    onChange={(e) => set({ batchCode: e.target.value.toUpperCase() })}
+                    maxLength={4}
+                    placeholder="cth: PW"
+                    className="font-mono uppercase font-bold"
+                  />
+                </Field>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Tanggal Masuk Sistem">
                 <Input type="date" value={form.joinedSystemDate} onChange={(e) => set({ joinedSystemDate: e.target.value })} />
               </Field>
@@ -772,8 +793,8 @@ export default function SuppliersPage() {
                   <span className="text-[10px] text-muted-foreground">Dikelola terpisah</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Satu vendor dapat memiliki beberapa kode vendor (misal untuk Bahan Baku PRD, Kemasan PCK, atau ATK).
-                  Setelah profil vendor ini disimpan, Anda dapat menambahkan kode-kode vendor terkait melalui tombol <strong>+ Tambah Kode</strong> pada tabel atau menu <strong>Kelola Kode Vendor</strong>.
+                  Kode vendor awal &amp; kode traceability langsung dibuat saat vendor disimpan bila <strong>Kategori Vendor (Kode)</strong> dipilih.
+                  Satu vendor dapat memiliki beberapa kode (mis. PRD, PCK, ATK) — kode tambahan dapat ditambahkan melalui tombol <strong>+ Tambah Kode</strong> pada tabel atau menu <strong>Kelola Kode Vendor</strong>.
                 </p>
               </div>
             )}

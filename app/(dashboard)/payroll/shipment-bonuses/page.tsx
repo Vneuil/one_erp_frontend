@@ -11,12 +11,19 @@ import { MoneyDisplay } from "@/components/shared/money-display";
 import { PayrollAccessGuard } from "@/components/hris/payroll-access-guard";
 import { hrmApi, type EmployeeItem } from "@/lib/api/hrm";
 import { payrollApi, type PayrollConfig, type ShipmentBonus } from "@/lib/api/payroll";
+import { customersApi, type CustomerItem } from "@/lib/api/customers";
+import { packingListsApi, type PackingList } from "@/lib/api/sales";
+import { SearchableCustomerSelect } from "@/components/sales/searchable-customer-select";
 import { useConfirmDelete } from "@/components/shared/global-modal";
 
 export default function ShipmentBonusesPage() {
   const confirmDelete = useConfirmDelete();
   const [period, setPeriod] = React.useState(new Date().toISOString().slice(0, 7));
   const [employees, setEmployees] = React.useState<EmployeeItem[]>([]);
+  const [customers, setCustomers] = React.useState<CustomerItem[]>([]);
+  const [packingLists, setPackingLists] = React.useState<PackingList[]>([]);
+  const [selectedCustomerId, setSelectedCustomerId] = React.useState("");
+  const [selectedPlId, setSelectedPlId] = React.useState("");
   const [config, setConfig] = React.useState<PayrollConfig | null>(null);
   const [bonuses, setBonuses] = React.useState<ShipmentBonus[]>([]);
   const [form, setForm] = React.useState({
@@ -56,6 +63,50 @@ export default function ShipmentBonusesPage() {
     load();
   }, [load]);
 
+  React.useEffect(() => {
+    customersApi
+      .list({ perPage: 500 })
+      .then((res) =>
+        setCustomers(
+          (res.data || []).filter((c) => c.status?.toLowerCase() !== "inactive")
+        )
+      )
+      .catch(() => undefined);
+    packingListsApi
+      .list({ perPage: 100 })
+      .then((res) =>
+        setPackingLists(
+          (res.data || []).filter((pl) => (pl.status || "").toLowerCase() !== "cancelled")
+        )
+      )
+      .catch(() => undefined);
+  }, []);
+
+  const isCustomerNew = (cust?: CustomerItem | null, refDate?: string) => {
+    if (!cust?.createdAt) return false;
+    const year = (refDate || new Date().toISOString()).slice(0, 4);
+    return cust.createdAt.slice(0, 4) === year;
+  };
+
+  const applyPackingList = (plId: string) => {
+    setSelectedPlId(plId);
+    if (!plId) return;
+    const pl = packingLists.find((x) => x.id === plId);
+    if (!pl) return;
+    const matchedCust =
+      (pl.customerId ? customers.find((c) => c.id === pl.customerId) : undefined) ||
+      customers.find((c) => c.name.toLowerCase() === (pl.customerName || "").toLowerCase());
+    setSelectedCustomerId(matchedCust?.id || "");
+    const shipDate = pl.issueDate?.slice(0, 10) || form.shipmentDate;
+    setForm((prev) => ({
+      ...prev,
+      buyerName: matchedCust?.name || pl.customerName || prev.buyerName,
+      shipmentDate: shipDate,
+      referenceNo: pl.containerNumber || pl.number || prev.referenceNo,
+      isNewBuyer: matchedCust ? isCustomerNew(matchedCust, shipDate) : prev.isNewBuyer,
+    }));
+  };
+
   const previewRate = React.useMemo(() => {
     if (!config) return 0;
     let base = config.shipmentRate40Ft;
@@ -80,6 +131,8 @@ export default function ShipmentBonusesPage() {
         ...form,
         period,
       });
+      setSelectedCustomerId("");
+      setSelectedPlId("");
       setForm({ ...form, referenceNo: "", buyerName: "", isNewBuyer: false, shipmentCount: 1, notes: "" });
       setNotice({ kind: "ok", text: "Pengiriman berhasil dicatat untuk perhitungan bonus sales." });
       await load();
@@ -116,7 +169,29 @@ export default function ShipmentBonusesPage() {
         )}
 
         <Card className="border-border shadow-2xs">
-          <CardContent className="p-4">
+          <CardContent className="p-4 space-y-3">
+            {packingLists.length > 0 && (
+              <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                <label className="text-xs font-semibold text-sky-900 block">
+                  Tarik dari Packing List (PL) (Opsional)
+                </label>
+                <SearchSelect
+                  value={selectedPlId}
+                  onChange={(e) => applyPackingList(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-sky-300 bg-white px-3 text-xs text-foreground shadow-xs"
+                >
+                  <option value="">— Isi manual atau pilih Packing List —</option>
+                  {packingLists.map((pl) => (
+                    <option key={pl.id} value={pl.id}>
+                      {pl.number} — {pl.customerName || "Buyer"}{pl.containerNumber ? ` · ${pl.containerNumber}` : ""} ({pl.issueDate?.slice(0, 10) || "-"})
+                    </option>
+                  ))}
+                </SearchSelect>
+                <p className="text-[11px] text-sky-800">
+                  Otomatis mengisi Buyer, Tanggal Pengiriman, No. Referensi (Container/PL), dan status New Buyer.
+                </p>
+              </div>
+            )}
             <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs items-end">
               <label className="space-y-1 font-semibold sm:col-span-2">
                 Sales / Karyawan *
@@ -133,10 +208,22 @@ export default function ShipmentBonusesPage() {
                   ))}
                 </SearchSelect>
               </label>
-              <label className="space-y-1 font-semibold sm:col-span-2">
-                Nama Buyer / Klien *
-                <Input value={form.buyerName} onChange={(e) => setForm({ ...form, buyerName: e.target.value })} required />
-              </label>
+              <div className="space-y-1 font-semibold sm:col-span-2">
+                <label className="block">Nama Buyer / Klien *</label>
+                <SearchableCustomerSelect
+                  customers={customers}
+                  value={selectedCustomerId}
+                  placeholder="Pilih / cari buyer dari Master Pelanggan..."
+                  onChange={(cust) => {
+                    setSelectedCustomerId(cust?.id || "");
+                    setForm((prev) => ({
+                      ...prev,
+                      buyerName: cust?.name || "",
+                      isNewBuyer: cust ? isCustomerNew(cust, prev.shipmentDate) : prev.isNewBuyer,
+                    }));
+                  }}
+                />
+              </div>
               <label className="space-y-1 font-semibold">
                 Ukuran Kontainer / Muatan
                 <select

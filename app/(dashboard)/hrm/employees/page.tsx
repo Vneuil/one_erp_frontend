@@ -2,6 +2,7 @@
 
 import { TableReportDialog } from "@/components/reports/table-report-dialog";
 import * as React from "react";
+import Link from "next/link";
 import { ExcelImportMenu } from "@/components/shared/excel-import-menu";
 import { employeeImport } from "@/lib/import/master-imports";
 import { BirthdayCard } from "@/components/hr/birthday-card";
@@ -19,13 +20,13 @@ import {
   KeyRound,
   Copy,
   ShieldCheck,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, Column } from "@/components/data-table/data-table";
-import { MoneyDisplay } from "@/components/shared/money-display";
 import { useConfirm } from "@/components/shared/confirm-modal";
 import { GlobalModal, GlobalModalFooter, GlobalModalHeader, GlobalModalTitle, useConfirmDelete } from "@/components/shared/global-modal";
 import { hrmApi, type EmployeeItem, type ProvisionedAccount } from "@/lib/api/hrm";
@@ -34,10 +35,7 @@ import { rbacApi, type RoleItem } from "@/lib/api/rbac";
 import { apiClientDownload } from "@/lib/api/client";
 import { MultiRoleSelect } from "@/components/shared/multi-role-select";
 import { usePermission } from "@/lib/hooks/use-permission";
-import { validateNpwpInput, validateNikInput, formatNpwp, formatNik } from "@/lib/utils/tax-id";
-
-const PTKP_OPTIONS = ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"];
-import { useNavigationAccess } from "@/providers/navigation-access";
+import { validateNikInput, formatNik } from "@/lib/utils/tax-id";
 import { useAppStore } from "@/stores/app-store";
 import { MAX_UPLOAD_BYTES } from "@/lib/utils/download";
 import { DepartmentSelect, PositionSelect } from "@/components/qc/master-pickers";
@@ -92,23 +90,16 @@ const emptyEmployeeForm = () => ({
   role: "",
   rbacRoleIds: [] as string[],
   contractStatus: "PROBATION_3M",
-  payCycle: "MONTHLY",
   contractStartDate: "",
   contractEndDate: "",
   joinDate: new Date().toISOString().slice(0, 10),
   status: "Active",
-  ptkpStatus: "TK/0",
-  hasNpwp: true,
-  npwp: "",
-  baseSalary: 0,
-  weeklyDailyRate: 0,
   lastEducation: "S1",
   educationMajor: "",
   educationInstitution: "",
   facilities: [] as string[],
   skillsText: "",
   jobDescription: "",
-  isAttendanceDeductionExempt: false,
 });
 
 export default function EmployeesPage() {
@@ -117,7 +108,6 @@ export default function EmployeesPage() {
   const { currentUser } = useAppStore();
   const { canView: canViewPayroll } = usePermission("payroll");
   const { canEdit: canManageRBAC } = usePermission("rbac");
-  const canViewSalary = canViewPayroll;
   const { canCreate: canImportEmployee } = usePermission("hrm");
   const isAdminOrOwner = canManageRBAC || (currentUser?.role || "").toLowerCase() === "admin";
 
@@ -244,9 +234,6 @@ export default function EmployeesPage() {
           : emp.rbacRoleId
           ? [emp.rbacRoleId]
           : [],
-      ptkpStatus: emp.ptkpStatus || "TK/0",
-      hasNpwp: emp.hasNpwp ?? true,
-      npwp: emp.npwp ?? "",
       skillsText: (emp.skills || []).join(", "),
       facilities: emp.facilities || [],
       accountActive: emp.accountActive ?? emp.status === "Active",
@@ -264,11 +251,6 @@ export default function EmployeesPage() {
     const nikErr = validateNikInput(form.nik);
     if (nikErr) {
       setNotice({ kind: "err", text: nikErr });
-      return;
-    }
-    const npwpErr = validateNpwpInput(form.npwp);
-    if (npwpErr) {
-      setNotice({ kind: "err", text: npwpErr });
       return;
     }
     setCreating(true);
@@ -298,15 +280,10 @@ export default function EmployeesPage() {
           ? { rbacRoleIds: form.rbacRoleIds, rbacRoleId: form.rbacRoleIds[0] }
           : {}),
         contractStatus: form.contractStatus,
-        payCycle: form.contractStatus === "FREELANCE" ? "WEEKLY" : form.payCycle,
         contractStartDate: form.contractStartDate,
         contractEndDate: form.contractEndDate,
         joinDate: form.joinDate,
         status: form.status,
-        ptkpStatus: form.ptkpStatus,
-        hasNpwp: form.npwp.trim() ? true : form.hasNpwp,
-        ...(form.npwp.trim() ? { npwp: form.npwp.trim() } : {}),
-        ...(canViewSalary ? { baseSalary: form.baseSalary, weeklyDailyRate: form.weeklyDailyRate, isAttendanceDeductionExempt: form.isAttendanceDeductionExempt } : {}),
         lastEducation: form.lastEducation,
         educationMajor: form.educationMajor.trim(),
         educationInstitution: form.educationInstitution.trim(),
@@ -335,11 +312,6 @@ export default function EmployeesPage() {
     const nikErr = validateNikInput(edit.nik ?? "");
     if (nikErr) {
       setNotice({ kind: "err", text: nikErr });
-      return;
-    }
-    const npwpErr = validateNpwpInput(edit.npwp ?? "");
-    if (npwpErr) {
-      setNotice({ kind: "err", text: npwpErr });
       return;
     }
     setSaving(true);
@@ -373,14 +345,10 @@ export default function EmployeesPage() {
           ? { rbacRoleId: edit.rbacRoleId }
           : {}),
         ...(typeof edit.accountActive === "boolean" ? { accountActive: edit.accountActive } : {}),
-        contractStatus: edit.contractStatus,
-        payCycle: edit.contractStatus === "FREELANCE" ? "WEEKLY" : edit.payCycle,
+        ...(edit.contractStatus !== selected.contractStatus ? { contractStatus: edit.contractStatus } : {}),
         contractStartDate: edit.contractStartDate,
         contractEndDate: edit.contractEndDate,
         status: edit.status,
-        ptkpStatus: edit.ptkpStatus,
-        hasNpwp: (edit.npwp ?? "").trim() ? true : edit.hasNpwp,
-        npwp: (edit.npwp ?? "").trim(),
         lastEducation: edit.lastEducation,
         educationMajor: edit.educationMajor,
         educationInstitution: edit.educationInstitution,
@@ -391,11 +359,6 @@ export default function EmployeesPage() {
         jobDescription: edit.jobDescription,
         requireJobdescReAck: Boolean(edit.requireJobdescReAck),
       };
-      if (canViewSalary) {
-        payload.baseSalary = edit.baseSalary;
-        payload.weeklyDailyRate = edit.weeklyDailyRate;
-        payload.isAttendanceDeductionExempt = edit.isAttendanceDeductionExempt;
-      }
       const res = await hrmApi.updateEmployee(selected.id, payload);
       if (res.success && res.data) {
         setSelected(null);
@@ -517,14 +480,9 @@ export default function EmployeesPage() {
       key: "contractStatus",
       header: "Status Kontrak",
       render: (r) => (
-        <div className="space-y-1">
-          <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusColor(r.contractStatus)}`}>
-            {CONTRACT_STATUS_LABELS[r.contractStatus || "PERMANENT"] || r.contractType}
-          </span>
-          <div className="text-[10px] text-muted-foreground">
-            Siklus: {r.payCycle === "WEEKLY" ? "Mingguan" : "Bulanan"}
-          </div>
-        </div>
+        <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusColor(r.contractStatus)}`}>
+          {CONTRACT_STATUS_LABELS[r.contractStatus || "PERMANENT"] || r.contractType}
+        </span>
       ),
     },
     {
@@ -577,25 +535,6 @@ export default function EmployeesPage() {
         );
       },
     },
-    ...(canViewSalary
-      ? [
-          {
-            key: "baseSalary",
-            header: "Gaji Pokok",
-            render: (r: EmployeeItem) => (
-              <div className="font-semibold text-foreground">
-                {r.payCycle === "WEEKLY" ? (
-                  <span>
-                    <MoneyDisplay amount={r.weeklyDailyRate ?? 0} /> <span className="text-[10px] text-muted-foreground">/hari</span>
-                  </span>
-                ) : (
-                  <MoneyDisplay amount={r.baseSalary ?? 0} />
-                )}
-              </div>
-            ),
-          },
-        ]
-      : []),
     {
       key: "actions",
       header: "Aksi",
@@ -624,7 +563,7 @@ export default function EmployeesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canImportEmployee && <ExcelImportMenu specs={[employeeImport({ canViewSalary })]} onImported={loadEmployees} />}
+          {canImportEmployee && <ExcelImportMenu specs={[employeeImport()]} onImported={loadEmployees} />}
           <Button variant="outline" size="sm" className="gap-1.5 font-bold" onClick={() => setReportOpen(true)}>
             <FileText className="h-4 w-4" />
             Laporan Data Karyawan
@@ -653,10 +592,20 @@ export default function EmployeesPage() {
         </Card>
         <Card className="border-border shadow-2xs">
           <CardContent className="p-4">
-            <div className="text-xs text-muted-foreground font-semibold">Mode Akses Data Gaji</div>
-            <div className="text-sm font-bold text-foreground mt-1.5 flex items-center gap-1.5">
-              <ShieldCheck className={`h-4 w-4 ${canViewSalary ? "text-emerald-600" : "text-amber-600"}`} />
-              {canViewSalary ? "Akses Gaji Aktif (Nominal Terbuka)" : "Akses Gaji Dibatasi (Nominal Tersembunyi)"}
+            <div className="text-xs text-muted-foreground font-semibold">Gaji, Pajak & Tunjangan</div>
+            <div className="text-sm font-bold text-foreground mt-1.5 flex items-center justify-between gap-2 flex-wrap">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                {canViewPayroll ? "Terpusat di Payroll" : "Dikelola terpusat di modul Payroll"}
+              </span>
+              {canViewPayroll && (
+                <Link
+                  href="/payroll/compensation"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-primary hover:underline"
+                >
+                  Buka Payroll <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -805,44 +754,6 @@ export default function EmployeesPage() {
                   )}
                 </label>
                 <label className="space-y-1 font-semibold">
-                  NPWP Karyawan (15/16 digit)
-                  <Input
-                    inputMode="numeric"
-                    maxLength={25}
-                    placeholder="16 digit (NIK/Coretax) atau 15 digit"
-                    value={form.npwp}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setForm({ ...form, npwp: val, hasNpwp: val.trim() ? true : form.hasNpwp });
-                    }}
-                  />
-                  {form.npwp.trim() && (
-                    <span className="text-[10px] font-mono text-muted-foreground block">
-                      {formatNpwp(form.npwp)}
-                    </span>
-                  )}
-                </label>
-                <label className="space-y-1 font-semibold">
-                  Status PTKP (PPh 21)
-                  <select
-                    value={form.ptkpStatus}
-                    onChange={(e) => setForm({ ...form, ptkpStatus: e.target.value })}
-                    className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    {PTKP_OPTIONS.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.hasNpwp}
-                    onChange={(e) => setForm({ ...form, hasNpwp: e.target.checked })}
-                  />
-                  Memiliki NPWP (jika tidak, PPh 21 120%)
-                </label>
-                <label className="space-y-1 font-semibold">
                   Tempat Lahir
                   <Input value={form.birthPlace} onChange={(e) => setForm({ ...form, birthPlace: e.target.value })} />
                 </label>
@@ -891,7 +802,6 @@ export default function EmployeesPage() {
                       setForm({
                         ...form,
                         contractStatus: e.target.value,
-                        payCycle: e.target.value === "FREELANCE" ? "WEEKLY" : "MONTHLY",
                       })
                     }
                     className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
@@ -919,26 +829,10 @@ export default function EmployeesPage() {
                   Alamat Domisili
                   <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
                 </label>
-                {canViewSalary && (
-                  <>
-                    <label className="space-y-1 font-semibold">
-                      Gaji Pokok Bulanan (Rp)
-                      <Input type="number" min={0} value={form.baseSalary} onChange={(e) => setForm({ ...form, baseSalary: Number(e.target.value) })} />
-                    </label>
-                    <label className="space-y-1 font-semibold">
-                      Tarif Harian Freelance (Rp)
-                      <Input type="number" min={0} value={form.weeklyDailyRate} onChange={(e) => setForm({ ...form, weeklyDailyRate: Number(e.target.value) })} />
-                    </label>
-                    <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.isAttendanceDeductionExempt}
-                        onChange={(e) => setForm({ ...form, isAttendanceDeductionExempt: e.target.checked })}
-                      />
-                      Bebas Potongan Kehadiran
-                    </label>
-                  </>
-                )}
+                <div className="sm:col-span-3 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] text-sky-900">
+                  Gaji pokok, tarif freelance, siklus penggajian, NPWP, PTKP, rekening bank, dan tunjangan dikelola terpusat di menu{" "}
+                  <strong>Payroll → Gaji Pokok &amp; Tunjangan</strong>.
+                </div>
               </div>
             )}
 
@@ -1196,7 +1090,6 @@ export default function EmployeesPage() {
                             setEdit({
                               ...edit,
                               contractStatus: e.target.value,
-                              payCycle: e.target.value === "FREELANCE" ? "WEEKLY" : "MONTHLY",
                             })
                           }
                           className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
@@ -1222,44 +1115,6 @@ export default function EmployeesPage() {
                             {formatNik(edit.nik ?? "")}
                           </span>
                         )}
-                      </label>
-                      <label className="space-y-1 font-semibold">
-                        NPWP Karyawan (15/16 digit)
-                        <Input
-                          inputMode="numeric"
-                          maxLength={25}
-                          placeholder="16 digit (NIK/Coretax) atau 15 digit"
-                          value={edit.npwp ?? ""}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setEdit({ ...edit, npwp: val, hasNpwp: val.trim() ? true : edit.hasNpwp });
-                          }}
-                        />
-                        {(edit.npwp ?? "").trim() && (
-                          <span className="text-[10px] font-mono text-muted-foreground block">
-                            {formatNpwp(edit.npwp ?? "")}
-                          </span>
-                        )}
-                      </label>
-                      <label className="space-y-1 font-semibold">
-                        Status PTKP (PPh 21)
-                        <select
-                          value={edit.ptkpStatus ?? "TK/0"}
-                          onChange={(e) => setEdit({ ...edit, ptkpStatus: e.target.value })}
-                          className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
-                        >
-                          {PTKP_OPTIONS.map((p) => (
-                            <option key={p} value={p}>{p}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="flex items-center gap-2 pt-5 font-semibold cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={edit.hasNpwp !== false}
-                          onChange={(e) => setEdit({ ...edit, hasNpwp: e.target.checked })}
-                        />
-                        Memiliki NPWP (jika tidak, PPh 21 120%)
                       </label>
                       <label className="space-y-1 font-semibold">
                         Tempat Lahir
@@ -1304,26 +1159,20 @@ export default function EmployeesPage() {
                         Alamat
                         <Input value={edit.address ?? ""} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />
                       </label>
-                      {canViewSalary && (
-                        <>
-                          <label className="space-y-1 font-semibold">
-                            Gaji Pokok Bulanan (Rp)
-                            <Input type="number" min={0} value={edit.baseSalary ?? 0} onChange={(e) => setEdit({ ...edit, baseSalary: Number(e.target.value) })} />
-                          </label>
-                          <label className="space-y-1 font-semibold">
-                            Tarif Harian Freelance (Rp)
-                            <Input type="number" min={0} value={edit.weeklyDailyRate ?? 0} onChange={(e) => setEdit({ ...edit, weeklyDailyRate: Number(e.target.value) })} />
-                          </label>
-                          <label className="flex items-center gap-2 pt-5 font-semibold">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(edit.isAttendanceDeductionExempt)}
-                              onChange={(e) => setEdit({ ...edit, isAttendanceDeductionExempt: e.target.checked })}
-                            />
-                            Exempt Potongan Kehadiran
-                          </label>
-                        </>
-                      )}
+                      <div className="sm:col-span-3 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-sky-900">
+                        <span>
+                          Gaji pokok, tarif freelance, siklus penggajian, NPWP, PTKP, rekening bank, dan tunjangan dikelola terpusat di modul{" "}
+                          <strong>Payroll</strong>.
+                        </span>
+                        {canViewPayroll && (
+                          <Link
+                            href={`/payroll/compensation?employeeId=${encodeURIComponent(selected.id)}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-100"
+                          >
+                            Atur di Payroll <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   )}
 

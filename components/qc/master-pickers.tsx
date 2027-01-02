@@ -512,31 +512,39 @@ export function PositionSelect(props: Omit<MasterSelectProps, "options" | "loadi
   return <MasterSelect {...props} options={options} loading={loading} placeholder={props.placeholder || "-- Pilih Jabatan --"} />;
 }
 
-// ── No. LBM (Penerimaan Barang) ──────────────────────────────────────────────
+// ── No. LBM / LBK (Penerimaan Barang) ───────────────────────────────────────
 export function GoodsReceiptSelect({
   onChange,
+  receiptType = "lbm",
   ...rest
-}: Omit<MasterSelectProps, "options" | "loading" | "onChange"> & { onChange: (lbmNo: string, goodsReceiptId?: string) => void }) {
+}: Omit<MasterSelectProps, "options" | "loading" | "onChange"> & {
+  receiptType?: "lbm" | "lbk" | "all";
+  onChange: (lbmNo: string, goodsReceiptId?: string) => void;
+}) {
   const { items, loading } = useLoaded<GoodsReceiptItem>("goods-receipts", () =>
     procurementApi.listGoodsReceipts({ perPage: 200 }).then((r) => r.data || [])
   );
-  const options = React.useMemo(
-    () =>
-      items
-        .filter((g) => g.receiptType !== "lbk" && g.receiptNo)
-        .map<PickerOption>((g) => ({
-          value: g.receiptNo,
-          label: [g.receiptNo, g.receivedDate?.slice(0, 10), g.deliveryNoteNo && `SJ ${g.deliveryNoteNo}`].filter(Boolean).join(" · "),
-          data: g,
-        })),
-    [items]
-  );
+  const options = React.useMemo(() => {
+    const withNo = items.filter((g) => g.receiptNo);
+    let filtered = withNo;
+    if (receiptType === "lbm") {
+      filtered = withNo.filter((g) => g.receiptType !== "lbk");
+    } else if (receiptType === "lbk") {
+      const lbkOnly = withNo.filter((g) => g.receiptType === "lbk");
+      filtered = lbkOnly.length > 0 ? lbkOnly : withNo;
+    }
+    return filtered.map<PickerOption>((g) => ({
+      value: g.receiptNo,
+      label: [g.receiptNo, g.receivedDate?.slice(0, 10), g.deliveryNoteNo && `SJ ${g.deliveryNoteNo}`].filter(Boolean).join(" · "),
+      data: g,
+    }));
+  }, [items, receiptType]);
   return (
     <MasterSelect
       {...rest}
       options={options}
       loading={loading}
-      placeholder={rest.placeholder || "-- Pilih No. LBM --"}
+      placeholder={rest.placeholder || (receiptType === "all" ? "-- Pilih No. LBM / LBK --" : "-- Pilih No. LBM --")}
       emptyHint="Belum ada penerimaan barang. Pilih 'Lainnya' untuk mengetik."
       onChange={(v, o) => onChange(v, (o?.data as GoodsReceiptItem | undefined)?.id)}
     />

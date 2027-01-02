@@ -25,7 +25,7 @@ import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/compon
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import { resolveUserSignaturesByNames, lookupSignature } from "@/lib/utils/user-signature-resolver";
-import { EmployeeSelect, ProductSelect, ProductCodeSelect, CustomerSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, ProductSelect, LotSelect, CustomerSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -1387,8 +1387,8 @@ export default function QCMetalDetectorPage() {
               <ProductSelect value={cleaningForm.productName || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, productName: v }))} />
             </div>
             <div>
-              <label className="font-semibold block mb-1">Kode Barang</label>
-              <ProductCodeSelect value={cleaningForm.batchNo || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, batchNo: v }))} />
+              <label className="font-semibold block mb-1">Nomor Lot / Batch</label>
+              <LotSelect value={cleaningForm.batchNo || ""} onChange={(v) => setCleaningForm((f) => ({ ...f, batchNo: v }))} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Customer</label>

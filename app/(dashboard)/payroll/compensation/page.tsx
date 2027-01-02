@@ -30,6 +30,7 @@ export default function EmployeeCompensationPage() {
   const [allowances, setAllowances] = React.useState<Omit<EmployeeAllowance, "id" | "employeeId">[]>([]);
   const [saving, setSaving] = React.useState(false);
   const [notice, setNotice] = React.useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const deepLinkHandledRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -45,7 +46,7 @@ export default function EmployeeCompensationPage() {
     load();
   }, [load]);
 
-  const openEditor = (emp: EmployeeCompensation) => {
+  const openEditor = React.useCallback((emp: EmployeeCompensation) => {
     setEditing({ ...emp });
     setAllowances(
       (emp.allowances || []).map((a) => ({
@@ -58,7 +59,21 @@ export default function EmployeeCompensationPage() {
         notes: a.notes || "",
       }))
     );
-  };
+  }, []);
+
+  React.useEffect(() => {
+    if (deepLinkHandledRef.current || typeof window === "undefined" || items.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const employeeId = params.get("employeeId");
+    if (!employeeId) return;
+    const match = items.find((i) => i.employeeId === employeeId);
+    if (!match) return;
+    deepLinkHandledRef.current = true;
+    openEditor(match);
+    params.delete("employeeId");
+    const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", nextUrl);
+  }, [items, openEditor]);
 
   const addAllowanceRow = () => {
     setAllowances([
@@ -93,7 +108,7 @@ export default function EmployeeCompensationPage() {
         isAttendanceDeductionExempt: editing.isAttendanceDeductionExempt,
         ptkpStatus: editing.ptkpStatus || "TK/0",
         hasNpwp: editing.npwp?.trim() ? true : editing.hasNpwp,
-        npwp: editing.npwp?.trim() || undefined,
+        npwp: editing.npwp?.trim() ?? "",
         bankName: editing.bankName,
         bankAccountNumber: editing.bankAccountNumber,
         allowances,
@@ -177,6 +192,9 @@ export default function EmployeeCompensationPage() {
                       <td className="p-3">
                         <Badge variant="outline">{emp.payCycle}</Badge>
                         <div className="text-[10px] text-muted-foreground mt-0.5">{emp.contractStatus}</div>
+                        <div className="text-[10px] text-muted-foreground mt-0.5">
+                          PTKP: {emp.ptkpStatus || "TK/0"} · {emp.npwp?.trim() ? `NPWP: ${formatNpwp(emp.npwp)}` : emp.hasNpwp ? "NPWP -" : "Non-NPWP"}
+                        </div>
                       </td>
                       <td className="p-3 text-right font-bold">
                         {emp.payCycle === "WEEKLY" ? (

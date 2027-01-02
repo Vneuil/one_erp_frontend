@@ -15,7 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BatchSelect, ProductCodeSelect, TestToolSelect, ListSelect } from "@/components/qc/master-pickers";
+import { BatchSelect, LotSelect, TestToolSelect, ListSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
@@ -475,8 +475,8 @@ export default function QCInspectionsPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Kode Barang yang Diuji</label>
-                <ProductCodeSelect value={batchNo} onChange={(v) => setBatchNo(v)} required />
+                <label className="block text-xs font-medium text-foreground mb-1">Nomor Lot / Batch yang Diuji</label>
+                <LotSelect value={batchNo} onChange={(v) => setBatchNo(v)} required />
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Alat Uji yang Dipakai</label>

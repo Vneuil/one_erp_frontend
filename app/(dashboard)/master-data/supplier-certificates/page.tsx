@@ -15,6 +15,7 @@ import { useConfirm, useAlert, usePrompt } from "@/components/shared/confirm-mod
 import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 import { ReportState, selectCls, td, th } from "@/components/reports/report-ui";
 import { suppliersApi, supplierCertificatesApi, certificationBodiesApi, SupplierItem, SupplierCertificateItem, CertificationBodyItem } from "@/lib/api/suppliers";
+import { certificationsApi, CertificationItem } from "@/lib/api/products";
 import { fetchAllPages } from "@/lib/api/pagination";
 import { usePermission } from "@/lib/hooks/use-permission";
 import { getUserFriendlyErrorMessage } from "@/lib/utils/error-message";
@@ -62,6 +63,7 @@ export default function SupplierCertificatesPage() {
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [uploadingId, setUploadingId] = React.useState<string | null>(null);
   const [bodies, setBodies] = React.useState<CertificationBodyItem[]>([]);
+  const [masterCerts, setMasterCerts] = React.useState<CertificationItem[]>([]);
   const [selectedSchemes, setSelectedSchemes] = React.useState<string[]>([]);
   const [schemeRows, setSchemeRows] = React.useState<Record<string, SchemeRow>>({});
   const [customScheme, setCustomScheme] = React.useState("");
@@ -91,10 +93,29 @@ export default function SupplierCertificatesPage() {
   React.useEffect(() => {
     fetchItems();
     certificationBodiesApi.list().then((res) => setBodies(res.data || [])).catch(() => undefined);
+    certificationsApi.list().then((res) => setMasterCerts(res.data || [])).catch(() => undefined);
     fetchAllPages((p) => suppliersApi.list(p))
       .then((all) => setSuppliers(all.filter((s) => s.status?.toLowerCase() !== "inactive").sort((a, b) => a.name.localeCompare(b.name))))
       .catch(() => undefined);
   }, [fetchItems]);
+
+  const schemeOptions = React.useMemo(() => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    const push = (val?: string) => {
+      const clean = (val || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      result.push(clean);
+    };
+    masterCerts
+      .filter((c) => c.isActive !== false && c.effectiveStatus !== "inactive")
+      .forEach((c) => push(c.name || c.code));
+    CERT_SCHEME_SUGGESTIONS.forEach((s) => push(s));
+    return result;
+  }, [masterCerts]);
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -431,7 +452,7 @@ export default function SupplierCertificatesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1 text-xs font-semibold">Jenis Sertifikat *
                   <Input list="cert-scheme-options" value={form.scheme} onChange={(e) => setForm({ ...form, scheme: e.target.value })} />
-                  <datalist id="cert-scheme-options">{CERT_SCHEME_SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
+                  <datalist id="cert-scheme-options">{schemeOptions.map((s) => <option key={s} value={s} />)}</datalist>
                 </label>
                 <label className="space-y-1 text-xs font-semibold">No. Sertifikat *<Input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
                 <label className="space-y-1 text-xs font-semibold">Berlaku Mulai<Input type="date" value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
@@ -451,7 +472,7 @@ export default function SupplierCertificatesPage() {
               <fieldset className="space-y-2 rounded-lg border border-border p-3">
                 <legend className="px-1 text-xs font-semibold">Jenis Sertifikat * (centang satu atau lebih)</legend>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5">
-                  {[...CERT_SCHEME_SUGGESTIONS, ...selectedSchemes.filter((x) => !CERT_SCHEME_SUGGESTIONS.includes(x))].map((scheme) => (
+                  {[...schemeOptions, ...selectedSchemes.filter((x) => !schemeOptions.some((o) => o.toLowerCase() === x.toLowerCase()))].map((scheme) => (
                     <label key={scheme} className="flex items-center gap-2 text-xs font-medium">
                       <input type="checkbox" checked={selectedSchemes.includes(scheme)} onChange={() => toggleScheme(scheme)} />
                       {scheme}

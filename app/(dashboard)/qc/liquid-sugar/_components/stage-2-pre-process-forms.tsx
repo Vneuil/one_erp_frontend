@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
-import { EmployeeSelect, ProductSelect, ProductCodeSelect, MeshSelect, MachineSelect, BatchSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, ProductSelect, MeshSelect, MachineSelect, BatchSelect } from "@/components/qc/master-pickers";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
 import {
   qcApi,
@@ -735,7 +735,7 @@ export function Stage2PreProcessForms({ month, batchNo, flowStatus, onDataChange
             <div><label className="font-semibold">Tanggal *</label><Input type="date" value={mnpForm.checkDate} onChange={(e) => setMnpForm({ ...mnpForm, checkDate: e.target.value })} className="mt-1" /></div>
             <div><label className="font-semibold">Kode Barang / Produk</label><BatchSelect value={mnpForm.batchNo || ""} onChange={(v) => setMnpForm({ ...mnpForm, batchNo: v })} /></div>
             <div><label className="font-semibold">Nama Produk *</label><div className="mt-1"><ProductSelect value={mnpForm.productName || ""} onChange={(name, prod) => setMnpForm((f) => ({ ...f, productName: name, productCode: prod?.sku || f.productCode }))} required /></div></div>
-            <div><label className="font-semibold">Kode Produk</label><div className="mt-1"><ProductCodeSelect value={mnpForm.productCode || ""} onChange={(v) => setMnpForm((f) => ({ ...f, productCode: v }))} /></div></div>
+            <div><label className="font-semibold">Kode Produk</label><div className="mt-1"><Input value={mnpForm.productCode || ""} onChange={(e) => setMnpForm((f) => ({ ...f, productCode: e.target.value }))} placeholder="Otomatis dari produk" className="h-9 text-xs font-mono bg-slate-50" /></div></div>
             <div><label className="font-semibold">Ukuran Mesh *</label><div className="mt-1"><MeshSelect value={mnpForm.meshSize} onChange={(v) => setMnpForm((f) => ({ ...f, meshSize: v }))} required /></div></div>
             <div><label className="font-semibold">PIC (Operator) *</label><div className="mt-1"><EmployeeSelect value={mnpForm.picResponsible || ""} onChange={(v) => setMnpForm((f) => ({ ...f, picResponsible: v, initialPicName: v, finalPicName: v }))} placeholder="-- Pilih PIC Operator --" required /></div></div>
             <div><label className="font-medium">Kondisi Awal</label><Input value={mnpForm.initialCondition} onChange={(e) => setMnpForm({ ...mnpForm, initialCondition: e.target.value })} className="mt-1" /></div>

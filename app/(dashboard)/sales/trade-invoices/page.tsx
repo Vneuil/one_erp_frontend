@@ -2054,6 +2054,18 @@ export default function TradeInvoicesPage() {
                   <FilePlus2 className="h-3 w-3" /> Create CI from this {view.kind}
                 </Button>
               )}
+              {view.kind === "CI" && view.status !== "cancelled" && (
+                <Button
+                  size="sm"
+                  variant="gradient"
+                  className="gap-1"
+                  onClick={() => {
+                    window.location.href = `/sales/invoices?fromCiId=${encodeURIComponent(view.id)}`;
+                  }}
+                >
+                  <FilePlus2 className="h-3 w-3" /> Buat Nota / Invoice (AR &amp; Pajak)
+                </Button>
+              )}
               {view.kind === "CI" && view.status !== "cancelled" && canCreatePackingList && (
                 <Button
                   size="sm"

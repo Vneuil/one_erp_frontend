@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { qcApi, OvenMonitoringItem, CreateOvenMonitoringInput } from "@/lib/api/qc";
+import { manufacturingApi, OvenProductionLogItem } from "@/lib/api/manufacturing";
+import { SearchSelect } from "@/components/ui/search-select";
 import { exportMNOExcel, printMNODocument, resolveMnoPicAndQc } from "@/lib/utils/export-qc-excel";
 import { formatActionError } from "@/lib/utils/error-message";
 import { useAppStore } from "@/stores/app-store";
@@ -43,6 +45,35 @@ export default function QCOvenPage() {
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
   const [editTarget, setEditTarget] = React.useState<OvenMonitoringItem | null>(null);
   const [postingId, setPostingId] = React.useState<string | null>(null);
+  const [lhoLogs, setLhoLogs] = React.useState<OvenProductionLogItem[]>([]);
+  const [selectedLhoId, setSelectedLhoId] = React.useState("");
+
+  React.useEffect(() => {
+    if (!isOpen || editTarget) return;
+    manufacturingApi
+      .listOvenLogs()
+      .then((res) => setLhoLogs(res.data || []))
+      .catch(() => undefined);
+  }, [isOpen, editTarget]);
+
+  const applyLhoLog = (lhoId: string) => {
+    setSelectedLhoId(lhoId);
+    const lho = lhoLogs.find((x) => x.id === lhoId);
+    if (!lho) return;
+    const cycle = lho.cycles?.[0];
+    setFormData((f) => ({
+      ...f,
+      checkDate: lho.date?.slice(0, 10) || f.checkDate,
+      ovenNo: lho.ovenNumber || f.ovenNo,
+      batchNo: lho.orderNumber || f.batchNo,
+      picName: lho.operatorName || f.picName,
+      initialTime: cycle?.timeIn || f.initialTime,
+      finalTime: cycle?.timeOut || f.finalTime,
+      initialTemperature: cycle?.temperature ?? f.initialTemperature,
+      finalTemperature: cycle?.finalTemperature ?? cycle?.temperature ?? f.finalTemperature,
+      finalMoisture: cycle?.moistureContent ?? f.finalMoisture,
+    }));
+  };
 
   // Form state
   const [formData, setFormData] = React.useState<CreateOvenMonitoringInput>({
@@ -90,6 +121,7 @@ export default function QCOvenPage() {
 
   const handleOpenCreate = () => {
     setEditTarget(null);
+    setSelectedLhoId("");
     setFormData({
       checkDate: new Date().toISOString().slice(0, 10),
       ovenNo: "Oven 01",
@@ -420,6 +452,24 @@ export default function QCOvenPage() {
         bodyClassName="space-y-4"
         title={editTarget ? `Edit Form QC-012-MNO.05 (${editTarget.documentNo})` : "Form QC-012-MNO.05: Monitoring Siklus Oven"}
       >
+          {!editTarget && lhoLogs.length > 0 && (
+            <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1 text-xs">
+              <label className="font-semibold text-sky-900 block">Tarik dari Laporan Oven Produksi (LHO) — Opsional</label>
+              <SearchSelect
+                value={selectedLhoId}
+                onChange={(e) => applyLhoLog(e.target.value)}
+                className="w-full h-9 rounded-md border border-sky-300 bg-white px-3 text-xs"
+              >
+                <option value="">— Isi manual atau pilih siklus LHO —</option>
+                {lhoLogs.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.logNo} · {l.date?.slice(0, 10)} · {l.ovenNumber} {l.orderNumber ? `(${l.orderNumber})` : ""} — {l.operatorName}
+                  </option>
+                ))}
+              </SearchSelect>
+              <p className="text-[10px] text-sky-800">Otomatis mengisi tanggal, nomor oven, jam siklus, suhu, kadar air akhir, dan operator.</p>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>

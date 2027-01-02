@@ -10,6 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { GlobalModal, GlobalModalFooter, useAlert, useConfirm } from "@/components/shared/global-modal";
 import { DocumentLockBadge } from "@/components/shared/document-status-actions";
 import { apiClient, ApiResponse } from "@/lib/api/client";
+import { qcApi, FinishedGoodsInspectionItem } from "@/lib/api/qc";
+import { SearchSelect } from "@/components/ui/search-select";
 import { printCOADocument, COADocument, COAParameterRow } from "@/lib/utils/print-coa";
 import { usePermission } from "@/lib/hooks/use-permission";
 
@@ -57,6 +59,41 @@ export default function COAPage() {
   const [saving, setSaving] = React.useState(false);
   const [form, setForm] = React.useState<Partial<COADocument>>({});
   const [params, setParams] = React.useState<COAParameterRow[]>(DEFAULT_PARAMS);
+  const [pjdLogs, setPjdLogs] = React.useState<FinishedGoodsInspectionItem[]>([]);
+  const [selectedPjdId, setSelectedPjdId] = React.useState("");
+
+  React.useEffect(() => {
+    if (!open || editing) return;
+    qcApi
+      .listFinishedGoodsLogs({})
+      .then((res) => setPjdLogs(res.data || []))
+      .catch(() => undefined);
+  }, [open, editing]);
+
+  const applyPjd = (pjdId: string) => {
+    setSelectedPjdId(pjdId);
+    const pjd = pjdLogs.find((x) => x.id === pjdId);
+    if (!pjd) return;
+    setForm((f) => ({
+      ...f,
+      productName: pjd.productName || f.productName,
+      lotNumber: pjd.batchNo || f.lotNumber,
+      manufacturingDate: pjd.checkDate?.slice(0, 10) || f.manufacturingDate,
+    }));
+    setParams((rows) =>
+      rows.map((r) => {
+        const key = r.item.trim().toLowerCase();
+        if (key === "appearance" && pjd.appearanceShape) return { ...r, result: pjd.appearanceShape };
+        if (key === "color" && pjd.colorDescription) return { ...r, result: pjd.colorDescription };
+        if (key === "odor" && pjd.aroma) return { ...r, result: pjd.aroma };
+        if (key === "taste" && pjd.taste) return { ...r, result: pjd.taste };
+        if (key === "moisture content" && pjd.moistureContent != null) {
+          return { ...r, uom: r.uom || "%", result: `${pjd.moistureContent}%` };
+        }
+        return r;
+      })
+    );
+  };
 
   const load = React.useCallback(() => {
     coaApi.list(search.trim() || undefined).then((r) => setItems(r.data || [])).catch(() => {});
@@ -71,6 +108,7 @@ export default function COAPage() {
 
   const openCreate = () => {
     setEditing(null);
+    setSelectedPjdId("");
     setForm({
       documentNo: "",
       issueDate: new Date().toISOString().slice(0, 10),
@@ -258,6 +296,24 @@ export default function COAPage() {
         }
       >
         <form onSubmit={handleSave} className="space-y-4 text-xs">
+          {!editing && pjdLogs.length > 0 && (
+            <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1">
+              <label className="font-semibold text-sky-900 block">Tarik Hasil Uji dari PJD (Produk Jadi) — Opsional</label>
+              <SearchSelect
+                value={selectedPjdId}
+                onChange={(e) => applyPjd(e.target.value)}
+                className="w-full h-9 rounded-md border border-sky-300 bg-white px-3 text-xs"
+              >
+                <option value="">— Isi manual atau pilih hasil PJD —</option>
+                {pjdLogs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.documentNo} · {p.productName} ({p.batchNo}) — KA {p.moistureContent}% [{p.inspectionDecision}]
+                  </option>
+                ))}
+              </SearchSelect>
+              <p className="text-[10px] text-sky-800">Otomatis mengisi produk, nomor lot, tanggal produksi, dan hasil uji organoleptik/kadar air.</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1 font-semibold">No. Dokumen (Kosong = Otomatis)<Input value={form.documentNo || ""} onChange={(e) => setForm({ ...form, documentNo: e.target.value })} placeholder="013/COA-M/VIII/2026" className="font-mono h-9 text-xs" /></label>
             <label className="space-y-1 font-semibold">Tanggal Terbit *<Input type="date" required value={form.issueDate || ""} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} className="h-9 text-xs" /></label>

@@ -18,9 +18,12 @@ import {
   AssetFundingSource,
   DEPRECIATION_FREQUENCIES,
   DepreciationFrequency,
+  FISCAL_GROUPS,
   RESIDUAL_VALUE_BASES,
   ResidualValueBasis,
 } from "@/lib/api/assets";
+import { procurementApi, PurchaseOrderItem } from "@/lib/api/procurement";
+import { SearchSelect } from "@/components/ui/search-select";
 import { LocationSelect } from "@/components/qc/master-pickers";
 
 const selectClass =
@@ -40,6 +43,9 @@ export default function AssetPurchasePage() {
 
   const [isBuyOpen, setIsBuyOpen] = React.useState(false);
   const [buySubmitting, setBuySubmitting] = React.useState(false);
+  const [assetPOs, setAssetPOs] = React.useState<PurchaseOrderItem[]>([]);
+  const [selectedPoId, setSelectedPoId] = React.useState("");
+  const [enableFiscal, setEnableFiscal] = React.useState(true);
   const [buyForm, setBuyForm] = React.useState({
     assetCode: "",
     name: "",
@@ -53,6 +59,11 @@ export default function AssetPurchasePage() {
     depreciationStartDate: todayJakarta(),
     depreciationFrequency: "monthly" as DepreciationFrequency,
     fundingSource: "cash" as AssetFundingSource,
+    fiscalGroup: "kel_1",
+    fiscalUsefulLifeYears: 4,
+    fiscalResidualValue: 0,
+    fiscalStartDate: todayJakarta(),
+    fiscalFrequency: "monthly" as DepreciationFrequency,
   });
 
   const [isSellOpen, setIsSellOpen] = React.useState(false);
@@ -83,6 +94,39 @@ export default function AssetPurchasePage() {
     fetchAssets();
   }, [fetchAssets]);
 
+  React.useEffect(() => {
+    if (!isBuyOpen) return;
+    procurementApi
+      .listPurchaseOrders({ perPage: 200 })
+      .then((res) => {
+        const eligible = (res.data || []).filter((po) =>
+          ["approved", "partially_received", "completed"].includes((po.status || "").toLowerCase())
+        );
+        eligible.sort((a, b) => {
+          const af = a.category === "fixed_asset" ? 0 : 1;
+          const bf = b.category === "fixed_asset" ? 0 : 1;
+          return af - bf;
+        });
+        setAssetPOs(eligible);
+      })
+      .catch(() => undefined);
+  }, [isBuyOpen]);
+
+  const applyPurchaseOrder = (poId: string) => {
+    setSelectedPoId(poId);
+    const po = assetPOs.find((x) => x.id === poId);
+    if (!po) return;
+    const d = po.orderDate?.slice(0, 10) || todayJakarta();
+    setBuyForm((f) => ({
+      ...f,
+      name: f.name || `PO ${po.orderNo} — ${po.supplierName}`,
+      purchaseDate: d,
+      depreciationStartDate: d,
+      fiscalStartDate: d,
+      purchasePrice: po.totalAmount > 0 ? po.totalAmount : f.purchasePrice,
+    }));
+  };
+
   const handleBuy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buyForm.name || buyForm.purchasePrice <= 0 || buyForm.usefulLifeYears <= 0) {
@@ -111,9 +155,22 @@ export default function AssetPurchasePage() {
           depreciationStartDate: buyForm.depreciationStartDate || buyForm.purchaseDate,
           depreciationFrequency: buyForm.depreciationFrequency,
         },
+        fiscalBook: enableFiscal
+          ? {
+              depreciationMethod: "straight_line",
+              usefulLifeYears: Number(buyForm.fiscalUsefulLifeYears),
+              residualValue: Number(buyForm.fiscalResidualValue),
+              residualValueBasis: buyForm.fiscalResidualValue > 0 ? "estimated_resale" : "zero_value",
+              depreciationStartDate: buyForm.fiscalStartDate || buyForm.purchaseDate,
+              depreciationFrequency: buyForm.fiscalFrequency,
+              fiscalGroup: buyForm.fiscalGroup || undefined,
+            }
+          : undefined,
       });
       setIsBuyOpen(false);
+      setSelectedPoId("");
       const today = todayJakarta();
+      setEnableFiscal(true);
       setBuyForm({
         assetCode: "",
         name: "",
@@ -127,6 +184,11 @@ export default function AssetPurchasePage() {
         depreciationStartDate: today,
         depreciationFrequency: "monthly",
         fundingSource: "cash",
+        fiscalGroup: "kel_1",
+        fiscalUsefulLifeYears: 4,
+        fiscalResidualValue: 0,
+        fiscalStartDate: today,
+        fiscalFrequency: "monthly",
       });
       fetchAssets();
     } catch (e: unknown) {
@@ -390,6 +452,24 @@ export default function AssetPurchasePage() {
       >
         <div>
             <form onSubmit={handleBuy} className="space-y-4">
+              {assetPOs.length > 0 && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                  <label className="text-xs font-semibold text-sky-900 block">Tarik dari PO Pembelian Aset (Opsional)</label>
+                  <SearchSelect
+                    value={selectedPoId}
+                    onChange={(e) => applyPurchaseOrder(e.target.value)}
+                    className="flex h-9 w-full rounded-lg border border-sky-300 bg-white px-3 text-xs text-foreground shadow-xs"
+                  >
+                    <option value="">— Isi manual atau pilih PO —</option>
+                    {assetPOs.map((po) => (
+                      <option key={po.id} value={po.id}>
+                        {po.category === "fixed_asset" ? "[Aset] " : ""}
+                        {po.orderNo} · {po.supplierName} — Rp {(po.totalAmount || 0).toLocaleString("id-ID")}
+                      </option>
+                    ))}
+                  </SearchSelect>
+                </div>
+              )}
               <div>
                 <label className="text-xs font-semibold text-foreground">Kode Aktiva (Opsional)</label>
                 <Input
@@ -508,6 +588,51 @@ export default function AssetPurchasePage() {
                   <option value="payable">Hutang Usaha (Kredit)</option>
                   <option value="equity">Setoran Modal / Ekuitas</option>
                 </select>
+              </div>
+              <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-3">
+                <label className="flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableFiscal}
+                    onChange={(e) => setEnableFiscal(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-brand-primary"
+                  />
+                  Aktifkan Buku Fiskal (Pajak)
+                </label>
+                {enableFiscal && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-foreground">Kelompok Fiskal</label>
+                      <select
+                        className={selectClass}
+                        value={buyForm.fiscalGroup}
+                        onChange={(e) => {
+                          const g = FISCAL_GROUPS.find((x) => x.value === e.target.value);
+                          setBuyForm({
+                            ...buyForm,
+                            fiscalGroup: e.target.value,
+                            ...(g ? { fiscalUsefulLifeYears: g.years } : {}),
+                          });
+                        }}
+                      >
+                        {FISCAL_GROUPS.map((g) => (
+                          <option key={g.value} value={g.value}>{g.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-foreground">Umur Fiskal (Tahun)</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={buyForm.fiscalUsefulLifeYears}
+                        onChange={(e) => setBuyForm({ ...buyForm, fiscalUsefulLifeYears: Number(e.target.value) })}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-4">
                 <Button type="button" variant="outline" onClick={() => setIsBuyOpen(false)} disabled={buySubmitting}>

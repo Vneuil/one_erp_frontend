@@ -550,7 +550,9 @@ export default function PurchaseOrdersPage() {
     setEditQualityNotes(po.qualityNotes || "");
     setEditSupplierSoNumber(po.supplierSoNumber || "");
     setEditSupplierInvoiceNumber(po.supplierInvoiceNumber || "");
-    setEditSupplierRefNo(po.supplierRefNo || "");
+    setEditSupplierRefNo(
+      po.supplierRefNo || [po.supplierInvoiceNumber, po.supplierSoNumber].filter(Boolean).join(" / ")
+    );
     setEditPaymentSchedule(po.paymentSchedule || []);
     setEditLines(
       (po.lines || []).map((l) => ({
@@ -1166,20 +1168,9 @@ export default function PurchaseOrdersPage() {
 
             <PaymentScheduleEditor value={paymentSchedule} onChange={setPaymentSchedule} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
-                <Input value={supplierSoNumber} onChange={(e) => setSupplierSoNumber(e.target.value)} placeholder="Untuk cross-check..." />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
-                <Input value={supplierInvoiceNumber} onChange={(e) => setSupplierInvoiceNumber(e.target.value)} placeholder="Jika sudah ada..." />
-              </div>
-            </div>
-
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
-              <Input value={supplierRefNo} onChange={(e) => setSupplierRefNo(e.target.value)} maxLength={100} />
+              <Input value={supplierRefNo} onChange={(e) => setSupplierRefNo(e.target.value)} maxLength={100} placeholder="No. SO / No. Invoice Supplier (opsional)" />
             </div>
 
             <div className="space-y-1">
@@ -1379,20 +1370,9 @@ export default function PurchaseOrdersPage() {
 
             <PaymentScheduleEditor value={editPaymentSchedule} onChange={setEditPaymentSchedule} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">No. SO Supplier (opsional)</label>
-                <Input value={editSupplierSoNumber} onChange={(e) => setEditSupplierSoNumber(e.target.value)} placeholder="Untuk cross-check..." />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">No. Invoice Supplier (opsional)</label>
-                <Input value={editSupplierInvoiceNumber} onChange={(e) => setEditSupplierInvoiceNumber(e.target.value)} placeholder="Jika sudah ada..." />
-              </div>
-            </div>
-
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">Referensi Invoice / Sales Order Supplier</label>
-              <Input value={editSupplierRefNo} onChange={(e) => setEditSupplierRefNo(e.target.value)} maxLength={100} />
+              <Input value={editSupplierRefNo} onChange={(e) => setEditSupplierRefNo(e.target.value)} maxLength={100} placeholder="No. SO / No. Invoice Supplier (opsional)" />
             </div>
 
             <div className="space-y-1">

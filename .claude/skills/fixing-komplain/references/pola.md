@@ -68,3 +68,13 @@ Baris tanpa `tenant_id` (login, aksi tingkat perusahaan, data lama) disembunyika
 ## P21 Cetak dari iframe/popup tidak tercatat
 `beforeprint` hanya terpicu di jendela yang dicetak. Tiap `iframeWin.print()` / `popup.print()` wajib didahului `notifyPrint()` (`lib/utils/print-tracking.ts`).
 Cari: `grep -rn "\.print()" app components lib | grep -v "window.print()"`
+
+## P22 Dropdown Produk & Kode Produk ganda / salah ikat batchNo
+Form QC/Inventory memakai `ProductCodeSelect` terpisah di sebelah `ProductSelect` (menyebabkan pilih produk dua kali), atau `ProductCodeSelect` dipasang pada field `batchNo` (seharusnya `LotSelect`).
+Cari: `git grep -n "ProductCodeSelect" app/ components/`
+Perbaikan: Ganti `ProductCodeSelect` pada `batchNo` menjadi `LotSelect`. Pada form yang sudah memiliki `ProductSelect`, ganti `ProductCodeSelect` menjadi `<Input>` read-only/editable yang terisi otomatis dari `prod.sku` saat produk dipilih.
+
+## P23 Dokumen hilir memutus aliran data hulu (ketik / upload ulang)
+Form hilir (SO, Faktur Pembelian, Nota/Invoice AR, TTN, Registrasi Aset, Bonus Pengiriman, QC Packaging/Armada/Oven/COA/Container, Traceability Generator) mengharuskan user mengetik atau meng-upload ulang data yang sudah ada di dokumen sumber.
+Cari: Bandingkan kolom form antar tahapan alur (`PO Masuk/PI → SO`, `CI → Invoice AR`, `PO → TTN → Faktur Pembelian`, `PO → Aset Tetap`, `PL → QC Container / Bonus Pengiriman`, `LBM/LBK → QC Packaging/Armada`, `LHO → QC Oven`, `PJD → COA`, `SBB → Traceability`).
+Perbaikan: Tambahkan pemilih opsional `Tarik dari <Dokumen Sumber>` (`SearchSelect` / `GoodsReceiptSelect`) yang mengisi otomatis seluruh field terkait (dengan opsi tetap bisa diedit manual) serta tombol aksi lanjut (`Buat ...`) dengan query param prefill bila relevan.

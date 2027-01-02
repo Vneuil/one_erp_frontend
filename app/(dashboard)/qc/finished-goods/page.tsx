@@ -23,7 +23,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
-import { ProductSelect, ProductCodeSelect, BatchSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { ProductSelect, LotSelect, BatchSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -496,8 +496,8 @@ export default function QCFinishedGoodsPage() {
             </div>
 
             <div>
-              <label className="font-semibold block mb-1">Kode Barang / Produk</label>
-              <ProductCodeSelect value={formData.batchNo || ""} onChange={(v) => setFormData((f) => ({ ...f, batchNo: v }))} required />
+              <label className="font-semibold block mb-1">Nomor Lot / Batch *</label>
+              <LotSelect value={formData.batchNo || ""} onChange={(v) => setFormData((f) => ({ ...f, batchNo: v }))} required />
             </div>
             <div>
               <label className="font-semibold block mb-1">Kode Bahan Baku</label>

@@ -16,7 +16,7 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
 import { printQcRecord } from "@/lib/utils/print-qc-record";
-import { MachineSelect, ProductSelect, ProductCodeSelect, MeshSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { MachineSelect, ProductSelect, MeshSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -417,7 +417,12 @@ export default function QCVcoPage() {
             </div>
             <div>
               <label className="font-semibold">Kode Produk (Opsional)</label>
-              <ProductCodeSelect value={mmvForm.productCode || ""} onChange={(v) => setMmvForm((f) => ({ ...f, productCode: v }))} />
+              <Input
+                value={mmvForm.productCode || ""}
+                onChange={(e) => setMmvForm((f) => ({ ...f, productCode: e.target.value }))}
+                placeholder="Otomatis dari produk"
+                className="mt-1 h-9 text-xs font-mono bg-slate-50"
+              />
             </div>
             <div>
               <label className="font-semibold">Ukuran Mesh Saringan *</label>

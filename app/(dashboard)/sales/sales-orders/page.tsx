@@ -149,7 +149,7 @@ interface SalesOrder {
   editable: boolean;
 }
 
-import { salesApi, SalesOrderItem as ApiSO, SalesOrderLineInput, SalesOrderRevision, PackagingAvailability, CoaStatus, ProductionStatus } from "@/lib/api/sales";
+import { salesApi, customerPosApi, tradeInvoicesApi, SalesOrderItem as ApiSO, SalesOrderLineInput, SalesOrderRevision, PackagingAvailability, CoaStatus, ProductionStatus, CustomerPOItem, TradeInvoice } from "@/lib/api/sales";
 import { currencyApi, CurrencyItem } from "@/lib/api/currency";
 import { formatCurrency } from "@/lib/utils";
 import { useRole } from "@/lib/hooks/use-role";
@@ -196,6 +196,9 @@ export default function SalesOrdersPage() {
   const [isSyncing, setIsSyncing] = React.useState(false);
   const [syncSuccessMessage, setSyncSuccessMessage] = React.useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
+  const [sourceCustomerPOs, setSourceCustomerPOs] = React.useState<CustomerPOItem[]>([]);
+  const [sourceTradeDocs, setSourceTradeDocs] = React.useState<TradeInvoice[]>([]);
+  const [selectedSourceKey, setSelectedSourceKey] = React.useState("");
   const [newCustomerId, setNewCustomerId] = React.useState("");
   const [customerPoNumber, setCustomerPoNumber] = React.useState("");
   const [customerPoAttachment, setCustomerPoAttachment] = React.useState("");
@@ -280,6 +283,124 @@ export default function SalesOrdersPage() {
     void loadStock();
     return () => { cancelled = true; };
   }, [isCreateOpen, newWarehouseId, stockReload]);
+
+  React.useEffect(() => {
+    if (!isCreateOpen) return;
+    let cancelled = false;
+    Promise.all([
+      customerPosApi.list({ perPage: 100 }).catch(() => ({ data: [] as CustomerPOItem[] })),
+      tradeInvoicesApi.list({ kind: "PI", perPage: 100 }).catch(() => ({ data: [] as TradeInvoice[] })),
+      tradeInvoicesApi.list({ kind: "SC", perPage: 100 }).catch(() => ({ data: [] as TradeInvoice[] })),
+    ]).then(([poRes, piRes, scRes]) => {
+      if (cancelled) return;
+      setSourceCustomerPOs(
+        (poRes.data || []).filter((po) => !["cancelled", "rejected"].includes((po.status || "").toLowerCase()))
+      );
+      setSourceTradeDocs(
+        [...(piRes.data || []), ...(scRes.data || [])].filter((doc) => doc.status !== "cancelled")
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isCreateOpen]);
+
+  const applySoSource = (key: string) => {
+    setSelectedSourceKey(key);
+    if (!key) return;
+    const matchCustomer = (id?: string, name?: string) =>
+      customers.find((c) => id && c.id === id) ||
+      customers.find((c) => name && c.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+    if (key.startsWith("po:")) {
+      const po = sourceCustomerPOs.find((x) => x.id === key.slice(3));
+      if (!po) return;
+      const cust = matchCustomer(po.customerId, po.customerName);
+      setNewCustomerId(cust?.id || po.customerId || "");
+      const curr = po.currency || cust?.currencyCode || baseCurrencyCode;
+      setOrderCurrency(curr);
+      const nextSaleType: "local" | "export" =
+        cust?.saleType === "export" || curr.toUpperCase() !== "IDR" ? "export" : "local";
+      setSaleType(nextSaleType);
+      setApplyPpn(nextSaleType === "local");
+      if (po.paymentTermId || cust?.paymentTermId) {
+        setSelectedPaymentTermId(po.paymentTermId || cust?.paymentTermId || "");
+        setSelectedPaymentTerm(po.paymentTerm || cust?.paymentTermName || "");
+      } else if (po.paymentTerm || cust?.paymentTermName) {
+        const ptName = po.paymentTerm || cust?.paymentTermName || "";
+        setSelectedPaymentTerm(ptName);
+        const matched = paymentTerms.find((p) => p.name === ptName);
+        if (matched) setSelectedPaymentTermId(matched.id);
+      }
+      const def = cust?.shippingAddresses?.find((a) => a.isDefault) || cust?.shippingAddresses?.[0];
+      setShippingAddress(def ? formatShipTo(def) : cust ? formatOfficeAddress(cust) : "");
+      setSelectedShipAddrId("");
+      setInvoiceDocType("PO_MASUK");
+      setCustomerPoNumber(po.poNumber || "");
+      setInvoiceDocNumber(po.poNumber || "");
+      setCustomerPoAttachment(po.attachment || "");
+      setInvoiceDocAttachment(po.attachment || "");
+      setUploadedPoFileName(po.attachment ? `Dari PO Masuk (${po.poNumber || "terlampir"})` : null);
+      setUploadedPoFileSize(null);
+      setOrderLines(
+        (po.lines || [])
+          .filter((l) => Boolean(l.productId))
+          .map((l) => ({
+            productId: l.productId as string,
+            quantity: Number(l.quantity) || 1,
+            unitPrice: Number(l.unitPrice) || 0,
+          }))
+      );
+      return;
+    }
+
+    if (key.startsWith("ti:")) {
+      const doc = sourceTradeDocs.find((x) => x.id === key.slice(3));
+      if (!doc) return;
+      const cust = matchCustomer(doc.customerId, doc.customerName);
+      setNewCustomerId(cust?.id || doc.customerId || "");
+      const curr = doc.currency || cust?.currencyCode || baseCurrencyCode;
+      setOrderCurrency(curr);
+      const nextSaleType: "local" | "export" =
+        doc.saleType === "export" || doc.vatExempt || curr.toUpperCase() !== "IDR" ? "export" : "local";
+      setSaleType(nextSaleType);
+      setApplyPpn(!doc.vatExempt);
+      if (doc.paymentTermId || cust?.paymentTermId) {
+        setSelectedPaymentTermId(doc.paymentTermId || cust?.paymentTermId || "");
+        setSelectedPaymentTerm(doc.paymentTerm || cust?.paymentTermName || "");
+      } else if (doc.paymentTerm || cust?.paymentTermName) {
+        const ptName = doc.paymentTerm || cust?.paymentTermName || "";
+        setSelectedPaymentTerm(ptName);
+        const matched = paymentTerms.find((p) => p.name === ptName);
+        if (matched) setSelectedPaymentTermId(matched.id);
+      }
+      const def = cust?.shippingAddresses?.find((a) => a.isDefault) || cust?.shippingAddresses?.[0];
+      setShippingAddress(doc.shippingAddress || (def ? formatShipTo(def) : cust ? formatOfficeAddress(cust) : ""));
+      setSelectedShipAddrId("");
+      setInvoiceDocType("PI_KELUAR");
+      setCustomerPoNumber(doc.customerPoNumber || doc.number || "");
+      setInvoiceDocNumber(doc.number || "");
+      setCustomerPoAttachment(doc.customerPoAttachment || "");
+      setInvoiceDocAttachment(doc.customerPoAttachment || "");
+      setUploadedPoFileName(doc.customerPoAttachment ? `Dari ${doc.kind} (${doc.number})` : null);
+      setUploadedPoFileSize(null);
+      if (typeof doc.dpPercent === "number" && doc.dpPercent >= 0) {
+        setDpPercent(doc.dpPercent);
+      }
+      setEmklCost(doc.emklCost ? String(doc.emklCost) : "");
+      setFreightCost(doc.freightCost ? String(doc.freightCost) : "");
+      setTransportCost(doc.transportCost ? String(doc.transportCost) : "");
+      setOrderLines(
+        (doc.lines || [])
+          .filter((l) => Boolean(l.productId))
+          .map((l) => ({
+            productId: l.productId as string,
+            quantity: Number(l.quantity) || 1,
+            unitPrice: Number(l.unitPrice) || 0,
+          }))
+      );
+    }
+  };
 
   const resetCustomerOptions = () => {
     setCustomersLoading(true);
@@ -1399,6 +1520,7 @@ export default function SalesOrdersPage() {
     }
 
     setIsCreateOpen(false);
+    setSelectedSourceKey("");
     setNewCustomerId("");
     setOrderCurrency(baseCurrencyCode);
     setCustomerPoNumber("");
@@ -1791,7 +1913,7 @@ export default function SalesOrdersPage() {
             variant="gradient"
             size="sm"
             className="h-9 gap-1.5 text-xs font-semibold"
-            onClick={() => { resetCustomerOptions(); setWarehouseStock(null); setIsCreateOpen(true); }}
+            onClick={() => { resetCustomerOptions(); setSelectedSourceKey(""); setWarehouseStock(null); setIsCreateOpen(true); }}
           >
             <Plus className="h-3.5 w-3.5" /> Create Sales Order
           </Button>
@@ -2730,12 +2852,42 @@ export default function SalesOrdersPage() {
       {/* Create Sales Order Dialog */}
       <GlobalModal
         open={isCreateOpen}
-        onOpenChange={setIsCreateOpen}
+        onOpenChange={(open) => {
+          setIsCreateOpen(open);
+          if (!open) setSelectedSourceKey("");
+        }}
         size="lg"
         contentClassName="grid-cols-[minmax(0,1fr)]"
         title="Create Sales Order"
       >
           <form onSubmit={handleCreateOrder} className="min-w-0 space-y-4">
+            <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1.5">
+              <label htmlFor="sales-order-source" className="text-xs font-semibold text-sky-900">
+                Ambil Data dari PO Masuk / PI Keluar (Opsional)
+              </label>
+              <SearchSelect
+                id="sales-order-source"
+                value={selectedSourceKey}
+                onChange={(e) => applySoSource(e.target.value)}
+                className="flex h-9 w-full min-w-0 rounded-lg border border-sky-300 bg-white px-3 text-xs text-foreground shadow-xs"
+              >
+                <option value="">— Isi manual atau pilih PO Masuk / PI / SC —</option>
+                {sourceCustomerPOs.map((po) => (
+                  <option key={`po:${po.id}`} value={`po:${po.id}`}>
+                    [PO Masuk] {po.poNumber || "(tanpa nomor)"} — {po.customerName} ({po.currency || "IDR"})
+                  </option>
+                ))}
+                {sourceTradeDocs.map((doc) => (
+                  <option key={`ti:${doc.id}`} value={`ti:${doc.id}`}>
+                    [{doc.kind}] {doc.number} — {doc.customerName} ({doc.currency || "IDR"})
+                  </option>
+                ))}
+              </SearchSelect>
+              <p className="text-[10px] text-sky-800">
+                Otomatis mengisi pelanggan, mata uang, TOP, alamat kirim, item, nomor dokumen, dan lampiran R2 bila ada.
+              </p>
+            </div>
+
             <div className="space-y-1.5">
               <label htmlFor="sales-order-customer" className="text-xs font-medium text-foreground">Customer</label>
               <SearchableCustomerSelect

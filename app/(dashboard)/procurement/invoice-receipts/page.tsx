@@ -1,21 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Receipt } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, Receipt, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchSelect } from "@/components/ui/search-select";
 import { GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { DataTable, Column } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MoneyDisplay } from "@/components/shared/money-display";
-import { procurementApi, InvoiceReceiptItem } from "@/lib/api/procurement";
+import { procurementApi, InvoiceReceiptItem, PurchaseOrderItem } from "@/lib/api/procurement";
 import { suppliersApi, SupplierItem } from "@/lib/api/suppliers";
 import { SearchableSupplierSelect } from "@/components/procurement/searchable-supplier-select";
 
 export default function InvoiceReceiptsPage() {
+  const router = useRouter();
   const [receipts, setReceipts] = React.useState<InvoiceReceiptItem[]>([]);
   const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
+  const [pos, setPos] = React.useState<PurchaseOrderItem[]>([]);
+  const [selectedPoId, setSelectedPoId] = React.useState("");
   const [suppliersLoading, setSuppliersLoading] = React.useState(true);
   const [isNewOpen, setIsNewOpen] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -54,7 +59,34 @@ export default function InvoiceReceiptsPage() {
       })
       .catch((err) => console.warn("Failed to load suppliers", err))
       .finally(() => setSuppliersLoading(false));
+    procurementApi
+      .listPurchaseOrders({ perPage: 200 })
+      .then((res) =>
+        setPos(
+          (res.data || []).filter((po) =>
+            ["approved", "partially_received", "completed"].includes((po.status || "").toLowerCase())
+          )
+        )
+      )
+      .catch(() => undefined);
   }, [loadReceipts]);
+
+  const applyPO = (poId: string) => {
+    setSelectedPoId(poId);
+    if (!poId) return;
+    const po = pos.find((p) => p.id === poId);
+    if (!po) return;
+    setSupplierId(po.supplierId);
+    setSupplierName(po.supplierName);
+    setLines([
+      {
+        invoiceNo: po.supplierRefNo || po.supplierInvoiceNumber || "",
+        amount: po.totalAmount || 0,
+        remarks: `Ref ${po.orderNo}`,
+      },
+    ]);
+    if (formError) setFormError(null);
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +111,7 @@ export default function InvoiceReceiptsPage() {
         throw new Error(res.message || "Gagal membuat tanda terima nota.");
       }
       setIsNewOpen(false);
+      setSelectedPoId("");
       setSupplierId("");
       setSupplierName("");
       setNotes("");
@@ -131,6 +164,21 @@ export default function InvoiceReceiptsPage() {
       header: "Status",
       render: (r) => <StatusBadge status={r.status} />,
     },
+    {
+      key: "actions",
+      header: "Aksi",
+      render: (r) => (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-7 gap-1 text-[11px] font-semibold text-brand-primary border-brand-primary/30 hover:bg-brand-tint"
+          onClick={() => router.push(`/procurement/purchase-invoices?fromTtnId=${encodeURIComponent(r.id)}`)}
+        >
+          Buat Faktur Pembelian <ArrowRight className="h-3 w-3" />
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -145,6 +193,7 @@ export default function InvoiceReceiptsPage() {
           className="h-9 gap-1.5 text-xs font-semibold"
           onClick={() => {
             setFormError(null);
+            setSelectedPoId("");
             setIsNewOpen(true);
           }}
         >
@@ -190,6 +239,29 @@ export default function InvoiceReceiptsPage() {
             {formError && (
               <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
                 {formError}
+              </div>
+            )}
+
+            {pos.length > 0 && (
+              <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                <label className="text-xs font-semibold text-sky-900 block">
+                  Tarik dari Pesanan Pembelian (PO) (Opsional)
+                </label>
+                <SearchSelect
+                  value={selectedPoId}
+                  onChange={(e) => applyPO(e.target.value)}
+                  className="flex h-9 w-full rounded-lg border border-sky-300 bg-white px-3 text-xs text-foreground shadow-xs"
+                >
+                  <option value="">— Isi manual atau pilih PO —</option>
+                  {pos.map((po) => (
+                    <option key={po.id} value={po.id}>
+                      {po.orderNo} — {po.supplierName} (Rp {Number(po.totalAmount || 0).toLocaleString("id-ID")})
+                    </option>
+                  ))}
+                </SearchSelect>
+                <p className="text-[11px] text-sky-800">
+                  Otomatis mengisi Supplier, No. Referensi/Invoice, Nominal, dan Keterangan PO.
+                </p>
               </div>
             )}
             

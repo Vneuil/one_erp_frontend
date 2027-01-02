@@ -139,7 +139,56 @@ export default function PurchaseInvoicesPage() {
       .catch((err) => console.warn("Failed to load purchase orders", err));
   }, [loadInvoices]);
 
+  const ttnAppliedRef = React.useRef(false);
+
   const selectedSupplier = suppliers.find((s) => s.id === supplierId);
+
+  // Prefill Create Draft modal when navigated from Tanda Terima Nota (?fromTtnId=...).
+  React.useEffect(() => {
+    if (ttnAppliedRef.current || typeof window === "undefined") return;
+    if (suppliers.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const fromTtnId = params.get("fromTtnId");
+    if (!fromTtnId) return;
+    ttnAppliedRef.current = true;
+    procurementApi
+      .listInvoiceReceipts()
+      .then((res) => {
+        const ttn = (res.data || []).find((item) => item.id === fromTtnId);
+        if (!ttn) return;
+        setEditingInv(null);
+        setPurchaseOrderId("");
+        setFormError(null);
+        setSupplierId(ttn.supplierId);
+        const sup = suppliers.find((s) => s.id === ttn.supplierId);
+        if (sup?.paymentTerm) {
+          setPaymentTerm(sup.paymentTerm);
+          const matched = paymentTerms.find((p) => p.name === sup.paymentTerm);
+          if (matched) setPaymentTermId(matched.id);
+          const days = parseDaysFromTerm(sup.paymentTerm);
+          const d = new Date();
+          d.setDate(d.getDate() + days);
+          setDueDate(d.toISOString().slice(0, 10));
+        } else {
+          setDueDate(new Date().toISOString().slice(0, 10));
+        }
+        const invNos = (ttn.lines || [])
+          .map((l) => l.invoiceNo?.trim())
+          .filter(Boolean)
+          .join(", ");
+        const sumAmt = (ttn.lines || []).reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
+        setSupplierInvoiceNumber(invNos);
+        setTotalAmount(sumAmt);
+        setIsNewOpen(true);
+        setNotice(`Form diisi otomatis dari Tanda Terima Nota ${ttn.receiptNo}. Periksa sebelum menyimpan.`);
+        params.delete("fromTtnId");
+        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
+        window.history.replaceState({}, "", nextUrl);
+      })
+      .catch(() => {
+        ttnAppliedRef.current = false;
+      });
+  }, [suppliers, paymentTerms]);
 
   // POs eligible for invoicing against the currently selected supplier (or
   // all eligible POs if no supplier has been chosen yet).
@@ -170,6 +219,8 @@ export default function PurchaseInvoicesPage() {
       d.setDate(d.getDate() + days);
       setDueDate(d.toISOString().slice(0, 10));
     }
+    setSupplierInvoiceNumber(po.supplierInvoiceNumber || po.supplierRefNo || "");
+    setSupplierSoNumber(po.supplierSoNumber || "");
   };
 
   const handleSelectSupplier = (id: string) => {

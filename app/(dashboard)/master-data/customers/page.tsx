@@ -794,7 +794,7 @@ export default function CustomersPage() {
                       <X className="h-3 w-3" />
                     </Button>
                   </div>
-                  <Input placeholder="Ship to party (nama penerima barang, bila bukan pelanggan ini)" aria-label="Ship to party" value={a.shipToParty ?? ""} onChange={(e) => setAddress(i, { shipToParty: e.target.value })} />
+                  <Input placeholder="Perusahaan / Pihak Penerima (Ship to party, bila bukan pelanggan ini)" aria-label="Ship to party" value={a.shipToParty ?? ""} onChange={(e) => setAddress(i, { shipToParty: e.target.value })} />
                   <Textarea placeholder="Ship to address (Enter untuk baris baru)" aria-label="Ship to address" rows={3} value={a.address} onChange={(e) => setAddress(i, { address: e.target.value })} />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <CitySelect country={a.countryName || "Indonesia"} value={a.city ?? ""} onChange={(v) => setAddress(i, { city: v })} />
@@ -819,8 +819,8 @@ export default function CustomersPage() {
                     ))}
                   </SearchSelect>
                   <div className="grid grid-cols-2 gap-2">
-                    <Input placeholder="Penerima" value={a.recipientName ?? ""} onChange={(e) => setAddress(i, { recipientName: e.target.value })} />
-                    <Input placeholder="Telepon penerima" value={a.phone ?? ""} onChange={(e) => setAddress(i, { phone: e.target.value })} />
+                    <Input placeholder="Nama Kontak / PIC Gudang (Attn)" value={a.recipientName ?? ""} onChange={(e) => setAddress(i, { recipientName: e.target.value })} />
+                    <Input placeholder="Telepon Kontak / PIC" value={a.phone ?? ""} onChange={(e) => setAddress(i, { phone: e.target.value })} />
                   </div>
                 </div>
               ))}

@@ -19,7 +19,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { Button } from "@/components/ui/button";
-import { EmployeeSelect, CustomerSelect, ProductSelect, ProductCodeSelect, ListSelect } from "@/components/qc/master-pickers";
+import { EmployeeSelect, CustomerSelect, ProductSelect, LotSelect, ListSelect } from "@/components/qc/master-pickers";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -924,11 +924,18 @@ export default function QCLabelInspectionPage() {
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Nama Produk *</label>
-                      <ProductSelect value={it.itemName} onChange={(v) => handleItemChange(idx, "itemName", v)} required />
+                      <ProductSelect
+                        value={it.itemName}
+                        onChange={(v, prod) => {
+                          handleItemChange(idx, "itemName", v);
+                          if (prod?.sku) handleItemChange(idx, "itemCode", prod.sku);
+                        }}
+                        required
+                      />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700">Kode Barang / Produk *</label>
-                      <ProductCodeSelect value={it.batchNo} onChange={(v) => handleItemChange(idx, "batchNo", v)} required />
+                      <label className="text-[11px] font-semibold text-slate-700">Nomor Lot / Batch *</label>
+                      <LotSelect value={it.batchNo} onChange={(v) => handleItemChange(idx, "batchNo", v)} required />
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-slate-700">Production Date</label>

@@ -32,7 +32,7 @@ import { formatActionError } from "@/lib/utils/error-message";
 import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail-info";
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
-import { DepartmentSelect, ProductCodeSelect, ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
+import { DepartmentSelect, ProductSelect, EmployeeSelect } from "@/components/qc/master-pickers";
 
 export default function InventoryLSTPage() {
   const alert = useAlert();
@@ -677,7 +677,12 @@ export default function InventoryLSTPage() {
                       </div>
                       <div>
                         <label className="text-xs">Kode Barang</label>
-                        <ProductCodeSelect value={it.itemCode || ""} onChange={(v) => handleItemChange(idx, "itemCode", v)} />
+                        <Input
+                          value={it.itemCode || ""}
+                          onChange={(e) => handleItemChange(idx, "itemCode", e.target.value)}
+                          placeholder="Otomatis dari produk"
+                          className="h-9 text-xs font-mono bg-slate-50"
+                        />
                       </div>
                       <div>
                         <label className="text-xs">Nomor Batch</label>

@@ -21,6 +21,8 @@ import {
   ResidualValueBasis,
 } from "@/lib/api/assets";
 import { CategorySelect } from "@/components/assets/category-select";
+import { procurementApi, PurchaseOrderItem } from "@/lib/api/procurement";
+import { SearchSelect } from "@/components/ui/search-select";
 import { useAssetCategories } from "@/components/assets/use-asset-categories";
 import { GlobalModal, useConfirm } from "@/components/shared/global-modal";
 import { LocationSelect } from "@/components/qc/master-pickers";
@@ -51,6 +53,8 @@ export default function AssetsPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editingAssetId, setEditingAssetId] = React.useState<string | null>(null);
+  const [assetPOs, setAssetPOs] = React.useState<PurchaseOrderItem[]>([]);
+  const [selectedPoId, setSelectedPoId] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -120,6 +124,39 @@ export default function AssetsPage() {
   React.useEffect(() => {
     fetchAssets();
   }, [fetchAssets]);
+
+  React.useEffect(() => {
+    if (!isCreateOpen) return;
+    procurementApi
+      .listPurchaseOrders({ perPage: 200 })
+      .then((res) => {
+        const eligible = (res.data || []).filter((po) =>
+          ["approved", "partially_received", "completed"].includes((po.status || "").toLowerCase())
+        );
+        eligible.sort((a, b) => {
+          const af = a.category === "fixed_asset" ? 0 : 1;
+          const bf = b.category === "fixed_asset" ? 0 : 1;
+          return af - bf;
+        });
+        setAssetPOs(eligible);
+      })
+      .catch(() => undefined);
+  }, [isCreateOpen]);
+
+  const applyPurchaseOrder = (poId: string) => {
+    setSelectedPoId(poId);
+    const po = assetPOs.find((x) => x.id === poId);
+    if (!po) return;
+    const desc = `PO ${po.orderNo} — ${po.supplierName}`;
+    setFormData((f) => ({
+      ...f,
+      name: f.name || desc,
+      purchaseDate: po.orderDate?.slice(0, 10) || f.purchaseDate,
+      commStartDate: po.orderDate?.slice(0, 10) || f.commStartDate,
+      fiscalStartDate: po.orderDate?.slice(0, 10) || f.fiscalStartDate,
+      purchasePrice: po.totalAmount > 0 ? po.totalAmount : f.purchasePrice,
+    }));
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -441,6 +478,24 @@ export default function AssetsPage() {
                 <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   1. Informasi Perolehan (Acquisition)
                 </div>
+                {assetPOs.length > 0 && (
+                  <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                    <label className="text-xs font-semibold text-sky-900 block">Tarik dari PO Pembelian Aset (Opsional)</label>
+                    <SearchSelect
+                      value={selectedPoId}
+                      onChange={(e) => applyPurchaseOrder(e.target.value)}
+                      className="flex h-9 w-full rounded-lg border border-sky-300 bg-white px-3 text-xs text-foreground shadow-xs"
+                    >
+                      <option value="">— Isi manual atau pilih PO —</option>
+                      {assetPOs.map((po) => (
+                        <option key={po.id} value={po.id}>
+                          {po.category === "fixed_asset" ? "[Aset] " : ""}
+                          {po.orderNo} · {po.supplierName} — Rp {(po.totalAmount || 0).toLocaleString("id-ID")}
+                        </option>
+                      ))}
+                    </SearchSelect>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-foreground">Kode Aktiva (Otomatis jika dikosongkan)</label>

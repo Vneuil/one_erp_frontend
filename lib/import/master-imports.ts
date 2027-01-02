@@ -703,11 +703,11 @@ export const shippingMethodImport: ImportSpec = {
 
 // ---------------------------------------------------------------- Karyawan
 
-export const employeeImport = ({ canViewSalary }: { canViewSalary: boolean }): ImportSpec => ({
+export const employeeImport = (): ImportSpec => ({
   id: "employees",
   label: "Karyawan",
   fileName: "data-karyawan",
-  hint: "Setiap baris membuat akun login untuk email tersebut dengan role default (EMPLOYEE). Role akses, fasilitas, dan job description diatur setelah import.",
+  hint: "Setiap baris membuat akun login untuk email tersebut dengan role default (EMPLOYEE). Gaji, NPWP, PTKP, rekening bank, dan tunjangan diatur di menu Payroll → Gaji Pokok & Tunjangan.",
   load: async () => {
     const employees = await fetchAllPages((p) => hrmApi.listEmployees(p));
     const contract: Choice[] = [
@@ -723,9 +723,6 @@ export const employeeImport = ({ canViewSalary }: { canViewSalary: boolean }): I
         req("email", "Email Login", { width: 30, example: "nama@perusahaan.com" }),
         col("phone", "No. HP / WhatsApp"),
         col("nik", "NIK (KTP)"),
-        col("npwp", "NPWP"),
-        col("ptkpStatus", "Status PTKP", { choices: ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"].map((label) => ({ label })), note: "Kosong = TK/0." }),
-        col("hasNpwp", "Memiliki NPWP", { type: "boolean", note: "Kosong = Ya. Tidak = PPh 21 120%." }),
         col("gender", "Jenis Kelamin", { choices: [{ label: "Laki-laki" }, { label: "Perempuan" }] }),
         col("maritalStatus", "Status Pernikahan", { choices: [{ label: "Belum Menikah" }, { label: "Menikah" }, { label: "Cerai" }] }),
         col("birthPlace", "Tempat Lahir"),
@@ -744,29 +741,18 @@ export const employeeImport = ({ canViewSalary }: { canViewSalary: boolean }): I
         col("educationMajor", "Jurusan"),
         col("educationInstitution", "Institusi / Sekolah"),
         col("skills", "Skill", { note: "Pisahkan dengan koma." }),
-        ...(canViewSalary
-          ? [
-              col("baseSalary", "Gaji Pokok Bulanan", { type: "number" }),
-              col("weeklyDailyRate", "Tarif Harian Freelance", { type: "number" }),
-              col("isAttendanceDeductionExempt", "Bebas Potongan Kehadiran", { type: "boolean" }),
-            ]
-          : []),
       ],
       existing: employees.flatMap((e) => [`nip:${e.nip}`, ...(e.email ? [`email:${e.email}`] : [])]),
       keyOf: (r) => [`nip:${str(r, "nip")}`, `email:${str(r, "email")}`],
       check: (r) => (/^\S+@\S+\.\S+$/.test(str(r, "email")) ? taxIdError(r) : "Email Login tidak valid"),
       create: async (r) => {
         const contractStatus = str(r, "contractStatus") || "PROBATION_3M";
-        const npwp = str(r, "npwp");
         const res = await hrmApi.createEmployee({
           nip: str(r, "nip"),
           name: str(r, "name"),
           email: str(r, "email"),
           phone: str(r, "phone"),
           nik: str(r, "nik"),
-          ...(npwp ? { npwp } : {}),
-          hasNpwp: npwp ? true : bool(r, "hasNpwp", true),
-          ptkpStatus: str(r, "ptkpStatus") || "TK/0",
           gender: str(r, "gender"),
           maritalStatus: str(r, "maritalStatus"),
           birthPlace: str(r, "birthPlace"),
@@ -778,7 +764,6 @@ export const employeeImport = ({ canViewSalary }: { canViewSalary: boolean }): I
           department: str(r, "department") || "Operasional",
           role: str(r, "role") || "Staff",
           contractStatus,
-          payCycle: contractStatus === "FREELANCE" ? "WEEKLY" : "MONTHLY",
           contractStartDate: str(r, "contractStartDate"),
           contractEndDate: str(r, "contractEndDate"),
           joinDate: str(r, "joinDate") || new Date().toISOString().slice(0, 10),
@@ -788,13 +773,6 @@ export const employeeImport = ({ canViewSalary }: { canViewSalary: boolean }): I
           educationInstitution: str(r, "educationInstitution"),
           skills: str(r, "skills").split(",").map((s) => s.trim()).filter(Boolean),
           facilities: [],
-          ...(canViewSalary
-            ? {
-                baseSalary: num(r, "baseSalary"),
-                weeklyDailyRate: num(r, "weeklyDailyRate"),
-                isAttendanceDeductionExempt: bool(r, "isAttendanceDeductionExempt", false),
-              }
-            : {}),
         });
         const account = res.data?.provisionedAccount;
         if (account?.temporaryPassword) {

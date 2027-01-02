@@ -33,7 +33,8 @@ import { AuditTrailCell, AuditTrailPanel } from "@/components/shared/audit-trail
 import { DocumentLockBadge, DocumentRowActions, isDocumentFinal } from "@/components/shared/document-status-actions";
 import { errText, useReport } from "@/components/reports/report-ui";
 import { useAlert, useConfirm, GlobalModal, GlobalModalFooter } from "@/components/shared/global-modal";
-import { SupplierSelect, EmployeeSelect, ListSelect } from "@/components/qc/master-pickers";
+import { SupplierSelect, EmployeeSelect, ListSelect, GoodsReceiptSelect } from "@/components/qc/master-pickers";
+import { rawMaterialStockApi } from "@/lib/api/raw-material-stock";
 import { CitySelect } from "@/components/shared/city-select";
 import {
   qcApi,
@@ -167,7 +168,28 @@ export default function SupplierArmadaPage() {
     notes: "",
   });
 
+  const pickedGrId = React.useRef<string | undefined>(undefined);
+  const handlePickLbm = async (lbmNo: string, goodsReceiptId?: string) => {
+    pickedGrId.current = goodsReceiptId;
+    setFormError(null);
+    setFormData((p) => ({ ...p, lbmNo, goodsReceiptId }));
+    if (!goodsReceiptId) return;
+    try {
+      const ctx = (await rawMaterialStockApi.getLbmContext(goodsReceiptId)).data;
+      if (!ctx || pickedGrId.current !== goodsReceiptId) return;
+      const cargoNames = (ctx.lines || []).map((l) => l.productName).filter(Boolean).join(", ");
+      setFormData((p) => ({
+        ...p,
+        companyOrigin: ctx.supplierName || p.companyOrigin,
+        cargoDesc: cargoNames || p.cargoDesc,
+      }));
+    } catch (err: unknown) {
+      setFormError(errText(err, "Data LBM/LBK tidak bisa diambil, isi manual."));
+    }
+  };
+
   const handleOpenCreate = () => {
+    pickedGrId.current = undefined;
     setEditTarget(null);
     setFormData({
       goodsReceiptId: initialGrId || undefined,
@@ -969,12 +991,12 @@ export default function SupplierArmadaPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 mb-1 block">Ref LBM (Jika Ada)</label>
-                  <Input
-                    placeholder="LBM-001-1126"
+                  <label className="text-xs font-semibold text-slate-700 mb-1 block">Ref LBM / LBK (Jika Ada)</label>
+                  <GoodsReceiptSelect
+                    receiptType="all"
                     value={formData.lbmNo || ""}
-                    onChange={(e) => setFormData((p) => ({ ...p, lbmNo: e.target.value }))}
-                    className="h-9 text-xs font-mono"
+                    onChange={handlePickLbm}
+                    placeholder="-- Pilih No. LBM / LBK --"
                   />
                 </div>
               </div>
